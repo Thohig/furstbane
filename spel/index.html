@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="sv"><head><meta charset="utf-8"><title>Furstarnas bane</title>
-<meta name="claude:search" content="Ett spelbart turbaserat strategispel i klassisk fantasymiljö på svenska. Spelaren leder upp till fem hjältar på en hexkarta, tar städer, köper trupper för städernas guld, samlar bitar av en skattkarta och möter tre datorstyrda furstar. Fyra riken att välja mellan: människor, dvärgar, odöda och alver, med egna trupper. Alla förflyttningar och strider sker samtidigt. Målad vektorgrafik i vinrött och mässing. Påminner om Warlords, King's Bounty och Heroes of Might and Magic.">
+<meta name="claude:search" content="Ett spelbart turbaserat strategispel i klassisk fantasymiljö på svenska. Spelaren leder upp till tre hjältar på en hexkarta, tar städer, köper trupper för städernas guld, samlar bitar av en skattkarta och möter tre datorstyrda furstar. Fyra riken att välja mellan: människor, dvärgar, odöda och alver, med egna trupper. Alla förflyttningar och strider sker samtidigt. Målad vektorgrafik i vinrött och mässing. Påminner om Warlords, King's Bounty och Heroes of Might and Magic.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="typsnitt/typsnitt.css">
 <style>
@@ -179,7 +179,7 @@ function tip(i) { const t = $('kMal'); if (i < 0 || phase !== 'plan' || (sel && 
 
 // ---- sidopanel
 // panelernas små bilder görs av koncept/panelikoner.py. Går bilden inte att ladda ritas de gamla figurerna
-const IKON = new Image(), IKONER = [...E.FAC.flatMap(f => f.units), ...E.WILD, ...E.FAC.map((f, k) => 'hero' + k), 'hero0-tyra', 'hero0-elin', 'hero0-osric', 'hero0-ragna', 'hero1-borgny', 'hero1-hilma', 'hero1-grim', 'hero1-tova'];
+const IKON = new Image(), IKONER = [...E.FAC.flatMap(f => f.units), ...E.WILD, ...E.FAC.map((f, k) => 'hero' + k), 'hero0-tyra', 'hero0-elin', 'hero0-osric', 'hero0-ragna', 'hero1-borgny', 'hero1-hilma', 'hero1-grim', 'hero1-tova', 'hero2-malva', 'hero2-korvin', 'hero2-isolde', 'hero2-selma'];
 IKON.onload = () => { if (S) repaint(); }; IKON.src = 'img/ikoner.webp';
 function pic(c, t, k) { const n = IKONER.indexOf(t), ny = n >= 0 && IKON.complete && IKON.naturalWidth > 0, q = c.getContext('2d'); c.width = c.height = ny ? 128 : 92; c.classList.toggle('ikon', ny); if (!ny) return sprite(q, t.split('-')[0], 46, 86, 76, k); q.drawImage(IKON, n % 8 * 128, (n >> 3) * 128, 128, 128, 0, 0, 128, 128); }
 // kantlagret på kartan. Varje grupp har sin fasta plats och visas bara när den gäller något
@@ -211,7 +211,7 @@ function panel() {
   else if (stad) { const g = E.garrison(S, 0, c.i), hc = E.hireCost(S, 0);
     h = `<h2>${a ? txt('stad.kopkort', {stad:c.name}) : c.name}</h2>` + c.can.map(t => { const m = a ? E.buyMax(S, a, t) : 0; return `<div class="buy"><canvas data-s="${t}"></canvas><span><b>${truppnamn(t)}</b><small>${txt('stad.varakort', {g:E.price(t), n:Math.floor(c.stock[t]), l:U[t].lead})}${skills(t) ? '<br>' + skills(t) : ''}</small></span>${a ? `<button data-b="${t}" data-n="1" aria-label="${txt('aria.kop', {trupper:trupper(1, t)})}" ${m < 1 ? 'disabled' : ''}>1</button><button data-b="${t}" data-n="${m}" ${m < 1 ? 'disabled' : ''}>${txt('stad.max', {n:m})}</button>` : ''}</div>`; }).join('');
     if (!a) h += `<p class="mut">${txt('stad.utan')}</p>`;
-    h += `<p class="mut">${txt('stad.inkomst', {g:Math.floor(c.inc * (q.fac === 0 ? 1.2 : 1))})} ${g ? txt('stad.vakt', {trupper:list(g.units)}) : txt('stad.ovaktad')}</p><button id="kH" ${q.heroes.length >= E.MAXH || q.gold < hc ? 'disabled' : ''}>${q.heroes.length >= E.MAXH ? txt('stad.fullt') : txt('stad.varva', {g:hc})}</button>`; }
+    h += `<p class="mut">${txt('stad.inkomst', {g:Math.floor(c.inc * (q.fac === 0 ? 1.2 : 1))})} ${g ? txt('stad.vakt', {trupper:list(g.units)}) : txt('stad.ovaktad')}</p><button id="kH" ${q.heroes.length >= E.MAXH || q.gold < hc ? 'disabled' : ''}>${q.heroes.length >= E.MAXH ? txt('stad.fullt', {n:E.MAXH}) : txt('stad.varva', {g:hc})}</button>`; }
   P.hidden = !h; P.innerHTML = h && `<button id="kX2" aria-label="${txt('knapp.stang')}">×</button>` + h; $('kVerk').querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', plan && flik === b.dataset.f));
   if (plan && S.turn === 1 && !sel && !flik && q.heroes.length && id) toast(txt('rapport.peka'));
   const A = $('app'); A.querySelectorAll('canvas[data-s]').forEach(c => pic(c, c.dataset.s, col(0))); if ($('chart')) chart();
@@ -247,8 +247,8 @@ async function endTurn() {
   anim = {armies, cities, steps:m.steps, t:0, clash:bs.map(b => b.i)}; panel(); window.Ljud?.marsch({S, jag:0, armeer:armies, steg:m.steps, strider:bs, syns:V, lugn:calm});
   if (!calm) await new Promise(r => { const t0 = performance.now(); (function f(n) { anim.t = Math.min(1, (n - t0) / (malad() ? 2400 : 1500)); redraw(); anim.t < 1 ? requestAnimationFrame(f) : r(); })(t0); });
   anim.t = 1; redraw(); if (bs.length) await wait(calm ? 0 : 500);
-  m.battles.filter(b => !mina.includes(b)).forEach(b => E.autoBattle(S, b));
-  if (mina.length) await fight(mina);
+  const styr = await valjStrid(mina); m.battles.filter(b => !styr.includes(b)).forEach(b => E.autoBattle(S, b));
+  if (styr.length) await fight(styr);
   anim = null; m.battles.forEach(b => E.finishBattle(S, b)); V = E.vis(S, 0); redraw();
   for (const a of S.ask || []) { const v = await dialog(`<h2>${txt('kista.rubrik')}</h2><p>${txt('kista.text', {namn:E.hero(S, a.h) ? E.hero(S, a.h).name : txt('kista.hjalten')})}</p><div class="row"><button class="go" data-v="g">${txt('guld.antal', {g:a.gold})}</button><button data-v="l">${txt('kista.ledarskap', {n:a.lead})}</button></div>`); if (v === 'g') S.players[0].gold += a.gold; else { const x = E.hero(S, a.h); if (x) x.bonus += a.lead; }; } S.ask = null;
   E.harvest(S); report = S.log.filter(l => l.p === 0); S.log = [];
@@ -264,6 +264,14 @@ let F = null, tempo = 1; const VY = window.Stridsvy; if (VY) VY.ladda().catch(e 
 try { tempo = localStorage.getItem(KEY + '-tempo') === '2' ? 2 : 1; } catch (e) {}
 let sen = false; // har bilderna dröjt en gång väntar vi inte igen, men byter till den nya vyn när de väl är framme
 const vyklar = () => !VY ? false : VY.klar || !sen && Promise.race([VY.ladda().then(() => true, () => false), wait(8000).then(() => { sen = !VY.klar; return VY.klar; })]), msg = (t, tyst) => { $('bMsg').textContent = t; $('bMsg').classList.toggle('dold', !!tyst || !t); }; /* tyst: bara för skärmläsare, det står redan i korten nere till vänster */
+// Flera egna strider samma tur: spelaren väljer en att styra och datorn avgör resten. Strider där bara en stadsvakt försvarar går inte att styra.
+const stridschans = b => { const z = b.ao === 0 ? 0 : 1, s = {rng:12345}; let n = 0; for (let k = 0; k < 40; k++) { const d = E.autoBattle(s, JSON.parse(JSON.stringify(b))).done; if (z ? d !== 'A' : d === 'A') n++; } return Math.round(n / 4) * 10; };
+async function valjStrid(bs) {
+  if (bs.length < 2) return bs; const L = bs.map(b => ({b, z:b.ao === 0 ? 0 : 1, c:ctrl(b), p:stridschans(b)})).sort((a, c) => c.c - a.c || Math.abs(a.p - 50) - Math.abs(c.p - 50)); if (!L[0].c) return [];
+  const trupper = (b, z) => { const u = {}; for (const q of E.alive(b, z)) u[q.t] = (u[q.t] || 0) + q.n; return list(Object.entries(u).map(([t, n]) => ({t, n}))); };
+  const v = await dialog(`<h2>${txt('val.rubrik')}</h2><p>${txt('val.text', {n:L.length})}</p><div class="stridsval">${L.map(({b, z, c, p}, k) => { const h = `<b>${plats(b.where)}</b><span>${txt('val.parter', {a:side(b, z), b:side(b, 1 - z)})}</span><small>${txt('val.egna', {trupper:trupper(b, z)})}</small><small>${txt('val.fiender', {trupper:trupper(b, 1 - z)})}</small><em>${txt(b.ao === 0 ? 'val.chans.anfall' : 'val.chans.forsvar', {p})}</em>`; return c ? `<button class="${k ? '' : 'go'}" data-v="${k}">${h}</button>` : `<div>${h}<small>${txt('val.vakt')}</small></div>`; }).join('')}</div><button data-v="-1">${txt('val.ingen')}</button>`);
+  return +v < 0 ? [] : [L[+v].b];
+}
 async function fight(bs) {
   bs = [...bs].sort((a, b) => ctrl(b) - ctrl(a)); const vantar = VY && !VY.klar && !sen, tv = vantar && (toast(txt('strid.laddas')), setInterval(() => toast(txt('strid.laddas')), 2500)), ny = await vyklar(); clearInterval(tv); if (vantar) $('toast').hidden = true;
   return new Promise(done => {
