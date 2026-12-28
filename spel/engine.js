@@ -176,7 +176,9 @@ function newGame(seed, fac = 0) {
     c.can.forEach(t => c.stock[t] = Math.max(1, c.prod * 1.5 / U[t].lead)); s.cities.push(c);
   };
   caps.forEach((i, p) => mk(i, p));
-  for (let q = 0; q < 4; q++) for (let k = 0; k < KARTA.stad; k++) { const i = free(q, Math.round(4 * GLES)); if (i != null) mk(i, -1); }
+  // Hörnen får sina städer i lottad ordning, en i taget. Annars får det hörn som kommer först färre städer nära sin huvudstad.
+  const hornOrdning = shuffle(s, [0,1,2,3]);
+  for (let k = 0; k < KARTA.stad; k++) for (const q of hornOrdning) { const i = free(q, Math.round(4 * GLES)); if (i != null) mk(i, -1); }
   for (const c of s.cities) { s.map[c.i] = 'g'; for (const n of NB[c.i]) if (s.map[n] === 'w' || s.map[n] === 'm') s.map[n] = rnd(s) < .5 ? 'g' : 'h'; }
   // vägar: minsta uppspännande träd plus några genvägar
   const inn = [s.cities[0]], rest = s.cities.slice(1), E = [];
@@ -191,7 +193,7 @@ function newGame(seed, fac = 0) {
   for (let i = 0; i < N; i++) if (cost(s, i) && D[i] >= 1e9) s.map[i] = 'm';
   const site = (q, kind, d, far) => { for (let k = 0; k < 90; k++) { const i = free(q, d); if (i == null) return null; if (cost(s, i) && !s.road[i] && (far == null || k > 60 || deep(i) === far)) { const x = {i, kind, done:false, deep:deep(i)}; s.sites.push(x); return x; } used.pop(); } return null; };
   const army = (i, units, x) => s.armies.push({id:s.nid++, owner:-1, i, units, hero:0, path:[], ...x});
-  for (let q = 0; q < 4; q++) {
+  for (const q of hornOrdning) {
     for (let k = 0; k < KARTA.skurk; k++) { const v = site(q, 'villain', Math.round(3 * GLESP)); if (v) { v.name = VILL[q]; v.gold = 150; army(v.i, guard(s, ri(s, 70, 95), [['orch','troll','goblin'],['lich','gast','skelett'],['bage','svard','riddare'],['cyklop','troll','grip']][q]), {vill:VILL[q]}); } }
     for (let k = 0; k < KARTA.ruin; k++) { const r = site(q, 'ruin', Math.round(2 * GLESP), !!(k % 2)); if (r) army(r.i, guard(s, r.deep ? R.ruin1 : R.ruin0, pick(s, LAIR)), {}); }
     for (let k = 0; k < KARTA.kista; k++) site(q, 'chest', Math.round(2 * GLESP));
