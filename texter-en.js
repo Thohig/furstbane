@@ -229,7 +229,7 @@ Object.assign(S.TEXT.en, {
   'hjalp.stader': '<b>Cities</b> yield gold every turn. Place a hero in one of your cities to buy troops. The city guard grows every turn, so a city left in peace is hard to take. Everyone knows where the cities are and who holds them.',
   'hjalp.odemark': '<b>The wilds</b> are the lands far from the capitals, inside the dashed border. There the guards are stronger and the finds better.',
   'hjalp.fred': '<b>Peace:</b> the other lords attack no one up to and including turn {n}. If two heroes meet by chance, the last to arrive halts. You may order an attack, but that breaks the peace for you, and the others may then attack you.',
-  'hjalp.order': '<b>Give orders:</b> select a hero, then a destination. The number shows how many turns the march takes.',
+  'hjalp.order': '<b>Give orders:</b> select a hero, then a destination. The number shows how many turns the march takes. Drag the map or use the arrow keys to move it.',
   'hjalp.moral': '<b>Morale:</b> a hero on the brink of defeat loses the last of their troops. Half may join the victor’s hero, the rest desert.',
   'hjalp.fangar': '<b>Captives:</b> a hero beaten by an enemy hero is captured. Pay the ransom, or wait for an escape.',
   'hjalp.forstarkning': '<b>Reinforcements:</b> your heroes on hexes next to a battle join in on your side.',
@@ -361,7 +361,7 @@ Object.assign(S.TEXT.en, {
   'order.ruta': '{trupp}: row {r}, hex {k}. Enter confirms, Esc cancels.',
   'order.ruta.intill': '{trupp}: row {r}, hex {k}, next to {fiender}. Enter confirms, Esc cancels.',
   // Bara för skärmläsare
-  'aria.karta': 'Map. Select a hex of yours, then a destination.',
+  'aria.karta': 'Map. Select a hex of yours, then a destination. The arrow keys move the map.',
   'aria.in': 'Zoom in',
   'aria.ut': 'Zoom out',
   'aria.mot': '{a} against {b}.',
