@@ -23,7 +23,7 @@ const R = {
   spana:.8, aiStad:45, aiHuvud:80, aiMal:100, aiFalt:.3, aiGrav:150, // datorns värdering: okänd ruta, fiendestad, huvudstad, tillägg nära stadsmålet, fiendehjälte per ledarskap, gravhög
   ...root.SKATT};
 const DJUP = Math.round(R.djup / 1.25 * SK);
-const VER = 4, PIECES = 8, ROUNDS = 8, DIG = R.bitar, MAXH = 5, BW = 7, BH = 5;
+const VER = 4, PIECES = 8, ROUNDS = 8, DIG = R.bitar, MAXH = 3, BW = 7, BH = 5;
 
 // Trupper. Namnen står i texttabellerna: trupp.<nyckel>. shot skjuter, fly flyger över allt, övriga nycklar är förmågor som beskrivs i INFO.
 const U = {
