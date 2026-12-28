@@ -1,0 +1,65 @@
+# Furstarnas bane
+
+*In English: Furstbane. A short English section follows below.*
+
+Ett turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty och Warlords. Du leder ett av fyra riken på en slumpad hexkarta, värvar hjältar, tar städer, köper trupper och letar bitar av en skattkarta. Alla furstar drar samtidigt, och striderna avgörs på ett eget slagfält.
+
+Spelet är under utveckling. I dag spelar en människa mot tre datorstyrda furstar. Texterna finns på svenska och engelska och följer webbläsarens språk.
+
+## Spela på din egen dator
+
+Spelet har inget byggsteg, men sidan måste öppnas genom en webbserver:
+
+```sh
+cd spel
+python3 -m http.server 8000
+```
+
+Öppna sedan `http://localhost:8000`. Lägg till `?sprak=sv` eller `?sprak=en` för att tvinga språket. Den målade kartan kräver WebGL 2, annars visas en enklare karta.
+
+## Mappar
+
+| Mapp | Innehåll |
+| --- | --- |
+| `spel/` | Spelet. `engine.js` är reglerna, utan koppling till sidan. `index.html` är klienten |
+| `koncept/` | Skript som målar och tecknar bilderna, med prov och granskningsbilder |
+| `blender/` | Blender-skript som bygger figurer, hus och landskap |
+| `artefakter/` | Tidigare skisser och prov, sparade som de var |
+
+Regler och texter provas med Node:
+
+```sh
+node spel/test.js          # spelar många partier utan människa och kontrollerar reglerna
+node spel/kolla.js spel    # kontrollerar språktabellerna
+```
+
+## Så görs bilderna
+
+1. Ett skript i `blender/` bygger figuren i Blender 5.3 och renderar grundfärg, ljus, normaler och djup var för sig.
+2. `koncept/teckna.py` gör om renderingen till en tecknad figur: platta färger, tre ljussteg och mörk kontur.
+3. Bakgrunder målas med ett eget penselprogram, `koncept/maleri.c`.
+4. Figurerna läggs i bildark som spelet läser.
+
+Regeln i bild är att det som har tuschlinje går att klicka på. Resten är målat landskap.
+
+Exempel, som renderar en ruta av en milissoldat till `blender/toon/`:
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P blender/rendera.py -- t:milis 0
+```
+
+Skripten i `koncept/` behöver Python med `numpy`, `opencv-python`, `OpenEXR` och för vissa skript `scipy` och `playwright`. De läser renderingarna genom en länk, `ln -s ../../blender/toon koncept/s3/toon`. Penselprogrammet kompileras i `koncept/` med `cc -O3 -ffast-math -o maleri maleri.c -lm`. Renderingar, `.blend`-filer och filmer ligger inte i repot, eftersom de är stora. Därför går inte alla skript att köra direkt efter en kloning.
+
+## Licens
+
+MIT, se `LICENSE`. Typsnitten Alegreya Sans och Grenze Gotisch i `spel/typsnitt/` har en egen licens, SIL Open Font License 1.1, som ligger bredvid dem. Några äldre provsidor i `koncept/` och `artefakter/` hämtar i stället samma typsnitt från Google Fonts.
+
+## In English
+
+Furstbane is a turn-based fantasy strategy game for the browser, inspired by King's Bounty and Warlords. You lead one of four realms on a random hex map, hire heroes, capture cities, buy troops and search for pieces of a treasure map. It is a work in progress. One human currently plays against three computer-controlled rulers. The game is available in Swedish and English and follows the browser's language.
+
+To run it locally, start a web server in `spel/` (`python3 -m http.server 8000`) and open `http://localhost:8000/?sprak=en`. The painted map needs WebGL 2. Code comments and documentation are in Swedish.
+
+The graphics are built with Blender scripts, turned into inked figures by Python, and painted by a small brush program written in C.
+
+Licence: MIT, see `LICENSE`. The fonts in `spel/typsnitt/` are under the SIL Open Font License 1.1, included next to them.

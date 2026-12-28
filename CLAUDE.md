@@ -1,0 +1,52 @@
+# Furstarnas bane (på engelska Furstbane)
+
+Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty och Warlords. I dag spelar en människa mot tre datorstyrda furstar. Målet är 2–4 spelare över nätet. Anteckningarna är till för den som ändrar i koden, människa eller AI. Skriv på svenska.
+
+## Spelets regler i korthet
+
+- Alla furstar drar samtidigt, och alla strider spelas samtidigt.
+- En furste har upp till fem hjältar. Trupper kan inte finnas utan hjälte.
+- Städer ger guld som hjältarna köper trupper för.
+- När en hjälte förlorar kan trupper desertera eller gå över till fienden. Hjälten kan tas till fånga och lösas ut.
+- Fyra riken med egna trupper och egen magi: Kungariket, Bergariket, Dödsriket och Skogsriket.
+- Ett normalt parti är ungefär 20–22 turer.
+
+## Regler för koden
+
+- **Motorn är ren.** `spel/engine.js` känner inte till sidan. Samma frö och samma order ska alltid ge samma parti. Använd aldrig `Math.random` eller klockan i den.
+- **Flera spelare.** Ny kod får inte utgå från att människan är spelare 0. Motorn skickar händelser med data, aldrig färdiga texter. En spelare får aldrig se dold information, till exempel frö, relikens plats eller motståndarens mana.
+- **Två språk.** Skriv aldrig text direkt i koden. Lägg den i `spel/texter-sv.js` och `spel/texter-en.js` och kör `node spel/kolla.js spel`, som ska svara "Rent". Språket följer webbläsaren. Bilder får inte innehålla text.
+- **Prova reglerna** med `node spel/test.js`, som ska sluta med "regler ok".
+- **Enheter i ordning:** dator, iPad, telefon. Telefonens prestanda får inte hindra grafiken på dator. Den målade kartan kräver WebGL 2.
+- Skriv aldrig `//`-kommentarer mitt i långa rader.
+- Panelernas stil ligger i `spel/kant.css`, och måtten i `zoner` i `index.html` måste ändras ihop med den.
+- Nyckeln för sparade partier i `index.html` får bara bytas när gamla partier inte längre går att läsa.
+
+## Mappar
+
+| Mapp | Innehåll |
+| --- | --- |
+| `spel/` | Spelet. `engine.js` är reglerna, `index.html` klienten, `stridsvy.js` striden, `kartvy.js` och `varldskarta.js` kartan, `startvy.js` och `slutvy.js` start och slut, `ljud.js` ljudet |
+| `koncept/` | Skript som målar och tecknar bilderna, med prov och granskningsbilder |
+| `blender/` | Blender-skript. Kör dem genom `rendera.py`, se överst i filen |
+| `artefakter/` | Tidigare skisser, sparade som de var |
+
+## Grafisk stil
+
+1. **Regeln:** har något tuschlinje går det att klicka på. Resten är målat landskap.
+2. Figurer tecknas: platta färger, tre ljussteg, mörk kontur, hårda blänk på plåt. Vuxna proportioner och mörk ton, aldrig gulligt.
+3. Bakgrunder målas med penselprogrammet `koncept/maleri.c`. Borgar, byar och ruiner på kartan får tunn tuschlinje.
+4. Eld, magi och damm ritas med kod som platta former.
+5. Rikenas färger: Kungariket rött och guld, Bergariket blått och koppar, Dödsriket lila, ben och grönt sken, Skogsriket grönt och bärnsten.
+
+| Vy | Kamera |
+| --- | --- |
+| Strid, figurer | Ortografisk, 17,7 grader ned, figuren vriden cirka 30 grader mot betraktaren |
+| Strid, fält | 7 × 5 rutor, samma mått som `BW` och `BH` i motorn |
+| Karta | Ortografisk, 45 grader ned |
+
+`README.md` beskriver hur bilderna görs.
+
+## Innan något publiceras
+
+Kör `./kolla-publikt.sh`. Den ska sluta med "OK". Skicka aldrig med nycklar, serveradresser, privat e-post eller sökvägar till en hemmapp. Typsnitt behöver sin licensfil. Koden har MIT-licens.

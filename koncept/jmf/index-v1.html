@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><title>Målad eller tecknad</title>
+<meta name="claude:search" content="Jämför två grafiska stilar för ett fantasyspel: A målad som oljemålning och B tecknad med tuschlinjer och platta färger. Samma sex animerade scener spelas synkat i båda, med en delare att dra i, bredvid varandra eller en stil i taget. Paus, tempo och hela fältet.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Grenze+Gotisch:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#e9e0cf;--mut:#b9ad97;--go:#d8b26a;--ln:#6d5a3a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#121014;color:var(--ink);font:500 17px/1.45 "Alegreya Sans",Candara,sans-serif}
+h1{font:600 clamp(32px,5vw,44px)/1.05 "Grenze Gotisch",serif;margin:0}p{margin:0;color:var(--mut)}
+button{font:inherit;font-weight:700;color:var(--ink);background:linear-gradient(#2a2523,#1a1718);border:1px solid var(--ln);border-radius:3px;min-height:46px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--go)}button[aria-pressed=true]{background:linear-gradient(#7c2322,#4a1214);border-color:var(--go)}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+main{max-width:1500px;margin:auto;padding:18px 16px 40px;display:grid;gap:14px}
+#y{position:relative;border:2px solid var(--ln);background:#2a2420;overflow:hidden}
+#f{width:100%;display:block}#y.d{cursor:ew-resize;touch-action:pan-y}
+#s{position:absolute;top:0;bottom:0;width:44px;margin:0;margin-left:-22px;padding:0;border:0;background:none;cursor:ew-resize;touch-action:none;min-height:0}
+#s:before{content:"";position:absolute;left:20px;top:0;bottom:0;width:4px;background:var(--ink);box-shadow:0 0 0 1px #000}#s:after{content:"◂ ▸";position:absolute;left:0;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:var(--ink);color:#1a1718;display:grid;place-items:center;font:700 15px/1 sans-serif;box-shadow:0 0 0 1px #000}
+.e{position:absolute;top:10px;padding:2px 10px;background:#121014cc;font-weight:700;pointer-events:none}
+.r{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.k{gap:10px 18px}label{display:flex;gap:10px;align-items:center}input{accent-color:var(--go);width:150px;height:30px}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Målad eller tecknad</h1>
+<div class="r" id="v" role="group" aria-label="Scen"></div>
+<div class="r" id="l" role="group" aria-label="Visning"></div>
+<div id="y" class="d"><canvas id="f" width="1600" height="900" aria-label="Samma animerade scen i två stilar"></canvas><span class="e" id="ea">A Målad</span><span class="e" id="eb">B Tecknad</span><button id="s" role="slider" aria-label="Gräns mellan stilarna" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button></div>
+<p id="o">Laddar bilderna …</p>
+<div class="r k"><button id="om">Spela igen</button><button id="pa" aria-pressed="false">Paus</button><button id="ka" aria-pressed="false">Hela fältet</button><label>Tempo <input type="range" id="te" min="0.1" max="1.5" step="0.1" value="1"></label></div>
+</main><script src="data.js"></script><script src="scener.js"></script><script>
+{
+const $ = i => document.getElementById(i), c = $('f'), g = c.getContext('2d'), A = SKAPA('A'), B = SKAPA('B'), N = Object.keys(A.S), LG = [['delad', 'Delad bild'], ['bredvid', 'Båda hela'], ['a', 'A Målad'], ['b', 'B Tecknad']];
+let n = 'anfall', a = null, b = null, paus = false, tempo = 1, sist = 0, rest = 0, helt = 0, mal = 0, lage = 'delad', X = .5; const D = [document.createElement('canvas'), document.createElement('canvas')], q = D.map(d => d.getContext('2d'));
+const steg = () => { a.steg(1 / 60); b.steg(1 / 60); };
+function start(s) { n = s; a = A.varld(A.S[s]); b = B.varld(B.S[s]); rest = 0; for (let i = 0; i < 4; i++) steg(); $('o').textContent = A.S[s].om; $('v').querySelectorAll('button').forEach(k => k.setAttribute('aria-pressed', k.dataset.s === s)); }
+function satt(x) { X = Math.max(0, Math.min(1, x)); const s = $('s'); s.style.left = X * 100 + '%'; s.setAttribute('aria-valuenow', Math.round(X * 100)); const w = $('y').clientWidth; $('ea').style.opacity = X * w > 105 ? 1 : 0; $('eb').style.opacity = (1 - X) * w > 120 ? 1 : 0; }
+function visning(l) { lage = l; const tva = l === 'bredvid', st = tva && innerWidth < 800; c.width = tva && !st ? 1920 : 1600; c.height = !tva ? 900 : st ? 1808 : 540; D.forEach(d => { d.width = tva && !st ? 956 : 1600; d.height = tva && !st ? 540 : 900; });
+  $('y').classList.toggle('d', l === 'delad'); $('s').hidden = l !== 'delad'; const ea = $('ea').style, eb = $('eb').style; $('ea').hidden = l === 'b'; $('eb').hidden = l === 'a'; ea.left = '10px'; ea.opacity = eb.opacity = 1; eb.left = tva && !st ? 'calc(50% + 12px)' : l === 'delad' ? 'auto' : '10px'; eb.right = l === 'delad' ? '10px' : 'auto'; eb.top = st ? 'calc(50% + 12px)' : '10px'; if (l === 'delad') satt(X);
+  $('l').querySelectorAll('button').forEach(k => k.setAttribute('aria-pressed', k.dataset.l === l)); }
+function visa() { const k = A.kamera(A.S[n].kam, a.tid).map((x, i) => A.mix(x, A.HELA[i], helt)), W = 1600, H = 900;
+  if (lage === 'a') return a.rita(g, k, W, H); if (lage === 'b') return b.rita(g, k, W, H);
+  if (lage === 'bredvid') { const st = c.height > 600, d = D[0]; g.fillStyle = '#121014'; g.fillRect(0, 0, c.width, c.height); a.rita(q[0], k, d.width, d.height); b.rita(q[1], k, d.width, d.height); g.drawImage(D[0], 0, 0); g.drawImage(D[1], st ? 0 : 964, st ? 908 : 0); return; }
+  const x = Math.round(X * W); if (x > 0) { g.save(); g.beginPath(); g.rect(0, 0, x, H); g.clip(); a.rita(g, k, W, H); g.restore(); } if (x < W) { g.save(); g.beginPath(); g.rect(x, 0, W - x, H); g.clip(); b.rita(g, k, W, H); g.restore(); } }
+function varv(t) { const d = Math.min(.06, (t - sist) / 1000); sist = t; helt += (mal - helt) * Math.min(1, d * 6); if (!paus) { rest += d * tempo; while (rest > 1 / 60) { steg(); rest -= 1 / 60; } if (a.tid > A.S[n].d + .8) start(n); } visa(); requestAnimationFrame(varv); }
+const p = x => { paus = x; $('pa').setAttribute('aria-pressed', x); $('pa').textContent = x ? 'Fortsätt' : 'Paus'; };
+$('v').innerHTML = N.map((s, i) => `<button data-s="${s}" aria-pressed="false">${i + 1}. ${A.S[s].namn}</button>`).join(''); $('l').innerHTML = LG.map(([k, t]) => `<button data-l="${k}" aria-pressed="false">${t}</button>`).join(''); visning('delad');
+const dra = e => { const r = $('y').getBoundingClientRect(); satt((e.clientX - r.left) / r.width); };
+$('y').addEventListener('pointerdown', e => { if (lage !== 'delad') return; dra(e); $('y').setPointerCapture(e.pointerId); }); $('y').addEventListener('pointermove', e => { if (lage === 'delad' && $('y').hasPointerCapture(e.pointerId)) dra(e); });
+$('s').addEventListener('keydown', e => { const d = {ArrowLeft:-.03, ArrowRight:.03}[e.key]; if (d) { e.preventDefault(); satt(X + d); } }); let bred = innerWidth; addEventListener('resize', () => { if (innerWidth !== bred) { bred = innerWidth; visning(lage); } });
+Promise.all([A.ladda('webb', META.A, VAG), B.ladda('webb', META.B, VAG)]).then(() => { $('v').querySelectorAll('button').forEach(k => k.onclick = () => { p(false); start(k.dataset.s); }); $('l').querySelectorAll('button').forEach(k => k.onclick = () => visning(k.dataset.l)); $('om').onclick = () => { p(false); start(n); }; $('pa').onclick = () => p(!paus); $('ka').onclick = () => { mal = 1 - mal; $('ka').setAttribute('aria-pressed', !!mal); }; $('te').oninput = e => { tempo = +e.target.value; };
+  start('anfall'); if (matchMedia('(prefers-reduced-motion:reduce)').matches) p(true); window.demo = {get a() { return a; }, get b() { return b; }}; requestAnimationFrame(t => { sist = t; varv(t); }); }).catch(() => { $('o').textContent = 'Bilderna gick inte att ladda. Ladda om sidan för att försöka igen.'; });
+}
+</script></body></html>

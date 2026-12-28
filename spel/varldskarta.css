@@ -1,0 +1,5 @@
+/* den målade världskartan. #mapw ligger under alla paneler, se kant.css */
+#malad{position:absolute;inset:0;width:100%;height:100%;display:block}#mapw>#map{position:absolute;inset:0}
+.malar{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:radial-gradient(ellipse at 50% 45%,#2c232d,#17111a 75%);font-weight:700;font-size:18px;animation:malar .3s .35s both}
+.malar i{display:block;width:220px;height:5px;border-radius:3px;background:rgba(214,150,140,.25);overflow:hidden}.malar i b{display:block;height:100%;width:0;background:var(--go)}
+@keyframes malar{from{color:transparent}to{color:var(--ink)}}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><title>Kartprov, stil C</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#14110d;--ink:#f0e4cc;--mut:#b9a888;--line:#5a4a34;--hi:#2c241a;--go:#e0b252}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.3 "Alegreya Sans",Candara,"Gill Sans",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#ton{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(8,6,4,.42))}
+#rad{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}#rad>*{pointer-events:auto}
+button{font:inherit;font-weight:700;color:var(--ink);background:rgba(28,23,16,.9);border:1px solid var(--line);border-radius:6px;min-height:42px;padding:6px 13px}button{cursor:pointer}button:hover{background:var(--hi)}
+button[aria-pressed=true]{border-color:var(--go);color:var(--go)}button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+#fro{font-variant-numeric:tabular-nums;color:var(--mut);padding:0 6px;text-shadow:0 1px 3px #000}
+#meny{display:none}@media(max-width:700px){#meny{display:block}#rad:not(.oppen)>button:not(#meny){display:none}}
+#zoom{margin-left:auto;display:flex;gap:6px}#zoom button{width:42px;padding:0;font-size:21px}
+#namn{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(20,16,11,.88);border:1px solid var(--line);border-radius:6px;padding:5px 14px;font-weight:700;pointer-events:none;white-space:nowrap}
+#vanta{position:fixed;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:var(--bg)}#vanta i{display:block;width:220px;height:4px;background:var(--hi)}#vanta b{display:block;height:100%;width:0;background:var(--go)}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="karta" aria-label="Karta. Dra för att flytta, rulla för att zooma."></canvas><canvas id="gammal" aria-label="Den gamla kartan" hidden></canvas><div id="ton"></div>
+<div id="namn" role="status" hidden></div>
+<div id="rad"><button id="meny" aria-expanded="false" aria-controls="rad">Meny</button><button id="ny">Ny karta</button><button id="lin" aria-pressed="true">Hexlinjer</button><button id="nam" aria-pressed="true">Namn</button><button id="byt">Byt ägare</button><button id="gam" aria-pressed="false">Gammal karta</button><span id="fro"></span><div id="zoom"><button id="ut" aria-label="Zooma ut">−</button><button id="in" aria-label="Zooma in">+</button></div></div>
+<div id="vanta"><span id="vt">Målar kartan</span><i><b id="vb"></b></i></div>
+<script src="../../spel/engine.js"></script><script src="kartvy.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), E = Engine, {W, H, N} = E, R3 = Math.sqrt(3), NAMN = {g:'Slätt', f:'Skog', h:'Kullar', m:'Berg', w:'Vatten'}, q = new URLSearchParams(location.search);
+let S, vy, linjer = true, namn = true, gammal = false, jobb = 0;
+const agare = c => c.owner < 0 ? 'neutral' : E.FAC[S.players[c.owner].fac].name;
+let over = -1; const text = i => { const c = E.cityAt(S, i), x = E.siteAt(S, i), t = NAMN[S.map[i]] + (S.road[i] ? ', väg' : ''); return c ? `${c.name}, ${c.cap ? 'borg' : 'stad'} · ${agare(c)}` : x && x.kind === 'ruin' ? 'Ruin · ' + t : t; };
+const visa = i => { over = i; $('namn').hidden = i < 0; if (i >= 0) $('namn').textContent = text(i); };
+const vag = f => { $('vb').style.width = Math.round(f * 100) + '%'; };
+async function karta(seed) {
+  const j = ++jobb; $('vanta').hidden = false; vag(0); await new Promise(r => setTimeout(r, 20)); const t = performance.now(), k = vy && vy.kamera.z;
+  if (vy) vy.slut(); S = E.newGame(seed, 0); vy = Kartvy.ny($('karta'), S, {linjer, namn, bergdelar:q.has('bergdelar'), botten:64}); vy.kamera.z = k || +q.get('zoom') || (innerWidth < 700 ? .7 : 1); if (q.has('hex')) vy.till(+q.get('hex'), true);
+  vy.styr({over:visa}); $('fro').textContent = 'Karta ' + seed; q.set('seed', seed); try { history.replaceState(null, '', '?' + q); } catch {}
+  await vy.forbered(vag); if (j !== jobb) return; vy.tid.totalt = performance.now() - t; $('vanta').hidden = true; if (gammal) ritaGammal(); if (q.get('figurer') === '1') await figurerna(); window.vy = vy; window.S = S; window.klar = true;
+}
+// provfigurer (?figurer=1): en ryttare vid varje borg och en som rider längs vägen till närmaste stad. Visar hur hjältar läggs in med foremal, plats och vag.
+const FIG = {'k-riddare':{w:187, h:153, ax:90.55, ay:124.83, C:6, sta:[0, 4], ga:[4, 8]}, 'k-svard':{w:136, h:152, ax:62.65, ay:126.63, C:7, sta:[0, 6], ga:[6, 8]}, 'k-skelett':{w:100, h:136, ax:52.3, ay:109.53, C:7, sta:[0, 6], ga:[6, 8]}};
+async function figurerna() {
+  await Promise.all(Object.keys(FIG).map(n => FIG[n].b || new Promise(ok => { const b = FIG[n].b = new Image(); b.onload = b.onerror = ok; b.src = `../jmf/B-webb-${n}.webp`; })));
+  const min = vy, F = [], ny = (n, x, y) => { const m = FIG[n], s = .62, o = {x, y, b:m.w * s * 1.1, h:m.h * s, gar:false, vand:false, rita(g) { const [a, k] = o.gar ? m.ga : m.sta, r = a + Math.floor(performance.now() / (o.gar ? 90 : 220)) % k; g.scale(o.vand ? -s : s, s); g.drawImage(m.b, r % m.C * m.w, (r / m.C | 0) * m.h, m.w, m.h, -m.ax, -m.ay, m.w, m.h); }}; F.push(o); return o; };
+  S.cities.slice(0, 4).forEach((c, k) => ny(S.players[k].fac === 2 ? 'k-skelett' : 'k-svard', ...min.plats(c.i)));
+  const start = S.cities[0].i, fran = {[start]:-1}, ko = [start]; let mal = -1; while (ko.length && mal < 0) { const i = ko.shift(); if (i !== start && E.cityAt(S, i)) mal = i; for (const n of E.NB[i]) if (S.road[n] && !(n in fran)) { fran[n] = i; ko.push(n); } }
+  const steg = []; for (let i = mal; i >= 0; i = fran[i]) steg.unshift(i); const led = steg.slice(1).flatMap((j, k) => min.vag(steg[k], j)), langd = [0]; for (let k = 1; k < led.length; k++) langd.push(langd[k - 1] + Math.hypot(led[k][0] - led[k - 1][0], led[k][1] - led[k - 1][1]));
+  const r = ny('k-riddare', ...led[0]), tot = langd[langd.length - 1]; r.gar = true; min.satt({foremal:F});
+  const ga = () => { if (vy !== min) return; const d = performance.now() / 1000 * .8 % (2 * tot), s = d > tot ? 2 * tot - d : d; let k = 1; while (k < led.length - 1 && langd[k] < s) k++; const u = (s - langd[k - 1]) / (langd[k] - langd[k - 1] || 1), a = led[k - 1], b = led[k]; r.x = a[0] + (b[0] - a[0]) * u; r.y = a[1] + (b[1] - a[1]) * u; const dx = (b[0] - a[0]) * (d > tot ? -1 : 1); if (Math.abs(dx) > .004) r.vand = dx < 0; min.be(); requestAnimationFrame(ga); }; ga();
+}
+// den gamla platta kartan, samma ritning som i spel/index.html
+const hs = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return x - Math.floor(x); }, TC = {g:['#8cbf56','#82b54e'], f:['#5d9a48','#558f42'], h:['#a9c25c','#9fb854'], m:['#a59caa','#9a919f'], w:['#3f93c9','#388abf']};
+function ritaGammal() {
+  const c = $('gammal'), d = Math.min(devicePixelRatio || 1, 2), g = c.getContext('2d'), s = Math.min(innerWidth / (R3 * (W + .5)), (innerHeight - 60) / (1.5 * H + .5)), NEU = ['#b8ad9c','#83796c']; c.width = innerWidth * d; c.height = innerHeight * d; g.scale(d, d); g.fillStyle = '#1c0912'; g.fillRect(0, 0, innerWidth, innerHeight); g.translate((innerWidth - s * R3 * (W + .5)) / 2, (innerHeight - 60 - s * (1.5 * H + .5)) / 2);
+  const cx = i => s * R3 * (i % W + .5 * ((i / W | 0) & 1) + .5), cy = i => s * (1.5 * (i / W | 0) + 1), del = (n, x, y, m, u) => { if (window.sprite) sprite(g, n, x, y, m, NEU, u, true); };
+  for (let i = 0; i < N; i++) { g.fillStyle = TC[S.map[i]][hs(i, 1) > .5 ? 1 : 0]; g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30); g.lineTo(cx(i) + (s + .7) * Math.cos(a), cy(i) + (s + .7) * Math.sin(a)); } g.fill(); }
+  for (let i = 0; i < N; i++) { const x = cx(i), y = cy(i), t = S.map[i]; if (t === 'f') for (const [a, b, k] of [[-.4,.05,1],[.35,.12,2],[-.02,.6,3]]) del(hs(i, k) > .4 ? 'tree' : 'oak', x + a * s, y + b * s, s * (.95 + hs(i, k + 5) * .25), false); if (t === 'm') { del('mount', x + s * .25, y + s * .4, s * 1.35, false); del('mount', x - s * .3, y + s * .66, s * 1.2, false); } if (t === 'h') { del('hill', x + s * .2, y + s * .15, s * 1.05, true); del('hill', x - s * .15, y + s * .6, s * 1.3, false); } }
+}
+const nyfro = () => 1 + Math.floor(Math.random() * 99999);
+$('meny').onclick = () => $('meny').setAttribute('aria-expanded', $('rad').classList.toggle('oppen'));
+$('ny').onclick = () => karta(nyfro());
+$('lin').onclick = async () => { linjer = !linjer; $('lin').setAttribute('aria-pressed', linjer); if (vy) await vy.satt({linjer}); };
+$('nam').onclick = () => { namn = !namn; $('nam').setAttribute('aria-pressed', namn); if (vy) vy.satt({namn}); };
+// prov: en slumpad stad får en slumpad ny ägare, och kartan flyttar sig dit om staden inte syns
+$('byt').onclick = () => { if (!vy) return; const c = S.cities[Math.random() * S.cities.length | 0], o = [-1, 0, 1, 2, 3].filter(k => k !== c.owner); c.owner = o[Math.random() * o.length | 0]; vy.agare(); const p = vy.mitt(c.i); if (p.x < 60 || p.y < 90 || p.x > innerWidth - 60 || p.y > innerHeight - 90) vy.till(c.i); $('namn').hidden = false; $('namn').textContent = text(c.i); };
+// spelets figurer hämtas först när gamla kartan visas; bildernas sökväg gäller spel/ och skrivs om
+let figurer = 0; const hamtaFigurer = () => figurer = figurer || fetch('../../spel/sprites.js').then(r => r.text()).then(t => { const s = document.createElement('script'); s.textContent = t.replaceAll('`img/', '`../../spel/img/'); document.head.append(s); if (gammal) ritaGammal(); }).catch(() => figurer = 0);
+$('gam').onclick = () => { hamtaFigurer(); gammal = !gammal; $('gam').setAttribute('aria-pressed', gammal); $('gammal').hidden = !gammal; $('ton').hidden = gammal; $('karta').style.visibility = gammal ? 'hidden' : ''; for (const k of ['lin', 'nam', 'byt', 'zoom']) $(k).hidden = gammal; visa(-1); if (gammal) ritaGammal(); };
+$('in').onclick = () => vy && vy.zooma(1.25); $('ut').onclick = () => vy && vy.zooma(.8);
+addEventListener('resize', () => { if (!vy) return; vy.storlek(); vy.rita(); if (gammal) ritaGammal(); });
+Kartvy.ladda('delar/', f => vag(f * .3)).then(() => karta(/^\d+$/.test(q.get('seed') || '') ? +q.get('seed') : nyfro())).catch(e => { $('vt').textContent = 'Kartan kunde inte målas: ' + e.message; console.error(e); });
+}
+</script></body></html>

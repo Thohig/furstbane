@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset=utf-8><style>@font-face{font-family:G;src:url(G.woff2)}body{margin:0;background:#000}canvas{display:block}</style><canvas id=c width=1920 height=1080></canvas><script src=data.js></script><script src=scener.js></script><script>
+const c=document.getElementById('c'),g=c.getContext('2d');let v=null,n=null,nr=0;
+window.ladda=async()=>{await document.fonts.load('60px G').catch(()=>{});await DEMO.ladda('film',META,VAG)};
+window.start=(s,f=0)=>{n=s;v=DEMO.varld(DEMO.S[s]);for(let i=0;i<f;i++)v.steg(1/30)};
+window.steg=()=>v.steg(1/30);
+window.rita=(etikett,b=0)=>{g.globalAlpha=1;v.rita(g,DEMO.kamera(DEMO.S[n].kam,v.tid),1920,1080);if(etikett){g.save();g.font='64px G,"Grenze Gotisch",Georgia,serif';g.textBaseline='alphabetic';g.shadowColor='#000';g.shadowBlur=18;g.fillStyle='#f6ead2';for(let i=0;i<3;i++)g.fillText(etikett,64,1016);g.restore()}};
+window.jpg=()=>c.toDataURL('image/jpeg',.93).split(',')[1];
+</script>

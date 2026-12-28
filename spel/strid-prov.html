@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prov av striden</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600;700&display=swap">
+<style>
+body{margin:0;background:#1b1114;color:#f3e6c8;font:16px/1.4 "Alegreya Sans",Candara,sans-serif}
+canvas{display:block;width:100%;max-width:min(1600px,calc((100vh - 110px)*2.06));aspect-ratio:2.06;margin:0 auto;touch-action:manipulation}
+form{display:flex;flex-wrap:wrap;gap:8px 14px;padding:10px 14px;align-items:end;justify-content:center}
+label{display:grid;font-size:13px;color:#c9b48d}select,input,button{font:inherit;min-height:36px;background:#33202a;color:inherit;border:1px solid #6b4a3a;border-radius:4px;padding:2px 8px}input[type=number]{width:70px}
+button{background:#8f1d22;border-color:#d0a04a;font-weight:700;cursor:pointer}button:disabled{opacity:.5}#msg{text-align:center;margin:0;padding:0 14px 12px}
+</style></head><body>
+<canvas id="c"></canvas>
+<form id="f"><label>Anfallare<select id="ra"></select></label><label>Försvarare<select id="rd"></select></label><label>Frö<input id="fro" type="number" min="1"></label><label>Mark<select id="terr"><option value="g">Slätt</option><option value="f">Skog</option><option value="h">Kullar</option></select></label><label>Stad<input id="stad" type="checkbox"></label><button type="submit">Ny strid</button><button type="button" id="kor">Kör rundan</button><button type="button" id="hop">Hoppa över</button></form><p id="msg"></p>
+<script src="sprak.js"></script><script src="texter-sv.js"></script><script src="texter-en.js"></script><script src="engine.js"></script><script src="sprites.js"></script><script src="strid/data.js"></script><script src="stridsvy.js"></script>
+<script>
+// Fristående prov. Adressen styr: ?a=svard:12,bage:20&d=skelett:40&seed=3&ah=3&dh=2&terr=f&city=1&lugn=1&liten=1&man=1 (man: ingen slinga, för test med vy.steg)
+const $ = i => document.getElementById(i), E = Engine, Q = new URLSearchParams(location.search), COL = [['#e0423a','#8f1d22'],['#3a8bf0','#1f4f98'],['#a066e6','#5a2f93'],['#19b39c','#0c6358'],['#b8ad9c','#665d52']];
+Sprak.satt('sv'); const N = ['Vildmarken', ...E.FAC.map((f, i) => Sprak.t('rike.' + i))]; for (const s of ['ra', 'rd']) $(s).innerHTML = N.map((n, i) => `<option value="${i - 1}">${n}</option>`).join('');
+$('ra').value = Q.get('fa') ?? 0; $('rd').value = Q.get('fd') ?? 2; $('fro').value = Q.get('seed') || 3; $('terr').value = Q.get('terr') || 'g'; $('stad').checked = Q.has('city');
+const har = s => Q.get(s) && Q.get(s).split(',').map(x => x.split(':')).filter(x => E.U[x[0]]).map(([t, n]) => ({t, n:Math.max(1, +n || 1)})), rike = L => { const i = E.FAC.findIndex(f => L.some(u => f.units.includes(u.t))); return i; };
+const slump = (s, f) => { const u = f < 0 ? E.WILD : E.FAC[f].units; return u.map(t => ({t, n:Math.max(1, Math.round((25 + E.rnd(s) * 45) / E.U[t].lead))})).filter((_, i) => f >= 0 || i < 5 || E.rnd(s) < .5); };
+let b, vy, s, order = {}, upptagen = false;
+function ny(forsta) {
+  s = {rng:+$('fro').value || 1}; const A = forsta && har('a') || slump(s, +$('ra').value), D = forsta && har('d') || slump(s, +$('rd').value), fa = rike(A), fd = rike(D); $('ra').value = fa; $('rd').value = fd;
+  b = E._setup(s, A, D, {ah:+(Q.get('ah') ?? 3), dh:+(Q.get('dh') ?? 3), city:$('stad').checked, fac:[fa, fd], x:{terr:$('terr').value, hn:['Tyra', 'Malva'], ao:0, dp:1}});
+  if (vy) vy.stopp(); vy = window.vy = Stridsvy.ny($('c'), b, {farg:[COL[fa < 0 ? 4 : fa], COL[fd < 0 ? 4 : fd === fa ? (fa + 1) % 4 : fd]], lugn:Q.has('lugn'), liten:Q.has('liten')}); window.b = b; plan(); if (!Q.has('man')) vy.start(); else vy.steg(0);
+}
+function plan() { if (b.done) { vy.ui.planerar = false; vy.slut(b.done === 'T' ? 'Oavgjort' : N[b.fac[b.done === 'A' ? 0 : 1] + 1] + ' vann', b.broke != null ? 'Moralen brast' : `Efter ${b.round} rundor`); $('msg').textContent = 'Striden är över.'; $('kor').disabled = true; return; }
+  vy.slut(null); $('kor').disabled = false; order = E.aiBattle(b, 0); Object.assign(vy.ui, {sida:0, vald:(E.alive(b, 0)[0] || {}).id, order, satta:{}, planerar:true, magi:null}); $('msg').textContent = `Runda ${b.round + 1} av ${E.ROUNDS}. Peka på en röd trupp och sedan på en ruta eller en fiende.`.replace('röd', 'egen'); }
+async function kor() { if (upptagen || b.done) return; upptagen = true; $('kor').disabled = true; vy.ui.planerar = false; const ev = window.ev = E.battleRound(s, b, order, E.aiBattle(b, 1)), v = vy; await v.spela(ev, {tempo:+(Q.get('tempo') || 1)}); upptagen = false; if (v === vy) plan(); }
+$('kor').onclick = kor; $('hop').onclick = () => vy && vy.hoppa(); $('f').onsubmit = e => { e.preventDefault(); ny(false); }; addEventListener('resize', () => vy && vy.storlek());
+$('c').onmousemove = e => { if (vy) vy.ui.hover = vy.ruta(e.clientX, e.clientY); }; $('c').onmouseleave = () => { if (vy) vy.ui.hover = -1; };
+$('c').onclick = e => { if (!vy || upptagen || b.done) return; const i = vy.ruta(e.clientX, e.clientY), u = vy.ui, q = b.st.find(x => x.n > 0 && x.pos === i); if (i < 0) return; if (q && q.side === 0) { if (u.vald === q.id) { order[q.id] = {to:q.pos}; u.satta[q.id] = 1; } u.vald = q.id; } else if (u.vald && !b.obs.includes(i)) { order[u.vald] = q ? {target:q.id} : {to:i}; u.satta[u.vald] = 1; } };
+Stridsvy.ladda().then(() => { ny(true); window.redo = true; }, e => { $('msg').textContent = 'Kunde inte ladda bilderna: ' + e.message; });
+</script></body></html>

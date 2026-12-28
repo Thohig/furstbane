@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><title>Banér och relik</title>
+<meta name="claude:search" content="Ett spelbart turbaserat strategispel i klassisk fantasymiljö på svenska. Spelaren leder upp till fem hjältar på en hexkarta, tar städer, köper trupper för städernas guld, samlar bitar av en skattkarta och möter tre datorstyrda furstar. Fyra riken att välja mellan: människor, dvärgar, odöda och alver, med egna trupper. Alla förflyttningar och strider sker samtidigt. Målad vektorgrafik i vinrött och mässing. Påminner om Warlords, King's Bounty och Heroes of Might and Magic.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2b0f1b;--pan:#3d1728;--hi:#57233a;--line:#7a3a50;--ink:#fbeedb;--mut:#d9b3a9;--go:#f2bf3f;--bad:#ff8f7d;--ok:#a9dc7f}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Alegreya Sans",Candara,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Grenze Gotisch","Old English Text MT",serif;font-weight:700;line-height:1.05;margin:0}h2{font-size:27px}h3{font-size:21px;color:var(--go)}p{margin:0}
+button{font:inherit;font-weight:700;line-height:1.15;color:var(--ink);background:var(--hi);border:1px solid var(--line);border-radius:7px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:hover{background:#6b2d48}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button.go{background:var(--go);color:#2b0f1b;border-color:#ffe09a}button.go:hover{background:#ffd566}button[aria-pressed=true]{background:var(--go);color:#2b0f1b}
+[hidden]{display:none!important}.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 320px}
+#top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:7px 14px;background:var(--pan);border-bottom:3px solid var(--go)}
+#top h1{font-size:27px}#top b{font-size:19px;color:var(--go)}#top span{white-space:nowrap}#top .r{margin-left:auto;display:flex;gap:6px}#top button{min-height:38px}
+#mapw{position:relative;overflow:hidden;background:#1c0912}#map{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+#zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}#zoom button{width:44px;padding:0;font-size:22px}
+#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:#2b0f1b;font-weight:700;padding:8px 14px;border-radius:7px;max-width:92%;pointer-events:none}
+#tip{position:absolute;pointer-events:none;background:#1c0912;border:1px solid var(--go);border-radius:6px;padding:6px 10px;font-size:15px;max-width:230px}
+#side{background:var(--pan);border-left:1px solid var(--line);display:grid;grid-template-rows:minmax(0,1fr) auto}
+#info{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:16px}#info section{display:grid;gap:8px}
+#foot{padding:10px 14px;border-top:1px solid var(--line);display:grid;gap:6px}#foot .go{font-size:20px;min-height:52px}
+.u{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:2px 8px;align-items:center}.u canvas{width:42px;height:42px;grid-row:1/3}.u input{grid-column:2/4;width:100%;height:26px;margin:0;accent-color:var(--go)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.row button{flex:1 1 auto}
+.buy{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:2px 6px;align-items:center}.buy canvas{width:44px;height:44px}.buy small{display:block;color:var(--mut);font-size:14px}.buy button{padding:4px 10px}
+.hj button{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;text-align:left;gap:0 8px;margin-top:6px}.hj small{font-weight:500}.hj button[aria-pressed=false] small{color:var(--mut)}
+.mk{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}.mk button{padding:4px;font-size:14px;display:grid;justify-items:center}.mk canvas{width:46px;height:46px}.mk small{font-weight:500}
+.lord{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:8px;align-items:center}.lord i{width:14px;height:18px;clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
+#log{display:grid;gap:4px;list-style:none;margin:0;padding:0}#log button{all:unset;cursor:pointer;display:block;padding:3px 0;border-bottom:1px solid var(--hi);width:100%}#log button:hover{color:var(--go)}
+#chart{width:100%;max-width:220px;justify-self:center}
+label.chk{display:flex;gap:8px;align-items:center;min-height:36px;font-weight:700}label.chk input{width:20px;height:20px;accent-color:var(--go)}
+@media(max-width:680px){#app{grid-template:auto minmax(0,1fr) minmax(0,42%)/minmax(0,1fr)}#side{border-left:0;border-top:3px solid var(--go)}#top{gap:2px 12px;padding:5px 12px}#top h1{display:none}#foot{grid-template-columns:1fr auto;align-items:center}#top b{font-size:17px}}
+</style>
+<div id="app">
+<header id="top"><h1>Banér och relik</h1><span>Tur <b id="tTurn"></b></span><span>Guld <b id="tGold"></b></span><span>Städer <b id="tCity"></b></span><span>Kartbitar <b id="tPc"></b></span>
+<div class="r"><button id="bClock" aria-pressed="false">Klocka</button><button id="bHelp">Regler</button></div></header>
+<main id="mapw"><canvas id="map" tabindex="0" aria-label="Karta. Välj en egen ruta och sedan ett mål."></canvas><div id="zoom"><button id="zi" aria-label="Zooma in">+</button><button id="zo" aria-label="Zooma ut">−</button></div><div id="tip" hidden></div><div id="toast" role="status" hidden></div></main>
+<aside id="side"><div id="info"></div><div id="foot"><button class="go" id="bEnd">Klar med turen</button><span class="mut" id="idle"></span></div></aside>
+</div>
+<style>
+.ov{position:fixed;inset:0;background:#1c0912;overflow:auto;padding:14px;z-index:5}
+#bt{max-width:1240px;margin:auto;display:grid;gap:12px}#bt header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#bt header h2{font-size:34px;flex:1 1 200px}
+#mag{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}#mag p{align-self:center}#mag p b{display:block;font-size:20px;color:var(--go)}#mag button{text-align:left;display:grid;align-content:center;gap:2px}#mag small{font-weight:500;font-size:14px}
+@media(max-width:560px){#mag{grid-template-columns:repeat(3,minmax(0,1fr))}#mag p{grid-column:1/-1}#mag p b{display:inline}#mag button{padding:6px 8px;font-size:15px;align-content:start}}
+#boards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.bd{background:var(--pan);border:1px solid var(--line);border-radius:9px;overflow:hidden}.bd{align-self:start}.bd.big{grid-column:1/-1;border:2px solid var(--go);width:100%}
+@media(min-width:680px){#boards.multi{grid-template-columns:repeat(2,minmax(0,1fr))}#boards.multi .big{grid-column:auto}#boards.mix{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)}#boards.mix .big{grid-column:1;grid-row:1/9}}
+.bd div{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-weight:700}.bd canvas{display:block;width:100%;touch-action:manipulation}
+#dlg{z-index:7}#start{z-index:6}#dlg>div{max-width:620px;margin:4vh auto;background:var(--pan);border:2px solid var(--go);border-radius:10px;padding:clamp(18px,4vw,34px);display:grid;gap:14px}#dlg h2{font-size:40px}#dlg ul{margin:0;padding-left:20px;display:grid;gap:7px}#dlg .facs{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}.fac{display:grid;gap:4px;text-align:left;align-content:start;padding:10px;border:2px solid var(--k)}.fac canvas{width:100%;height:84px}.fac b{font-size:20px}.fac small{font-weight:500;font-size:14px}
+#dcan{width:100%;height:150px;display:block}
+#start{padding:0;display:grid;grid-template-rows:auto 1fr auto;background:#1c0912 url(img/start.webp) 24% 50%/cover;text-align:center}
+#start h1{font-size:clamp(50px,10vw,104px);padding-top:max(3vh,14px);text-shadow:0 3px 0 #2b0f1b,0 0 34px #1c0912}#start div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:26px 16px max(34px,5vh);background:linear-gradient(#1c091200,#1c0912e6)}#start button{min-height:54px;font-size:20px;padding:8px 26px}
+</style>
+<div class="ov" id="btw" hidden><div id="bt"><header><h2 id="bH">Strider</h2><button id="bAuto">Autostrid</button><button class="go" id="bRound">Kör rundan</button></header><div id="mag" hidden></div><p id="bMsg" class="mut"></p><div id="boards"></div></div></div>
+<div class="ov" id="start" hidden><h1>Banér och relik</h1><span></span><div><button class="go" id="s1">Fortsätt partiet</button><button id="s2">Nytt parti</button><button id="s3">Regler</button></div></div>
+<div class="ov" id="dlg" role="dialog" aria-modal="true" hidden><div></div></div>
+<script src="engine.js"></script><script src="sprites.js"></script>
+<script>
+{
+const E = Engine, {W, H, N, U} = E, $ = id => document.getElementById(id), R3 = Math.sqrt(3), KEY = 'baner-relik-3';
+const COL = [['#e0423a','#a3222a'],['#3a8bf0','#1f58ad'],['#a066e6','#6b39a8'],['#19b39c','#0c7768']], NEU = ['#b8ad9c','#83796c'], col = p => p < 0 ? NEU : COL[S.players[p].fac];
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wait = ms => new Promise(r => setTimeout(r, ms));
+let S, sel = null, res = null, hov = -1, phase = 'plan', report = [], anim = null, V = [], cam = {x:0, y:0, s:26}, terr = null, clock = false, left = 0, cands = null;
+
+// ---- karta
+const cv = $('map'), g = cv.getContext('2d'); let dpr = 1, cw = 0, ch = 0;
+const cx = i => cam.s * R3 * (i % W + .5 * ((i / W | 0) & 1) + .5), cy = i => cam.s * (1.5 * (i / W | 0) + 1);
+function hexP(c, x, y, s) { c.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30); c.lineTo(x + s * Math.cos(a), y + s * Math.sin(a)); } c.closePath(); }
+const hs = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return x - Math.floor(x); };
+const TC = {g:['#8cbf56','#82b54e'], f:['#5d9a48','#558f42'], h:['#a9c25c','#9fb854'], m:['#a59caa','#9a919f'], w:['#3f93c9','#388abf']};
+function hexTerr(c, t, i, x, y, s, plain) {
+  c.fillStyle = TC[t][hs(i, 1) > .5 ? 1 : 0]; hexP(c, x, y, s + .7); c.fill(); if (plain) return;
+  if (t === 'w') { c.strokeStyle = '#8fd0ee'; c.lineWidth = s * .07; c.lineCap = 'round'; for (let k = 0; k < 2; k++) { const a = x - s * .4 + hs(i, k + 2) * s * .5, b = y - s * .3 + k * s * .55; c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo(a + s * .12, b - s * .14, a + s * .25, b); c.quadraticCurveTo(a + s * .37, b + s * .12, a + s * .5, b); c.stroke(); } }
+  if (t === 'g') for (let k = 0; k < 3; k++) { c.fillStyle = k ? '#74a845' : '#f6e58a'; c.fillRect(x + (hs(i, k + 3) - .5) * s * 1.2, y + (hs(i, k + 7) - .5) * s, s * .08, s * (k ? .16 : .08)); }
+}
+function hexProps(c, t, i, x, y, s) {
+  if (t === 'f') for (const [a, b, k] of [[-.4,.05,1],[.35,.12,2],[-.02,.6,3]]) sprite(c, hs(i, k) > .4 ? 'tree' : 'oak', x + a * s, y + b * s, s * (.95 + hs(i, k + 5) * .25), NEU, false, true);
+  if (t === 'm') { sprite(c, 'mount', x + s * .25, y + s * .4, s * 1.35, NEU, false, true); sprite(c, 'mount', x - s * .3, y + s * .66, s * 1.2, NEU, false, true); }
+  if (t === 'h') { sprite(c, 'hill', x + s * .2, y + s * .15, s * 1.05, NEU, true, true); sprite(c, 'hill', x - s * .15, y + s * .6, s * 1.3, NEU, false, true); }
+}
+function drawTerr() {
+  terr = document.createElement('canvas'); terr.width = Math.ceil(cam.s * R3 * (W + .5) * dpr); terr.height = Math.ceil(cam.s * (1.5 * H + .5) * dpr);
+  const c = terr.getContext('2d'), s = cam.s; c.scale(dpr, dpr);
+  for (let i = 0; i < N; i++) hexTerr(c, S.map[i], i, cx(i), cy(i), s);
+  for (let i = 0; i < N; i++) if (S.map[i] === 'w') for (const n of E.NB[i]) if (S.map[n] !== 'w') { const mx = (cx(i) + cx(n)) / 2, my = (cy(i) + cy(n)) / 2, a = Math.atan2(cy(n) - cy(i), cx(n) - cx(i)) + Math.PI / 2; c.strokeStyle = '#f1dfa4'; c.lineWidth = s * .14; c.lineCap = 'round'; c.beginPath(); c.moveTo(mx - Math.cos(a) * s / 2, my - Math.sin(a) * s / 2); c.lineTo(mx + Math.cos(a) * s / 2, my + Math.sin(a) * s / 2); c.stroke(); }
+  for (const [w, k] of [[.32, '#a8875a'], [.2, '#e8cf98']]) { c.strokeStyle = k; c.lineWidth = s * w; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < N; i++) if (S.road[i]) for (const n of E.NB[i]) if (n > i && S.road[n]) { c.moveTo(cx(i), cy(i)); c.lineTo(cx(n), cy(n)); } c.stroke(); }
+  for (let i = 0; i < N; i++) if (!S.road[i]) hexProps(c, S.map[i], i, cx(i), cy(i), s);
+}
+function badge(c, x, y, t, k, s) { c.font = `800 ${Math.max(11, s * .42)}px "Alegreya Sans",sans-serif`; const w = Math.max(c.measureText(t).width + s * .22, s * .5), h = Math.max(13, s * .48); c.fillStyle = '#22121a'; c.beginPath(); c.roundRect(x - w / 2 - 1.5, y - h / 2 - 1.5, w + 3, h + 3, 4); c.fill(); c.fillStyle = k; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 3); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 2.5; c.strokeStyle = '#22121a'; c.strokeText(t, x, y + 1); c.fillText(t, x, y + 1); }
+function drawArmy(a, x, y, s) { const c = col(a.owner); if (a.vill) { g.fillStyle = '#22121a'; g.fillRect(x - s * .72, y - s * .95, s * .08, s * 1.4); g.beginPath(); g.moveTo(x - s * .66, y - s * .95); g.lineTo(x - s * .05, y - s * .75); g.lineTo(x - s * .66, y - s * .5); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - s * .48, y - s * .74, s * .1, 0, 7); g.fill(); }
+  sprite(g, a.hero ? 'hero' + S.players[a.owner].fac : (a.units[0] || {t:'milis'}).t, x, y + s * .52, s * (a.hero ? 1.6 : 1.35), c, false); badge(g, x + s * .42, y + s * .55, E.lead(a.units), c[1], s); }
+let dirty = true; const redraw = () => { dirty = true; };
+function draw() {
+  const s = cam.s; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#1c0912'; g.fillRect(0, 0, cw, ch); g.translate(-cam.x, -cam.y);
+  g.drawImage(terr, 0, 0, terr.width / dpr, terr.height / dpr);
+  const seen = S.seen[0], v = V, it = [];
+  for (const x of S.sites) if (!x.done && seen[x.i] && x.kind !== 'villain') it.push([cy(x.i) - 1, () => sprite(g, x.kind, cx(x.i), cy(x.i) + s * .55, s * (x.kind === 'ruin' ? 1.4 : .95), NEU)]);
+  const cs = anim ? anim.cities : S.cities;
+  for (const c of cs) if (seen[c.i]) it.push([cy(c.i) - .5, () => { sprite(g, c.owner < 0 ? 'city' : 'city' + S.players[c.owner].fac, cx(c.i), cy(c.i) + s * .62, s * (c.cap ? 2.1 : 1.65), col(c.owner)); }]);
+  if (anim) for (const a of anim.armies) { const st = anim.steps.filter(q => q.a === a.id); let x = cx(a.i), y = cy(a.i), show = v[a.i]; for (const q of st) if (anim.t >= q.t0) { const k = Math.min(1, (anim.t - q.t0) / (q.t1 - q.t0)), e = k; x = cx(q.from) + (cx(q.to) - cx(q.from)) * e; y = cy(q.from) + (cy(q.to) - cy(q.from)) * e - (k < 1 ? Math.abs(Math.sin(k * 6.3)) * s * .12 : 0); show = v[q.to]; } if (show || a.owner === 0) it.push([y, () => drawArmy(a, x, y, s)]); }
+  else { const at = {}; for (const a of S.armies) if (v[a.i]) (at[a.i] = at[a.i] || []).push(a);
+    for (const k in at) { const L = at[k], i = +k, city = E.cityAt(S, i); L.forEach((a, j) => it.push([cy(i) + j * .1, () => drawArmy(a, cx(i) + (city ? s * .25 : 0) - (L.length > 1 ? (j - .5) * s * .5 : 0), cy(i) + (city ? s * .3 : 0), city ? s * .82 : s)])); } }
+  it.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
+  for (let i = 0; i < N; i++) if (!v[i]) { g.fillStyle = seen[i] ? 'rgba(43,15,27,.36)' : '#1c0912'; const e = !seen[i] && (i < W || i >= N - W || i % W === 0 || i % W === W - 1); hexP(g, cx(i), cy(i), e ? s * 1.35 : s + .8); if (!e) g.fill(); else E.NB[i].some(n => seen[n]) ? (hexP(g, cx(i), cy(i), s + .8), g.fill()) : g.fill(); }
+  if (anim) for (const b of anim.clash) if (anim.t > .97) { g.font = `800 ${s * 1.1}px "Alegreya Sans"`; const x = cx(b), y = cy(b); g.strokeStyle = '#fff'; g.lineWidth = s * .16; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - s * .5, y - s * .5); g.lineTo(x + s * .5, y + s * .5); g.moveTo(x + s * .5, y - s * .5); g.lineTo(x - s * .5, y + s * .5); g.stroke(); }
+  if (phase === 'plan') {
+    for (const c of S.cities) if (seen[c.i] && s > 24) { g.font = `700 ${Math.max(12, s * .42)}px "Alegreya Sans",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3.5; g.strokeStyle = '#22121a'; g.lineJoin = 'round'; const y = cy(c.i) + s * 1.22; g.strokeText(c.name, cx(c.i), y); g.fillStyle = '#fff'; g.fillText(c.name, cx(c.i), y); }
+    for (const a of S.armies) if (a.owner === 0 && a.path.length) route(a.i, a.path, '#ffe08a');
+    if (cands && S.players[0].pieces.length >= E.DIG) for (const i of cands) if (seen[i]) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.setLineDash([4, 4]); hexP(g, cx(i), cy(i), s * .8); g.stroke(); g.setLineDash([]); }
+    if (sel) { g.strokeStyle = '#ffd566'; g.lineWidth = 3.5; hexP(g, cx(sel.i), cy(sel.i), s * .95); g.stroke(); if (hov >= 0 && res && hero()) { const p = E.pathTo(res, hov); if (p && p.length) route(sel.i, p, '#ffffff'); } }
+  }
+}
+function route(from, path, k) { const s = cam.s, t = E.turnsFor(S, path, 0); path.forEach((i, j) => { const last = j === path.length - 1, x = cx(i), y = cy(i); g.fillStyle = '#22121a'; g.beginPath(); g.arc(x, y, s * (last ? .4 : .2) + 1.5, 0, 7); g.fill(); g.fillStyle = t[j] ? '#c9a28f' : k; g.beginPath(); g.arc(x, y, s * (last ? .4 : .2), 0, 7); g.fill(); if (last) { g.fillStyle = '#22121a'; g.font = `800 ${Math.max(11, s * .5)}px "Alegreya Sans"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t[j] + 1, x, y + 1); } }); }
+function clampCam() { const w = cam.s * R3 * (W + .5), h = cam.s * (1.5 * H + .5); cam.x = w < cw ? (w - cw) / 2 : Math.max(-20, Math.min(w - cw + 20, cam.x)); cam.y = h < ch ? (h - ch) / 2 : Math.max(-20, Math.min(h - ch + 20, cam.y)); }
+function fit() { const r = $('mapw').getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); cw = r.width; ch = r.height; cv.width = cw * dpr; cv.height = ch * dpr; if (S) { clampCam(); redraw(); } }
+function zoom(k, x = cw / 2, y = ch / 2) { const s = Math.max(13, Math.min(48, cam.s * k)), f = s / cam.s; if (f === 1) return; cam.x = (cam.x + x) * f - x; cam.y = (cam.y + y) * f - y; cam.s = s; clampCam(); drawTerr(); redraw(); }
+function center(i) { cam.x = cx(i) - cw / 2; cam.y = cy(i) - ch / 2; clampCam(); redraw(); }
+function hexAt(x, y) { x += cam.x; y += cam.y; let b = -1, d = cam.s * cam.s; for (let i = 0; i < N; i++) { const q = (cx(i) - x) ** 2 + (cy(i) - y) ** 2; if (q < d) { d = q; b = i; } } return b; }
+
+// ---- val och order
+const hero = () => sel && sel.a && S.armies.find(a => a.id === sel.a), H1 = a => E.hero(S, a.hero), mineAt = i => S.armies.filter(a => a.owner === 0 && a.hero && a.i === i);
+const mine = i => mineAt(i).length || (E.cityAt(S, i) || {}).owner === 0;
+let prev = null;
+function select(i, aid) { const old = hero(); prev = old && old.i !== i ? old.id : null; if (i == null) { sel = prev = null; } else { const L = mineAt(i), a = L.find(x => x.id === aid) || L.find(x => !x.path.length) || L[0]; sel = {i, a:a ? a.id : null}; res = a ? E.costs(S, i, E.blocks(S, 0), 0) : null; } panel(); redraw(); }
+let tt; function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3200); }
+function foesAt(i) { const as = V[i] ? S.armies.filter(a => a.i === i && a.owner !== 0) : [], us = []; as.forEach(a => a.units.forEach(u => { const x = us.find(q => q.t === u.t); x ? x.n += u.n : us.push({...u}); })); return {us, hero:as.find(a => a.hero), as}; }
+function chance(i, us, lvl) { const f = foesAt(i); if (!f.as.length) return null; return Math.round(E.estimate(us, lvl, f.us, f.hero ? H1(f.hero).lvl : 0, !!E.cityAt(S, i), [S.players[0].fac, f.hero ? S.players[f.hero.owner].fac : -1]) * 100); }
+function order(a, to) {
+  const n = H1(a).name, p = E.findPath(S, 0, a.i, to); if (!p) return toast('Dit går det inte att ta sig.');
+  const k = E.cityAt(S, to), foe = foesAt(to).as.length || (k && k.owner !== 0);
+  if (foe && !a.units.length) return toast(`${n} har inga trupper att anfalla med.`);
+  if (!E.march(S, a, p)) return;
+  const t = E.turnsFor(S, p, 0).pop() + 1, w = chance(to, a.units, H1(a).lvl);
+  toast((w != null ? `${n} anfaller. Vinstchans ungefär ${w} %.` : k && k.owner ? `${n} marscherar mot ${k.name}. Garnisonen är okänd.` : `${n} marscherar till ${k ? k.name : E.T[S.map[to]].name.toLowerCase()}.`) + ` Framme om ${t} ${t > 1 ? 'turer' : 'tur'}.`);
+  prev = null; sel = null; save(); panel(); redraw();
+}
+function tap(i) { if (phase !== 'plan' || i < 0) return; $('tip').hidden = true; if (sel && i === sel.i) return select(null); if (mine(i)) return select(i); if (hero()) return order(hero(), i); sel = {i, a:null}; res = null; panel(); redraw(); }
+const ptr = new Map(); let moved = 0, pinch = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.offsetX, e.offsetY]); if (ptr.size === 1) moved = 0; });
+cv.addEventListener('pointermove', e => {
+  const p = ptr.get(e.pointerId);
+  if (p) { const dx = e.offsetX - p[0], dy = e.offsetY - p[1]; moved += Math.abs(dx) + Math.abs(dy); ptr.set(e.pointerId, [e.offsetX, e.offsetY]);
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch && Math.abs(d / pinch - 1) > .04) { zoom(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; } if (!pinch) pinch = d; moved = 99; }
+    else if (moved > 8) { cam.x -= dx; cam.y -= dy; clampCam(); redraw(); } return; }
+  const h = hexAt(e.offsetX, e.offsetY); if (h !== hov) { hov = h; redraw(); tip(h, e.offsetX, e.offsetY); }
+});
+const up = e => { const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); if (ptr.size < 2) pinch = 0; if (p && moved <= 8 && e.type === 'pointerup') tap(hexAt(e.offsetX, e.offsetY)); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => { hov = -1; $('tip').hidden = true; redraw(); });
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.offsetX, e.offsetY); }, {passive:false});
+const tally = p => { const n = S.cities.filter(c => c.owner === p).length, m = S.players[p].pieces.length; return `${n} ${n === 1 ? 'stad' : 'städer'}, ${m} ${m === 1 ? 'bit' : 'bitar'}`; };
+const skills = t => Object.keys(E.INFO).filter(k => U[t][k]).map(k => E.INFO[k]).join(', ');
+const list = us => us.map(u => `${u.n} ${U[u.t].name.toLowerCase()}`).join(', ');
+function what(i) { if (!S.seen[0][i]) return ['Outforskad mark', '']; const c = E.cityAt(S, i), x = E.siteAt(S, i), f = foesAt(i), v = f.as.find(a => a.vill); let d = ''; if (f.as.length) d = (f.as[0].owner >= 0 ? S.players[f.as[0].owner].name + (f.hero ? `, ${H1(f.hero).name} nivå ${H1(f.hero).lvl}` : '') : v ? 'Efterlyst' : 'Neutrala vakter') + ': ' + list(f.us) + '.'; else if (c && c.owner !== 0) d = V[i] ? 'Obevakad.' : 'Du ser inte vem som vaktar staden.'; if (x && x.kind === 'ruin') d += ' En hjälte som söker igenom ruinen får en kartbit.'; if (v) d += ' 150 guld i belöning och en kartbit.'; if (x && x.kind === 'chest') d += ' Guld eller ledarskap.'; return [c ? c.name : v ? v.vill : x ? {ruin:'Ruin', chest:'Kista', villain:x.name}[x.kind] : E.T[S.map[i]].name, d]; }
+function tip(i, x, y) { const t = $('tip'); if (i < 0 || phase !== 'plan' || matchMedia('(hover:none)').matches) return t.hidden = true; const [a, b] = what(i); if (!b && !E.cityAt(S, i)) return t.hidden = true; t.innerHTML = `<b>${a}</b>${b ? '<br>' + b : ''}`; t.hidden = false; t.style.left = Math.max(4, Math.min(cw - 240, x + 16)) + 'px'; t.style.top = Math.max(4, Math.min(ch - 110, y + 16)) + 'px'; }
+
+// ---- sidopanel
+function pic(c, t, k) { c.width = c.height = 92; sprite(c.getContext('2d'), t, 46, 86, 76, k); }
+function panel() {
+  const q = S.players[0], P = $('info'); let h = '';
+  $('tTurn').textContent = `${S.turn}/${E.MAXT}`; $('tGold').textContent = `${q.gold} (+${E.income(S, 0)})`; $('tCity').textContent = `${S.cities.filter(c => c.owner === 0).length}/${E.goal(S)}`; $('tPc').textContent = `${q.pieces.length}/${E.PIECES}`;
+  const id = E.heroes(S, 0).filter(a => !a.path.length && !a.dig).length; $('idle').textContent = id ? `${id} ${id > 1 ? 'hjältar' : 'hjälte'} utan order` : '';
+  h += `<section class="hj"><h3>Dina hjältar</h3><div>${q.heroes.map(x => { const a = S.armies.find(z => z.hero === x.id); return `<button ${a ? `data-h="${a.id}"` : 'disabled'} aria-pressed="${!!a && sel && sel.a === a.id}"><b>${x.name}</b><b>nivå ${x.lvl}</b><small>${!a ? `${x.by != null ? 'Fånge hos ' + S.players[x.by].name : 'Besegrad'}, åter om ${x.back} ${x.back > 1 ? 'turer' : 'tur'}` : a.path.length ? 'På marsch' : a.dig ? 'Gräver' : 'Utan order'}</small><small>${a ? `${E.lead(a.units)} av ${E.cap(S, a)}` : ''}</small></button>${x.by != null && x.back > 1 ? `<button data-r="${x.id}" ${q.gold < E.ransom(x) ? 'disabled' : ''}>Betala lösen för ${x.name}<b>${E.ransom(x)} guld</b></button>` : ''}`; }).join('')}</div></section>`;
+  if (sel) {
+    const c = E.cityAt(S, sel.i), own = mine(sel.i), a = hero(), [n, b] = what(sel.i), pv = prev && S.armies.find(x => x.id === prev);
+    h += `<section><h2>${a ? H1(a).name : n}</h2>`;
+    if (!own) h += `<p>${b || 'Inget särskilt här.'}</p>`;
+    if (pv && pv.i !== sel.i && own) h += `<button id="kS" class="go">Skicka ${H1(pv).name} hit</button>`;
+    if (a) {
+      const L = E.lead(a.units), mate = E.partner(S, a);
+      h += `<p>${c ? 'I ' + n + '. ' : ''}Ledarskap <b style="color:var(--ok)">${L}</b> av ${E.cap(S, a)}</p>` + (a.units.length ? a.units.map(u => `<div class="buy"><canvas data-s="${u.t}"></canvas><span><b>${u.n} ${U[u.t].name.toLowerCase()}</b><small>${skills(u.t)}</small></span>${mate ? [1, u.n].map((k, z) => `<button data-g="${u.t}" data-n="${k}" ${E.canAdd(S, mate, u.t) < k ? 'disabled' : ''}>${z ? 'Alla' : 'Ge 1'}</button>`).join('') : ''}</div>`).join('') : '<p>Inga trupper. Köp i en egen stad.</p>');
+      if (mate) h += `<p class="mut">Knapparna ger trupper till ${H1(mate).name}, som står på samma ruta.</p>`;
+      h += a.path.length ? '<button id="kX">Avbryt marschen</button>' : '<p class="mut">Peka ut ett mål på kartan.</p>';
+      if (!c && !E.siteAt(S, sel.i)) h += `<button id="kD" aria-pressed="${!!a.dig}" ${q.pieces.length < E.DIG ? 'disabled' : ''}>${q.pieces.length < E.DIG ? `Gräva kräver ${E.DIG} kartbitar` : a.dig ? 'Gräver här den här turen' : 'Gräv efter reliken här'}</button>`;
+    }
+    if (c && own) {
+      const g = E.garrison(S, 0, c.i), hc = E.hireCost(S, 0);
+      h += `<h3>${a ? 'Köp trupper i ' + c.name : 'Trupper till salu'}</h3>` + c.can.map(t => { const m = a ? E.buyMax(S, a, t) : 0; return `<div class="buy"><canvas data-s="${t}"></canvas><span><b>${U[t].name}</b><small>${Math.floor(c.stock[t])} i lager, ${E.price(t)} guld, ledarskap ${U[t].lead}${skills(t) ? '<br>' + skills(t) : ''}</small></span>${a ? `<button data-b="${t}" data-n="1" ${m < 1 ? 'disabled' : ''}>1</button><button data-b="${t}" data-n="${m}" ${m < 1 ? 'disabled' : ''}>Max ${m}</button>` : ''}</div>`; }).join('');
+      if (!a) h += '<p class="mut">En hjälte måste stå i staden för att köpa.</p>';
+      h += `<p class="mut">Ger ${Math.floor(c.inc * (q.fac === 0 ? 1.2 : 1))} guld per tur. ${g ? `Stadsvakt: ${list(g.units)}.` : 'Ingen stadsvakt ännu, den växer varje tur.'}</p><button id="kH" ${q.heroes.length >= E.MAXH || q.gold < hc ? 'disabled' : ''}>${q.heroes.length >= E.MAXH ? 'Du har redan fem hjältar' : `Värva en hjälte, ${hc} guld`}</button>`;
+    }
+    h += '</section>';
+  } else h += `<section><h2>${S.turn === 1 ? 'Ditt rike väntar' : 'Rapport från förra turen'}</h2>${report.length ? `<ul id="log">${report.map((r, k) => `<li><button data-l="${k}">${r.m}</button></li>`).join('')}</ul>` : `<p>${S.turn === 1 ? 'Peka på din hjälte i Rödborg, köp fler trupper och välj sedan en stad att ta.' : 'En lugn tur.'}</p>`}</section>`;
+  cands = E.candidates(S, 0);
+  h += `<section><h3>Skattkartan</h3><canvas id="chart" width="440" height="380"></canvas><p class="mut">${!q.pieces.length ? 'Ruiner och efterlysta skurkar ger kartbitar.' : q.pieces.length < E.DIG ? `Krysset passar på ${cands.length} ${cands.length > 1 ? 'platser' : 'plats'}. Du behöver minst ${E.DIG} bitar för att gräva.` : `${cands.length} ${cands.length > 1 ? 'möjliga platser' : 'möjlig plats'}, streckade på kartan där du har utforskat.`}</p></section>`;
+  h += `<section><h3>Furstar</h3>${S.players.map((x, p) => `<div class="lord"><i style="background:${COL[x.fac][0]}"></i><b>${x.name}<small class="mut" style="display:block;font-weight:500">${E.FAC[x.fac].name}</small></b><span>${tally(p)}</span></div>`).join('')}</section>`;
+  P.innerHTML = h; P.querySelectorAll('[data-s]').forEach(c => pic(c, c.dataset.s, col(0))); chart();
+  const on = (k, f) => P.querySelectorAll(`[data-${k}]`).forEach(b => b.onclick = () => f(b.dataset, b)), done = () => { save(); panel(); redraw(); }, a = hero();
+  on('b', d => { E.buy(S, a, d.b, +d.n); done(); }); on('g', d => { E.give(S, a, E.partner(S, a), d.g, +d.n); done(); });
+  on('h', d => { const x = S.armies.find(z => z.id === +d.h); select(x.i, x.id); center(x.i); $('info').scrollTop = 0; });
+  on('r', d => { if (E.payRansom(S, 0, +d.r)) { toast('Lösen är betald. Hjälten är fri efter den här turen.'); done(); } });
+  on('l', d => { const i = report[d.l].i; if (i != null) center(i); });
+  if ($('kD')) $('kD').onclick = () => { a.dig = !a.dig; done(); }; if ($('kX')) $('kX').onclick = () => { a.path = []; done(); };
+  if ($('kH')) $('kH').onclick = () => { const x = E.hire(S, 0, sel.i); if (x) { toast(`${H1(x).name} ansluter sig till dig.`); save(); select(sel.i, x.id); } };
+  if ($('kS')) $('kS').onclick = () => order(S.armies.find(x => x.id === prev), sel.i);
+}
+function chart() { const c = $('chart').getContext('2d'), s = 50, r0 = S.relic / W | 0, c0 = S.relic % W, X = i => 220 + R3 * s * ((i % W + .5 * ((i / W | 0) & 1)) - (c0 + .5 * (r0 & 1))), Y = i => 190 + 1.5 * s * ((i / W | 0) - r0) * .98, have = S.players[0].pieces;
+  S.patch.forEach((i, k) => { const o = have.includes(S.pmap[k]) || (S.win && S.win.p === 0); if (o) hexTerr(c, S.map[i], i, X(i), Y(i), s - 1); else { c.fillStyle = '#6b2d48'; hexP(c, X(i), Y(i), s - 1.5); c.fill(); c.fillStyle = '#d9b3a9'; c.font = '700 34px "Alegreya Sans"'; c.textAlign = 'center'; c.textBaseline = 'middle'; if (i !== S.relic) c.fillText('?', X(i), Y(i)); } });
+  S.patch.forEach((i, k) => { if (have.includes(S.pmap[k])) hexProps(c, S.map[i], i, X(i), Y(i), s * .9); });
+  for (const [w, k] of [[20, '#22121a'], [11, '#ff4a3d']]) { c.strokeStyle = k; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(202, 172); c.lineTo(238, 208); c.moveTo(238, 172); c.lineTo(202, 208); c.stroke(); } }
+
+// ---- turen
+function dialog(html) { const d = $('dlg'); d.firstElementChild.innerHTML = html; d.hidden = false; return new Promise(r => { d.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { d.hidden = true; r(b.dataset.v); }); d.scrollTop = 0; const b = d.querySelector('.go'); if (b) b.focus({preventScroll:true}); }); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({S, report})); } catch (e) {} };
+function startPlan() { phase = 'plan'; V = E.vis(S, 0); sel = prev = null; left = 90; $('bEnd').disabled = false; save(); panel(); redraw(); }
+async function endTurn() {
+  if (phase !== 'plan') return; phase = 'move'; sel = prev = null; $('bEnd').disabled = true; $('tip').hidden = true;
+  for (let p = 1; p < 4; p++) E.aiPlan(S, p);
+  const armies = JSON.parse(JSON.stringify(S.armies)), cities = S.cities.map(c => ({...c})); S.log = [];
+  const m = E.resolveMoves(S), after = E.vis(S, 0); V = V.map((v, i) => v || after[i]); after.forEach((v, i) => { if (v) S.seen[0][i] = 1; });
+  const bs = m.battles.filter(b => b.ao === 0 || b.dp === 0 || V[b.i]);
+  anim = {armies, cities, steps:m.steps, t:0, clash:bs.map(b => b.i)}; panel();
+  if (!calm) await new Promise(r => { const t0 = performance.now(); (function f(n) { anim.t = Math.min(1, (n - t0) / 1500); redraw(); anim.t < 1 ? requestAnimationFrame(f) : r(); })(t0); });
+  anim.t = 1; redraw(); if (bs.length) await wait(calm ? 0 : 500);
+  m.battles.filter(b => !bs.includes(b)).forEach(b => E.autoBattle(S, b));
+  if (bs.length) await fight(bs);
+  anim = null; m.battles.forEach(b => E.finishBattle(S, b)); V = E.vis(S, 0); redraw();
+  for (const a of S.ask || []) { const v = await dialog(`<h2>En kista</h2><p>${E.hero(S, a.h) ? E.hero(S, a.h).name : 'Hjälten'} har funnit en kista. Behåll guldet, eller dela ut det till folket och vinn deras förtroende?</p><div class="row"><button class="go" data-v="g">${a.gold} guld</button><button data-v="l">${a.lead} ledarskap</button></div>`); if (v === 'g') S.players[0].gold += a.gold; else { const x = E.hero(S, a.h); if (x) x.bonus += a.lead; }; } S.ask = null;
+  E.harvest(S); report = S.log.filter(l => l.p === 0); S.log = [];
+  if (S.win) { V = Array(N).fill(1); S.seen[0].fill(1); phase = 'over'; panel(); redraw(); const p = S.win.p, w = p === 0, nm = w ? 'Du' : S.players[p].name;
+    const how = {relic:`${nm} grävde upp reliken.`, cities:`${nm} behärskar ${E.goal(S)} städer.`, time:`Tiden är ute. ${nm} har flest städer och kartbitar.`}[S.win.how];
+    try { localStorage.removeItem(KEY); } catch (e) {} await dialog(`<h2>${w ? 'Riket är ditt' : 'Riket är förlorat'}</h2><p>${how}</p>${S.players.map((x, k) => `<div class="lord"><i style="background:${COL[x.fac][0]}"></i><b>${x.name}</b><span>${tally(k)}</span></div>`).join('')}<button class="go" data-v="1">Nytt parti</button>`); return begin(null, true); }
+  startPlan();
+}
+
+// ---- strider: alla bräden går i takt
+let F = null;
+function fight(bs) {
+  bs = [...bs].sort((a, b) => ctrl(b) - ctrl(a));
+  return new Promise(done => {
+    F = {done, L:bs.map(b => ({b, ctl:ctrl(b), side:b.ao === 0 ? 0 : 1, ord:{}, pick:null, set:{}, vw:{}, fx:[]})), busy:false, auto:!bs.some(ctrl), fire:false};
+    $('boards').innerHTML = F.L.map((x, k) => `<div class="bd ${x.ctl ? 'big' : ''}"><div><span style="color:${light(x.b.ao)}">${side(x.b, 0)}</span><span>${x.b.where}</span><span style="color:${light(x.b.dp)}">${side(x.b, 1)}</span></div><canvas id="b${k}"></canvas></div>`).join('');
+    $('boards').className = F.L.filter(x => x.ctl).length > 1 ? 'multi' : F.L.length > 1 && F.L[0].ctl ? 'mix' : ''; $('btw').hidden = false; F.L.forEach((x, k) => { x.cv = $('b' + k); x.g = x.cv.getContext('2d'); sync(x); if (x.ctl) x.cv.onclick = e => bTap(x, e); }); bSize(); bPlan(); if (F.auto) runAuto();
+  });
+}
+const ctrl = b => +(((b.ao === 0 && b.hero[0] > 0) || (b.dp === 0 && b.hero[1] > 0)) && E.alive(b, 0).length > 0 && E.alive(b, 1).length > 0), side = (b, z) => { const p = z ? b.dp : b.ao; return (z && b.vill) || (p < 0 ? 'Neutrala' : p ? S.players[p].name + (b.hn[z] ? ', ' + b.hn[z] : '') : b.hn[z] || 'Din stadsvakt'); }, who = p => p < 0 ? 'Neutrala' : S.players[p].name, light = p => p < 0 ? '#e0d6c8' : ['#ff9187','#8fc0ff','#cfa8ff','#6fe0cd'][S.players[p].fac];
+const sync = x => x.b.st.forEach(q => x.vw[q.id] = {pos:q.pos, n:q.n, dx:0, dy:0});
+function bSize() { if (!F) return; for (const x of F.L) { const w = x.cv.clientWidth || 300; x.s = Math.min(w / (R3 * 7.9), x.ctl || F.L.length < 2 ? Math.max(34, (innerHeight - 250) / 9.3) : 62); x.w = w; x.h = x.s * 9.3; x.cv.style.height = x.h + 'px'; x.cv.width = w * dpr; x.cv.height = x.h * dpr; x.ox = (w - x.s * R3 * 7.5) / 2; bDraw(x); } }
+const bx = (x, i) => x.ox + x.s * R3 * (i % 7 + .5 * ((i / 7 | 0) & 1) + .5), by = (x, i) => x.s * (1.5 * (i / 7 | 0) + 2);
+function bDraw(x) {
+  const {g:c, b, s} = x, t = b.terr; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#7cc3e8'; c.fillRect(0, 0, x.w, x.h);
+  c.fillStyle = '#b9e0f0'; c.fillRect(0, s * .5, x.w, s * .7); for (let k = -1; k < x.w / s / 1.5 + 1; k++) sprite(c, k % 3 ? 'mount' : 'oak', k * s * 1.5 + 20, s * 1.15, s * (k % 3 ? 1.1 : .8), NEU, false, true);
+  c.fillStyle = TC[t === 'f' ? 'f' : t === 'h' ? 'h' : 'g'][1]; c.fillRect(0, s * 1.05, x.w, x.h);
+  if (b.city) for (let k = 0; k < 3; k++) sprite(c, b.dp < 0 ? 'city' : 'city' + S.players[b.dp].fac, x.w - s * .7, s * (2.1 + k * 3.3), s * 1.9, col(b.dp));
+  const pk = x.pick && b.st.find(q => q.id === x.pick), R = pk && !b.done && !F.busy ? E.reach(b, pk) : {};
+  for (let i = 0; i < 35; i++) { const X = bx(x, i), Y = by(x, i); c.fillStyle = R[i] ? 'rgba(255,240,170,.5)' : 'rgba(255,255,255,.13)'; hexP(c, X, Y, s * .95); c.fill(); c.strokeStyle = 'rgba(34,18,26,.28)'; c.lineWidth = 1; c.stroke(); if (b.obs.includes(i)) sprite(c, i % 2 ? 'mount' : 'oak', X, Y + s * .6, s * 1.4, NEU, false, true); }
+  if (pk && !F.busy) { c.strokeStyle = '#ffd566'; c.lineWidth = 4; hexP(c, bx(x, pk.pos), by(x, pk.pos), s * .92); c.stroke(); }
+  if (x.ctl && !F.busy && !b.done) for (const q of E.alive(b, x.side)) { const o = x.ord[q.id]; if (!o) continue; const y = o.target && b.st.find(z => z.id === o.target && z.n > 0), to = y ? y.pos : o.to; if (to == null || to === q.pos) continue; const X = bx(x, q.pos), Y = by(x, q.pos), X2 = bx(x, to), Y2 = by(x, to), a = Math.atan2(Y2 - Y, X2 - X), e = y ? s * .75 : 0, ex = X2 - Math.cos(a) * e, ey = Y2 - Math.sin(a) * e; for (const [w, k] of [[7, '#22121a'], [3.5, x.set[q.id] ? '#ffd566' : '#fff']]) { c.strokeStyle = k; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(X + Math.cos(a) * s * .5, Y + Math.sin(a) * s * .5); c.lineTo(ex, ey); c.moveTo(ex - Math.cos(a - .6) * s * .3, ey - Math.sin(a - .6) * s * .3); c.lineTo(ex, ey); c.lineTo(ex - Math.cos(a + .6) * s * .3, ey - Math.sin(a + .6) * s * .3); c.stroke(); } }
+  if (x.ctl && !F.busy && !b.done) for (const q of E.alive(b, x.side)) if ((x.ord[q.id] || {}).to === q.pos && !U[q.t].shot) { const X = bx(x, q.pos) - s * .55, Y = by(x, q.pos) - s * .55; c.fillStyle = '#ffd566'; c.strokeStyle = '#22121a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(X - s * .2, Y - s * .2); c.lineTo(X + s * .2, Y - s * .2); c.quadraticCurveTo(X + s * .2, Y + s * .15, X, Y + s * .28); c.quadraticCurveTo(X - s * .2, Y + s * .15, X - s * .2, Y - s * .2); c.closePath(); c.fill(); c.stroke(); }
+  const L = b.st.filter(q => x.vw[q.id].n > 0 && !(b.broke === q.side && !F.busy)).sort((a, d) => a.pos - d.pos);
+  for (const q of L) { const v = x.vw[q.id], X = bx(x, v.pos) + v.dx, Y = by(x, v.pos) + v.dy, k = col(q.side ? b.dp : b.ao); if (v.hit) { c.globalAlpha = .6; } sprite(c, q.t, X, Y + s * .6, s * (U[q.t].lead > 13 ? 1.85 : 1.55), k, q.side === 1); c.globalAlpha = 1; badge(c, X + (q.side ? -1 : 1) * s * .4, Y + s * .62, v.n, k[1], s * .95); }
+  // pågående magi: en färgad prick per verkan, och en ring kring målet för den besvärjelse som är vald
+  for (const q of L) if (!F.busy) ['bless', 'stone', 'curse', 'hold'].filter(k => q[k] > b.round).forEach((k, j) => { const X = bx(x, q.pos) - s * .3 + j * s * .3, Y = by(x, q.pos) - s * .95; c.fillStyle = SPC[j = ['bless', 'stone', 'curse', 'hold'].indexOf(k)]; c.strokeStyle = '#22121a'; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, s * .13, 0, 7); c.fill(); c.stroke(); });
+  if (x.ctl && !F.busy && x.ord.spell) for (const q of L) if (q.id === x.ord.spell.t || (x.ord.spell.t == null && (E.SPELL[x.ord.spell.s].on === 'alla egna') === (q.side === x.side))) { c.strokeStyle = SPC[E.SPELL[x.ord.spell.s].fac]; c.lineWidth = 4; c.setLineDash([7, 5]); c.beginPath(); c.arc(bx(x, q.pos), by(x, q.pos), s * .85, 0, 7); c.stroke(); c.setLineDash([]); }
+  for (const f of x.fx) { if (f.shot) { const k = Math.min(1, f.p * 1.6), X = f.x + (f.x2 - f.x) * k, Y = f.y + (f.y2 - f.y) * k - Math.sin(k * 3.14) * s * .8; c.strokeStyle = '#22121a'; c.lineWidth = 3; c.beginPath(); c.moveTo(X - (f.x2 - f.x) * .07, Y - (f.y2 - f.y) * .07); c.lineTo(X, Y); c.stroke(); }
+    if (f.fire) for (const [r, k] of [[1.15, SPC[E.SPELL[f.s].fac]], [.7, '#fff']]) { c.fillStyle = k; c.beginPath(); c.arc(f.x2, f.y2, s * r * Math.sin(f.p * 3.14), 0, 7); c.globalAlpha = .5; c.fill(); c.globalAlpha = 1; }
+    c.font = `800 ${s * .55}px "Alegreya Sans"`; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#22121a'; const T = f.tag ? E.SPELL[f.s].name : f.k === 'heal' || f.up ? 'Läkt' : (f.fl ? 'Flank! ' : '') + (f.kill ? `−${f.kill}` : `${f.dmg} skada`); c.strokeText(T, f.x2, f.y2 - s * (.9 + f.p * .5)); c.fillStyle = f.k === 'heal' || f.up ? '#b9f58c' : f.kill ? '#ffe08a' : '#fff'; c.fillText(T, f.x2, f.y2 - s * (.9 + f.p * .5)); }
+  if (b.done && !F.busy) { const my = b.ao === 0 ? 0 : b.dp === 0 ? 1 : -1, w = b.done === 'A' ? 0 : 1, m = my < 0 ? `${w ? b.vill || who(b.dp) : who(b.ao)} vann` : b.done === 'T' ? (my ? 'Ni höll stånd' : 'Reträtt') : my === w ? 'Seger' : 'Nederlag'; c.fillStyle = 'rgba(43,15,27,.72)'; c.fillRect(0, x.h / 2 - s * .9, x.w, s * 1.8); c.fillStyle = '#ffd566'; c.font = `700 ${Math.min(s * 1.3, x.w / 9)}px "Grenze Gotisch",serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(m, x.w / 2, x.h / 2); if (b.broke != null) { c.font = `700 ${Math.max(14, s * .36)}px "Alegreya Sans",sans-serif`; c.fillStyle = '#fff'; c.fillText('Moralen brast', x.w / 2, x.h / 2 + s * .68); } }
+}
+function bPlan() {
+  const act = F.act && !F.act.b.done ? F.act : F.L.find(x => x.ctl && !x.b.done), over = F.L.every(x => x.b.done); left = 20;
+  for (const x of F.L) { sync(x); x.set = {}; x.pick = null; if (x.ctl && !x.b.done) { x.ord = E.aiBattle(x.b, x.side); delete x.ord.spell; x.pick = E.alive(x.b, x.side)[0].id; } bDraw(x); }
+  const n = Math.max(...F.L.map(x => x.b.round)); $('bH').textContent = over ? 'Striderna är över' : `${F.L.length > 1 ? F.L.length + ' strider samtidigt' : 'Strid'}, runda ${n + 1} av ${E.ROUNDS}`;
+  $('bRound').textContent = over ? 'Fortsätt' : 'Kör rundan'; $('bRound').hidden = !over && F.auto; $('bAuto').hidden = over || F.auto; $('bRound').disabled = false; F.fire = false; fireBtn(act); F.act = act;
+  $('bMsg').textContent = over ? '' : F.auto ? 'Trupperna strider på egen hand.' : 'Pilarna är förslag. Peka på en egen trupp och sedan på en fiende eller en ljus ruta för att ändra. Sköld betyder försvar. Alla order utförs samtidigt.';
+  if (over) $('bRound').focus();
+}
+const SPC = ['#ffe27a', '#c9b79a', '#b46cff', '#5fe08a'];
+function fireBtn(x) {
+  const m = $('mag'); m.hidden = !x || F.auto; if (m.hidden) return; const l = x.b.hero[x.side], n = F.L.filter(z => z.ctl).length > 1, o = x.ord.spell;
+  m.innerHTML = `<p><b>${x.b.mana[x.side]} mana</b> ${n ? x.b.hn[x.side] : 'Magi'}</p>` + E.spellsOf(S.players[0].fac).map(k => { const q = E.SPELL[k], low = l < q.lvl; return `<button data-k="${k}" ${E.canCast(x.b, x.side, k) ? '' : 'disabled'} aria-pressed="${F.fire === k || !!o && o.s === k}"><span>${q.name}, ${q.cost} mana</span><small>${low ? `Kräver nivå ${q.lvl}` : q.txt(q.p(l))}</small></button>`; }).join('');
+  m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (F.busy) return; const k = b.dataset.k, q = E.SPELL[k], had = (x.ord.spell || {}).s === k || F.fire === k; delete x.ord.spell; F.fire = false;
+    if (!had) { if (q.on.startsWith('alla')) x.ord.spell = {s:k}; else F.fire = k; $('bMsg').textContent = F.fire ? `${q.name}: peka på ${q.on === 'vän' ? 'en egen trupp' : 'en fiende'}.` : `${q.name} kastas när du kör rundan.`; } else $('bMsg').textContent = 'Besvärjelsen är avbruten.'; fireBtn(x); bDraw(x); });
+}
+function bTap(x, e) {
+  if (F.busy || F.auto || x.b.done) return; if (F.act !== x) { F.act = x; F.fire = false; } const r = x.cv.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top; let i = -1, d = x.s * x.s; for (let k = 0; k < 35; k++) { const q = (bx(x, k) - X) ** 2 + (by(x, k) - Y) ** 2; if (q < d) { d = q; i = k; } } if (i < 0) return;
+  const q = x.b.st.find(z => z.n > 0 && z.pos === i);
+  if (q && F.fire && (E.SPELL[F.fire].on === 'vän') === (q.side === x.side)) { x.ord.spell = {s:F.fire, t:q.id}; $('bMsg').textContent = `${E.SPELL[F.fire].name} kastas på ${U[q.t].name.toLowerCase()} när du kör rundan.`; F.fire = false; }
+  else if (q && q.side === x.side) { if (x.pick === q.id) { x.ord[q.id] = {to:q.pos}; x.set[q.id] = 1; } x.pick = q.id; F.fire = false; showPick(x); }
+  else if (x.pick && (q || !x.b.obs.includes(i))) { x.ord[x.pick] = q ? {target:q.id} : {to:i}; x.set[x.pick] = 1; const nx = E.alive(x.b, x.side).find(z => !x.set[z.id]); if (nx) x.pick = nx.id; }
+  fireBtn(x); bDraw(x);
+}
+const showPick = x => { const q = x.b.st.find(z => z.id === x.pick); if (q) $('bMsg').textContent = `${U[q.t].name}: ${[skills(q.t), `steg ${U[q.t].spd}`, `skada ${U[q.t].d.join('–')}`, `liv ${U[q.t].hp}`, q.bless > x.b.round && 'välsignad', q.stone > x.b.round && 'stenhud', q.curse > x.b.round && 'förbannad', q.hold > x.b.round && 'fastrotad'].filter(Boolean).join(', ')}. Peka en gång till på truppen för att försvara.`; };
+async function bRun() {
+  if (F.busy) return; if (F.L.every(x => x.b.done)) { $('btw').hidden = true; const d = F.done; F = null; return d(); }
+  F.busy = true; $('bRound').disabled = true; let M = 1;
+  for (const x of F.L) { x.q = []; if (x.b.done) continue; const o = [E.aiBattle(x.b, 0), E.aiBattle(x.b, 1)]; if (x.ctl && !F.auto) o[x.side] = x.ord; x.q = E.battleRound(S, x.b, o[0], o[1]); M = Math.max(M, x.q.length); }
+  const D = Math.max(110, Math.min(300, 3200 / M)), end = M * D;
+  if (!calm) await new Promise(r => { const t0 = performance.now(); (function f(now) { const t = now - t0; if (!F) return r(); for (const x of F.L) { x.fx = []; x.q.forEach((ev, k) => { const p = (t - k * D) / D; if (p < 0) return; const v = x.vw[ev.k === 'move' ? ev.id : ev.tid];
+      if (ev.k === 'move') { const W2 = [ev.from, ...ev.path], z = Math.min(.9999, p) * ev.path.length, a = Math.floor(z), u = z - a; if (p < 1) { v.pos = W2[a]; v.dx = (bx(x, W2[a + 1]) - bx(x, W2[a])) * u; v.dy = (by(x, W2[a + 1]) - by(x, W2[a])) * u - Math.abs(Math.sin(u * 3.14)) * x.s * .15; } else if (!ev.z) { ev.z = 1; v.pos = W2[W2.length - 1]; v.dx = v.dy = 0; } }
+      else { const a = ev.id && x.vw[ev.id], X2 = bx(x, v.pos), Y2 = by(x, v.pos); if (a && !ev.shot && ev.k !== 'heal' && p < 1) { const k2 = Math.sin(p * 3.14) * .35; a.dx = (X2 - bx(x, a.pos)) * k2; a.dy = (Y2 - by(x, a.pos)) * k2; } v.hit = ev.k !== 'heal' && !ev.up && !ev.tag && p > .3 && p < .8; if (p >= .5) v.n = ev.k === 'heal' || ev.up ? ev.left : Math.min(v.n, ev.left); if (p >= 1 && !ev.z) { ev.z = 1; if (a) a.dx = a.dy = 0; } if (p < 2.2) x.fx.push({...ev, p:Math.min(1, p / 2), fire:ev.k === 'spell' && p < 2, shot:ev.shot && p < .65, x:a ? bx(x, a.pos) : 0, y:a ? by(x, a.pos) : 0, x2:X2, y2:Y2}); } }); bDraw(x); }
+      t < end + 450 ? requestAnimationFrame(f) : r(); })(t0); });
+  if (!F) return; F.L.forEach(x => { x.fx = []; for (const k in x.vw) x.vw[k].hit = false; }); F.busy = false; bPlan();
+}
+async function runAuto() { F.auto = true; bPlan(); while (F && F.L.some(x => !x.b.done)) { await wait(calm ? 0 : 200); await bRun(); } }
+$('bRound').onclick = bRun; $('bAuto').onclick = () => { if (!F.busy) runAuto(); };
+
+// ---- start
+const side4 = f => `<button class="fac" data-v="${f}" style="--k:${COL[f][0]}"><canvas data-f="${f}"></canvas><b>${E.FAC[f].name}</b><small>${E.FAC[f].units.map(t => U[t].name.toLowerCase()).join(', ')}</small><small>${E.FAC[f].trait}</small><small>Magi: ${E.spellsOf(f).map(k => E.SPELL[k].name.toLowerCase()).join(', ')}</small></button>`;
+function choose() { const p = dialog(`<h2>Välj ditt rike</h2><p>De andra tre rikena styrs av datorn.</p><div class="facs">${[0,1,2,3].map(side4).join('')}</div>`); $('dlg').querySelectorAll('[data-f]').forEach(c => { const f = +c.dataset.f, w = c.clientWidth || 260; c.width = w * dpr; c.height = 84 * dpr; const q = c.getContext('2d'); q.scale(dpr, dpr); [...E.FAC[f].units.slice(1), 'hero' + f].forEach((t, k) => sprite(q, t, w * (.1 + k * .2), 78, Math.min(66, w * .23), COL[f])); }); return p; }
+const help = first => dialog(`<canvas id="dcan"></canvas><h2>Banér och relik</h2><p>Tre furstar vill ha samma rike som du. Ni drar era arméer samtidigt, och alla strider utkämpas samtidigt.</p><ul><li><b>Vinn</b> genom att hålla ${E.goal(S)} av ${S.cities.length} städer, eller gräv upp reliken före tur ${E.MAXT}. Annars vinner den som har flest städer och kartbitar.</li><li><b>Hjältar</b> leder alla trupper. Du kan ha upp till ${E.MAXH} och styr deras strider själv. Nya värvas i dina städer.</li><li><b>Städer</b> ger guld varje tur. Ställ en hjälte i en egen stad för att köpa trupper.</li><li><b>Ge order:</b> peka på en hjälte och sedan på målet. Siffran visar hur många turer marschen tar.</li><li><b>Moral:</b> en hjälte som nästan är slagen förlorar sina sista trupper. Hälften kan gå över till segrarens hjälte, resten deserterar.</li><li><b>Fångar:</b> en hjälte som slås av en fiendehjälte tas till fånga. Betala lösen, eller vänta på en flykt.</li><li><b>Förstärkning:</b> hjältar på rutan intill en strid rycker in på din sida.</li><li><b>I strid:</b> varje hjälte har mana och tre besvärjelser från sitt rike. Du får kasta en per runda. Anfall från två håll ger flankering, 25 procent mer skada. En trupp som försvarar sig tar 25 procent mindre skada och kan inte flankeras.</li><li><b>Kartbitar</b> finns i ruiner och hos fyra efterlysta skurkar. Med minst ${E.DIG} bitar kan en hjälte gräva. Jämför kartan med terrängen och leta upp krysset.</li></ul><label class="chk"><input type="checkbox" id="kP" ${sprite.paint !== false ? 'checked' : ''}>Målade figurer (prov: svärdsmän, riddare, skelett och Kungarikets borgar)</label><div class="row"><button class="go" data-v="1">${first ? 'Tillbaka' : 'Tillbaka till spelet'}</button>${first ? '' : '<button data-v="n">Nytt parti</button>'}</div>`);
+function poster() { $('kP').onchange = e => { sprite.paint = e.target.checked; try { localStorage.setItem(KEY + '-m', +e.target.checked); } catch (x) {} repaint(); }; const c = $('dcan'), w = c.clientWidth; c.width = w * dpr; c.height = 150 * dpr; const q = c.getContext('2d'); q.scale(dpr, dpr); q.fillStyle = '#e8895a'; q.fillRect(0, 0, w, 150); q.fillStyle = '#ffd58a'; q.beginPath(); q.arc(w * .68, 70, 34, 0, 7); q.fill(); for (let k = 0; k < 7; k++) sprite(q, 'mount', k * w / 6, 118, 74 + hs(k, 2) * 40, NEU, k % 2, true); q.fillStyle = '#5d9a48'; q.beginPath(); q.ellipse(w / 2, 175, w * .8, 68, 0, 0, 7); q.fill(); sprite(q, 'city', w * .86, 128, 92, COL[1]); ['milis','svard','hero','grip','troll'].forEach((t, k) => sprite(q, t, w * (.09 + k * .145), 140, t === 'hero' ? 100 : 72, COL[t === 'troll' ? 1 : 0], t === 'troll')); }
+const repaint = () => { if (!S) return; if (phase === 'plan' || phase === 'over') panel(); redraw(); if (F) F.L.forEach(bDraw); };
+try { sprite.paint = localStorage.getItem(KEY + '-m') !== '0'; } catch (e) {}
+let rt; addEventListener('spritar', () => { clearTimeout(rt); rt = setTimeout(repaint, 60); });
+function start(old) { $('start').hidden = false; $('s1').hidden = !old; $('s2').className = old ? '' : 'go'; $('s2').textContent = old ? 'Nytt parti' : 'Börja spela'; return new Promise(r => { $('s1').onclick = () => { $('start').hidden = true; r(1); }; $('s2').onclick = () => { $('start').hidden = true; r(0); }; $('s3').onclick = () => { help(true); poster(); }; }); }
+async function begin(d, again) {
+  const open = (x, rep) => { S = x; report = rep; anim = null; fit(); cam.s = Math.max(cw / (R3 * (cw < 600 ? 11 : 17)), 24); drawTerr(); startPlan(); const h = E.heroes(S, 0)[0]; center(h ? h.i : S.cities[0].i); return h; };
+  if (d) { open(d.S, d.report || []); if (d.hot || await start(true)) { left = 90; return; } again = true; }
+  open(E.newGame((Date.now() % 2147483647) | 0), []); try { localStorage.removeItem(KEY); } catch (e) {}
+  if (!again) await start(false);
+  const f = +await choose(), h = open(E.newGame((Date.now() % 2147483647) | 0, f), []); if (h) select(h.i, h.id);
+}
+$('bHelp').onclick = async () => { if (phase !== 'plan') return; const p = help(false); poster(); if (await p === 'n') begin(null, true); };
+$('bEnd').onclick = endTurn; $('zi').onclick = () => zoom(1.25); $('zo').onclick = () => zoom(.8);
+$('bClock').onclick = e => { clock = !clock; left = F ? 20 : 90; e.target.setAttribute('aria-pressed', clock); e.target.textContent = clock ? `${left} s` : 'Klocka'; toast(clock ? 'Klockan är på: 90 sekunder per tur, 20 per stridsrunda.' : 'Klockan är av.'); };
+setInterval(() => { if (!clock || !$('dlg').hidden || !$('start').hidden || (phase !== 'plan' && !(F && !F.busy && !F.auto))) return; $('bClock').textContent = `${--left} s`; if (F) $('bRound').textContent = F.L.every(x => x.b.done) ? 'Fortsätt' : `Kör rundan (${left})`; if (left <= 0) F ? bRun() : endTurn(); }, 1000);
+addEventListener('keydown', e => { if (!$('dlg').hidden || !$('start').hidden || e.target.closest('button,input')) return; if (e.key === 'Enter') F ? bRun() : endTurn(); if (e.key === 'Escape' && !F) select(null); });
+const ro = new ResizeObserver(() => { fit(); bSize(); }); ro.observe($('mapw')); ro.observe($('boards'));
+(function loop() { if (dirty && S && terr) { dirty = false; draw(); } requestAnimationFrame(loop); })();
+document.fonts && document.fonts.ready.then(() => { redraw(); if (F) F.L.forEach(bDraw); });
+const hot = window.claude && window.claude.hot; let kept = null; try { kept = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (hot && hot.snapshot) hot.snapshot(() => phase === 'plan' ? {S, report} : {});
+const boot = d => begin(d && d.S && d.S.v === 3 ? {...d, hot:1} : kept && kept.S && kept.S.v === 3 ? kept : null);
+hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data);
+window.spel = {get S() { return S; }, get F() { return F; }, get phase() { return phase; }, tap, endTurn, bRun, center};
+}
+</script></body></html>

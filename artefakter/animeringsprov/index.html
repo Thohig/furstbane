@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><title>Animeringsprov</title>
+<meta name="claude:search" content="Ett animeringsprov för ett fantasyspel. Fem svärdsmän och sex skelett marscherar, slår och faller på ett målat slagfält, sett i flack vinkel. Knappar styr vem som anfaller, tempo och hur starka penseldragen är, och varje rörelse kan ses i närbild. Mörk oljemålad stil.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Grenze+Gotisch:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#e9e0cf;--mut:#b9ad97;--go:#d8b26a;--ln:#6d5a3a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#121014;color:var(--ink);font:500 17px/1.45 "Alegreya Sans",Candara,sans-serif}
+h1,h2{font-family:"Grenze Gotisch",serif;font-weight:600;line-height:1.05;margin:0}h1{font-size:clamp(32px,5vw,44px)}h2{font-size:27px;color:var(--go)}p{margin:0;color:var(--mut)}
+button,select{font:inherit;font-weight:700;color:var(--ink);background:linear-gradient(#2a2523,#1a1718);border:1px solid var(--ln);border-radius:3px;min-height:46px;padding:6px 16px;cursor:pointer}
+button:hover{border-color:var(--go)}button.a{background:linear-gradient(#7c2322,#4a1214);border-color:#b08d4e}button[aria-pressed=true]{background:#4a1b1a;border-color:var(--go)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+main{max-width:1500px;margin:auto;padding:18px 16px 40px;display:grid;gap:16px}
+#f{width:100%;aspect-ratio:16/9;display:block;border:2px solid var(--ln);background:#2a2420}
+.r{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}label{display:flex;gap:10px;align-items:center}input{accent-color:var(--go);width:150px;height:30px}
+.n{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}.n canvas{width:100%;aspect-ratio:4/3;display:block;border:2px solid var(--ln)}.n figure{margin:0;display:grid;gap:6px}
+</style></head><body><main>
+<header><h1>Animeringsprov</h1><p>Svärdsmän mot skelett i den flackare stridsvyn. Varje rörelse är 3 till 8 målade bilder.</p></header>
+<canvas id="f" width="1600" height="900" aria-label="Slagfält där svärdsmän och skelett slåss"></canvas>
+<div class="r"><button class="a" id="a0">Svärdsmännen anfaller</button><button class="a" id="a1">Skeletten anfaller</button><button id="om">Börja om</button><button id="pa" aria-pressed="false">Paus</button>
+<label>Tempo <input type="range" id="te" min="0.2" max="1.6" step="0.1" value="1"></label>
+<label>Penseldrag <select id="pe"><option value="stark">Starka</option><option value="svag">Svaga</option></select></label></div>
+<section style="display:grid;gap:12px"><h2>Närbild</h2><div class="r" id="mo"></div><div class="n"><figure><canvas id="n0" width="800" height="600"></canvas>Svärdsman</figure><figure><canvas id="n1" width="800" height="600"></canvas>Skelett</figure></div></section>
+</main>
+<script>
+{
+const $ = i => document.getElementById(i), Z = 400, C = 7, FOT = .7155, KL = {sta:[0, 6, 7], ga:[6, 8, 9], sla:[14, 8, 11], traff:[22, 3, 9], fall:[25, 8, 11]}, NM = ['svard', 'skelett'];
+const HM = [[99.7936, 46.2222, 800.3], [0.0125051, -4.45415, 551.514], [0.000123775, 0.0577737, 1.0]], SC = [0.13314, 21.3673], HW = 1.12 * Math.sqrt(3), hex = (c, r) => [HW * (c - 3 + .5 * (r & 1)) - .45, 1.68 * (2 - r)];
+// markpunkt till bildpunkt, i bildens 1600x900
+const proj = (x, y) => { const w = HM[2][0] * x + HM[2][1] * y + HM[2][2]; return [(HM[0][0] * x + HM[0][1] * y + HM[0][2]) / w, (HM[1][0] * x + HM[1][1] * y + HM[1][2]) / w]; };
+const bild = u => { const i = new Image(); i.onload = () => { i.ok = 1; }; i.src = u; return i; }, falt = bild('falt.webp'), ark = {}, sk = {};
+for (const n of NM) for (const v of ['stark', 'svag']) ark[n + v] = bild(`${n}-${v}.webp`);
+let pens = 'stark', tempo = 1, paus = matchMedia('(prefers-reduced-motion:reduce)').matches, U = [], P = [], jobb = [], tid = 0, upptagen = false, visa = 'sla', nt = 0;
+const g = $('f').getContext('2d'), N = [$('n0').getContext('2d'), $('n1').getContext('2d')];
+function skugga(n) { const k = n + pens, a = ark[k]; if (!a.ok) return null; if (!sk[n]) { const c = document.createElement('canvas'); c.width = a.width / 2; c.height = a.height / 2; const q = c.getContext('2d'); q.drawImage(a, 0, 0, c.width, c.height); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#140d0a'; q.fillRect(0, 0, c.width, c.height); sk[n] = c; } return sk[n]; }
+function rita(q, n, f, x, y, w, al = 1) { const a = ark[n + pens]; if (!a.ok) return; const cx = f % C * Z, cy = (f / C | 0) * Z, s = skugga(n);
+  q.save(); q.globalAlpha = .42 * al; q.translate(x, y); q.transform(1, 0, -.95, .3, 0, 0); q.drawImage(s, cx / 2, cy / 2, Z / 2, Z / 2, -w / 2, -w * FOT, w, w); q.restore();
+  q.globalAlpha = al; q.drawImage(a, cx, cy, Z, Z, x - w / 2, y - w * FOT, w, w); q.globalAlpha = 1; }
+const ruta = (k, t, loop) => { const [s, n, f] = KL[k], i = Math.floor(t * f); return s + (loop ? i % n : Math.min(n - 1, i)); };
+function ny() { jobb = []; P = []; upptagen = false; U = []; const F = [[[.42,-.52],[-.42,-.5],[.02,.08],[.62,.2],[-.56,.34]], [[-.42,-.5],[.42,-.52],[0,.04],[-.62,.14],[.6,.2],[-.2,.56]]];
+  F.forEach((L, s) => { const [hx, hy] = hex(s ? 5 : 1, 2); L.forEach(([a, b]) => U.push({s, x:hx + a, y:hy + b, hx:hx + a, hy:hy + b, k:'sta', t:Math.random() * 2, v:.92 + Math.random() * .16, lev:true, dod:0})); }); knapp(); }
+const lev = s => U.filter(u => u.s === s && u.lev), om = (d, f) => jobb.push({t:tid + d, f}), spela = (u, k) => { u.k = k; u.t = 0; };
+function gnista(x, y, n, c) { for (let i = 0; i < n; i++) P.push({x, y, h:.75 + Math.random() * .5, vx:(Math.random() - .5) * 1.6, vh:Math.random() * 2.2, l:.25 + Math.random() * .35, c}); }
+const damm = (x, y, n) => { for (let i = 0; i < n; i++) P.push({x:x + (Math.random() - .5) * .5, y, h:.03, vx:(Math.random() - .5) * .5, vh:.25 + Math.random() * .3, l:.7 + Math.random() * .6, r:.12 + Math.random() * .14}); };
+function traffa(m, dor) { const u = m; if (!u.lev) return; gnista(u.x, u.y - .05, u.s ? 7 : 10, u.s ? '#efe3c0' : '#ffd27a'); if (dor) { u.lev = false; spela(u, 'fall'); om(.55, () => damm(u.x, u.y, 6)); } else { spela(u, 'traff'); om(.34, () => u.lev && spela(u, 'sta')); } }
+function hugg(s, dor) { const A = lev(s), D = lev(1 - s); if (!A.length || !D.length) return; const offer = [...D].sort((a, b) => Math.random() - .5).slice(0, dor); let max = 0;
+  A.forEach((u, i) => { const d = i * .13 + Math.random() * .12, m = i < offer.length ? offer[i] : D[i % D.length]; max = Math.max(max, d); om(d, () => { if (!u.lev) return; spela(u, 'sla'); om(3.6 / 11, () => traffa(m, i < offer.length)); om(8 / 11, () => u.lev && u.k === 'sla' && spela(u, 'sta')); }); }); return max + 1.1; }
+function anfall(s) { if (upptagen || !lev(0).length || !lev(1).length) return; upptagen = true; knapp(); const A = lev(s), D = lev(1 - s), front = s ? Math.max(...D.map(u => u.x)) : Math.min(...D.map(u => u.x)), nos = s ? Math.min(...A.map(u => u.x)) : Math.max(...A.map(u => u.x)), dx = front + (s ? 1.02 : -1.02) - nos; let T = 0;
+  A.forEach(u => { const d = Math.random() * .35, tx = u.x + dx, tt = Math.abs(dx) / 1.35 / u.v; T = Math.max(T, d + tt); om(d, () => { spela(u, 'ga'); u.t = Math.random(); u.mal = tx; }); });
+  let t = T + .35; om(t, () => { const a = hugg(s, 2) || 0; om(a + .25, () => { const b = hugg(1 - s, 1) || 0; om(b + .25, () => { const c = hugg(s, 2) || 0; om(c + .5, () => { upptagen = false; knapp(); }); }); }); }); }
+function knapp() { const slut = !lev(0).length || !lev(1).length; $('a0').disabled = $('a1').disabled = upptagen || slut; $('pa').setAttribute('aria-pressed', paus); $('pa').textContent = paus ? 'Fortsätt' : 'Paus'; }
+function steg(d) { tid += d; for (let i = 0; i < jobb.length; i++) if (jobb[i].t <= tid) { const f = jobb[i].f; jobb.splice(i--, 1); f(); }
+  for (const u of U) { u.t += d * (u.lev ? u.v : 1); if (u.k === 'ga' && u.mal != null) { const r = Math.sign(u.mal - u.x); u.x += r * 1.35 * u.v * d; if (Math.random() < d * 1.6) damm(u.x, u.y, 1); if (Math.sign(u.mal - u.x) !== r) { u.x = u.mal; u.mal = null; spela(u, 'sta'); } } if (!u.lev) u.dod += d; }
+  P = P.filter(p => { p.l -= d; p.x += p.vx * d; p.h += p.vh * d; if (!p.r) p.vh -= 6 * d; return p.l > 0 && p.h > 0; }); }
+function scen() { g.imageSmoothingQuality = 'high'; if (falt.ok) g.drawImage(falt, 0, 0, 1600, 900); else { g.fillStyle = '#2a2420'; g.fillRect(0, 0, 1600, 900); }
+  for (const u of [...U].sort((a, b) => (a.lev - b.lev) || b.y - a.y)) { const [x, y] = proj(u.x, u.y), h = SC[0] * y + SC[1], w = h * 4.409 * .8 * u.v ** .3; rita(g, NM[u.s], ruta(u.k, u.t, u.k === 'sta' || u.k === 'ga'), x, y, w, u.lev ? 1 : Math.max(.75, 1 - u.dod * .02)); }
+  for (const p of P) { const [x, y] = proj(p.x, p.y), h = SC[0] * y + SC[1]; if (p.r) { g.globalAlpha = Math.min(.22, p.l * .3); g.fillStyle = '#b79a72'; g.beginPath(); g.ellipse(x, y - p.h * h, p.r * h * (1.6 - p.l * .5), p.r * h * .55, 0, 0, 7); g.fill(); } else { g.globalAlpha = Math.min(1, p.l * 4); g.fillStyle = p.c; g.fillRect(x, y - p.h * h, 3.4, 3.4); } } g.globalAlpha = 1; }
+function nara() { N.forEach((q, s) => { q.imageSmoothingQuality = 'high'; if (falt.ok) q.drawImage(falt, s ? 1180 : 380, 520, 360, 270, 0, 0, 800, 600); const loop = visa === 'sta' || visa === 'ga', d = KL[visa][1] / KL[visa][2], t = loop ? nt : nt % (d + (visa === 'fall' ? 1.4 : .5)); rita(q, NM[s], ruta(visa, t, loop), visa === 'fall' ? (s ? 370 : 460) : 400, 520, 1000); }); }
+let sist = 0; function varv(n) { const d = Math.min(.05, (n - sist) / 1000) * tempo; sist = n; if (!paus) { steg(d); nt += d; } scen(); nara(); requestAnimationFrame(varv); }
+$('a0').onclick = () => anfall(0); $('a1').onclick = () => anfall(1); $('om').onclick = ny; $('pa').onclick = () => { paus = !paus; knapp(); }; $('te').oninput = e => { tempo = +e.target.value; }; $('pe').onchange = e => { pens = e.target.value; };
+$('mo').innerHTML = [['sta', 'Stå'], ['ga', 'Gå'], ['sla', 'Slå'], ['traff', 'Träffad'], ['fall', 'Falla']].map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === visa}">${n}</button>`).join('');
+$('mo').querySelectorAll('button').forEach(b => b.onclick = () => { visa = b.dataset.k; nt = 0; $('mo').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+ny(); om(1.2, () => anfall(0)); requestAnimationFrame(varv); window.prov = {get U() { return U; }, get upptagen() { return upptagen; }};
+}
+</script></body></html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><title>Grafikdemo</title>
+<meta name="claude:search" content="Ett grafikdemo för ett fantasyspel med sex animerade situationer: riddaranfall, pilregn, en benmagiker som väcker döda, en bendrake med grön eld, arméer på marsch över kartan och ett helt slag. Man kan pausa, sakta ner och byta mellan filmkamera och spelvy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Grenze+Gotisch:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#e9e0cf;--mut:#b9ad97;--go:#d8b26a;--ln:#6d5a3a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#121014;color:var(--ink);font:500 17px/1.45 "Alegreya Sans",Candara,sans-serif}
+h1{font:600 clamp(32px,5vw,44px)/1.05 "Grenze Gotisch",serif;margin:0}p{margin:0;color:var(--mut)}
+button{font:inherit;font-weight:700;color:var(--ink);background:linear-gradient(#2a2523,#1a1718);border:1px solid var(--ln);border-radius:3px;min-height:46px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--go)}button[aria-pressed=true]{background:linear-gradient(#7c2322,#4a1214);border-color:var(--go)}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+main{max-width:1500px;margin:auto;padding:18px 16px 40px;display:grid;gap:14px}
+#f{width:100%;aspect-ratio:16/9;display:block;border:2px solid var(--ln);background:#2a2420}
+.r{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.k{gap:10px 18px}label{display:flex;gap:10px;align-items:center}input{accent-color:var(--go);width:150px;height:30px}
+</style></head><body><main>
+<h1>Grafikdemo</h1>
+<div class="r" id="v" role="group" aria-label="Situation"></div>
+<canvas id="f" width="1600" height="900" aria-label="Animerad scen från spelet"></canvas>
+<p id="o">Laddar bilderna …</p>
+<div class="r k"><button id="om">Spela igen</button><button id="pa" aria-pressed="false">Paus</button><button id="ka" aria-pressed="false">Hela fältet</button><label>Tempo <input type="range" id="te" min="0.1" max="1.5" step="0.1" value="1"></label></div>
+</main><script src="data.js"></script><script src="scener.js"></script><script>
+{
+const $ = i => document.getElementById(i), g = $('f').getContext('2d'), N = Object.keys(DEMO.S); let n = 'anfall', v = null, paus = false, tempo = 1, sist = 0, rest = 0, helt = 0, mal = 0;
+function start(s) { n = s; v = DEMO.varld(DEMO.S[s]); rest = 0; for (let i = 0; i < 4; i++) v.steg(1 / 60); $('o').textContent = DEMO.S[s].om; document.querySelectorAll('#v button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s)); }
+function visa() { const a = DEMO.kamera(DEMO.S[n].kam, v.tid), b = DEMO.HELA; v.rita(g, a.map((x, i) => DEMO.mix(x, b[i], helt)), 1600, 900); }
+function varv(t) { const d = Math.min(.06, (t - sist) / 1000); sist = t; helt += (mal - helt) * Math.min(1, d * 6); if (!paus) { rest += d * tempo; while (rest > 1 / 60) { v.steg(1 / 60); rest -= 1 / 60; } if (v.tid > DEMO.S[n].d + .8) start(n); } visa(); requestAnimationFrame(varv); }
+const p = x => { paus = x; $('pa').setAttribute('aria-pressed', x); $('pa').textContent = x ? 'Fortsätt' : 'Paus'; };
+$('v').innerHTML = N.map((s, i) => `<button data-s="${s}" aria-pressed="false">${i + 1}. ${DEMO.S[s].namn}</button>`).join('');
+DEMO.ladda('webb', META, VAG).then(() => { $('v').querySelectorAll('button').forEach(b => b.onclick = () => { p(false); start(b.dataset.s); }); $('om').onclick = () => { p(false); start(n); }; $('pa').onclick = () => p(!paus); $('ka').onclick = () => { mal = 1 - mal; $('ka').setAttribute('aria-pressed', !!mal); }; $('te').oninput = e => { tempo = +e.target.value; };
+  start('anfall'); if (matchMedia('(prefers-reduced-motion:reduce)').matches) p(true); window.demo = {get v() { return v; }, start}; requestAnimationFrame(t => { sist = t; varv(t); }); }).catch(() => { $('o').textContent = 'Bilderna gick inte att ladda. Ladda om sidan för att försöka igen.'; });
+}
+</script></body></html>

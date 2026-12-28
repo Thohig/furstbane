@@ -1,0 +1,54 @@
+.DS_Store
+__pycache__/
+.venv/
+node_modules/
+*.zip
+*.log
+*.pid
+/pid
+
+# Tunga filer som sparas utanför git: filmer, ljud, modeller och mellanbilder.
+# De finns i originalzippen eller görs om från skripten.
+filmer/
+*.mp4
+*.wav
+*.blend
+*.blend1
+*.exr
+*.npy
+*.png
+!artefakter/**/*.png
+blender/toon/
+koncept/s3/toon
+koncept/**/*-film-*.webp
+
+# privat, får inte bli publikt
+CLAUDE.local.md
+artefakter/teknisk-struktur/
+.claude/
+.kolla-privat
+.env*
+*.pem
+*.key
+# halvfärdigt arbete som väntar på ihopslagning
+/arbete/
+# mellanbilder från startskärmens skript
+/koncept/startskarm/exr/
+/koncept/startskarm/bild/
+/koncept/startskarm/arbete/stor/
+
+# --- utanför det publika repot (listas i arbete/publikt/REPO.md, kolla-publikt.sh läser den här filen) ---
+# typsnitt utan licensfil: Grenze Gotisch. Sidorna som använde det faller tillbaka på Georgia
+G.woff2
+# penselprogrammet färdigbyggt för Linux: byggs om med  cc -O3 -ffast-math -o maleri maleri.c -lm
+/koncept/maleri
+# äldre versioner av spelet
+/spel/index[0-9].html
+/spel/engine[0-9].js
+/spel/sprites[0-9].js
+/spel/sprites_new.py
+/spel/sheet.html
+# klotter: provbilder och en provsida vars bild och typsnitt saknas
+/koncept/t.html
+/koncept/n[0-9].jpg
+/koncept/tt[0-9].jpg

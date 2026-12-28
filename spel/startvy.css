@@ -1,0 +1,22 @@
+/* Startskärmen "Fyra riken". Allt ligger under #start.fv, så inget annat i spelet påverkas. */
+#start.fv{--sg:#f2bf3f;--sk:#fbeedb;position:fixed;inset:0;overflow:hidden;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:#120910;color:var(--sk)}
+#start.fv[hidden]{display:none}
+.fv .fv-bild,.fv .fv-bild *{position:absolute;pointer-events:none;user-select:none;-webkit-user-select:none}
+.fv .fv-bild,.fv .fv-bild picture{inset:0}.fv .fv-bg{inset:-2%;width:104%;height:104%;object-fit:cover}
+.fv .fv-lager{max-width:none}.fv .fv-bild canvas{inset:0;width:100%;height:100%}
+.fv .fv-topp{inset:0;background:linear-gradient(#0d0710d9,#0d071066 16%,#0d071000 34%)}
+.fv .fv-botten{inset:0;background:linear-gradient(#0d071000 64%,#0d0710c4)}
+.fv header{position:relative;width:100%;padding:max(2.2vh,env(safe-area-inset-top)) 5vw 0}
+#start.fv h1{font:700 clamp(46px,min(10.5vh,12.6vw),150px)/.92 "Grenze Gotisch","Old English Text MT",serif;margin:0 auto;padding:0;max-width:16ch;text-wrap:balance;text-shadow:0 .03em 0 #2b0f1b,0 .02em .10em #0d0710,0 0 .5em #0d0710}
+.fv .fv-marken{display:flex;gap:clamp(12px,1.6vh,22px);justify-content:center;margin-top:.7vh;padding:0;background:none}
+.fv .fv-marken svg{width:clamp(24px,3.7vh,46px);height:auto;filter:drop-shadow(0 2px 3px #0d0710)}
+#start.fv nav{position:relative;display:flex;gap:12px;justify-content:center;padding:0 16px max(3.4vh,16px,env(safe-area-inset-bottom))}
+#start.fv button{font:700 clamp(18px,2.3vh,26px)/1.1 "Alegreya Sans",Candara,sans-serif;color:var(--sk);background:#160a12e0;border:1px solid #fbeedb73;border-radius:6px;min-height:max(48px,6vh);padding:8px clamp(18px,2.6vh,34px);cursor:pointer;transition:background .15s,border-color .15s}
+#start.fv button:hover{background:#3a1626;border-color:var(--sg)}
+#start.fv button.go{border:2px solid var(--sg);color:#ffe3a0;background:#2b0f1be8}#start.fv button.go:hover{background:#57233a}
+#start.fv button:active{background:#6b2d48}
+#start.fv button:focus-visible{outline:3px solid var(--sg);outline-offset:3px}
+#start.fv.hog nav{flex-wrap:wrap;width:min(100%,460px);gap:10px}#start.fv.hog nav button{flex:1 1 40%}#start.fv.hog nav .go{flex-basis:100%}
+@media(min-width:600px) and (max-aspect-ratio:4/5){#start.fv.hog nav{width:560px}#start.fv button{font-size:24px;min-height:62px}}
+@media(prefers-reduced-motion:reduce){#start.fv button{transition:none}}
+.fv-bild .fv-lager,.fv-bild canvas{opacity:0;transition:opacity .45s}.fv-bild.fv-klar .fv-lager,.fv-bild.fv-klar canvas{opacity:1}@media(prefers-reduced-motion:reduce){.fv-bild .fv-lager,.fv-bild canvas{transition:none}}
