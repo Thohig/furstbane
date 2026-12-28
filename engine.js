@@ -1,0 +1,508 @@
+// Spelmotor för Furstarnas bane. Ingen DOM: samma fil ska kunna köras i webbläsaren och på servern.
+// All slump går genom state.rng, så samma frö + samma order ger samma parti.
+(function (root) {
+'use strict';
+// Kartans mått och innehåll. Allt som beror på storleken räknas ut här, utifrån provkartan 24 x 16 som reglerna balanserades på.
+// Värdet kan bytas innan filen laddas: globalThis.KARTA = {W:24, H:16}. W och H ska vara jämna.
+const KARTA = {W:30, H:20, stad:4, skurk:1, ruin:2, kista:3, ...root.KARTA}; // antal per fjärdedel av kartan
+const W = KARTA.W, H = KARTA.H, N = W * H;
+const SK = Math.sqrt(N / (24 * 16));                                                                                  // längdskala: 1 på 24 x 16, 1,25 på 30 x 20
+const GLES = Math.sqrt(N / (24 * 16) * 4 / KARTA.stad);                                                               // hur mycket längre det är mellan städerna
+const GLESP = Math.sqrt(N / (24 * 16) * 11 / (1 + KARTA.stad + KARTA.skurk + KARTA.ruin + KARTA.kista));              // samma för alla platser
+const MAXT = KARTA.maxt || Math.round(20.8 * SK), FRED = KARTA.fred != null ? KARTA.fred : Math.round(5.6 * SK);        // FRED: till och med den turen låter datorns furstar alla vara, utom den som brutit freden
+const CAPS = [2*W + 3, (H-3)*W + W-4, 2*W + W-4, (H-3)*W + 3];                                                        // huvudstäderna, ett hörn var
+// Utforskningen. Kan bytas före laddning med globalThis.SKATT. Styrkor räknas i ledarskap, alltså vad trupperna kräver av hjälten.
+const R = {
+  djup:8,                                  // så många rutor från närmaste huvudstad börjar ödemarken (på 30 x 20)
+  vakt:75, vaktSp:30,                      // vakt i ödemarkens städer: vakt till vakt + vaktSp
+  ruin0:26, ruin1:45,                      // vakt i ruin nära huvudstäderna / i ödemarken
+  folk:16, kista:2,                        // trupper som sluter upp vid en ruin nära hemmet, och hur många gånger mer en kista i ödemarken ger
+  gravFran:6, grav0:60, gravUpp:3, gravFolk:25, // gravhögar: första turen, vakt grav0 + gravUpp x turen, trupper som sluter upp
+  bitar:8, mal:.6,                         // kartbitar för att få gräva, andel av städerna för seger
+  vaktStad:100, vaktHuvud:140, vaktNy:45, vaktVaxt:15, // furstarnas stadsvakter: tak, tak i huvudstad, första turen, ökning per tur
+  spana:.8, aiStad:45, aiHuvud:80, aiMal:100, aiFalt:.3, aiGrav:150, // datorns värdering: okänd ruta, fiendestad, huvudstad, tillägg nära stadsmålet, fiendehjälte per ledarskap, gravhög
+  ...root.SKATT};
+const DJUP = Math.round(R.djup / 1.25 * SK);
+const VER = 4, PIECES = 8, ROUNDS = 8, DIG = R.bitar, MAXH = 5, BW = 7, BH = 5;
+
+// Trupper. Namnen står i texttabellerna: trupp.<nyckel>. shot skjuter, fly flyger över allt, övriga nycklar är förmågor som beskrivs i INFO.
+const U = {
+  // Kungariket
+  milis:   {hp:5,  d:[1,2],  spd:2, lead:2},
+  bage:    {hp:5,  d:[2,3],  spd:2, lead:3, shot:1},
+  svard:   {hp:13, d:[2,5],  spd:2, lead:5},
+  prast:   {hp:14, d:[2,5],  spd:2, lead:7, shot:1, heal:4},
+  riddare: {hp:24, d:[4,8],  spd:4, lead:9, charge:1},
+  // Bergariket
+  gruv:    {hp:5,  d:[1,2],  spd:2, lead:2},
+  armb:    {hp:8,  d:[2,4],  spd:2, lead:4, shot:1},
+  dvarg:   {hp:19, d:[3,4],  spd:2, lead:6},
+  bjorn:   {hp:28, d:[4,8],  spd:3, lead:10},
+  golem:   {hp:46, d:[6,10],  spd:2, lead:14, armor:1},
+  // Dödsriket
+  skelett: {hp:5,  d:[1,2],  spd:2, lead:2},
+  gast:    {hp:8,  d:[2,5],  spd:4, lead:5, fly:1, noret:1},
+  lich:    {hp:15, d:[4,7],  spd:2, lead:8, shot:1, splash:1},
+  vampyr:  {hp:22, d:[4,7],  spd:4, lead:10, fly:1, drain:1},
+  bendrake:{hp:80, d:[12,20],spd:5, lead:30, fly:1},
+  // Skogsriket
+  alva:    {hp:4,  d:[1,2],  spd:4, lead:2, fly:1, noret:1},
+  alvb:    {hp:7,  d:[1,2],  spd:2, lead:4, shot:1, twice:1},
+  varg:    {hp:13, d:[2,5],  spd:4, lead:5, pack:1},
+  enhorn:  {hp:26, d:[5,8],  spd:4, lead:10, charge:1},
+  ent:     {hp:66, d:[6,11], spd:2, lead:20, root:1, regen:1},
+  // Vildmarken: säljs i vissa städer till vem som helst
+  goblin:  {hp:4,  d:[1,2],  spd:3, lead:2},
+  orch:    {hp:13, d:[2,5],  spd:2, lead:5},
+  grip:    {hp:26, d:[5,9],  spd:5, lead:11, fly:1},
+  cyklop:  {hp:38, d:[7,11],  spd:2, lead:16, shot:1, splash:1},
+  troll:   {hp:56, d:[7,13], spd:2, lead:18, regen:1},
+  drake:   {hp:130,d:[18,30],spd:5, lead:45, fly:1},
+};
+const INFO = {shot:1, twice:1, fly:1, heal:1, charge:1, armor:1, noret:1, splash:1, drain:1, pack:1, root:1, regen:1}; // förmågor i den ordning de visas, texten är formaga.<nyckel>
+const WILD = ['goblin','orch','grip','cyklop','troll','drake'];
+const FAC = [
+  {units:['milis','bage','svard','prast','riddare'], heroes:['Tyra','Sigvard','Elin','Osric','Ragna']},
+  {units:['gruv','armb','dvarg','bjorn','golem'], heroes:['Borgny','Dagor','Hilma','Grim','Tova']},
+  {units:['skelett','gast','lich','vampyr','bendrake'], heroes:['Malva','Korvin','Isolde','Mordan','Selma']},
+  {units:['alva','alvb','varg','enhorn','ent'], heroes:['Liljana','Faelan','Alruna','Torvald','Saga']},
+];
+const T = { // terräng: kostnad att gå in, 0 = går inte
+  g:{c:2}, f:{c:3}, h:{c:4}, m:{c:0}, w:{c:0},
+};
+const CITY = ['Rödborg','Blåvik','Violfors','Havrehamn','Tornby','Askmark','Ekfäste','Granhult','Silverå','Dimsund','Korpvall','Stenbro','Lindås','Varggrind','Hjortnäs','Kvarnö','Rimfors','Järnsta','Månberga','Falkenå',
+  'Svartnäs','Ulvsund','Klövberg','Hedeby','Tranemo','Isfors','Ramsås','Örnvik','Eldhult','Brynstad','Gravsjö','Ljungby','Skuggdal','Vintertuna','Mossebo','Kråkerum'];
+const VILL = ['morkna','ysolda','gorm','benkung']; // namnen är skurk.<id>
+// Magi: tre besvärjelser per rike. Namn och verkan står i texttabellerna: magi.<nyckel> och magi.<nyckel>.verkan. on: vem den riktas mot. lvl: hjältenivå som krävs. p(l): styrka på nivå l.
+const SPELL = {
+  ljus:    {fac:0, cost:1, lvl:1, on:'vän',    fx:'heal', p:l => 20 + 9 * l},
+  signa:   {fac:0, cost:2, lvl:1, on:'vän',    fx:'bless',p:() => 0},
+  dom:     {fac:0, cost:3, lvl:2, on:'fiende', fx:'dmg',  p:l => 35 + 14 * l},
+  hud:     {fac:1, cost:1, lvl:1, on:'vän',    fx:'stone',p:() => 0},
+  klippa:  {fac:1, cost:2, lvl:1, on:'fiende', fx:'dmg',  p:l => 22 + 9 * l},
+  skalv:   {fac:1, cost:3, lvl:2, on:'alla fiender', fx:'quake', p:l => 10 + 5 * l},
+  stold:   {fac:2, cost:1, lvl:1, on:'fiende', fx:'steal',p:l => 8 + 4 * l},
+  svag:    {fac:2, cost:2, lvl:1, on:'fiende', fx:'curse',p:() => 0},
+  vack:    {fac:2, cost:3, lvl:2, on:'vän',    fx:'heal', p:l => 40 + 18 * l},
+  rot:     {fac:3, cost:1, lvl:1, on:'fiende', fx:'hold', p:() => 0},
+  tagg:    {fac:3, cost:2, lvl:1, on:'fiende', fx:'storm',p:l => 16 + 7 * l},
+  kraft:   {fac:3, cost:3, lvl:2, on:'alla egna', fx:'mass', p:l => 14 + 7 * l},
+};
+const spellsOf = f => Object.keys(SPELL).filter(k => SPELL[k].fac === f);
+const manaOf = l => l ? Math.min(8, 2 + l) : 0;
+
+// ---- slump
+function rnd(s) { let t = s.rng = (s.rng + 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+const ri = (s, a, b) => a + Math.floor(rnd(s) * (b - a + 1));
+const pick = (s, a) => a[Math.floor(rnd(s) * a.length)];
+function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ---- hexar (spetsen upp, udda rader förskjutna)
+function nbW(i, w, h) {
+  const r = Math.floor(i / w), c = i % w, o = r & 1, out = [];
+  for (const [dc, dr] of [[1,0],[-1,0],[o,-1],[o-1,-1],[o,1],[o-1,1]]) { const x = c + dc, y = r + dr; if (x >= 0 && x < w && y >= 0 && y < h) out.push(y * w + x); }
+  return out;
+}
+function distW(a, b, w) {
+  const f = i => { const r = Math.floor(i / w), q = i % w - (r - (r & 1)) / 2; return [q, r]; };
+  const [q1, r1] = f(a), [q2, r2] = f(b);
+  return (Math.abs(q1 - q2) + Math.abs(r1 - r2) + Math.abs(q1 + r1 - q2 - r2)) / 2;
+}
+const NB = Array.from({length:N}, (_, i) => nbW(i, W, H)), BNB = Array.from({length:BW*BH}, (_, i) => nbW(i, BW, BH));
+const dist = (a, b) => distW(a, b, W);
+const BALL = Array.from({length:N}, (_, i) => { const o = []; for (let j = 0; j < N; j++) if (dist(i, j) <= 4) o.push(j); return o; });
+
+// ---- arméer
+const lead = us => us.reduce((s, u) => s + U[u.t].lead * u.n, 0);
+function addU(us, t, n) { if (n <= 0) return; const u = us.find(x => x.t === t); if (u) u.n += n; else us.push({t, n}); us.sort((a, b) => U[b.t].lead - U[a.t].lead); }
+const H_ = (s, id) => { for (const q of s.players) { const h = q.heroes.find(x => x.id === id); if (h) return h; } return null; };
+const cap = (s, a) => { const h = H_(s, a.hero); return 100 + 20 * (h.lvl - 1) + h.bonus; };
+const garrison = (s, p, i) => s.armies.find(a => a.owner === p && a.i === i && !a.hero);
+const at = (s, i) => s.armies.filter(a => a.i === i);
+const cityAt = (s, i) => s.cities.find(c => c.i === i);
+const siteAt = (s, i) => s.sites.find(x => x.i === i && !x.done);
+const heroes = (s, p) => s.armies.filter(a => a.owner === p && a.hero);
+const facOf = (s, p) => p >= 0 && s.players ? s.players[p].fac : -1;
+const cost = (s, i, p = -1) => { const t = s.map[i]; return t === 'w' || t === 'm' ? 0 : s.road[i] ? 1 : (t === 'h' && facOf(s, p) === 1) || (t === 'f' && facOf(s, p) === 3) ? 2 : T[t].c; };
+// Texter skrivs aldrig här. En händelse är en nyckel i texttabellerna plus data, och varje spelare läser den på sitt språk (sprak.js).
+const say = (s, p, k, d, i) => s.log.push({p, k, d, i});
+const furste = (s, p) => ({k:'furste.' + s.players[p].fac}), trupp = (t, n) => ({k:`trupp.${t}.n`, d:{n}});
+
+// Dijkstra. Synliga främmande arméer och städer får bara vara slutmål.
+function costs(s, from, block, p = -1) {
+  const D = Array(N).fill(1e9), P = Array(N).fill(-1), Q = [from], done = {}; D[from] = 0;
+  while (Q.length) {
+    let k = 0; for (let j = 1; j < Q.length; j++) if (D[Q[j]] < D[Q[k]]) k = j;
+    const i = Q.splice(k, 1)[0]; if (done[i]) continue; done[i] = 1;
+    if (i !== from && block && block[i]) continue;
+    for (const n of NB[i]) { const c = cost(s, n, p); if (c && D[i] + c < D[n]) { D[n] = D[i] + c; P[n] = i; Q.push(n); } }
+  }
+  return {D, P};
+}
+function vis(s, p) {
+  const v = Array(N).fill(0), see = (i, r) => { for (let j = 0; j < N; j++) if (dist(i, j) <= r) v[j] = 1; };
+  for (const a of s.armies) if (a.owner === p) see(a.i, a.hero ? (facOf(s, p) === 3 ? 5 : 4) : 3);
+  for (const c of s.cities) if (c.owner === p) see(c.i, 3);
+  return v;
+}
+function look(s) { s.players.forEach((_, p) => { const v = vis(s, p); for (let i = 0; i < N; i++) if (v[i]) s.seen[p][i] = 1; }); }
+function blocks(s, p) { const v = vis(s, p), b = {}; for (const a of s.armies) if (a.owner !== p && v[a.i]) b[a.i] = 1; for (const c of s.cities) if (c.owner !== p) b[c.i] = 1; return b; }
+function pathTo(res, to) { if (res.D[to] >= 1e9) return null; const p = []; for (let i = to; res.P[i] >= 0; i = res.P[i]) p.unshift(i); return p; }
+const findPath = (s, p, from, to) => pathTo(costs(s, from, blocks(s, p), p), to);
+const MP = 8;
+function turnsFor(s, path, p) { let left = 0, t = 0; const out = []; for (const i of path) { const c = cost(s, i, p); if (left < c) { t++; left = MP; } left -= c; out.push(t); } return out; }
+
+// ---- nytt parti
+const DEEP = Array.from({length:N}, (_, i) => Math.min(...CAPS.map(k => dist(k, i))) >= DJUP), deep = i => DEEP[i];
+const LAIR = [['goblin','orch'],['skelett','gast'],['varg','ent','alva'],['dvarg','golem'],['orch','cyklop']];
+// en stad säljer ägarens trupper, plus eventuella vildar. Byter staden ägare byts lagret mot lika mycket värt.
+const canOf = (s, c) => c.slots.map(k => FAC[c.owner >= 0 ? s.players[c.owner].fac : c.theme].units[k]).concat(c.wild || []);
+function restock(s, c) { const old = c.can.map(t => c.stock[t] * U[t].lead); c.can = canOf(s, c); c.stock = {}; c.can.forEach((t, k) => c.stock[t] = old[k] / U[t].lead); }
+function guard(s, L, types) { const us = []; let left = L, k = 0; while (left > 1 && k++ < 12 && us.length < 4) { const t = pick(s, types), n = Math.max(1, Math.round(left * (.3 + rnd(s) * .4) / U[t].lead)); if (n * U[t].lead > left * 1.4) continue; addU(us, t, n); left -= n * U[t].lead; } if (!us.length) addU(us, 'milis', Math.max(2, L >> 1)); return us; }
+function newGame(seed, fac = 0) {
+  const s = {v:VER, seed, rng:seed | 0, turn:1, map:[], road:Array(N).fill(0), cities:[], sites:[], armies:[], nid:1, log:[], win:null, ask:null, hist:[],
+    players:[fac, 0, 0, 0].map((f, k) => ({fac:f, gold:150, pieces:[], heroes:[]})), seen:[0,1,2,3].map(() => Array(N).fill(0)), brott:[0,0,0,0]};
+  shuffle(s, [0,1,2,3].filter(f => f !== fac)).forEach((f, k) => Object.assign(s.players[k + 1], {fac:f}));
+  const field = () => { let f = Array.from({length:N}, () => rnd(s)); for (let k = 0; k < 2; k++) f = f.map((v, i) => (v * 2 + NB[i].reduce((a, n) => a + f[n], 0)) / (2 + NB[i].length)); const o = [...f].sort((a, b) => a - b); return f.map(v => o.indexOf(v) / N); };
+  const e = field(), m = field();
+  s.map = e.map((v, i) => v < .13 ? 'w' : v > .88 ? 'm' : v > .76 ? 'h' : m[i] > .66 ? 'f' : 'g');
+  const caps = shuffle(s, [...CAPS]), used = []; // hörnen lottas, annars får varje spelarnummer alltid samma hörn, och hörnen är inte lika bra
+  const free = (q, d) => { for (let k = 0; k < 400; k++) { const c = ri(s, 1, W/2-1) + (q & 1 ? W/2-1 : 0), r = ri(s, 1, H/2-1) + (q & 2 ? H/2-1 : 0), i = r*W + c; if (used.every(u => dist(u, i) >= (k > 250 ? Math.min(d, 2) : d))) { used.push(i); return i; } } return null; };
+  used.push(...caps);
+  const mk = (i, owner) => {
+    const k = s.cities.length, c = {i, name:CITY[k] || `Nystad ${k + 1}`, owner, cap:owner >= 0, inc:owner >= 0 ? 70 : ri(s, 25, 40), prod:owner >= 0 ? 18 : ri(s, 11, 16), stock:{},
+      slots:owner >= 0 ? [0,1,2,3,4] : [0, ri(s, 1, 2), ri(s, 3, 4)], theme:ri(s, 0, 3), wild:owner >= 0 ? null : rnd(s) < .1 ? 'drake' : rnd(s) < .6 ? pick(s, WILD.slice(0, 5)) : null, can:[]};
+    c.can = canOf(s, c);
+    c.can.forEach(t => c.stock[t] = Math.max(1, c.prod * 1.5 / U[t].lead)); s.cities.push(c);
+  };
+  caps.forEach((i, p) => mk(i, p));
+  for (let q = 0; q < 4; q++) for (let k = 0; k < KARTA.stad; k++) { const i = free(q, Math.round(4 * GLES)); if (i != null) mk(i, -1); }
+  for (const c of s.cities) { s.map[c.i] = 'g'; for (const n of NB[c.i]) if (s.map[n] === 'w' || s.map[n] === 'm') s.map[n] = rnd(s) < .5 ? 'g' : 'h'; }
+  // vägar: minsta uppspännande träd plus några genvägar
+  const inn = [s.cities[0]], rest = s.cities.slice(1), E = [];
+  while (rest.length) { let b = null; for (const a of inn) for (const c of rest) { const d = dist(a.i, c.i); if (!b || d < b.d) b = {a, c, d}; } E.push([b.a.i, b.c.i]); inn.push(b.c); rest.splice(rest.indexOf(b.c), 1); }
+  for (const a of s.cities) for (const b of s.cities) if (a.i < b.i && dist(a.i, b.i) <= Math.round(5 * GLES) && rnd(s) < .35) E.push([a.i, b.i]);
+  for (const [a, b] of E) {
+    const D = Array(N).fill(1e9), P = [], Q = [a]; D[a] = 0;
+    while (Q.length) { Q.sort((x, y) => D[x] - D[y]); const i = Q.shift(); for (const n of NB[i]) { const c = s.road[n] ? 1 : {g:2,f:3,h:4,m:14,w:12}[s.map[n]]; if (D[i] + c < D[n]) { D[n] = D[i] + c; P[n] = i; Q.push(n); } } }
+    for (let i = b; i !== undefined; i = P[i]) { if (s.map[i] === 'w' || s.map[i] === 'm') s.map[i] = 'g'; s.road[i] = 1; if (i === a) break; }
+  }
+  const D = costs(s, caps[0]).D;
+  for (let i = 0; i < N; i++) if (cost(s, i) && D[i] >= 1e9) s.map[i] = 'm';
+  const site = (q, kind, d, far) => { for (let k = 0; k < 90; k++) { const i = free(q, d); if (i == null) return null; if (cost(s, i) && !s.road[i] && (far == null || k > 60 || deep(i) === far)) { const x = {i, kind, done:false, deep:deep(i)}; s.sites.push(x); return x; } used.pop(); } return null; };
+  const army = (i, units, x) => s.armies.push({id:s.nid++, owner:-1, i, units, hero:0, path:[], ...x});
+  for (let q = 0; q < 4; q++) {
+    for (let k = 0; k < KARTA.skurk; k++) { const v = site(q, 'villain', Math.round(3 * GLESP)); if (v) { v.name = VILL[q]; v.gold = 150; army(v.i, guard(s, ri(s, 70, 95), [['orch','troll','goblin'],['lich','gast','skelett'],['bage','svard','riddare'],['cyklop','troll','grip']][q]), {vill:VILL[q]}); } }
+    for (let k = 0; k < KARTA.ruin; k++) { const r = site(q, 'ruin', Math.round(2 * GLESP), !!(k % 2)); if (r) army(r.i, guard(s, r.deep ? R.ruin1 : R.ruin0, pick(s, LAIR)), {}); }
+    for (let k = 0; k < KARTA.kista; k++) site(q, 'chest', Math.round(2 * GLESP));
+  }
+  s.cities.forEach(c => { if (c.owner < 0) { const d = Math.min(...caps.map(k => dist(k, c.i))); army(c.i, guard(s, deep(c.i) ? R.vakt + ri(s, 0, R.vaktSp) : Math.min(40, Math.round(7 + d * 2 / SK) + ri(s, 0, 8)), c.can.filter(t => U[t].lead < 15)), {}); } else newHero(s, c.owner, c.i, squad(s, c.owner, [24, 21, 25])); });
+  const rs = []; for (let i = 0; i < N; i++) { const r = i / W | 0, c = i % W; if (r > 2 && r < H-3 && c > 2 && c < W-3 && cost(s, i) && !s.road[i] && !siteAt(s, i) && Math.min(...caps.map(k => dist(k, i))) > Math.round(6 * SK)) rs.push(i); }
+  s.relic = pick(s, rs); s.patch = patchOf(s.relic); s.pmap = shuffle(s, s.patch.map((_, k) => k % PIECES));
+  for (const q of s.seen) for (const c of s.cities) q[c.i] = 1; // alla vet var städerna ligger och vem som äger dem. Resten av landet måste utforskas
+  look(s); return s;
+}
+// 19 hexar runt reliken; bit k visar de hexar vars pmap är k
+function patchOf(i) { const r = i / W | 0, c = i % W, o = []; for (let dr = -2; dr <= 2; dr++) for (let dc = -3; dc <= 3; dc++) { const y = r + dr, x = c + dc; if (y < 0 || x < 0 || y >= H || x >= W) continue; if (dist(i, y*W + x) <= 2) o.push(y*W + x); } return o; }
+function candidates(s, p) {
+  const have = s.players[p].pieces, out = []; if (!have.length) return null;
+  for (let i = 0; i < N; i++) { const q = patchOf(i); if (q.length === 19 && cost(s, i) && !cityAt(s, i) && q.every((h, k) => !have.includes(s.pmap[k]) || s.map[h] === s.map[s.patch[k]])) out.push(i); }
+  return out;
+}
+
+// ---- order
+const squad = (s, p, L) => { const us = []; L.forEach((l, k) => { const t = FAC[s.players[p].fac].units[k]; addU(us, t, Math.max(l ? 1 : 0, Math.round(l / U[t].lead))); }); return us; };
+function newHero(s, p, i, units) { const q = s.players[p], h = {id:s.nid++, name:FAC[q.fac].heroes[q.heroes.length % 5], lvl:1, xp:0, bonus:0, back:0}; q.heroes.push(h); const a = {id:s.nid++, owner:p, i, units, hero:h.id, path:[]}; s.armies.push(a); return a; }
+const hireCost = (s, p) => 150 * s.players[p].heroes.length;
+function hire(s, p, i) { const q = s.players[p], c = cityAt(s, i), k = hireCost(s, p); if (!c || c.owner !== p || q.heroes.length >= MAXH || q.gold < k) return null; q.gold -= k; return newHero(s, p, i, []); }
+const price = t => U[t].lead * 3;
+function canAdd(s, a, t) { const h = a.units.some(u => u.t === t); return !h && a.units.length >= 5 ? 0 : Math.floor((cap(s, a) - lead(a.units)) / U[t].lead); }
+const buyMax = (s, a, t) => { const c = cityAt(s, a.i); return !c || c.owner !== a.owner || !c.can.includes(t) ? 0 : Math.max(0, Math.min(Math.floor(c.stock[t]), Math.floor(s.players[a.owner].gold / price(t)), canAdd(s, a, t))); };
+function buy(s, a, t, n) { if (!(n > 0) || n > buyMax(s, a, t)) return false; s.players[a.owner].gold -= n * price(t); cityAt(s, a.i).stock[t] -= n; addU(a.units, t, n); return true; }
+// två hjältar på samma ruta kan byta trupper
+const partner = (s, a) => s.armies.find(b => b !== a && b.owner === a.owner && b.i === a.i && b.hero);
+function give(s, a, b, t, n) { const u = a.units.find(x => x.t === t); if (!u || !b || b.i !== a.i || b.owner !== a.owner || !b.hero || n < 1 || n > u.n || n > canAdd(s, b, t)) return false; u.n -= n; a.units = a.units.filter(x => x.n); addU(b.units, t, n); return true; }
+// Vilken annan furste spelaren p vet står på rutan eller äger staden där, annars -1. Under freden är det bara den som en order på rutan anfaller.
+const furstePa = (s, p, i) => { const f = s.armies.find(x => x.i === i && x.owner >= 0 && x.owner !== p), c = cityAt(s, i); return f && vis(s, p)[i] ? f.owner : c && c.owner >= 0 && c.owner !== p && s.seen[p][i] ? c.owner : -1; };
+function march(s, a, path) { if (!a.hero || !path || !path.length) return false; a.path = [...path]; a.dig = false; a.mot = furstePa(s, a.owner, path[path.length-1]); return true; }
+function tidy(s) { // bara garnisoner slås ihop, hjältar behåller sina egna trupper
+  const by = {}; for (const a of s.armies) if (!a.hero) { const k = a.owner + ':' + a.i, b = by[k]; if (!b) by[k] = a; else { a.units.forEach(u => addU(b.units, u.t, u.n)); a.dead = 1; } }
+  s.armies = s.armies.filter(a => !a.dead && (a.units.length || a.hero));
+}
+
+// ---- förflyttning: alla samtidigt, i tidsordning
+function resolveMoves(s) {
+  const steps = [], battles = [], T0 = {}, busy = new Map();
+  // Kommer två furstars arméer fram exakt samtidigt avgör en lottad ordning, ny varje tur. Annars skulle lägst spelarnummer alltid gå först.
+  const tur = shuffle(s, s.players.map((_, p) => p)), rang = p => p < 0 ? 99 : tur.indexOf(p);
+  for (;;) {
+    let best = null, bt = 2;
+    for (const a of s.armies) { if (!a.path.length || busy.has(a.id) || a.stop) continue; const t = ((T0[a.id] || 0) + cost(s, a.path[0], a.owner)) / MP; if (t <= 1.0001 && (t < bt - 1e-9 || best && t < bt + 1e-9 && rang(a.owner) < rang(best.owner))) { bt = t; best = a; } }
+    if (!best) break;
+    const a = best, to = a.path[0], t0 = (T0[a.id] || 0) / MP, b = battles.find(x => x.i === to);
+    if (b) {
+      if (b.ao === a.owner) { b.att.push(a); busy.set(a.id, b); a.path = []; continue; }
+      if (b.dp === a.owner) { b.def.push(a); busy.set(a.id, b); a.path = []; steps.push({a:a.id, from:a.i, to, t0, t1:bt}); a.i = to; continue; }
+      a.path = []; a.stop = 1; continue;
+    }
+    const foe = s.armies.filter(x => x.i === to && x.owner !== a.owner);
+    if (foe.some(x => busy.has(x.id))) { a.path = []; a.stop = 1; continue; }
+    if (foe.length && !a.units.length) { a.path = []; a.stop = 1; continue; } // en ensam hjälte anfaller inte
+    // freden: möts två furstar av en slump stannar den som kommer sist på rutan före
+    const c = cityAt(s, to), f = foe.length ? foe[0].owner : c && c.owner !== a.owner ? c.owner : -1;
+    if (f >= 0 && fredad(s, f)) {
+      if (a.mot !== f) { a.path = []; a.stop = 1; say(s, a.owner, 'h.fred.stopp', {namn:H_(s, a.hero).name, vem:furste(s, f)}, a.i); continue; }
+      if (a.units.length) brott(s, a.owner);
+    }
+    if (foe.length) {
+      const nb = {i:to, ao:a.owner, dp:foe[0].owner, att:[a], def:foe}; battles.push(nb);
+      [a, ...foe].forEach(x => { busy.set(x.id, nb); x.path = []; }); continue;
+    }
+    steps.push({a:a.id, from:a.i, to, t0, t1:bt}); T0[a.id] = (T0[a.id] || 0) + cost(s, to, a.owner); a.i = to; a.path.shift();
+    take(s, a);
+  }
+  s.armies.forEach(a => delete a.stop);
+  // hjältar på rutorna intill rycker in på sin sida, högst tre arméer och tio truppslag per sida
+  for (const b of battles) for (const [k, p] of [['att', b.ao], ['def', b.dp]]) if (p >= 0) {
+    for (const a of heroes(s, p).filter(a => a.units.length && !busy.has(a.id) && NB[b.i].includes(a.i)).sort((x, y) => lead(y.units) - lead(x.units))) {
+      if (b[k].length >= 3 || new Set([...b[k], a].flatMap(x => x.units.map(u => u.t))).size > 10) continue;
+      b[k].push(a); busy.set(a.id, b); a.path = []; (b.help = b.help || []).push(a.id);
+    }
+  }
+  return {steps, battles:battles.map(b => mkBattle(s, b))};
+}
+// Den som under freden ger order om anfall på en furste som inte har brutit den får själv anfallas. Alla får veta det. Att slå tillbaka mot den som brutit freden är tillåtet.
+const fredad = (s, p) => s.turn <= FRED && !s.brott[p];
+function brott(s, p) { if (s.turn > FRED || s.brott[p]) return; s.brott[p] = 1; s.players.forEach((q, k) => say(s, k, k === p ? 'h.fred.jag' : 'h.fred.annan', {vem:furste(s, p)})); }
+function take(s, a) {
+  const c = cityAt(s, a.i);
+  if (c && c.owner !== a.owner && (a.units.length)) { if (c.owner >= 0) say(s, c.owner, 'h.stad.fallit', {stad:c.name, vem:furste(s, a.owner)}, c.i); if (s.hist) s.hist.push([s.turn, s.cities.indexOf(c), c.owner, a.owner]); c.owner = a.owner; restock(s, c); say(s, a.owner, 'h.stad.tog', {stad:c.name}, c.i); }
+  const x = siteAt(s, a.i);
+  if (x && x.kind === 'chest') { x.done = true; const m = x.deep ? R.kista : 1, g = ri(s, 6, 12) * 10 * m; if (a.owner === 0) (s.ask = s.ask || []).push({gold:g, lead:10 * m, h:a.hero}); else if (a.hero && rnd(s) < .5) H_(s, a.hero).bonus += 10 * m; else { s.players[a.owner].gold += g; say(s, a.owner, 'h.kista', {g}, x.i); } }
+}
+
+// ---- strid på hexbräde. Alla strider, även garnisonernas, går efter samma regler.
+function setup(s, A, D, o) {
+  const b = {W:BW, H:BH, st:[], obs:[], round:0, done:null, city:!!o.city, hero:[o.ah || 0, o.dh || 0], mana:[manaOf(o.ah), manaOf(o.dh)], fac:o.fac || [-1, -1], ...o.x};
+  let id = 1; const rows = [2, 1, 3, 0, 4];
+  [A, D].forEach((us, side) => { const srt = [...us].sort((a, c) => (U[a.t].shot || 0) - (U[c.t].shot || 0) || U[c.t].lead * c.n - U[a.t].lead * a.n); srt.forEach((u, k) => { const back = k >= 5; b.st.push({id:id++, side, t:u.t, n:u.n, n0:u.n, hp:U[u.t].hp, pos:rows[k % 5] * BW + (side ? BW-1-back : +back), ret:0}); }); });
+  const spots = []; for (let r = 0; r < BH; r++) for (let c = 2; c < BW-2; c++) spots.push(r*BW + c);
+  shuffle(s, spots); b.obs = spots.slice(0, ri(s, 1, 3)); return b;
+}
+function mkBattle(s, b) {
+  const comb = as => { const u = []; as.forEach(a => a.units.forEach(x => addU(u, x.t, x.n))); return u; };
+  const best = as => as.reduce((m, a) => { const h = a.hero && H_(s, a.hero); return h && (!m || h.lvl > m.lvl) ? h : m; }, null), ah = best(b.att), dh = best(b.def), c = cityAt(s, b.i), v = b.def.find(a => a.vill);
+  return setup(s, comb(b.att), comb(b.def), {city:c, ah:ah && ah.lvl, dh:dh && dh.lvl, fac:[facOf(s, b.ao), facOf(s, b.dp)],
+    x:{hn:[ah && ah.name, dh && dh.name], i:b.i, ao:b.ao, dp:b.dp, attIds:b.att.map(a => a.id), defIds:b.def.map(a => a.id), help:b.help || [], terr:s.map[b.i], where:c ? c.name : {k:v ? 'plats.lager' : siteAt(s, b.i) ? (siteAt(s, b.i).grav ? 'plats.hog' : 'plats.ruin') : 'mark.' + s.map[b.i]}, vill:v && v.vill}});
+}
+const alive = (b, side) => b.st.filter(x => x.n > 0 && (side == null || x.side === side));
+const occ = (b, i) => b.st.find(x => x.n > 0 && x.pos === i);
+const adj = (b, x) => b.st.filter(y => y.n > 0 && y.side !== x.side && BNB[x.pos].includes(y.pos));
+function reach(b, x, max) { // {hex: [väg]}
+  const u = U[x.t], R = {[x.pos]:[]}; let fr = [x.pos];
+  for (let d = 0; d < (max || (x.hold >= b.round + (b.live ? 0 : 1) ? 0 : x.root ? 1 : u.spd)); d++) { const nx = []; for (const i of fr) for (const n of BNB[i]) if (!R[n] && (u.fly || (!b.obs.includes(n) && !occ(b, n)))) { R[n] = [...R[i], n]; nx.push(n); } fr = nx; }
+  for (const k in R) if (+k !== x.pos && (b.obs.includes(+k) || occ(b, +k))) delete R[k];
+  return R;
+}
+const bd = (a, b) => distW(a, b, BW);
+const tot = x => (x.n - 1) * U[x.t].hp + x.hp;
+function hurt(x, dmg) { const h = tot(x) - dmg, n0 = x.n; if (h <= 0) { x.n = 0; x.hp = 0; } else { x.n = Math.ceil(h / U[x.t].hp); x.hp = h - (x.n - 1) * U[x.t].hp; } return n0 - x.n; }
+// helar en trupp, aldrig över ursprunglig styrka
+function mend(x, h) { const n0 = x.n, m = U[x.t].hp, H = Math.min(x.n0 * m, tot(x) + h); x.n = Math.ceil(H / m); x.hp = H - (x.n - 1) * m; return x.n - n0; }
+function strike(s, b, x, y, shot, ret, ev, k = 1, sub) {
+  const u = U[x.t]; let d = x.n * (u.d[0] + rnd(s) * (u.d[1] - u.d[0])) * (1 + .08 * b.hero[x.side]) * k;
+  if (u.shot && !shot) d *= .5; if (b.city && y.side === 1) d *= .75; if (shot && U[y.t].armor) d *= .6;
+  if (x.bless >= b.round) d *= 1.4; if (x.curse >= b.round) d *= .6; if (y.stone >= b.round) d *= .5;
+  const fl = !shot && !ret && !y.guard && b.st.some(z => z !== x && z.n > 0 && z.side === x.side && BNB[y.pos].includes(z.pos) && !BNB[x.pos].includes(z.pos));
+  if (fl) d *= 1.25; if (y.guard) d *= .75;
+  if (u.pack) d *= 1 + .2 * b.st.filter(z => z !== x && z.n > 0 && z.side === x.side && BNB[y.pos].includes(z.pos)).length;
+  d = Math.max(1, Math.round(d)); const kill = hurt(y, d); ev.push({k:'hit', id:x.id, tid:y.id, dmg:d, kill, left:y.n, shot:!!shot, ret:!!ret, sub:!!sub, fl});
+  if (sub) return;
+  if (u.splash && shot) for (const z of b.st) if (z !== y && z.n > 0 && z.side === y.side && BNB[y.pos].includes(z.pos)) strike(s, b, x, z, true, false, ev, .5, 1);
+  if (u.twice && shot && y.n > 0) strike(s, b, x, y, true, false, ev, 1, 1);
+  if (u.drain && !shot) { const g = mend(x, d * .5); if (g) ev.push({k:'heal', id:x.id, tid:x.id, dmg:g, left:x.n}); }
+  if (u.root && y.n > 0) y.root = 1;
+}
+function care(b, x, ev) { const h = U[x.t].heal; if (!h) return; const w = alive(b, x.side).filter(z => z !== x).map(z => [z, Math.min(h * x.n, z.n0 * U[z.t].hp - tot(z)) / U[z.t].hp * U[z.t].lead]).sort((a, c) => c[1] - a[1])[0]; if (w && w[1] > 0) { const g = mend(w[0], h * x.n); if (g) ev.push({k:'heal', id:x.id, tid:w[0].id, dmg:g, left:w[0].n}); } }
+// ---- magi
+const canCast = (b, z, k) => !!SPELL[k] && b.hero[z] >= SPELL[k].lvl && b.fac[z] === SPELL[k].fac && b.mana[z] >= SPELL[k].cost;
+const missing = x => x.n0 * U[x.t].hp - tot(x), worth = (x, h) => h / U[x.t].hp * U[x.t].lead;
+function targets(b, z, k) { const on = SPELL[k].on; return on === 'vän' ? alive(b, z) : on === 'fiende' ? alive(b, 1 - z) : [null]; }
+function bestSpell(b, z) {
+  let best = null, bs = 3.5;
+  for (const k of spellsOf(b.fac[z])) if (canCast(b, z, k)) { const q = SPELL[k], p = q.p(b.hero[z]), dm = y => worth(y, Math.min(p, tot(y)));
+    for (const t of targets(b, z, k)) { const v = t && U[t.t].lead * t.n, eng = t && adj(b, t).length;
+      const w = {heal:() => worth(t, Math.min(p, missing(t))), dmg:() => dm(t), steal:() => dm(t) * 1.4, bless:() => eng || U[t.t].shot ? v * .3 : v * .1, stone:() => eng ? v * .3 : v * .08, curse:() => eng || U[t.t].shot ? v * .3 : v * .1,
+        hold:() => U[t.t].shot || eng ? 0 : v * .22, storm:() => dm(t) + alive(b, 1 - z).filter(y => BNB[t.pos].includes(y.pos)).reduce((a, y) => a + dm(y) / 2, 0), quake:() => alive(b, 1 - z).filter(y => !U[y.t].fly).reduce((a, y) => a + dm(y), 0), mass:() => alive(b, z).reduce((a, y) => a + worth(y, Math.min(p, missing(y))), 0)}[q.fx]() / Math.sqrt(q.cost);
+      if (w > bs) { bs = w; best = {s:k, t:t && t.id}; } } }
+  return best;
+}
+function cast(b, z, o, ev) {
+  if (!o || !canCast(b, z, o.s)) return; const q = SPELL[o.s], p = q.p(b.hero[z]), t = targets(b, z, o.s).find(x => (x && x.id) === (o.t == null ? null : o.t)); if (t === undefined) return;
+  b.mana[z] -= q.cost; const foes = alive(b, 1 - z), dmg = (y, d) => { if (y.stone >= b.round) d = Math.round(d / 2); const kill = hurt(y, d); ev.push({k:'spell', s:o.s, tid:y.id, dmg:d, kill, left:y.n}); return d; }, heal = (y, h) => { const g = mend(y, h); ev.push({k:'spell', s:o.s, tid:y.id, dmg:g, left:y.n, up:1}); };
+  if (q.fx === 'dmg') dmg(t, p); else if (q.fx === 'heal') heal(t, p);
+  else if (q.fx === 'steal') { const d = dmg(t, p), w = alive(b, z).sort((a, c) => worth(c, Math.min(d, missing(c))) - worth(a, Math.min(d, missing(a))))[0]; if (w && missing(w) > 0) heal(w, d); }
+  else if (q.fx === 'storm') { dmg(t, p); foes.filter(y => y !== t && BNB[t.pos].includes(y.pos)).forEach(y => dmg(y, Math.round(p / 2))); }
+  else if (q.fx === 'quake') foes.filter(y => !U[y.t].fly).forEach(y => { dmg(y, p); y.root = 1; });
+  else if (q.fx === 'mass') alive(b, z).filter(y => missing(y) > 0).forEach(y => heal(y, p));
+  else { t[q.fx] = b.round + 1; ev.push({k:'spell', s:o.s, tid:t.id, left:t.n, tag:1}); }
+}
+function aiBattle(b, side) {
+  const o = {}, foes = alive(b, 1 - side), val = y => U[y.t].lead * y.n;
+  const rs = z => alive(b, z).filter(x => U[x.t].shot).reduce((a, x) => a + val(x), 0), wait = rs(side) > rs(1 - side) && b.round < 3 && (side === 1 || rs(side) > 15);
+  for (const x of alive(b, side)) {
+    const R = reach(b, x); let best = null, bs = -1e9;
+    for (const y of foes) { const can = (U[x.t].shot && !adj(b, x).length) || Object.keys(R).some(k => BNB[y.pos].includes(+k)); const e = x.n * (U[x.t].d[0] + U[x.t].d[1]) / 2, sc = (can ? 100 : 0) + Math.min(1, e / tot(y)) * 40 + (U[y.t].shot ? 12 : 0) + val(y) / 12 - bd(x.pos, y.pos) * 6; if (sc > bs) { bs = sc; best = {y, can}; } }
+    if (best) o[x.id] = wait && !best.can ? {to:x.pos} : {target:best.y.id};
+  }
+  const sp = bestSpell(b, side); if (sp) o.spell = sp;
+  return o;
+}
+function battleRound(s, b, oa, od) {
+  const ev = [], O = [oa, od]; if (b.done) return ev; b.round++;
+  b.live = true; [0, 1].forEach(z => cast(b, z, O[z].spell, ev));
+  b.st.forEach(x => { x.ret = 0; const o = O[x.side][x.id]; x.guard = !!o && o.to === x.pos && !U[x.t].shot; x.ini = U[x.t].spd + rnd(s); if (x.n > 0 && U[x.t].regen) x.hp = Math.min(U[x.t].hp, x.hp + Math.ceil(U[x.t].hp * .15)); });
+  for (const x of [...b.st].sort((a, c) => c.ini - a.ini)) {
+    if (x.n <= 0) continue; const foes = alive(b, 1 - x.side); if (!foes.length) break;
+    const o = O[x.side][x.id] || {}; let y = foes.find(f => f.id === o.target);
+    const near = adj(b, x); care(b, x, ev);
+    if (!y && o.to == null) y = near[0] || foes.reduce((a, f) => bd(x.pos, f.pos) < bd(x.pos, a.pos) ? f : a);
+    if (y && U[x.t].shot && !near.length) { strike(s, b, x, y, true, false, ev); continue; }
+    if (o.to === x.pos && U[x.t].shot && !near.length) { strike(s, b, x, foes.reduce((a, f) => bd(x.pos, f.pos) < bd(x.pos, a.pos) ? f : a), true, false, ev); continue; }
+    const R = reach(b, x), ks = Object.keys(R).map(Number); let go = x.pos; const from = x.pos;
+    if (y) { const ok = ks.filter(k => BNB[y.pos].includes(k)); if (ok.length) go = ok.reduce((a, k) => R[k].length < R[a].length ? k : a); else { const F = reach(b, x, 30), c = Object.keys(F).map(Number).filter(k => BNB[y.pos].includes(k)); if (c.length) { const w = F[c.reduce((a, k) => F[k].length < F[a].length ? k : a)]; for (const k of w.slice(0, U[x.t].spd)) if (R[k]) go = k; } else go = ks.reduce((a, k) => bd(k, y.pos) < bd(a, y.pos) ? k : a, x.pos); } }
+    else go = ks.reduce((a, k) => bd(k, o.to) < bd(a, o.to) ? k : a, x.pos);
+    if (go !== x.pos) { ev.push({k:'move', id:x.id, from:x.pos, path:R[go]}); x.pos = go; }
+    x.root = 0; const n2 = adj(b, x); if (!n2.length) continue; if (!y || !n2.includes(y)) y = n2.reduce((a, f) => tot(f) < tot(a) ? f : a);
+    strike(s, b, x, y, false, false, ev, U[x.t].charge && go !== from ? 1 + .12 * R[go].length : 1);
+    if (y.n > 0 && !y.ret && !U[x.t].noret) { y.ret = 1; strike(s, b, y, x, false, true, ev); }
+  }
+  if (!alive(b, 1).length) b.done = 'A'; else if (!alive(b, 0).length) b.done = 'D'; else {
+    // moralen brister: en hjälte med under en fjärdedel kvar, och mindre än halva fiendens styrka, förlorar resten
+    const now = z => lead(alive(b, z)), st = z => b.st.reduce((a, x) => a + (x.side === z ? x.n0 * U[x.t].lead : 0), 0);
+    for (const z of [0, 1]) if (!b.done && b.hero[z] && b.fac[z] !== 2 && now(z) < st(z) * .25 && now(z) < now(1 - z) * .5) { b.broke = z; b.done = z ? 'A' : 'D'; }
+    if (!b.done && b.round >= ROUNDS) b.done = 'T';
+  }
+  b.live = false;
+  return ev;
+}
+function autoBattle(s, b) { while (!b.done) battleRound(s, b, aiBattle(b, 0), aiBattle(b, 1)); return b; }
+function estimate(A, ah, D, dh, city, fac) { if (!D.length) return 1; if (!A.length) return 0; const s = {rng:12345}; let w = 0; for (let k = 0; k < 24; k++) if (autoBattle(s, setup(s, A, D, {ah, dh, city, fac})).done === 'A') w++; return w / 24; }
+
+function finishBattle(s, b) {
+  if (b.closed) return; b.closed = true;
+  const get = ids => ids.map(i => s.armies.find(a => a.id === i)).filter(Boolean), A = get(b.attIds), D = get(b.defIds);
+  const left = side => { const u = []; alive(b, side).forEach(x => addU(u, x.t, x.n)); return u; };
+  const lost = side => b.st.filter(x => x.side === side).reduce((a, x) => a + (x.n0 - x.n) * U[x.t].lead, 0);
+  const nm = p => p < 0 ? {k:b.vill ? 'skurk.' + b.vill : 'vem.neutrala'} : furste(s, p);
+  [[A, 0, b.ao], [D, 1, b.dp]].forEach(([as, side, p]) => {
+    const us = left(side), hs = as.filter(a => a.hero);
+    if (!us.length || b.done === (side ? 'A' : 'D')) { s.armies = s.armies.filter(a => !as.includes(a)); hs.forEach(a => fall(s, p, a.hero, side ? b.ao : b.dp, side ? b.hero[0] : b.hero[1])); }
+    else { hs.forEach(a => xp(s, p, a.hero, lost(1 - side))); // var och en får tillbaka sina egna överlevande, hjältarna först
+      for (const a of [...hs, ...as.filter(a => !a.hero)]) a.units = a.units.map(u => { const x = us.find(z => z.t === u.t), n = x ? Math.min(x.n, u.n) : 0; if (n) x.n -= n; return {t:u.t, n}; }).filter(u => u.n); }
+  });
+  if (b.ao >= 0) say(s, b.ao, b.done === 'A' ? 'h.seger' : b.done === 'D' ? 'h.nederlag' : 'h.avvarjt', {plats:b.where, mot:nm(b.dp)}, b.i);
+  if (b.dp >= 0) say(s, b.dp, b.done === 'A' ? 'h.forlorad' : 'h.holl', {plats:b.where, mot:nm(b.ao)}, b.i);
+  { const w = b.done === 'A' ? 0 : b.done === 'D' ? 1 : -1, as = (w ? D : A).filter(a => a.hero), p = w ? b.dp : b.ao;
+    if (w >= 0 && as.length && facOf(s, p) === 2) { let n = Math.floor(lost(1 - w) * .15 / 2), g = 0; for (const a of as) { const k = Math.min(n, canAdd(s, a, 'skelett')); if (k > 0) { addU(a.units, 'skelett', k); n -= k; g += k; } } if (g) say(s, p, 'h.skelett', {n:g}, b.i); } }
+  if (b.broke != null) {
+    const w = (b.broke ? A : D).filter(a => a.hero), over = [], ps = b.broke ? [b.ao, b.dp] : [b.dp, b.ao];
+    for (const u of left(b.broke)) { let n = w.length ? Math.ceil(u.n / 2) : 0; for (const a of w) { const k = Math.min(n, canAdd(s, a, u.t)); if (k > 0) { addU(a.units, u.t, k); n -= k; over.push(trupp(u.t, k)); } } }
+    if (ps[0] >= 0) say(s, ps[0], over.length ? 'h.moral.fiende.over' : 'h.moral.fiende', {over}, b.i);
+    if (ps[1] >= 0) say(s, ps[1], over.length ? 'h.moral.egen.over' : 'h.moral.egen', {over}, b.i);
+  }
+  if (b.done === 'A') {
+    const go = A.filter(q => !b.help.includes(q.id)), a = go.find(q => q.units.length) || go[0]; go.forEach(q => q.i = b.i); const x = siteAt(s, b.i);
+    if (x && x.kind === 'villain') { x.done = true; s.players[b.ao].gold += x.gold; say(s, b.ao, 'h.beloning', {skurk:{k:'skurk.' + x.name}, g:x.gold}, b.i); if (a.hero) piece(s, b.ao); }
+    take(s, a);
+  }
+  tidy(s);
+}
+function xp(s, p, id, n) { const h = H_(s, id); h.xp += n; while (h.xp >= 50 * h.lvl * h.lvl) { h.lvl++; say(s, p, 'h.niva', {namn:h.name, n:h.lvl}); } }
+function fall(s, p, id, by, byHero) { const h = H_(s, id); const jail = by >= 0 && byHero; h.back = jail ? 7 : 3; h.by = jail ? by : null; say(s, p, jail ? 'h.fangad' : 'h.besegrad', {namn:h.name}); if (jail) say(s, by, 'h.fange', {namn:h.name}); }
+const ransom = h => 75 + 50 * h.lvl;
+function payRansom(s, p, id) { const q = s.players[p], h = q.heroes.find(x => x.id === id), k = h && ransom(h); if (!h || h.by == null || !h.back || q.gold < k) return false; q.gold -= k; s.players[h.by].gold += k; say(s, h.by, 'h.losen', {namn:h.name, g:k}); h.by = null; h.back = 1; return true; }
+function piece(s, p, k) { const h = s.players[p].pieces; if (k == null) { const m = []; for (let j = 0; j < PIECES; j++) if (!h.includes(j)) m.push(j); if (!m.length) return; k = pick(s, m); } h.push(k); say(s, p, 'h.bit', {n:h.length, av:PIECES}); }
+
+// ---- fynd
+// En ruin nära huvudstäderna ger guld och trupper, en i ödemarken guld och en kartbit. En gravhög ger alltihop, och fler trupper.
+function search(s, p, a, h, x) {
+  x.done = true; const g = ri(s, 4, 9) * 10; s.players[p].gold += g;
+  let t = null, n = 0; const L = x.grav ? R.gravFolk : x.deep ? 0 : R.folk;
+  if (L) { t = FAC[facOf(s, p)].units[ri(s, 2, 3)]; n = Math.min(Math.max(1, Math.round(L / U[t].lead)), canAdd(s, a, t)); if (n > 0) addU(a.units, t, n); }
+  say(s, p, n > 0 ? (x.grav ? 'h.hog.folk' : 'h.ruin.folk') : (x.grav ? 'h.hog' : 'h.ruin'), {namn:h.name, g, trupper:trupp(t, n)}, a.i);
+  if (x.deep) piece(s, p);
+}
+// Från tur gravFran öppnas en gravhög varje tur någonstans i ödemarken. Alla får veta var.
+function mound(s) {
+  if (s.turn < R.gravFran) return;
+  const o = []; for (let i = 0; i < N; i++) if (deep(i) && i !== s.relic && cost(s, i) && !s.road[i] && !at(s, i).length && s.cities.every(c => dist(c.i, i) > 1) && s.sites.every(x => x.done ? x.i !== i : dist(x.i, i) > 1) && s.armies.every(a => a.owner < 0 || dist(a.i, i) > 2)) o.push(i);
+  if (!o.length) return; const i = pick(s, o);
+  const L = R.grav0 + R.gravUpp * s.turn; s.sites.push({i, kind:'ruin', done:false, deep:true, grav:true, vakt:L}); s.armies.push({id:s.nid++, owner:-1, i, units:guard(s, L, pick(s, LAIR)), hero:0, path:[]});
+  s.players.forEach((_, p) => { s.seen[p][i] = 1; say(s, p, 'h.hog.oppen', {}, i); });
+}
+
+// ---- skörd och turskifte
+const watchCap = c => c.cap ? R.vaktHuvud : R.vaktStad;
+function harvest(s) {
+  tidy(s);
+  s.players.forEach((q, p) => {
+    for (const a of heroes(s, p)) { const x = siteAt(s, a.i), h = H_(s, a.hero); if (x && x.kind === 'ruin') { search(s, p, a, h, x); }
+      if (a.dig && q.pieces.length >= DIG) { if (a.i === s.relic) s.win = s.win || {p, how:'relic'}; else say(s, p, 'h.jord', {namn:h.name}, a.i); } a.dig = false; }
+    for (const h of q.heroes) if (h.back > 0 && --h.back === 0) { h.by = null; const cs = s.cities.filter(c => c.owner === p), c = cs.find(c => c.cap) || cs[0]; let i = c ? c.i : null; if (i == null) { const o = []; for (let j = 0; j < N; j++) if (cost(s, j) && !at(s, j).length && !cityAt(s, j)) o.push(j); i = pick(s, o); } s.armies.push({id:s.nid++, owner:p, i, hero:h.id, path:[], units:c ? squad(s, p, [16]) : squad(s, p, [16, 0, 0, 0, 27])}); say(s, p, c ? 'h.ater' : 'h.fredlos', {namn:h.name, stad:c && c.name}, i); }
+    q.gold += income(s, p);
+  });
+  for (const c of s.cities) {
+    for (const t of c.can) c.stock[t] = Math.min(Math.max(c.stock[t], 1, c.prod * 3 / U[t].lead), c.stock[t] + c.prod * .5 / U[t].lead);
+    if (c.owner >= 0) { const g = garrison(s, c.owner, c.i); if (!g || lead(g.units) < watchCap(c)) s.armies.push({id:s.nid++, owner:c.owner, i:c.i, hero:0, path:[], units:s.turn % 2 ? squad(s, c.owner, [g ? R.vaktVaxt : R.vaktNy]) : squad(s, c.owner, [0, g ? R.vaktVaxt : R.vaktNy])}); }
+  }
+  tidy(s); look(s);
+  const cnt = s.players.map((_, p) => s.cities.filter(c => c.owner === p).length);
+  if (!s.win) cnt.forEach((n, p) => { if (n >= goal(s)) s.win = {p, how:'cities'}; });
+  if (!s.win && s.turn >= MAXT) { const sc = s.players.map((q, p) => score(s, p)); s.win = {p:frams(s, sc), how:'time'}; }
+  if (!s.win) { s.turn++; mound(s); }
+}
+const goal = s => Math.ceil(s.cities.length * R.mal);
+// Lika poäng när tiden är ute: flest städer, sedan störst ledarskap i trupper, sedan mest guld, sist lott
+function frams(s, sc) {
+  const kval = [p => sc[p], p => s.cities.filter(c => c.owner === p).length, p => s.armies.reduce((a, x) => a + (x.owner === p ? lead(x.units) : 0), 0), p => s.players[p].gold];
+  let kvar = sc.map((_, p) => p); for (const f of kval) { const m = Math.max(...kvar.map(f)); kvar = kvar.filter(p => f(p) === m); }
+  return kvar.length > 1 ? pick(s, kvar) : kvar[0];
+}
+const score = (s, p) => s.cities.filter(c => c.owner === p).length + s.players[p].pieces.length;
+const income = (s, p) => s.cities.reduce((a, c) => a + (c.owner === p ? c.inc : 0), 0) * (facOf(s, p) === 0 ? 1.2 : 1) | 0;
+
+// ---- AI-furstar: ser bara det deras egna trupper ser, och vet som alla andra var städerna ligger och vem som äger dem
+function aiPlan(s, p) {
+  const v = vis(s, p), q = s.players[p], bl = blocks(s, p), taken = new Set();
+  s.armies.forEach(a => { if (a.owner === p) a.path = []; });
+  const foes = s.armies.filter(a => a.owner !== p && v[a.i]);
+  const defP = i => { const c = cityAt(s, i), f = foes.filter(a => a.i === i); const L = f.reduce((a, x) => a + lead(x.units) * (x.hero ? 1.2 : 1), 0); return (v[i] ? L : !c || c.owner === p ? L : c.owner < 0 ? deep(i) ? R.vakt + R.vaktSp / 2 : 14 + s.turn : Math.min(watchCap(c), 8 + R.vaktVaxt * s.turn / 2)) * (c ? 1.25 : 1); };
+  const krigar = o => s.turn > FRED || s.brott[o];
+  const fred = new Set(foes.filter(f => f.owner >= 0 && !krigar(f.owner)).map(f => f.i)); // där står en furste som freden skyddar
+  const own = s.cities.filter(c => c.owner === p), krig = R.aiMal * own.length / goal(s), stockV = c => c.can.reduce((a, t) => a + (t === c.can[0] ? 0 : Math.floor(c.stock[t]) * U[t].lead), 0);
+  for (const h of q.heroes) if (h.by != null && h.back > 1 && q.gold > ransom(h) * 1.3) payRansom(s, p, h.id);
+  if (own.length && q.heroes.length < Math.min(MAXH, 1 + own.length / 2) && q.gold >= hireCost(s, p) + 60) hire(s, p, own.reduce((a, c) => stockV(c) > stockV(a) ? c : a).i);
+  const dark = s.map.map((_, j) => s.seen[p][j] ? BALL[j].reduce((n, k) => n + !s.seen[p][k], 0) : 0); // så många okända rutor skulle hjälten få se
+  const cand = q.pieces.length >= DIG ? candidates(s, p) : null;
+  for (const a of heroes(s, p).sort((x, y) => lead(y.units) - lead(x.units))) {
+    const i = a.i, res = costs(s, i, bl, p), here = cityAt(s, i), threat = here ? Math.max(0, ...foes.filter(f => f.owner >= 0 && dist(f.i, i) <= 4).map(f => lead(f.units))) : 0;
+    if (here && here.owner === p) for (const t of [...here.can].sort((x, y) => U[y].lead - U[x].lead)) if (t !== here.can[0] || lead(a.units) < 30) buy(s, a, t, buyMax(s, a, t));
+    const L = lead(a.units) * (1.1 + .06 * H_(s, a.hero).lvl);
+    const digAt = cand && cand.length && cand.length <= 4 && !taken.has('dig') ? cand.reduce((x, c) => res.D[c] < res.D[x] ? c : x) : null;
+    if (digAt != null && res.D[digAt] < 1e9) { taken.add('dig'); if (digAt === i) a.dig = true; else march(s, a, pathTo(res, digAt)); continue; }
+    if (threat > L * .8) continue;
+    let best = null, bs = 0; const add = (j, val, need) => { const d = res.D[j]; if (d >= 1e9 || taken.has(j) || fred.has(j) || (need && L < need * 1.25)) return; const sc = val / (d + 8); if (sc > bs) { bs = sc; best = j; } };
+    for (const c of s.cities) if (c.owner !== p && s.seen[p][c.i] && (c.owner < 0 || krigar(c.owner))) add(c.i, (c.cap ? R.aiHuvud : c.owner >= 0 ? R.aiStad : 100) + krig, defP(c.i) + .1);
+    for (const x of s.sites) if (!x.done && s.seen[p][x.i]) add(x.i, x.kind === 'chest' ? (x.deep ? 70 : 45) : x.grav ? q.pieces.length < PIECES ? R.aiGrav : 110 : x.kind === 'ruin' && !x.deep ? 80 : 110, x.kind === 'chest' || v[x.i] ? defP(x.i) : x.grav ? R.grav0 + R.gravUpp * s.turn : x.kind === 'villain' ? 80 : x.deep ? R.ruin1 : R.ruin0);
+    for (let j = 0; j < N; j++) if (dark[j] > 8 && s.seen[p][j] && !bl[j] && !siteAt(s, j)) add(j, R.spana * dark[j], 0);
+    for (const f of foes) if (f.owner >= 0 && krigar(f.owner) && !cityAt(s, f.i)) add(f.i, R.aiFalt * lead(f.units), defP(f.i) + .1);
+    const room = cap(s, a) - lead(a.units); for (const c of s.cities) if (c.owner === p && c.i !== i) add(c.i, 2 * Math.min(room, stockV(c), q.gold / 3), 0);
+    if (best == null || best === i) continue; taken.add(best);
+    march(s, a, pathTo(res, best));
+  }
+}
+
+root.Engine = {VER,SPELL,spellsOf,canCast,_setup:setup,FAC,INFO,WILD,ransom,payRansom,W,H,N,MAXT,KARTA,CAPS,FRED,REGEL:R,DJUP,deep,PIECES,DIG,MAXH,ROUNDS,BW,BH,U,T,NB,BNB,newGame,dist,distW,lead,cap,at,cityAt,siteAt,heroes,hero:H_,garrison,partner,give,price,buy,buyMax,canAdd,hire,hireCost,cost,costs,blocks,pathTo,findPath,turnsFor,vis,look,march,tidy,resolveMoves,battleRound,aiBattle,autoBattle,estimate,finishBattle,harvest,goal,score,income,aiPlan,candidates,alive,reach,rnd};
+if (typeof module !== 'undefined') module.exports = root.Engine;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
