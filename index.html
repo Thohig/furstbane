@@ -243,12 +243,12 @@ async function endTurn() {
   for (let p = 1; p < 4; p++) E.aiPlan(S, p);
   const armies = JSON.parse(JSON.stringify(S.armies)), cities = S.cities.map(c => ({...c})); S.log = [];
   const m = E.resolveMoves(S), after = E.vis(S, 0); V = V.map((v, i) => v || after[i]); after.forEach((v, i) => { if (v) S.seen[0][i] = 1; });
-  const bs = m.battles.filter(b => b.ao === 0 || b.dp === 0 || V[b.i]);
+  const bs = m.battles.filter(b => b.ao === 0 || b.dp === 0 || V[b.i]), mina = bs.filter(b => b.ao === 0 || b.dp === 0); // andras strider märks bara ut på kartan
   anim = {armies, cities, steps:m.steps, t:0, clash:bs.map(b => b.i)}; panel(); window.Ljud?.marsch({S, jag:0, armeer:armies, steg:m.steps, strider:bs, syns:V, lugn:calm});
   if (!calm) await new Promise(r => { const t0 = performance.now(); (function f(n) { anim.t = Math.min(1, (n - t0) / (malad() ? 2400 : 1500)); redraw(); anim.t < 1 ? requestAnimationFrame(f) : r(); })(t0); });
   anim.t = 1; redraw(); if (bs.length) await wait(calm ? 0 : 500);
-  m.battles.filter(b => !bs.includes(b)).forEach(b => E.autoBattle(S, b));
-  if (bs.length) await fight(bs);
+  m.battles.filter(b => !mina.includes(b)).forEach(b => E.autoBattle(S, b));
+  if (mina.length) await fight(mina);
   anim = null; m.battles.forEach(b => E.finishBattle(S, b)); V = E.vis(S, 0); redraw();
   for (const a of S.ask || []) { const v = await dialog(`<h2>${txt('kista.rubrik')}</h2><p>${txt('kista.text', {namn:E.hero(S, a.h) ? E.hero(S, a.h).name : txt('kista.hjalten')})}</p><div class="row"><button class="go" data-v="g">${txt('guld.antal', {g:a.gold})}</button><button data-v="l">${txt('kista.ledarskap', {n:a.lead})}</button></div>`); if (v === 'g') S.players[0].gold += a.gold; else { const x = E.hero(S, a.h); if (x) x.bonus += a.lead; }; } S.ask = null;
   E.harvest(S); report = S.log.filter(l => l.p === 0); S.log = [];
