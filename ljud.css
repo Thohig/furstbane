@@ -4,6 +4,10 @@
 .verk.oppen .ljk{width:auto;padding:6px 12px}.verk.oppen .ljk span{display:inline}
 .hand .ljk{transition:opacity .35s}.vila .ljk:not(:focus-visible,[aria-expanded=true]){opacity:0}
 #start.fv.hog nav .ljk{flex:0 0 auto}#start.fv.hog nav button:not(.go,.ljk){flex-basis:28%}
+.ljk.ljf{position:fixed;z-index:6;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:48px;min-width:48px;height:48px;min-height:48px;padding:0;flex:none}.ljf[hidden]{display:none!important}
+.slutvy .ljf{z-index:3;right:auto;left:max(var(--marg),env(safe-area-inset-left))}
+.slutvy #ljudpanel{--go:#f2bf3f;z-index:9}.slutvy #ljudpanel button{min-height:44px;font-size:17px}.slutvy #ljudpanel .ljx{flex:none;width:44px;padding:0;font-size:22px}
+@media(max-aspect-ratio:1/1){.slutvy .ljf{left:auto;right:max(12px,env(safe-area-inset-right))}.slutvy .sl-ord{padding-right:56px}}
 #ljudpanel{position:fixed;z-index:9;width:min(300px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:12px 14px 14px;display:grid;gap:10px;background:rgba(28,9,18,.985);border:1px solid rgba(214,150,140,.38);border-radius:9px;color:var(--ink);text-align:left}
 #ljudpanel header{display:flex;justify-content:space-between;align-items:center}#ljudpanel h2{color:var(--go)}#ljudpanel button{background:rgba(74,28,48,.86);border-color:rgba(214,150,140,.5)}#ljudpanel .ljx{width:44px;padding:0;font-size:22px;line-height:1}#ljudpanel .ljav[aria-pressed=true]{background:var(--go);color:#2b0f1b;border-color:#ffe09a}
 #ljudpanel label{display:grid;grid-template-columns:1fr auto;font-weight:700}#ljudpanel output{color:var(--mut)}#ljudpanel input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--go);cursor:pointer}

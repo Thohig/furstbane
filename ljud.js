@@ -155,6 +155,9 @@ function andra() { // ett val är ändrat
   spara(); if (!val.av) las_upp(); if (!ctx) return; mot(ut.gain, val.av ? 0 : 1, .1); mot(mBuss.gain, styrka(val.musik), .1); mot(eBuss.gain, styrka(val.effekter), .1);
   if (val.av) { tysta(); setTimeout(() => { if (val.av) ctx.suspend().catch(() => {}); }, 300); } else { if (!val.musik) { lamna(); omgang++; tona(.3); bytt = null; } folj(); }
 }
+// när ingen av de andra knapparna syns (marsch, slutskärm) finns en egen i hörnet. På slutskärmen måste den ligga i skärmen, som håller kvar tangentbordet
+let flyt = null;
+function visaFlyt() { if (!flyt) return; const s = document.querySelector('.slutvy:not([hidden])'), dold = !s && ['start', 'btw', 'kVerk'].some(syns), v = s || document.body; if (flyt.parentNode !== v) { if (!panel.hidden) stang(); v.append(flyt); v.append(panel); flyt.inert = panel.inert = false; } if (flyt.hidden !== dold) { if (dold && oppnare === flyt) stang(); flyt.hidden = dold; } }
 function placera() {
   const W = innerWidth, H = innerHeight, r = oppnare && oppnare.getBoundingClientRect(), w = panel.offsetWidth, h = panel.offsetHeight, k = r && r.width ? r : {left:W - 60, right:W - 12, top:12, bottom:56};
   panel.style.left = Math.max(8, Math.min(W - w - 8, k.right - w)) + 'px'; panel.style.top = Math.max(8, Math.min(H - h - 8, k.top > H / 2 ? k.top - h - 8 : k.bottom + 8)) + 'px';
@@ -170,6 +173,8 @@ function bygg() {
   addEventListener('keydown', trygg(e => { if (e.key === 'Escape' && !panel.hidden) { e.preventDefault(); e.stopImmediatePropagation(); stang(true); } }), true);
   addEventListener('pointerdown', trygg(e => { if (!panel.hidden && !panel.contains(e.target) && !knappar.some(b => b.contains(e.target))) stang(); }), true); addEventListener('resize', trygg(() => { if (!panel.hidden) placera(); }));
   for (const [plats, forst] of [[document.querySelector('#start nav')], [$('kVerk')], [$('bknapp'), true]]) { if (!plats) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'ljk'; b.innerHTML = BILD + '<span></span>'; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', false); b.onclick = trygg(() => vaxla(b)); forst ? plats.prepend(b) : plats.append(b); knappar.push(b); }
+  flyt = document.createElement('button'); flyt.type = 'button'; flyt.classList.add('ljk', 'ljf'); flyt.innerHTML = BILD + '<span class="dold"></span>'; flyt.setAttribute('aria-haspopup', 'dialog'); flyt.setAttribute('aria-expanded', false); flyt.onclick = trygg(() => vaxla(flyt)); knappar.push(flyt); visaFlyt();
+  const spana = new MutationObserver(trygg(visaFlyt)); for (const id of ['start', 'btw', 'kVerk']) if ($(id)) spana.observe($(id), {attributes:true, attributeFilter:['hidden']}); spana.observe(document.body, {childList:true});
   visaVal(); new MutationObserver(trygg(visaVal)).observe(document.documentElement, {attributes:true, attributeFilter:['lang']}); // språket byts på sidan
 }
 if (AC && V) trygg(bygg)();
