@@ -481,6 +481,22 @@ $('bHelp').onclick = async () => { if (phase !== 'plan') return; const p = help(
 $('bEnd').onclick = endTurn; $('zi').onclick = () => karta.zooma(1.25); $('zo').onclick = () => karta.zooma(.8);
 $('bClock').onclick = e => { clock = !clock; left = F ? 20 : 90; e.target.setAttribute('aria-pressed', clock); e.target.textContent = clock ? txt('klocka.kvar', {n:left}) : txt('knapp.klocka'); toast(txt(clock ? 'klocka.pa' : 'klocka.av')); };
 setInterval(() => { if (!clock || !$('dlg').hidden || !$('start').hidden || (phase !== 'plan' && !(F && !F.busy && !F.auto))) return; $('bClock').textContent = txt('klocka.kvar', {n:--left}); if (F) $('bRound').textContent = F.L.every(x => x.b.done) ? txt('knapp.fortsatt') : txt('knapp.rundakvar', {n:left}); if (left <= 0) F ? bRun() : endTurn(); }, 1000);
+// Piltangenterna rullar kartan så länge de hålls nere, två samtidigt ger snett.
+const pilar = new Set(), PIL = {ArrowLeft:[1, 0], ArrowRight:[-1, 0], ArrowUp:[0, 1], ArrowDown:[0, -1]}; let pilT = 0, pilFart = 0, pilGar = false;
+const pilFri = () => S && !F && $('dlg').hidden && $('start').hidden;
+function pilRulla(t) {
+  if (!pilar.size || !pilFri()) { pilar.clear(); pilGar = false; return; }
+  const dt = pilT ? Math.min(50, t - pilT) / 1000 : .016; pilT = t; pilFart = Math.min(1100, pilFart + 2600 * dt);
+  let x = 0, y = 0; for (const k of pilar) { x += PIL[k][0]; y += PIL[k][1]; }
+  const d = Math.hypot(x, y); if (d) karta.flytta(x / d * pilFart * dt, y / d * pilFart * dt);
+  requestAnimationFrame(pilRulla);
+}
+addEventListener('keydown', e => {
+  if (e.metaKey) pilar.clear(); // macOS skickar inget keyup medan kommando hålls nere
+  if (!PIL[e.key] || e.metaKey || e.ctrlKey || e.altKey || !pilFri() || e.target.closest?.('input,select,textarea')) return;
+  e.preventDefault(); if (pilar.has(e.key)) return; pilar.add(e.key); if (!pilGar) { pilGar = true; pilFart = 350; pilT = 0; requestAnimationFrame(pilRulla); }
+});
+addEventListener('keyup', e => { pilar.delete(e.key); }, true); addEventListener('blur', () => pilar.clear());
 addEventListener('keydown', e => { if (!$('dlg').hidden || !$('start').hidden) return; if (F) return bTangent(e); if (e.target.closest('button,input')) return; if (e.key === 'Enter' && !e.repeat && performance.now() - stangd > 900) endTurn(); if (e.key === 'Escape') { if (flik) { flik = null; panel(); } else select(null); } });
 new ResizeObserver(() => { karta.storlek(); bSize(); if (F) trupp(); }).observe($('mapw')); const ro = new ResizeObserver(bSize); ro.observe($('stor')); ro.observe($('sma'));
 (function loop() { if (dirty && S && (terr || malad())) { dirty = false; draw(); } requestAnimationFrame(loop); })();

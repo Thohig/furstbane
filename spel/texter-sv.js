@@ -229,7 +229,7 @@ Object.assign(S.TEXT.sv, {
   'hjalp.stader': '<b>Städer</b> ger guld varje tur. Ställ en hjälte i en egen stad för att köpa trupper. Stadsvakten växer varje tur, så en stad som fått vara i fred är svår att ta. Alla vet var städerna ligger och vem som äger dem.',
   'hjalp.odemark': '<b>Ödemarken</b> är landet långt från huvudstäderna, innanför den streckade gränsen. Där är vakterna starkare och fynden bättre.',
   'hjalp.fred': '<b>Fred:</b> de andra furstarna anfaller ingen till och med tur {n}. Möts två hjältar av en slump stannar den som kom sist. Du får ge order om anfall, men då är freden bruten för dig och de andra får anfalla dig.',
-  'hjalp.order': '<b>Ge order:</b> peka på en hjälte och sedan på målet. Siffran visar hur många turer marschen tar.',
+  'hjalp.order': '<b>Ge order:</b> peka på en hjälte och sedan på målet. Siffran visar hur många turer marschen tar. Dra i kartan eller använd piltangenterna för att flytta den.',
   'hjalp.moral': '<b>Moral:</b> en hjälte som nästan är slagen förlorar sina sista trupper. Hälften kan gå över till segrarens hjälte, resten deserterar.',
   'hjalp.fangar': '<b>Fångar:</b> en hjälte som slås av en fiendehjälte tas till fånga. Betala lösen, eller vänta på en flykt.',
   'hjalp.forstarkning': '<b>Förstärkning:</b> hjältar på rutan intill en strid rycker in på din sida.',
@@ -361,7 +361,7 @@ Object.assign(S.TEXT.sv, {
   'order.ruta': '{trupp}: rad {r}, ruta {k}. Enter bekräftar, Esc avbryter.',
   'order.ruta.intill': '{trupp}: rad {r}, ruta {k}, intill {fiender}. Enter bekräftar, Esc avbryter.',
   // Bara för skärmläsare
-  'aria.karta': 'Karta. Välj en egen ruta och sedan ett mål.',
+  'aria.karta': 'Karta. Välj en egen ruta och sedan ett mål. Piltangenterna flyttar kartan.',
   'aria.in': 'Zooma in',
   'aria.ut': 'Zooma ut',
   'aria.mot': '{a} mot {b}.',
