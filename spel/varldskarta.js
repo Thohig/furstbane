@@ -109,7 +109,7 @@ function svard(g, x, y, u) { g.save(); g.translate(x, y); g.scale(u, u); g.lineC
 function kryss(g, x, y, u) { g.save(); g.translate(x, y); g.scale(u, u * .75); g.lineCap = 'round'; for (const [w, k] of [[10, TUSCH], [5.500, '#ff4a3d']]) { g.beginPath(); g.moveTo(-10, -10); g.lineTo(10, 10); g.moveTo(10, -10); g.lineTo(-10, 10); linje(g, w, k); } g.restore(); }
 
 // skal = varför den enkla kartan används, tomt om någon har bett om den med ?karta=enkel
-let skal = ''; function kan() { try { if (/[?&]karta=enkel/.test(location.search) || !root.Kartvy) return false; skal = TEXT.utanWebgl; const g = duk(1, 1).getContext('webgl2'); if (!g) return false; const l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); skal = ''; return true; } catch (e) { return false; } }
+let skal = ''; function kan() { try { if (/[?&]karta=enkel/.test(location.search) || !root.Kartvy) return false; skal = TEXT.utanWebgl; if (!duk(1, 1).getContext('webgl2')) return false; skal = ''; return true; } catch (e) { return false; } }
 
 // ---- kartan
 //   opt.ruta     elementet som kartan fyller       opt.lage()   se överst
