@@ -15,14 +15,16 @@ const FOT = .40, HOGST = 112; // truppernas mått på kartan (samma mått som ry
 const kl = (v, a, b) => v < a ? a : v > b ? b : v, duk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, steg = (a, b, v) => { v = kl((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 
 // ---- vad spelaren får se. Allt som ritas ovanpå marken går genom den här funktionen
-function synligt({S, V, jag, anim}) {
+function synligt({S, V, jag, anim, upp = []}) {
   const sedd = S.seen[jag], E = root.Engine;
   return {
+    // uppdragen kommer färdiga från uppdragFor i motorn, som bara lämnar det spelaren känner till
+    vagnar:upp.filter(q => q.typ === 'karavan' && q.eget == null).map(q => q.i), spar:upp.flatMap(q => q.spar || []),
     hogar:S.sites.filter(x => x.grav && !x.done && sedd[x.i]).map(x => x.i),
     kistor:S.sites.filter(x => x.kind === 'chest' && !x.done && sedd[x.i]).map(x => x.i),
     // under marschen syns en främmande armé bara de steg som slutar på en synlig hex
     armeer:(anim ? anim.armies : S.armies).filter(a => a.owner === jag || (anim ? V[a.i] || anim.steps.some(q => q.a === a.id && V[q.to]) : V[a.i]))
-      .map(a => ({id:a.id, i:a.i, agare:a.owner, rike:a.owner < 0 ? -1 : S.players[a.owner].fac, hjalte:!!a.hero, namn:a.hero ? (E.hero(S, a.hero) || {}).name : null, skurk:a.vill ?? null, trupper:a.units.map(u => u.t), tal:E.lead(a.units), vag:a.owner === jag ? a.path : []})),
+      .map(a => ({id:a.id, i:a.i, agare:a.owner, rike:a.owner < 0 ? -1 : S.players[a.owner].fac, hjalte:!!a.hero, vagn:a.owner === jag && upp.some(q => q.eget != null && q.eget === a.hero), namn:a.hero ? (E.hero(S, a.hero) || {}).name : null, skurk:a.vill ?? null, trupper:a.units.map(u => u.t), tal:E.lead(a.units), vag:a.owner === jag ? a.path : []})),
   };
 }
 
@@ -127,20 +129,43 @@ function ny(opt) {
   const sedd = i => S.seen[jag][i], mitten = i => { const r = i / E.W | 0; return [Q_X(i, r), 1.425 * r]; }, Q_X = (i, r) => .95 * Math.sqrt(3) * (i % E.W + .5 * (r & 1));
   const plats = i => sedd(i) ? vy.plats(i) : mitten(i), stracka = (a, b) => sedd(a) && sedd(b) ? vy.vag(a, b) : [plats(a), plats(b)];
   const pa = (p, k) => { const l = [0]; for (let n = 1; n < p.length; n++) l.push(l[n - 1] + Math.hypot(p[n][0] - p[n - 1][0], p[n][1] - p[n - 1][1])); const d = l[l.length - 1] * k; let n = 1; while (n < p.length - 1 && l[n] < d) n++; const u = l[n] > l[n - 1] ? (d - l[n - 1]) / (l[n] - l[n - 1]) : 0; return [p[n - 1][0] + (p[n][0] - p[n - 1][0]) * u, p[n - 1][1] + (p[n][1] - p[n - 1][1]) * u, p[n][0] - p[n - 1][0]]; };
+  // ---- var var och en står på sin hex, i meter från vägens slut (plats). [x, y, x per figurskala]. Flera på samma hex står bredvid varandra, och vakten vid en ruin står framför den.
+  // I en stad står hjälten framför porten åt höger och vakten åt vänster, så att huset syns emellan. Sidan byts om en armé, träd eller en höjd på rutan intill skulle skymma.
+  // Mitt framför porten står någon bara när det är trångt på båda sidor. De två sista platserna ligger på rutan intill och är sista utvägen.
+  const SIDOR = [[1, 0, 0], [-1, 0, 0], [1, .2, -.16], [-1, .2, -.16], [1, .56, -.32], [-1, .56, -.32], [0, 0, .28], [1, 1.18, -.5], [-1, 1.18, -.5]];
+  function uppstallning(armeer) {
+    const paHex = {}, ut = {}; for (const a of armeer) (paHex[a.i] = paHex[a.i] || []).push(a); const stader = [];
+    for (const i in paHex) { const l = paHex[i].sort((a, b) => b.hjalte - a.hjalte), n = l.length, site = E.siteAt(S, +i); if (E.cityAt(S, +i)) { stader.push(+i); continue; } l.forEach((a, j) => { ut[a.id] = [(j - (n - 1) / 2) * .62, j * -.1 + (site && site.kind === 'ruin' && a.agare < 0 ? site.grav ? .5 : .42 : 0), 0]; }); }
+    for (const i of stader) {
+      const h = vy.hus.find(q => q.i === i), p0 = plats(i), m = mitten(i), tagna = [], T = vy.terrang; for (const q in paHex) { const j = +q; if (j === i || E.dist(i, j) > 2 || E.cityAt(S, j)) continue; for (const a of paHex[j]) { const [x, y] = plats(j), u = ut[a.id]; tagna.push([x + u[0], y + u[1], a.hjalte ? .46 : .4]); } }
+      // hur mycket av figuren på (x, y) som skyms eller skymmer andra
+      const kostar = (x, y, r) => { let k = 0; for (const [a, b, q] of tagna) { const dx = (r + q - Math.abs(x - a)) / (2 * r), dy = 1 - Math.abs(y - b) / 1.35; if (dx > 0 && dy > 0) k += Math.min(1, dx) * dy * (b > y ? 7 : 6); } for (const t of vy.planterat) if (!t.dold && t.gy > y && t.gy < y + .75 && Math.abs(t.gx - x) < r) k += .14; const z = T.hojd(x, y); for (let d = .2; d < 1.4; d += .2) k += Math.max(0, T.hojd(x, y + d) - z - d) * 2; return k; };
+      paHex[i].forEach(a => { const r = a.hjalte ? .46 : .4, L_ = SIDOR.map(([s, dx, dy], n) => { if (!a.hjalte) s = -s; const u = [m[0] - p0[0] + s * (Math.min(h.d.b * .32, .64) + dx), m[1] + h.fram + .17 + dy - p0[1], s * .32]; return [n * .2 + (n > 6 ? 1.5 : 0) - (visad.get(a.id)?.n === i * 10 + n ? .5 : 0) + kostar(p0[0] + u[0] + u[2], p0[1] + u[1], r), Object.assign(u, {n:i * 10 + n})]; }).sort((a, b) => a[0] - b[0]); const u = ut[a.id] = L_[0][1]; tagna.push([p0[0] + u[0] + u[2], p0[1] + u[1], r]); });
+    }
+    return ut;
+  }
+  // före och efter marschen. Räknas en gång per läge
+  let upp = {}, visad = new Map(); const stallen = syn => { const n = l => l.map(a => a.id + ':' + a.i).join(), efter = L.anim ? synligt({S, V:L.V, jag}).armeer : syn.armeer, nyckel = n(syn.armeer) + '|' + n(efter); if (upp.vy !== vy) visad = new Map(); if (upp.vy !== vy || upp.nyckel !== nyckel) { const f = uppstallning(syn.armeer); upp = {vy, nyckel, f, e:L.anim ? uppstallning(efter) : f}; } return upp; };
   function foremal() {
     if (!L) return []; const z = vy.kamera.z, kz = kl(.72 / z, 1, 1.45), ut = [], V = L.V, an = L.anim, syn = synligt(L), flest = {}, ordn = {};
-    for (const a of syn.armeer) (ordn[a.i] = ordn[a.i] || []).push(a); for (const i in ordn) ordn[i].sort((a, b) => b.hjalte - a.hjalte);
-    if (an && (!resa || resa.an !== an)) { resa = {an, t0:performance.now(), vag:{}}; for (const q of an.steps) (resa.vag[q.a] = resa.vag[q.a] || []).push(q); } if (!an) resa = null;
+    const stall = stallen(syn); for (const a of syn.armeer) (ordn[a.i] = ordn[a.i] || []).push(a); for (const i in ordn) ordn[i].sort((a, b) => b.hjalte - a.hjalte);
+    if (an && (!resa || resa.an !== an)) { resa = {an, t0:performance.now(), vag:{}, fran:new Map(visad)}; for (const q of an.steps) (resa.vag[q.a] = resa.vag[q.a] || []).push(q); } if (!an) resa = null;
     for (const i of syn.hogar) { const [x, y] = plats(i); ut.push({x, y:y - .12, b:104 * kz, h:66 * kz, hex:i, rita(g) { g.scale(kz, kz); gravhog(g); }}); }
     for (const i of syn.kistor) { const [x, y] = plats(i), m = ordn[i] ? .5 : 0; ut.push({x:x + m, y:y + .08, b:58 * kz, h:42 * kz, hex:i, rita(g) { g.scale(kz, kz); if (!V[i]) g.globalAlpha = .72; kista(g); }}); }
+    // >>> uppdrag: karavaner och spår
+    for (const i of syn.vagnar) { const [x, y] = plats(i), q = L.upp.find(q => q.typ === 'karavan' && q.eget == null && q.i === i), v = mitten(q.mal)[0] < mitten(i)[0] ? -1 : 1, m = ordn[i] ? 1 : 0; ut.push({x:x - 1.3 * v * m, y:y - .06 - .28 * m, b:192 * kz, h:98 * kz, hex:i, rita(g) { g.scale(v * kz, kz); if (!V[i]) g.globalAlpha = .72; root.Foremalvy.vagn(g); }}); }
+    for (const q of L.upp || []) (q.spar || []).filter(i => syn.spar.includes(i)).forEach((i, k, A) => { const [x, y] = plats(i), [a, b] = k ? [i, A[k - 1]] : V[q.i] && !A.includes(q.i) ? [i, q.i] : A.length > 1 ? [A[1], i] : [i, i], [ax, ay] = mitten(a), [bx, by] = mitten(b), v = a === b ? undefined : Math.atan2(by - ay, bx - ax), fr = S.map[i] === 'f' ? .75 : 0; ut.push({x, y:y - .3 + fr, b:126 * kz, h:88 * kz + fr * Q * K, fri:1, rita(g) { g.translate(0, -fr * Q * K); g.scale(kz, kz); g.translate(0, -18); root.Foremalvy.spar(g, v); }}); });
+    // <<<
     for (const i in ordn) ordn[i].forEach((a, j) => {
-      let [x, y] = plats(a.i), gar = 0, syns = a.agare === jag || V[a.i], dx = 0, del = 1; const st = an && resa.vag[a.id] || [];
-      for (const q of st) if (an.t >= q.t0) { const k = Math.min(1, (an.t - q.t0) / (q.t1 - q.t0)), p = pa(q.p = q.p || stracka(q.from, q.to), k); [x, y, dx] = p; gar = k < 1 && an.t < 1; syns = a.agare === jag || V[q.to]; del = 0; }
+      let [x, y] = plats(a.i), gar = 0, syns = a.agare === jag || V[a.i], dx = 0, stadd = E.cityAt(S, a.i) ? 1 : 0; const st = an && resa.vag[a.id] || [], noll = [0, 0, 0], u0 = an && resa.fran.get(a.id)?.u || stall.f[a.id] || noll, u1 = stall.e[a.id] || noll, blanda = k => u0.map((v, n) => v + (u1[n] - v) * k); let u = an && !st.length ? blanda(steg(0, 1, an.t)) : u0;
+      for (const q of st) if (an.t >= q.t0) { const k = Math.min(1, (an.t - q.t0) / (q.t1 - q.t0)), p = pa(q.p = q.p || stracka(q.from, q.to), k); [x, y, dx] = p; gar = k < 1 && an.t < 1; syns = a.agare === jag || V[q.to];
+        // ut från sin plats under första steget och in på den nya under sista, utan hopp
+        const ut_ = q === st[0] ? 1 - steg(0, .7, k) : 0, in_ = q === st[st.length - 1] ? steg(.3, 1, k) : 0; u = noll.map((_, n) => u0[n] * ut_ + u1[n] * in_); stadd = (E.cityAt(S, q.from) ? 1 - k : 0) + (E.cityAt(S, q.to) ? k : 0); }
       if (!syns) return; if (Math.abs(dx) > .003) hall.set(a.id, dx < 0);
-      // flera på samma hex står bredvid varandra. Vakten vid en ruin står framför den
-      const stad = del && E.cityAt(S, a.i), kf = kz * (stad ? a.hjalte ? .92 : .8 : 1), n = ordn[i].length, site = E.siteAt(S, a.i); x += del * (j - (n - 1) / 2) * .62; y += del * (j * -.1 + (site && site.kind === 'ruin' && a.agare < 0 ? site.grav ? .5 : .42 : stad ? .14 : 0));
+      const vu = visad.get(a.id), nu = performance.now(); if (!an && !opt.lugn && vu && vu.i === a.i) { const k = 1 - Math.exp(-Math.min(nu - vu.t, 34) / 80), m = u.map((v, n) => vu.u[n] + (v - vu.u[n]) * k); if (Math.hypot(m[0] - u[0], m[1] - u[1]) > .004) { u = m; be(); } } visad.set(a.id, {u, i:a.i, t:nu, n:(an ? stall.e : stall.f)[a.id]?.n});
+      const kf = kz * (1 - stadd * (a.hjalte ? .12 : .22)); x += u[0] + u[2] * kf; y += u[1];
       const fl = hall.get(a.id) ? -1 : 1, farg = a.rike < 0 ? NEUTRAL : FARG[a.rike], hr = a.hjalte ? hjaltark(a.rike, a.namn) : a.skurk ? SKURK[a.skurk] : null, bas = hr && figur(hr, be);
-      const o = {x, y, hex:gar ? undefined : a.i, tal:a.tal, farg:farg[1], kf};
+      const o = {x, y, hex:gar ? undefined : a.i, fast:stadd === 1, tal:a.tal, farg:farg[1], kf};
       if (bas) {
         const m = bas.m, s = bas.s * kf, f = gar ? 1 + Math.floor((performance.now() - resa.t0) / 1000 * 3 * 6) % 6 : 0, p = m.flaggor[f], px = (p[0] - m.ax) * s * fl, py = (p[1] - m.ay) * s, topp = py - 74 * kf, lf = 34 * kf;
         o.b = bas.bredd * kf * 1.15; o.h = Math.max(bas.hojd * kf, -topp + 8); o.fana = [px - 5, topp - lf * .3 - 5, lf + 12, lf * 1.1 + 12];
@@ -153,7 +178,7 @@ function ny(opt) {
         o.b = (stor ? 130 : 104) * kf; o.h = ((G[0] ? G[0].hojd : 60) + 14) * kf;
         o.rita = g => { mark(g, a, farg, kf); for (let k = G.length; k--;) { const q = G[k], m = q.m, s = q.s * kf, r = fl * (m.vand < 0 ? -1 : 1); g.save(); g.translate(lgn[k][0] * fl * kf * (stor ? 1.5 : 1), lgn[k][1] * kf); g.fillStyle = 'rgba(12,9,14,.34)'; g.beginPath(); g.ellipse(5 * kf, 0, q.bredd * .3 * kf, 5.500 * kf, 0, 0, 7); g.fill(); g.scale(r, 1); g.drawImage(q.b, -m.ax * s, -m.ay * s, m.w * s, m.h * s); g.restore(); } };
       }
-      ut.push(o);
+      ut.push(o); if (a.vagn) { const lagd = gar ? st.reduce((s, q) => s + (an.t < q.t0 ? 0 : (q.lang = q.lang || q.p.reduce((l, p, n) => n ? l + Math.hypot(p[0] - q.p[n - 1][0], p[1] - q.p[n - 1][1]) : 0, 0)) * Math.min(1, (an.t - q.t0) / (q.t1 - q.t0))), 0) : 0; ut.push({x:x - 1.3 * fl, y:y - .34, b:192 * kf, h:98 * kf, fri:1, rita(g) { g.scale(fl * kf, kf); root.Foremalvy.vagn(g, gar ? 1 + Math.floor(lagd / .8 * 6) % 6 : 0); }}); } // karavanen följer sin hjälte
     });
     return ut;
   }
@@ -161,12 +186,12 @@ function ny(opt) {
   function mark(g, a, farg, kf) { const r = (a.hjalte || a.skurk ? 44 : 36) * kf; g.fillStyle = 'rgba(12,9,14,.34)'; g.beginPath(); g.ellipse(9 * kf, -2, r * 1.12, r * .36, -.05, 0, 7); g.fill(); if (a.agare < 0) return; g.beginPath(); g.ellipse(0, 0, r, r * .42, 0, 0, 7); linje(g, 5.500 * Math.sqrt(kf), TUSCH); linje(g, 2.800 * Math.sqrt(kf), farg[0]); }
 
   // ---- vägen: tuschkantat band längs vägen, blekare för kommande turer, med turens nummer i slutet
-  function marsch(g, fran, vag, k, u) {
-    const t = E.turnsFor(L.S, vag, jag), bitar = []; let i = fran; vag.forEach((j, n) => { let p = stracka(i, j); if (!n) { const [a] = p; p = p.filter((q, m) => m === p.length - 1 || Math.hypot(q[0] - a[0], q[1] - a[1]) > .38); } bitar.push([p.map(q => vy.punkt(...q)), t[n]]); i = j; });
+  function marsch(g, fran, vag, k, u, arme) {
+    const t = E.turerFor(L.S, arme, vag), bitar = []; let i = fran; vag.forEach((j, n) => { let p = stracka(i, j); if (!n) { const [a] = p; p = p.filter((q, m) => m === p.length - 1 || Math.hypot(q[0] - a[0], q[1] - a[1]) > .38); } bitar.push([p.map(q => vy.punkt(...q)), t[n]]); i = j; });
     g.lineCap = g.lineJoin = 'round'; const drag = (p, w, f) => { g.beginPath(); p.forEach(q => g.lineTo(...q)); g.lineWidth = w * u; g.strokeStyle = f; g.stroke(); };
     for (let n = 1; n < bitar.length; n++) bitar[n][0].unshift(bitar[n - 1][0][bitar[n - 1][0].length - 1]); for (const [p] of bitar) drag(p, 9, 'rgba(28,17,11,.85)'); for (const [p, d] of bitar) drag(p, 4.500, d > t[0] ? '#c9a28f' : k);
     for (let n = 0; n < vag.length - 1; n++) if (t[n] !== t[n + 1]) { const p = bitar[n][0], q = p[p.length - 1]; g.beginPath(); g.ellipse(q[0], q[1], 8 * u, 6.500 * u, 0, 0, 7); g.fillStyle = k; g.fill(); linje(g, 2.500 * u, TUSCH); }
-    return () => { g.lineCap = g.lineJoin = 'round'; g.globalAlpha = .5; for (const [p, d] of bitar) drag(p, 3.500, d > t[0] ? '#c9a28f' : k); g.globalAlpha = 1; /* vägen skymtar genom hus och figurer */ const p = bitar[bitar.length - 1][0], q = p[p.length - 1]; g.save(); g.translate(q[0], q[1]); g.scale(u, u); g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fillStyle = t[t.length - 1] > t[0] ? '#c9a28f' : k; g.fill(); linje(g, 2.600, TUSCH); g.fillStyle = TUSCH; g.font = '800 17px "Alegreya Sans",Candara,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t[t.length - 1] + 1, 0, 1); g.restore(); };
+    return () => { g.lineCap = g.lineJoin = 'round'; g.globalAlpha = .5; for (const [p, d] of bitar) drag(p, 3.500, d > t[0] ? '#c9a28f' : k); g.globalAlpha = 1; /* vägen skymtar genom hus och figurer */ const p = bitar[bitar.length - 1][0], q = p[p.length - 1]; g.save(); g.translate(q[0], q[1]); g.scale(u, u); g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fillStyle = t[t.length - 1] > t[0] ? '#c9a28f' : k; g.fill(); linje(g, 2.600, TUSCH); g.fillStyle = TUSCH; g.font = '800 17px "Alegreya Sans",Candara,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t[t.length - 1], 0, 1); g.restore(); };
   }
   let slutmarken = [];
   function ring(g, i, k, w, al = 1) { const p = vy.kant(i), b = 1 / Math.max(.7, vy.kamera.z); g.lineCap = g.lineJoin = 'round'; for (const [syns, a] of [[false, .28], [true, 1]]) { g.globalAlpha = a * al; vy.dra(g, p, syns); linje(g, (w + 3) * b, 'rgba(20,12,6,.85)'); linje(g, w * b, k); } g.globalAlpha = 1; }
@@ -175,12 +200,14 @@ function ny(opt) {
     const lattar = dim.rita(g), u = kl(1 / vy.kamera.z, .75, 1.8); slutmarken = []; if (lattar) be();
     if (!L.plan) return; const G = L.gravplatser || []; for (const i of G) if (sedd(i)) { const p = vy.kant(i), [x, y] = vy.punkt(...mitten(i)); g.beginPath(); p.forEach(q => g.lineTo(x + (q[0] - x) * .86, y + (q[1] - y) * .86)); g.closePath(); g.setLineDash([]); linje(g, 5 * u, 'rgba(28,17,11,.7)'); g.setLineDash([9 * u, 8 * u]); linje(g, 2.600 * u, '#fff'); g.setLineDash([]); kryss(g, x, y, u); }
     if (L.peka >= 0 && L.peka !== L.val && opt.pekare) ring(g, L.peka, '#f3e8d2', 1.300, .6);
-    for (const a of L.S.armies) if (a.owner === jag && a.path.length) slutmarken.push(marsch(g, a.i, a.path, '#ffe08a', u));
-    if (L.val != null) { ring(g, L.val, '#ffd566', 2.800); if (L.vag && L.vag.length) slutmarken.push(marsch(g, L.val, L.vag, '#ffffff', u)); }
+    for (const a of L.S.armies) if (a.owner === jag && a.path.length) slutmarken.push(marsch(g, a.i, a.path, '#ffe08a', u, a));
+    if (L.val != null) { ring(g, L.val, '#ffd566', 2.800); if (L.vag && L.vag.length) slutmarken.push(marsch(g, L.val, L.vag, '#ffffff', u, L.arme)); }
   }
   function over(g) {
     if (!L) return; const z = vy.kamera.z, u = kl(1 / z, .72, 2.4) * (z < .6 ? .92 : 1); if (L.plan && L.val != null && E.cityAt(L.S, L.val)) ring(g, L.val, '#ffd566', 2.800, .6); for (const f of slutmarken) f();
     for (const o of vy.fore) if (o.tal !== undefined) { const [x, y] = vy.punkt(o.x, o.y); bricka(g, x + 27 * o.kf, y + 5 * o.kf, String(o.tal), o.farg, u); }
+    // uppdragens märken, och ett vid staden dit den egna karavanen ska
+    if (L.plan) for (const q of L.upp || []) { const i = q.eget != null ? q.mal : q.i, [x, y] = vy.punkt(...plats(i)), m = L.S.armies.some(a => a.i === i && L.V[i]) ? 1 : 0, d = q.typ === 'karavan' ? q.eget != null ? [-62, -40] : [-125 * m * (mitten(q.mal)[0] < mitten(i)[0] ? -1 : 1), -20 * m - 80 * kl(.72 / z, 1, 1.45) - 24 * u] : q.typ === 'odjur' && !L.V[i] ? [0, -46] : [-46, -70]; if (q.eget != null) ring(g, i, '#c49a4c', 2.200, .9); g.save(); g.translate(x + d[0], y + d[1]); root.Foremalvy.marke(g, q.typ, u * 1.150); g.restore(); }
     if (L.anim && L.anim.t > .97) for (const i of L.anim.clash) { const [x, y] = vy.punkt(...plats(i)); svard(g, x, y - 46, u * 1.2); }
   }
 
