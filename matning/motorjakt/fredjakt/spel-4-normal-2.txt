@@ -1,0 +1,3 @@
+{"fro":4013130,"tur":7,"spelare":3,"hjalte":"Torvald","ruta":391,"mot":2,"saFore":false,"serEfter":true,"varvade":true,"bitar":1,"plats":"mark"}
+{"fro":4014657,"tur":6,"spelare":0,"hjalte":"Grim","ruta":183,"mot":3,"saFore":false,"serEfter":true,"varvade":true,"bitar":1,"plats":"mark"}
+spel 4 furstar normal: 4 anfallsorder mot någon som freden skyddar, 2 sådana strider, 2 fredsbrott av datorn i 12000 partier

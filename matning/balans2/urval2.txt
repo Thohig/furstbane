@@ -1,14 +1,10 @@
-# andra urvalet: ödemarksruiner (ruin 2) med något som gör partiet längre. Nya frön
+# andra urvalet, nya frön: tidigare gravhögar och fler ruiner, var för sig och med något som håller partiet lika långt
 w-bas 6000 2000000 normal
 w-r2mal10 6000 2000000 normal {"ruin":2,"regler":{"mal":0.95}}
 w-r2grav8 6000 2000000 normal {"ruin":2,"regler":{"gravFran":8}}
-w-r2grav8mal10 6000 2000000 normal {"ruin":2,"regler":{"mal":0.95,"gravFran":8}}
-w-r2grav10 6000 2000000 normal {"ruin":2,"regler":{"gravFran":10}}
-w-r2grav10mal10 6000 2000000 normal {"ruin":2,"regler":{"mal":0.95,"gravFran":10}}
-w-r2grav9mal10 6000 2000000 normal {"ruin":2,"regler":{"mal":0.95,"gravFran":9}}
-# tidigare gravhögar
 w-grav5 6000 2000000 normal {"regler":{"gravFran":5}}
 w-grav4 6000 2000000 normal {"regler":{"gravFran":4}}
 w-grav3 6000 2000000 normal {"regler":{"gravFran":3}}
-w-grav2 6000 2000000 normal {"regler":{"gravFran":2}}
 w-grav4mal10 6000 2000000 normal {"regler":{"gravFran":4,"mal":0.95}}
+w-r2grav8mal10 6000 2000000 normal {"ruin":2,"regler":{"mal":0.95,"gravFran":8}}
+w-r2grav10mal10 6000 2000000 normal {"ruin":2,"regler":{"mal":0.95,"gravFran":10}}

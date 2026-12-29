@@ -1,0 +1,5 @@
+# korta partier med tänkbara förslag, nya frön
+k-bas 6000 2500000 kort
+k-r2mal10 6000 2500000 kort {"ruin":2,"regler":{"mal":0.95}}
+k-r2grav8mal10 6000 2500000 kort {"ruin":2,"regler":{"mal":0.95,"gravFran":8}}
+k-mal10 6000 2500000 kort {"regler":{"mal":0.95}}

@@ -1,0 +1,7 @@
+# finalisterna, åter nya frön, normalt och kort
+k-grav4mal10 6000 2500000 kort {"regler":{"gravFran":4,"mal":1}}
+x-grav4mal10 6000 2200000 normal {"regler":{"gravFran":4,"mal":1}}
+x-grav3mal10 6000 2200000 normal {"regler":{"gravFran":3,"mal":1}}
+x-grav5mal10 6000 2200000 normal {"regler":{"gravFran":5,"mal":1}}
+x-r2grav10mal10 6000 2200000 normal {"ruin":2,"regler":{"gravFran":10,"mal":1}}
+x-r2grav8mal10 6000 2200000 normal {"ruin":2,"regler":{"gravFran":8,"mal":1}}

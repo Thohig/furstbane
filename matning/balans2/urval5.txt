@@ -1,0 +1,2 @@
+# fler ruiner och alla städer, utan att flytta gravhögarna. Samma frön som urval4
+x-r2mal10 6000 2200000 normal {"ruin":2,"regler":{"mal":1}}

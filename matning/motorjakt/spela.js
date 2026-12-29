@@ -52,9 +52,9 @@ function parti(o) {
       if (P(.55) && a.val !== 'trupper') {
         const v = E.vis(s, p), syns = s.armies.filter(x => x.owner !== p && v[x.i]), upp = E.uppdragFor(s, p), h = K.hjalte(s, a.hero), eget = h.upp && upp.find(u => u.eget === h.id), nara = x => x.sort((m, n) => E.dist(m, a.i) - E.dist(n, a.i)).slice(0, 3);
         const mal = eget && P(.3) ? eget.mal : P(.3) && syns.length ? ur(syns).i : P(.4) ? ur(nara(s.cities.filter(c => c.owner !== p).map(c => c.i))) : P(.4) && s.sites.length ? ur(nara(s.sites.filter(x => !x.done).map(x => x.i)).concat(a.i)) : P(.3) && upp.length ? ur(upp).i : P(.3) ? ur(nara(hj(p).filter(x => x !== a).map(x => x.i)).concat(a.i)) : I(E.N);
-        if (mal != null) { const vag = E.findPath(s, p, a.i, mal); gor('marsch', () => E.march(s, a, vag)); noteraMarsch(p, arme(id)); }
+        if (mal != null) { const vag = E.findPath(s, p, a.i, mal); if (gor('marsch', () => E.march(s, a, vag))) noteraMarsch(p, arme(id)); }
       }
-      if (q.pieces.length >= E.DIG) { const k = E.candidates(s, p); if (k && k.includes(a.i) || P(.05)) { a.dig = true; a.path = []; } else if (k && k.length && P(.5)) { gor('marsch', () => E.march(s, a, E.findPath(s, p, a.i, ur(k)))); noteraMarsch(p, a); } }
+      if (q.pieces.length >= E.DIG) { const k = E.candidates(s, p); if (k && k.includes(a.i) || P(.05)) { a.dig = true; a.path = []; } else if (k && k.length && P(.5)) { if (gor('marsch', () => E.march(s, a, E.findPath(s, p, a.i, ur(k))))) noteraMarsch(p, a); } }
       else if (P(.03)) { a.dig = true; }
     }
   }

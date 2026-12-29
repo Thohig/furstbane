@@ -1,0 +1,9 @@
+# SLUTMÄTNINGEN, bestämd innan den kördes. Fröna 50 000 000 och framåt har aldrig använts förut. Samma frön i alla rader med samma längd.
+# Förslaget: ruin 2, alla 10 städer (mal 1), gravhögar från tur 8. Enklare val: utan ändrad tur för gravhögarna.
+# Godkänt om alla riken ligger inom 47-53 % och alla par inom 42-58 % i raden s-forslag, med felmarginalen redovisad,
+# och om längd och första strid i snitt skiljer högst en halv tur från s-fore. Korta partier kontrolleras likadant.
+s-fore 24000 50000000 normal
+s-forslag 24000 50000000 normal {"ruin":2,"regler":{"mal":1,"gravFran":8}}
+s-enkel 24000 50000000 normal {"ruin":2,"regler":{"mal":1}}
+s-kort-fore 12000 50100000 kort
+s-kort-forslag 12000 50100000 kort {"ruin":2,"regler":{"mal":1,"gravFran":8}}
