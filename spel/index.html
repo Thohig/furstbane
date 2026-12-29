@@ -41,7 +41,7 @@ button.go{background:var(--go);color:#2b0f1b;border-color:#ffe09a}button.go:hove
 </div><div id="trupp"></div><section id="hjP" class="g" hidden></section><p id="bMsg" class="g med" role="status"></p><div id="bTagg" class="g" aria-hidden="true" hidden></div></div></div>
 <div class="ov" id="start" hidden><header><h1 data-txt="spel.namn"></h1></header><nav data-aria="aria.startmeny"><button class="go" id="s1" data-txt="start.fortsatt"></button><button id="s2"></button><button id="s3" data-txt="knapp.regler"></button></nav></div>
 <div class="ov" id="dlg" role="dialog" aria-modal="true" hidden><div></div></div>
-<script src="sprak.js"></script><script src="texter-sv.js"></script><script src="texter-en.js"></script><script src="engine.js"></script><script src="sprites.js"></script><script src="strid/data.js"></script><script src="strid/hjaltar.js"></script><script src="strid-hjalte.js"></script><script src="stridsvy.js"></script><script src="texter-slut.js"></script><script src="slutvy.js"></script><script src="kartvy.js"></script><script src="karta/figurer.js"></script><script src="foremalvy.js"></script><script src="foremalbild.js"></script><script src="varldskarta.js"></script><script src="startvy.js"></script><script src="stadsvy.js"></script><script src="ljudval.js"></script><script src="segervy.js"></script><script src="ljud.js"></script><script src="nyborjare.js"></script>
+<script src="sprak.js"></script><script src="texter-sv.js"></script><script src="texter-en.js"></script><script src="engine.js"></script><script src="sprites.js"></script><script src="strid/data.js"></script><script src="strid/hjaltar.js"></script><script src="strid/miljoer.js"></script><script src="strid-hjalte.js"></script><script src="stridsvy.js"></script><script src="texter-slut.js"></script><script src="slutvy.js"></script><script src="miljo.js"></script><script src="kartvy.js"></script><script src="karta/figurer.js"></script><script src="foremalvy.js"></script><script src="foremalbild.js"></script><script src="varldskarta.js"></script><script src="startvy.js"></script><script src="stadsvy.js"></script><script src="ljudval.js"></script><script src="segervy.js"></script><script src="ljud.js"></script><script src="nyborjare.js"></script>
 <script>
 {
 // ---- språk. ?sprak=sv eller ?sprak=en går först, sedan ett val sparat av bytSprak, sedan webbläsarens lista
@@ -280,7 +280,7 @@ function chart() { const c = $('chart').getContext('2d'), s = 50, r0 = S.relic /
 // ---- turen
 function dialog(html) { const d = $('dlg'); d.firstElementChild.innerHTML = html; d.hidden = false; return new Promise(r => { d.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { d.hidden = true; r(b.dataset.v); }); d.scrollTop = 0; const b = d.querySelector('.go'); if (b) b.focus({preventScroll:true}); }); }
 const save = () => { try { localStorage.setItem(SPAR, JSON.stringify({S, report})); } catch (e) {} };
-function startPlan() { phase = 'plan'; V = E.vis(S, 0); window.Ljud?.plan(S, 0); sel = prev = null; flik = report.length ? 'rapport' : null; left = 90; $('bEnd').disabled = false; save(); panel(); redraw(); }
+function startPlan() { phase = 'plan'; V = E.vis(S, 0); window.Ljud?.plan(S, 0); sel = prev = null; flik = report.length ? 'rapport' : null; left = 90; setTimeout(forhamta, 1500); $('bEnd').disabled = false; save(); panel(); redraw(); }
 async function endTurn() {
   if (phase !== 'plan') return; phase = 'move'; window.Ljud?.tur(S, 0); sel = prev = null; $('bEnd').disabled = true; $('kMal').hidden = true; $('toast').hidden = true;
   for (let p = 1; p < 4; p++) E.aiPlan(S, p);
@@ -289,6 +289,7 @@ async function endTurn() {
   const m = E.resolveMoves(S), after = E.vis(S, 0); V = V.map((v, i) => v || after[i]); after.forEach((v, i) => { if (v) S.seen[0][i] = 1; });
   const bs = m.battles.filter(b => b.ao === 0 || b.dp === 0 || V[b.i]), mina = bs.filter(b => b.ao === 0 || b.dp === 0); // andras strider märks bara ut på kartan
   anim = {armies, cities, steps:m.steps, t:0, clash:bs.map(b => b.i)}; panel(); window.Ljud?.marsch({S, jag:0, armeer:armies, steg:m.steps, strider:bs, syns:V, lugn:calm});
+  { const q = typeof mina === 'undefined' ? m.egna : mina; if (q && q.length === 1 && VY && VY.klar && VY.miljo) VY.miljo(stridsmiljo(q[0])); } // miljöns bilder hämtas under marschen
   if (!calm) await new Promise(r => { const t0 = performance.now(); (function f(n) { anim.t = Math.min(1, (n - t0) / (malad() ? 2400 : 1500)); redraw(); anim.t < 1 ? requestAnimationFrame(f) : r(); })(t0); });
   anim.t = 1; redraw(); if (bs.length) await wait(calm ? 0 : 500);
   const styr = await valjStrid(mina); m.battles.filter(b => !styr.includes(b)).forEach(b => E.autoBattle(S, b));
@@ -308,6 +309,12 @@ async function endTurn() {
 let F = null, tempo = 1; const VY = window.Stridsvy; if (VY) VY.ladda().catch(e => console.warn('Stridsbilderna saknas, det enkla brädet används.', e.message));
 try { tempo = localStorage.getItem(KEY + '-tempo') === '2' ? 2 : 1; } catch (e) {}
 let sen = false; // har bilderna dröjt en gång väntar vi inte igen, men byter till den nya vyn när de väl är framme
+// miljön på rutan där striden står: slagfältet, hindren och kullarna följer den. Bilderna hämtas när striden är känd, och dröjer de mer än fyra sekunder visas dagens fält
+// visar kartan inte miljön (utan WebGL 2, eller när markens bild saknas) gör slagfältet det inte heller
+const stridsmiljo = b => { const n = window.Miljo && malad() && b.i >= 0 ? Miljo.pa(S, b.i, W, H) : ''; return n && Kartvy.visar && !Kartvy.visar(n) ? '' : n; };
+// i lugn och ro medan spelaren planerar: fälten för de miljöer som de egna hjältarna står i eller hinner till, så att en långsam uppkoppling hinner före striden
+function forhamta() { if (phase !== 'plan' || !VY || !VY.miljo) return; if (!VY.klar || malad() && MK.lage !== 'pa') return void setTimeout(forhamta, 3000); const M = new Set(), egna = S.armies.filter(a => a.hero && a.owner === jag); for (let i = 0; i < N; i++) if (egna.some(a => E.dist(a.i, i) <= 3)) M.add(stridsmiljo({i})); for (const n of M) VY.miljo(n); }
+async function hamtamiljoer(bs) { if (!VY || !VY.miljo) return; let klart = false; const m = Promise.all(bs.map(b => VY.miljo(stridsmiljo(b)))).then(() => { klart = true; }), t = setTimeout(() => { if (!klart) toast(txt('strid.laddas')); }, 400); await Promise.race([m, wait(4000)]); clearTimeout(t); if ($('toast').textContent === txt('strid.laddas')) $('toast').hidden = true; }
 const vyklar = () => !VY ? false : VY.klar || !sen && Promise.race([VY.ladda().then(() => true, () => false), wait(8000).then(() => { sen = !VY.klar; return VY.klar; })]), msg = (t, tyst) => { $('bMsg').textContent = t; $('bMsg').classList.toggle('dold', !!tyst || !t); }; /* tyst: bara för skärmläsare, det står redan i korten nere till vänster */
 // Flera egna strider samma tur: spelaren väljer en att styra och datorn avgör resten. Strider där bara en stadsvakt försvarar går inte att styra.
 const stridschans = b => { const z = b.ao === 0 ? 0 : 1, s = {rng:12345}; let n = 0; for (let k = 0; k < 40; k++) { const d = E.autoBattle(s, synligStrid(b, z)).done; if (z ? d !== 'A' : d === 'A') n++; } return Math.round(n / 4) * 10; };
@@ -320,7 +327,7 @@ async function valjStrid(bs) {
   return +v < 0 ? [] : [L[+v].b];
 }
 async function fight(bs) {
-  bs = [...bs].sort((a, b) => ctrl(b) - ctrl(a)); const vantar = VY && !VY.klar && !sen, tv = vantar && (toast(txt('strid.laddas')), setInterval(() => toast(txt('strid.laddas')), 2500)), ny = await vyklar(); clearInterval(tv); if (vantar) $('toast').hidden = true;
+  bs = [...bs].sort((a, b) => ctrl(b) - ctrl(a)); const vantar = VY && !VY.klar && !sen, tv = vantar && (toast(txt('strid.laddas')), setInterval(() => toast(txt('strid.laddas')), 2500)), ny = await vyklar(); clearInterval(tv); if (vantar) $('toast').hidden = true; if (ny) await hamtamiljoer(bs);
   return new Promise(done => {
     F = {done, ny, L:bs.map(b => ({b, ctl:ctrl(b), side:b.ao === 0 ? 0 : 1, ord:{}, pick:null, set:{}, vw:{}, fx:[]})), busy:false, auto:!bs.some(ctrl), fire:false};
     $('stor').innerHTML = $('sma').innerHTML = ''; $('btw').hidden = false; $('app').inert = true;
@@ -341,7 +348,7 @@ function zoner(w, h) {
 // en strid visas stor, de andra små bredvid
 function bStor(x) {
   if (F.big === x) return; F.big = x; $('bt').classList.toggle('gammal', !F.ny); const fok = document.activeElement === x.cv; for (const z of F.L) { z.el.classList.toggle('big', z === x); (z === x ? $('stor') : $('sma')).append(z.el); }
-  if (F.ny) for (const z of F.L) { const liten = z !== x; if (!z.vy || z.liten !== liten) { const g = z.vy; if (g) g.stopp(); z.liten = liten; z.sagt = 0; z.vy = VY.ny(z.cv, z.b, {farg:[col(z.b.ao), col(z.b.dp)], lugn:calm, liten, zoner, hjaltar:hjaltar(z.b), hjalteplats:() => hjKnappar(), hjaltezoner:(w, h) => w <= 1319 ? [{x:w / 2 - Math.min(560, w - 540) / 2, y:76, w:Math.min(560, w - 540), h:52}] : [{x:w / 2 - 345, y:0, w:690, h:52}]}); if (g) z.vy.lik = g.lik; z.vy.start(); } }
+  if (F.ny) for (const z of F.L) { const liten = z !== x; if (!z.vy || z.liten !== liten) { const g = z.vy; if (g) g.stopp(); z.liten = liten; z.sagt = 0; z.vy = VY.ny(z.cv, z.b, {miljo:stridsmiljo(z.b), farg:[col(z.b.ao), col(z.b.dp)], lugn:calm, liten, zoner, hjaltar:hjaltar(z.b), hjalteplats:() => hjKnappar(), hjaltezoner:(w, h) => w <= 1319 ? [{x:w / 2 - Math.min(560, w - 540) / 2, y:76, w:Math.min(560, w - 540), h:52}] : [{x:w / 2 - 345, y:0, w:690, h:52}]}); if (g) z.vy.lik = g.lik; z.vy.start(); } }
   $('bNamn').innerHTML = `<span style="color:${light(x.b.ao)}">${side(x.b, 0)}</span> <i>${txt('strid.mot')}</i> <span style="color:${light(x.b.dp)}">${side(x.b, 1)}</span> <i>· ${plats(x.b.where)}</i>`; bVal(); bSize(); if (fok) x.cv.focus({preventScroll:true});
 }
 const fri = x => F.auto || F.L.every(z => z.b.done) || (x.ctl && !x.b.done);

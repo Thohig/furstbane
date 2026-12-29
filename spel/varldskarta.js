@@ -236,7 +236,8 @@ function ny(opt) {
     async oppna(S_, jag_, i) {
       if (lage === 'reserv') return false; const nr = ++jobb; stada(); S = S_; jag = jag_; mal = i; lage = 'laddar'; cv.hidden = vanta.hidden = false; framsteg(0); const paus = () => new Promise(r => setTimeout(r, 16)), t0 = performance.now();
       try {
-        await m.hamta();
+        if (root.Kartvy.miljoforhand) root.Kartvy.miljoforhand(S, E.W, E.H);
+        await m.hamta(); if (root.Kartvy.miljobilder) await root.Kartvy.miljobilder(S, E.W, E.H);
         if (nr !== jobb) return false; framsteg(.5); await paus(); await paus(); if (nr !== jobb) return false; const t1 = performance.now();
         vy = root.Kartvy.ny(cv, S, zoomram({sedd, synlig:i => !L || !!L.V[i], agare, foremal, under, over, lyft, marg:opt.marg, vaj:!opt.lugn && !telefon, skarpa:telefon ? 1.500 : 2, fel:e => reserv(e, TEXT.tappad)}));
         L = opt.lage(); forraV = L.V; dim = dimman(vy, opt.lugn); dim.byt(L.V, true); const b = ruta.clientWidth; vy.kamera.z = b < 600 ? .55 : kl(b / 2060, .6, 1.1); placera(mal, true); await vy.forbered(f => framsteg(.6 + f * .4)); if (nr !== jobb) return false;

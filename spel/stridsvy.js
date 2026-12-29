@@ -88,10 +88,20 @@ function morkt(L, x, y) { const u = kl(x / 20 - .5, 0, 78.99), v = kl(y / 20 - .
 const GLOD = {}; function glod(c) { if (GLOD[c]) return GLOD[c]; const d = duk(256, 256), q = d.getContext('2d'), g = q.createRadialGradient(128, 128, 0, 128, 128, 128); [[0, '88'], [.26, '88'], [.275, '4a'], [.56, '4a'], [.575, '22'], [.93, '22'], [.945, '00'], [1, '00']].forEach(([p, a]) => g.addColorStop(p, c + a)); q.fillStyle = g; q.fillRect(0, 0, 256, 256); return GLOD[c] = d; }
 const faltnamn = t => { const f = D.falt; return typeof f === 'string' ? f : (f && (f[t] || f.g || Object.values(f)[0])) || 'falt.webp'; };
 // D.faltbild = [{fil, liten, x, y, w, h, min}]: målningar större än de gamla 0, 0, 1600, 900, i samma mått. min = lägsta bredd/höjd på fönstret som bilden är till för
-let BAS = 'strid/'; const hamtas = {}, falten = () => D.faltbild || [{fil:faltnamn('g'), x:0, y:0, w:B, h:H}], faltval = (w, h) => falten().find(q => w / h >= (q.min || 0)) || falten()[falten().length - 1];
+let BAS = 'strid/'; const hamtas = {}, falten = m => m ? m.falt : D.faltbild || [{fil:faltnamn('g'), x:0, y:0, w:B, h:H}], faltval = (w, h, m) => falten(m).find(q => w / h >= (q.min || 0)) || falten(m)[falten(m).length - 1];
 // den mindre filen räcker när målningen ändå visas högst så stor
 const faltfil = (q, w, h) => q.liten && Math.min(w, Math.max(h * 1.45, 1)) * Math.min(2, window.devicePixelRatio || 1) / 1484 < q.w / 2400 * .9 ? q.liten : q.fil;
 const hamtafalt = n => FALT[n] ? Promise.resolve(FALT[n]) : hamtas[n] = hamtas[n] || bild(BAS + n).then(a => FALT[n] = a, e => { setTimeout(() => delete hamtas[n], 5000); throw e; });
+// ---- miljöer (strid/miljoer.js): eget fält, egna hinder och egna kullar. Stridsvy.miljo(namn) hämtar en miljö och svarar sant när den går att visa. Bara den storlek av fältet som fönstret behöver hämtas.
+// En vy tar den miljö som är hämtad när vyn skapas (opt.miljo) och behåller den hela striden. Annars, och om fältets bild saknas, visas dagens fält med dagens hinder och kullar. Vilka rutor som är spärrade avgör motorn (b.obs)
+const MI = {}, MIL = {};
+async function hamtamiljo(n) {
+  await ladda(); const q = (D.miljoer || {})[n]; if (!q || !D.faltbild) return false;
+  const falt = D.faltbild.map(f => { const t = `falt-${n}-${/hog/.test(f.fil) ? 'hog' : 'bred'}`; return {...f, fil:t + '.webp', liten:t + '-liten.webp'}; }), hel = async (L, f) => { try { return await Promise.all(L.map(f)); } catch (e) { console.warn(e.message); return null; } };
+  const [, hind, kull] = await Promise.all([hamtafalt(faltfil(faltval(innerWidth, innerHeight, {falt}), innerWidth, innerHeight)), hel(q.hinder, async h => ({...h, a:await bild(BAS + h.fil)})), hel(q.kullar, k => bild(BAS + k.fil))]);
+  MI[n] = {namn:n, falt, hind, kullar:kull && q.kullar}; return true;
+}
+const miljo = n => !n ? Promise.resolve(false) : MIL[n] = MIL[n] || hamtamiljo(n).catch(e => { console.warn(e.message); return false; }).then(ok => { if (!ok || !MI[n].hind || !MI[n].kullar) delete MIL[n]; return ok; }); // det som saknades hämtas igen vid nästa strid
 function ladda(bas = 'strid/') {
   if (laddar) return laddar;
   return laddar = (async () => {
@@ -169,7 +179,8 @@ function ny(canvas, b, opt = {}) {
   const v = {b, tid:0, R, ui:{sida:null, vald:null, order:{}, satta:{}, hover:-1, planerar:false, magi:null}, T:{}, lik:[], P:[], X:[], TX:[], J:[]};
   let W = 0, Hh = 0, k = 1, k0 = 1, ox = 0, oy = 0, px = 1, cz = 1, cx = 0, cy = 0, zm = 1, zx = 0, zy = 0, ax = 0, ay = 0, VR = [0, 0, B, H], ramn = '', ram = null, F0 = null, tak = 2, seg = 0, bg = null, LJ = null, bgnyckel = '', skak = 0, skakd = 6, mork = 0, morkm = 0, igang = 0, spel = null, slut = null, slutt = 0, fart = 1, takt = 1, senast = 0, sen0 = 0, sig = '', smutsig = true;
   const HEX = Array.from({length:35}, (_, i) => ({h:hexbana(i, .93), i:hexbana(i, .84)})), farg = z => (opt.farg && opt.farg[z]) || [['#e0423a', '#8f1d22'], ['#a066e6', '#5a2f93']][z];
-  const HJ = v.hj = window.Stridshjalte && opt.hjaltar && !litet ? Stridshjalte.vy({b, lista:opt.hjaltar, pos, farg, lugn, ritaom:() => { smutsig = true; }}) : null;
+  const MJ = MI[opt.miljo] || null; v.miljo = MJ ? MJ.namn : '';
+  const HJ = v.hj = window.Stridshjalte && opt.hjaltar && !litet ? Stridshjalte.vy({b, kullar:MJ && MJ.kullar, lista:opt.hjaltar, pos, farg, lugn, ritaom:() => { smutsig = true; }}) : null;
   const om = v.om = (d, f) => { v.J.push({t:v.tid + d, f}); }, mang = n => lugn ? 0 : litet ? Math.ceil(n * .4) : n;
 
   // ---- storlek och bakgrund
@@ -177,7 +188,7 @@ function ny(canvas, b, opt = {}) {
   const RADER = [0, 1, 2, 3, 4].map(r => { const a = proj(hx(7 * r) - HW / 2, hy(7 * r)), c = proj(hx(7 * r + 6) + HW / 2, hy(7 * r)), q = pos(0, hy(7 * r)), n = proj(0, hy(7 * r) - S); return [a[0] - 6, q[1] - 2.5 * q[2], c[0] + 6, n[1] + 12]; });
   const RX0 = Math.min(...RADER.map(r => r[0])), RX1 = Math.max(...RADER.map(r => r[2])), RY0 = Math.min(...RADER.map(r => r[1])), RY1 = Math.max(...RADER.map(r => r[3]));
   function inramning(w, h, Z, ok) { // ok: extra krav på utsnittet, till exempel att hjältarna syns. Brädet får krympa något för det, mest i mycket breda fönster
-    const m = w < 700 ? 5 : 14, km = Math.min((w - 2 * m) / (RX1 - RX0), (h - 2 * m) / (RY1 - RY0)), val = faltval(w, h), L = [val, ...falten().filter(q => q !== val)];
+    const m = w < 700 ? 5 : 14, km = Math.min((w - 2 * m) / (RX1 - RX0), (h - 2 * m) / (RY1 - RY0)), val = faltval(w, h, MJ), L = [val, ...falten(MJ).filter(q => q !== val)];
     for (const P of L) { const tack = Math.max(w / P.w, h / P.h);
       for (let kk = km; kk > km * (ok ? .70 : .45) && kk >= tack; kk *= .985) { let b = null;
         const x0 = Math.max(m - RX0 * kk, w - (P.x + P.w) * kk), x1 = Math.min(w - m - RX1 * kk, -P.x * kk), y0 = Math.max(m - RY0 * kk, h - (P.y + P.h) * kk), y1 = Math.min(h - m - RY1 * kk, -P.y * kk); if (x0 > x1 || y0 > y1) continue;
@@ -208,13 +219,13 @@ function ny(canvas, b, opt = {}) {
   function bakgrund() {
     const [FB, fil, fr] = falt(), VB = VR[2] - VR[0], VH = VR[3] - VR[1], w = Math.round(VB * k0), h = Math.round(VH * k0), n = [w, h, VR.map(x => x | 0), fil, b.terr, b.city, farg(1)[0], HJ ? HJ.nyckel() : ''].join(); if (bg && n === bgnyckel) return; bgnyckel = n; bg = bg || duk(w, h); bg.width = w; bg.height = h; const q = bg.getContext('2d'); q.imageSmoothingQuality = 'high'; q.scale(w / VB, h / VH); q.translate(-VR[0], -VR[1]);
     q.fillStyle = '#5d5034'; q.fillRect(VR[0], VR[1], VB, VH); if (FB) { if (fr.x > VR[0] + 1 || fr.y > VR[1] + 1 || fr.x + fr.w < VR[2] - 1 || fr.y + fr.h < VR[3] - 1) q.drawImage(FB, VR[0], VR[1], VB, VH); q.drawImage(FB, fr.x, fr.y, fr.w, fr.h); }
-    if (typeof D.falt === 'string' && (b.terr === 'f' || b.terr === 'h')) { q.globalCompositeOperation = 'soft-light'; q.globalAlpha = .6; q.fillStyle = b.terr === 'f' ? '#1a4426' : '#66606c'; q.fillRect(VR[0], VR[1], VB, VH); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; }
+    if (!MJ && typeof D.falt === 'string' && (b.terr === 'f' || b.terr === 'h')) { q.globalCompositeOperation = 'soft-light'; q.globalAlpha = .6; q.fillStyle = b.terr === 'f' ? '#1a4426' : '#66606c'; q.fillRect(VR[0], VR[1], VB, VH); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; }
     if (HJ) HJ.kullar(q); if (b.city) palissad(q); q.save(); q.translate(B / 2, 520); q.scale(1, Math.max(.5, VH / VB)); const V = q.createRadialGradient(0, 0, VB * .34, 0, 0, VB * .72); V.addColorStop(0, '#0000'); V.addColorStop(1, '#0008'); q.fillStyle = V; q.fillRect(-VB * 2, -VB * 2, VB * 4, VB * 4); q.restore();
     const L = duk(320, 180), l = L.getContext('2d'); l.scale(.2, .2); l.drawImage(bg, VR[0], VR[1], VB, VH); LJ = matljus(L); // ljuset under figurerna räknas som förr på rutan 0, 0, 1600, 900
   }
   // den målning som ska visas nu: [bild, fil, ruta]. Saknas den hämtas den, och tills dess visas en som redan finns
   function falt() {
-    const q = F0 || falten()[0], onskad = F0 ? faltfil(q, canvas.clientWidth, canvas.clientHeight) : q.liten || q.fil, finns2 = [[q.fil, q], [q.liten, q], ...falten().flatMap(z => [[z.fil, z], [z.liten, z]])].find(z => FALT[z[0]]); if (FALT[onskad]) return [FALT[onskad], onskad, q];
+    const q = F0 || falten(MJ)[0], onskad = F0 ? faltfil(q, canvas.clientWidth, canvas.clientHeight) : q.liten || q.fil, finns2 = [[q.fil, q], [q.liten, q], ...(MJ ? [...MJ.falt, ...falten()] : falten()).flatMap(z => [[z.fil, z], [z.liten, z]])].find(z => FALT[z[0]]); if (FALT[onskad]) return [FALT[onskad], onskad, q];
     if (!litet && D.faltbild) hamtafalt(onskad).then(() => { smutsig = true; }, () => {}); const t = finns2 || [faltnamn(b.terr), {x:0, y:0, w:B, h:H}]; return [FALT[t[0]] || Object.values(FALT)[0], t[0], t[1]];
   }
   // stadens försvar: en låg målad palissad bakom och till höger om försvararna, utan tusch
@@ -341,7 +352,7 @@ function ny(canvas, b, opt = {}) {
   function figur(u, f0, X, Y, p, h, dir, r, sy, a, mk) { const [n, f, ark] = arkruta(u, f0), m = M[n], kk = matt(u.typ, p, u.sk), sx = f % m.C * m.w, sv = (f / m.C | 0) * m.h, w = m.w * kk, z = m.h * kk; g.save(); g.translate(X, Y - h * p); g.scale(dir * m.vand, sy); if (r) g.rotate(r * m.vand); g.globalAlpha = a; g.drawImage(I[ark] || I[n], sx, sv, m.w, m.h, -m.ax * kk, -m.ay * kk, w, z);
     const lager = (c, al) => { g.globalAlpha = a * al; g.drawImage(sil(n, c), sx / 3, sv / 3, m.w / 3, m.h / 3, -m.ax * kk, -m.ay * kk, w, z); }; if (mk) { if (mk.stone) lager('#8d95a3', .5); if (mk.curse) lager('#4a1c78', .34); if (mk.bless) lager('#ffcf5a', .13); } const d = morkt(LJ, X, Y); if (d > .02 || u.k === 'fall') lager('#140d0a', d + (u.k === 'fall' ? .22 : 0)); if (u.vit > .05) lager('#fff6e0', u.vit * .55); g.restore(); }
   function kropp(l) { const [X, Y, p] = pos(l.x, l.y), K = KLIPP[l.typ], q = Math.min(1, l.ct / .48), e = q * q, a = l.bort ? 1 - ss(l.bort - .1, l.bort + .5, l.ct) : 1; if (K && K.fall) figur(l, rutnr(l), X, Y, p, l.h, l.dir, 0, 1, a); else if (l.typ === 'gast') figur(l, 0, X, Y, p, l.h + l.ct * .8, l.dir, -.2 * e, 1 + l.ct * .3, a); else { const s = svav(l.typ) ? .5 : l.typ === 'golem' || l.typ === 'ent' ? 1.25 : 1.42; figur(l, 0, X, Y + e * p * .12, p, l.h, l.dir, -s * e, 1 - .22 * e, a); } }
-  function hinder(i, n) { const HL = HIND.filter(z => z && (!z.terr || z.terr.includes(b.terr || 'g'))), h = HL.length ? HL[(i * 7 + n) % HL.length] : null, [X, Y, p] = pos(hx(i), hy(i) - .15); if (h) { const pp = h.ppu || h.a.width / (h.bredd || 1.7), kk = p / pp * (h.skala || 1), w = (h.w || h.a.width) * kk, z = (h.h || h.a.height) * kk; g.drawImage(h.a, X - (h.ax ?? h.a.width / 2) * kk, Y - (h.ay ?? h.a.height * .9) * kk, w, z); return; }
+  function hinder(i, n) { const HL = (MJ && MJ.hind || HIND).filter(z => z && (!z.terr || z.terr.includes(b.terr || 'g'))), h = HL.length ? HL[(i * 7 + n) % HL.length] : null, [X, Y, p] = pos(hx(i), hy(i) - .15); if (h) { const pp = h.ppu || h.a.width / (h.bredd || 1.7), kk = p / pp * (h.skala || 1), w = (h.w || h.a.width) * kk, z = (h.h || h.a.height) * kk; g.drawImage(h.a, X - (h.ax ?? h.a.width / 2) * kk, Y - (h.ay ?? h.a.height * .9) * kk, w, z); return; }
     const s = STEN[(i * 5 + n) % 4], w = p * 1.75; g.globalAlpha = .4; g.fillStyle = '#120b08'; g.beginPath(); g.ellipse(X + w * .2, Y, w * .6, w * .13, 0, 0, 7); g.fill(); g.globalAlpha = 1; g.drawImage(s, X - w / 2, Y - w * .68, w, w * .8125); }
   function flygare(p, X, Y, s) { const F = t => { const a = pos(mix(p.x0, p.x1, t), mix(p.y0, p.y1, t)); return [a[0], a[1] - (mix(p.h0, p.h1, t) + 4 * p.bg * t * (1 - t)) * a[2]]; }, q = 1 - p.l / p.L, a = F(q - .02), c = F(q + .02), n = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, ux = (c[0] - a[0]) / n, uy = (c[1] - a[1]) / n, bult = p.p === 'bult', l = s * (bult ? .36 : .58), L = (f, w, t0, t1) => { g.strokeStyle = f; g.lineWidth = Math.max(w * s, px * .9); g.beginPath(); g.moveTo(X - ux * l * t0, Y - uy * l * t0); g.lineTo(X - ux * l * t1, Y - uy * l * t1); g.stroke(); };
     if (p.p === 'klot') { ljus(g, '#ffd45e', X, Y, s * .7, .8); stjarna(g, X, Y, s * .2, q * 9, ['#5a3208', '#ffc83e', '#fffbe0']); return; } if (p.p === 'sten') { klump(g, X, Y, s * .27, q * 9); return; }
@@ -416,4 +427,5 @@ function ny(canvas, b, opt = {}) {
 }
 const Stridsvy = window.Stridsvy = {ladda, klar:false, ny, ikon:ikonbild, pos,
   figur:(t, farg, fiende) => { const m = finns(t), K = KLIPP[t]; return {a:I[arkfor(t, farg, fiende)] || I[t], m, skala:ty(t)[1], hojd:ty(t)[2], stor:STOR(t), svav:t === 'bendrake' ? 1 : 0, tung:t === 'golem' || t === 'ent', fall:K && K.fall ? K.fall[0] + K.fall[1] - 1 : -1, jubel:rutnr({typ:t, k:'jubel', ct:0})}; }}; // för segervyn
+Stridsvy.miljo = miljo;
 })();
