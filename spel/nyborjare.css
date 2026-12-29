@@ -1,0 +1,21 @@
+/* nybörjarhjälpen: tipsrutan, ringen kring målet, första målen och flikarna i reglerna. Laddas sist */
+#nyTips{position:fixed;left:0;top:0;z-index:6;width:min(310px,calc(100vw - 16px));display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;padding:9px 6px 2px 14px;background:rgba(34,14,23,.97);border:2px solid var(--go);border-radius:9px;box-shadow:0 3px 14px rgba(0,0,0,.45)}
+#nyTips p{padding:2px 0 0;font-size:17px;line-height:1.3;text-wrap:pretty}#nyTips button{background:none;border:0;color:var(--mut);font-weight:500}#nyTips button:hover{color:var(--go)}
+#nyTips .nyx{width:44px;min-height:44px;margin-top:-7px;padding:0;font-size:22px;line-height:1}#nyTips .nyav{grid-column:1/-1;justify-self:start;min-height:44px;padding:0 10px 0 0;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+#nyTips.bort{visibility:hidden}
+#nyRing,#nyStreck{position:fixed;z-index:6;pointer-events:none}#nyRing{border:3px solid var(--go);border-radius:10px;box-shadow:0 0 0 2px #22121a,inset 0 0 0 2px #22121a;animation:nypuls 1.5s ease-in-out infinite}#nyRing.rund{border-radius:50%}
+#nyStreck{height:3px;margin-top:-1.5px;background:var(--go);box-shadow:0 0 0 1.5px #22121a;transform-origin:0 50%}
+@keyframes nypuls{50%{opacity:.55}}
+/* första målen */
+#nyMal{position:relative;flex:none;padding:8px 46px 9px 14px;max-width:100%}#nyMal h3{font-size:20px}#nyMal h3 span{font:700 15px/1 "Alegreya Sans",sans-serif;color:var(--mut)}#nyMal p{display:none}
+#nyMal ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px;font-size:15px;line-height:1.3}#nyMal li{position:relative;padding-left:22px}#nyMal li::before{content:"";position:absolute;left:1px;top:4px;width:11px;height:11px;border:1.5px solid var(--mut);border-radius:2px}
+#nyMal .klar{color:var(--mut)}#nyMal .klar::before{background:var(--ok);border-color:var(--ok)}#nyMal button{position:absolute;right:0;top:0;width:44px;min-height:44px;padding:0;background:none;border:0;font-size:20px;line-height:1}
+/* lågt fönster eller telefon: en rad med nästa mål, och bara när inget är valt om det är trångt */
+@media(max-height:850px),(max-width:680px){#nyMal{display:flex;align-items:baseline;gap:8px;min-height:44px;padding:0 46px 0 12px}#nyMal[hidden]{display:none}#nyMal ul{display:none}#nyMal h3{font-size:18px;line-height:42px;white-space:nowrap}#nyMal p{display:block;font-size:15px;line-height:42px;white-space:nowrap}}
+@media(max-height:620px){.kol.v:has(#kVald:not([hidden])) #nyMal{display:none}}
+@media(max-width:680px){#nyMal{grid-area:3/1/4/3;justify-self:start}#app:has(#toast:not([hidden])) #nyMal{visibility:hidden}#nyTips{width:min(290px,calc(100vw - 16px))}#nyTips p{font-size:16px}}
+@media(max-height:480px){#nyTips{width:290px;padding-top:5px}#nyTips p{font-size:15px;line-height:1.2}#nyTips .nyx{margin-top:-4px}#dcan{display:none}}
+/* reglerna */
+.nyflik{display:grid;gap:12px}.nyflik [role=tablist]{display:flex;gap:4px;border-bottom:2px solid var(--line)}.nyflik [role=tab]{flex:1 1 0;padding:6px 4px;border-radius:7px 7px 0 0;border-bottom:0;background:none}.nyflik [role=tab][aria-selected=true]{background:var(--hi);color:var(--go)}
+.nysidor{display:grid}.nysidor>div{grid-area:1/1}#dlg .nysidor ul{align-content:start}.nysidor .av{visibility:hidden}.nyval{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between}
+@media(prefers-reduced-motion:reduce){#nyRing{animation:none}}

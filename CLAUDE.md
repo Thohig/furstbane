@@ -5,7 +5,7 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 ## Spelets regler i korthet
 
 - Alla furstar drar samtidigt, och alla strider spelas samtidigt.
-- En furste har upp till fem hjältar. Trupper kan inte finnas utan hjälte.
+- En furste har högst tre hjältar samtidigt. Trupper kan inte finnas utan hjälte.
 - Städer ger guld som hjältarna köper trupper för.
 - När en hjälte förlorar kan trupper desertera eller gå över till fienden. Hjälten kan tas till fånga och lösas ut.
 - Fyra riken med egna trupper och egen magi: Kungariket, Bergariket, Dödsriket och Skogsriket.

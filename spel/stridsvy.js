@@ -16,9 +16,11 @@ const LYFT = {grip:.6, drake:.8};
 const ty = t => TY[t] || [3, .7, 2];
 // platser i gruppen: framåt (x) och djup (y). Figurerna står i sicksack så att ansiktena syns
 const PLATS = [[], [[0, 0]], [[-.40, .26], [.36, -.24]], [[-.56, .02], [.04, .38], [.52, -.26]], [[-.70, -.10], [-.24, .36], [.24, -.34], [.68, .16]], [[-.74, .16], [-.40, -.34], [0, .40], [.36, -.24], [.72, .14]]];
-const STOR = t => ty(t)[0] <= 2, platser = (t, n) => PLATS[n].map(([x, y]) => STOR(t) ? [x * 1.15, y * .7] : [x, y]);
+// glest: i ett stort slag (fyra trupper eller fler på någon sida) visas högst tre små figurer per trupp, längre isär. Siffran visar antalet
+const GLEST = [[], [[0, 0]], [[-.46, .26], [.42, -.24]], [[-.64, -.04], [.02, .42], [.62, -.30]]];
+const STOR = t => ty(t)[0] <= 2, platser = (t, n, glest) => (glest && !STOR(t) && GLEST[n] || PLATS[n]).map(([x, y]) => STOR(t) ? [x * 1.15, y * .7] : [x, y]);
 // trangt: fyra trupper eller fler på samma sida står rad vid rad. Då räcker en stor figur, annars skyms raden bakom
-const antal = (t, n0, litet, trangt) => Math.min(litet ? Math.min(3, ty(t)[0]) : ty(t)[0], trangt && STOR(t) ? 1 : 9, n0 < 4 ? n0 : n0 < 6 ? 3 : n0 < 10 ? 4 : 5);
+const antal = (t, n0, litet, trangt, glest) => glest && !STOR(t) ? Math.min(ty(t)[0], n0 < 2 ? 1 : n0 < 8 ? 2 : 3) : Math.min(litet ? Math.min(3, ty(t)[0]) : ty(t)[0], trangt && STOR(t) ? 1 : 9, n0 < 4 ? n0 : n0 < 6 ? 3 : n0 < 10 ? 4 : 5);
 // klipp: [första rutan, antal, rutor per sekund, slinga]. Rutor från 100 ligger i truppens andra ark, namn-x
 const KLIPP = {
   svard:{sta:[0, 6, 6, 1], ga:[6, 8, 12, 1], sla:[14, 8, 12.5], traff:[22, 3, 9], fall:[25, 8, 12]},
@@ -230,11 +232,11 @@ function ny(canvas, b, opt = {}) {
   const synliga = (T, n) => n <= 0 ? 0 : Math.max(1, Math.ceil(T.max * n / T.n0 - 1e-6));
   const sp = (u, kk, t = 0) => { u.k = kk; u.ct = t; };
   // de som är kvar sluter upp så att gruppen alltid står mitt i rutan
-  function placera(T, nu) { const n = T.figs.length; if (!n) return; const P = platser(T.typ, Math.min(n, 5)).sort((a, c) => a[0] - c[0]); [...T.figs].sort((a, c) => a.ox - c.ox || a.i - c.i).forEach((u, i) => { u.tx = P[i][0]; u.ty = P[i][1]; if (nu) { u.ox = u.tx; u.oy = u.ty; } }); }
+  function placera(T, nu) { const n = T.figs.length; if (!n) return; const P = platser(T.typ, Math.min(n, 5), T.glest).sort((a, c) => a[0] - c[0]); [...T.figs].sort((a, c) => a.ox - c.ox || a.i - c.i).forEach((u, i) => { u.tx = P[i][0]; u.ty = P[i][1]; if (nu) { u.ox = u.tx; u.oy = u.ty; } }); }
   const rorsig = () => { for (const id in v.T) for (const u of v.T[id].figs) if (Math.abs(u.tx - u.ox) + Math.abs(u.ty - u.oy) > .004) return true; return false; };
   function stall(T, m) { while (T.figs.length > m) T.figs.pop(); while (T.figs.length < m) { const i = [...Array(T.max).keys()].find(j => !T.figs.some(u => u.i === j)); T.figs.push(fig(T, i, T.pl[i])); } placera(T); }
   v.synk = () => {
-    const kvar = {}; for (const x of b.st) { let T = v.T[x.id], ny = 0; kvar[x.id] = 1; if (!T || T.typ !== x.t || T.side !== x.side) { finns(x.t); const max = Math.max(1, antal(x.t, x.n0, litet, b.st.filter(q => q.side === x.side).length > 3)); ny = 1; T = v.T[x.id] = {id:x.id, typ:x.t, side:x.side, n0:Math.max(1, x.n0), max, ark:arkfor(x.t, farg(x.side)[0], farg(1 - x.side)[0]), pl:platser(x.t, max), figs:[], mk:{}, h:0, a:1}; }
+    const kvar = {}; for (const x of b.st) { let T = v.T[x.id], ny = 0; kvar[x.id] = 1; if (!T || T.typ !== x.t || T.side !== x.side) { finns(x.t); const pa = s => b.st.filter(q => q.side === s).length, glest = pa(0) > 3 || pa(1) > 3, max = Math.max(1, antal(x.t, x.n0, litet, pa(x.side) > 3, glest)); ny = 1; T = v.T[x.id] = {id:x.id, typ:x.t, side:x.side, n0:Math.max(1, x.n0), max, ark:arkfor(x.t, farg(x.side)[0], farg(1 - x.side)[0]), glest, pl:platser(x.t, max, glest), figs:[], mk:{}, h:0, a:1}; }
       T.pos = x.pos; T.x = hx(x.pos); T.y = hy(x.pos); T.h = 0; T.a = 1; T.dir = x.side ? -1 : 1; T.n = b.broke === x.side && b.done ? 0 : x.n; T.vag = T.stot = null; T.ry = 0; T.mk = {}; for (const m of ['bless', 'stone', 'curse', 'hold']) T.mk[m] = x[m] > b.round && !b.done; T.mk.root = !!x.root && !T.mk.hold && !b.done; stall(T, synliga(T, T.n)); if (ny) placera(T, 1); for (const u of T.figs) if (u.k !== 'sta') sp(u, 'sta', R()); }
     for (const id in v.T) if (!kvar[id]) delete v.T[id]; smutsig = true;
   };
@@ -412,5 +414,6 @@ function ny(canvas, b, opt = {}) {
   v.stopp = () => { if (igang) cancelAnimationFrame(igang); igang = 0; clearInterval(vakt); v.hoppa(); };
   v.synk(); v.storlek(); return v;
 }
-const Stridsvy = window.Stridsvy = {ladda, klar:false, ny, ikon:ikonbild};
+const Stridsvy = window.Stridsvy = {ladda, klar:false, ny, ikon:ikonbild, pos,
+  figur:(t, farg, fiende) => { const m = finns(t), K = KLIPP[t]; return {a:I[arkfor(t, farg, fiende)] || I[t], m, skala:ty(t)[1], hojd:ty(t)[2], stor:STOR(t), svav:t === 'bendrake' ? 1 : 0, tung:t === 'golem' || t === 'ent', fall:K && K.fall ? K.fall[0] + K.fall[1] - 1 : -1, jubel:rutnr({typ:t, k:'jubel', ct:0})}; }}; // för segervyn
 })();
