@@ -14,9 +14,10 @@
 .verk{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.verk button{padding:6px 12px}#bMer{display:none}
 .hand{display:flex;gap:8px;align-items:stretch;justify-content:flex-end;flex:none}.hand .go,.hand .stor{min-height:56px;min-width:168px;font-size:20px}.hand small{display:block;font-size:14px;font-weight:700}.hand .smal{width:48px;padding:0;font-size:22px}
 .val{padding:12px 14px;overflow-y:auto;min-height:0}
-/* karta */
+/* karta. Den valda behåller sin bredd när rutan om det man pekar på dyker upp: annars växer den uppåt och lägger sig över målet */
+@media(min-width:681px){#kVald{flex:none}}
 #kHj{display:grid;gap:6px;flex:0 1 auto;min-height:56px;overflow-y:auto;scrollbar-width:thin}#kHj button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 8px;width:158px;text-align:left;align-items:center;padding:3px 8px 3px 4px;min-height:50px}#kHj canvas{width:40px;height:40px;grid-row:1/3}#kHj b{align-self:end;overflow-wrap:anywhere;line-height:1.1}#kHj small{align-self:start;font-weight:500;font-size:14px;white-space:nowrap}#kHj .ledig{border-left:4px solid var(--go)}#kHj .losen{display:block;text-align:center;min-height:44px;padding:4px 8px;font-size:14px}
-.nere{display:flex;gap:10px;align-items:flex-end;min-height:0;max-width:100%;flex:0 1 auto}#kVald{width:440px;max-height:min(50vh,440px);display:grid;gap:8px;align-content:start}#kMal{width:290px;padding:10px 14px;pointer-events:none}#kMal b,#bMal b{font-size:17px}
+.nere{display:flex;gap:10px;align-items:flex-end;min-height:0;max-width:100%;flex:0 1 auto}#kVald{width:440px;max-height:min(50vh,440px);display:grid;gap:8px;align-content:start}#kMal{width:290px;min-width:150px;padding:10px 14px;pointer-events:none}#kMal b,#bMal b{font-size:17px}
 .enh{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 10px}.enh .buy{grid-template-columns:38px minmax(0,1fr) auto auto}.enh.byt{grid-template-columns:minmax(0,1fr)}.enh .buy canvas{width:38px;height:38px}
 .buy{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 72px;gap:2px 6px;align-items:center}.buy canvas{width:44px;height:44px}.buy b{line-height:1.15;display:block}.buy small{display:block;color:var(--mut);font-size:14px;line-height:1.25}.buy button{padding:4px 6px;min-width:44px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.row button{flex:1 1 auto}
