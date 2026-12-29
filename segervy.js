@@ -62,7 +62,7 @@ function urval(V, L, max, falt) { // vilka figurer som visas: alla truppslag fö
   return ut;
 }
 // miljöernas mark (arbete/segermiljo). Tonen läggs över marken: vid seger, vid nederlag och annars. Talet är hur mycket ljus himmel och dimma dämpas bakom rubriken. Ängens toner är de som gällde förut
-const TON = {'':['#d8bfa2', '#7c84a4', '#9c98a4'], oken:['#d8bfa2', '#8a88a2', '#a29a9e', .16], trask:['#e4d0ae', '#7c84a4', '#b6b4bc', .42], tat:['#dcc8a8', '#8a92aa', '#a8a4aa'], sno:['#dccfc8', '#868aa2', '#a6a2a6']};
+const TON = {aska:['#d2c0b4', '#8288a2', '#a09a9e', .10], slagfalt:['#d8c4a8', '#8086a0', '#a29c9e', .20], ruinstad:['#d6cab0', '#7e88a2', '#a2a2a6', .30], kust:['#d8cab0', '#7e8aa4', '#a2a4a8', .20], '':['#d8bfa2', '#7c84a4', '#9c98a4'], oken:['#d8bfa2', '#8a88a2', '#a29a9e', .16], trask:['#e4d0ae', '#7c84a4', '#b6b4bc', .42], tat:['#dcc8a8', '#8a92aa', '#a8a4aa'], sno:['#dccfc8', '#868aa2', '#a6a2a6']};
 function miljon(r) { try { const n = root.Segervy.miljo && r.ruta >= 0 ? root.Segervy.miljo({i:r.ruta}) : ''; return n && TON[n] ? n : ''; } catch (e) { console.warn('Segervyns miljö hoppas över.', e.message); return ''; } }
 function scen(c, r, lugn) {
   let mil = miljon(r);
@@ -112,7 +112,7 @@ function scen(c, r, lugn) {
     if (r.utfall === 'nederlag') { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#c3c6da'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
   }
   const slinga = n => { if (!igang) return; if (n - sist > 32) { sist = n; rita(n); } ram = requestAnimationFrame(slinga); };
-  (mil ? hamta(`segervy/falt-${mil}.webp`).catch(e => { console.warn(e.message); mil = ''; return hamta('segervy/falt.webp'); }) : hamta('segervy/falt.webp')).then(a => { falt = a; rita(); if (!lugn && H.S.some(Boolean)) ram = requestAnimationFrame(slinga); c.classList.add('klar'); }).catch(e => console.warn(e.message));
+  (mil ? Promise.race([hamta(`segervy/falt-${mil}.webp`), new Promise((_, x) => setTimeout(() => x(new Error('Bilden dröjer: segervy/falt-' + mil + '.webp')), 5000))]).catch(e => { console.warn(e.message); mil = ''; return hamta('segervy/falt.webp'); }) : hamta('segervy/falt.webp')).then(a => { falt = a; rita(); if (!lugn && H.S.some(Boolean)) ram = requestAnimationFrame(slinga); c.classList.add('klar'); }).catch(e => console.warn(e.message));
   const obs = new ResizeObserver(() => { bak = null; rita(); }); obs.observe(c);
   return () => { igang = false; obs.disconnect(); cancelAnimationFrame(ram); };
 }
@@ -127,7 +127,7 @@ function tecken(c) { const d = Math.min(3, root.devicePixelRatio || 1), n = c.wi
 
 // ---- texterna
 const vem = (r, z) => { const p = r.part[z]; return p.jag ? p.hjalte || txt('vem.stadsvakt') : p.odjur ? txt(`odjur.${p.odjur}`) : p.skurk ? txt(`skurk.${p.skurk}`) : p.rike < 0 ? txt('vem.neutralt') : txt(`furste.${p.rike}`) + (p.hjalte ? ', ' + p.hjalte : ''); };
-const orsak = r => r.moral >= 0 ? txt('orsak.moral', {vem:vem(r, r.moral)}) : r.done === 'T' ? txt('orsak.tid', {n:r.rundor}) : txt('orsak.slut', {vem:vem(r, r.done === 'A' ? 1 : 0)});
+const orsak = r => r.moral >= 0 ? txt('orsak.moral', {vem:vem(r, r.moral)}) : r.done === 'T' ? r.trupper.some(t => t.some(q => q.kvar > 0)) ? txt('orsak.tid', {n:r.rundor}) : txt('orsak.bada') : txt('orsak.slut', {vem:vem(r, r.done === 'A' ? 1 : 0)});
 const kort = (bild, rub, text, kl = '') => `<li class="${kl}">${bild}<div><b>${rub}</b>${text ? `<small>${text}</small>` : ''}</div></li>`;
 const port = (namn, rike, ruta, kl = '') => `<span class="sv-p ${kl}" style="--k:${farg(rike)}"><canvas data-por="${namn}" data-rike="${rike}" data-ruta="${ruta}"></canvas></span>`;
 function tabell(r, z) {
@@ -154,7 +154,7 @@ function visa(r, {pic, lugn = matchMedia('(prefers-reduced-motion:reduce)').matc
     const d = document.createElement('div'), app = document.getElementById('app'), oppnad = performance.now(), K = handelser(r); let stopp = null, slut = false;
     d.className = `sv ${r.utfall}${lugn ? ' lugn' : ''}`; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'svH'); d.setAttribute('aria-describedby', 'svO');
     const plats = typeof r.plats === 'string' ? r.plats : txt(r.plats.k, r.plats.d), namn = z => `<span style="color:${ljus(r.part[z].rike)}">${vem(r, z)}</span>`;
-    d.innerHTML = `<canvas class="sv-s" aria-hidden="true"></canvas><header><h2 id="svH">${txt(`utfall.${r.utfall}`)}</h2><p>${namn(0)} <i>${txt('strid.mot')}</i> ${namn(1)} <i>· ${plats}</i></p><p id="svO">${orsak(r)}</p></header><div class="sv-b">${tabell(r, 0)}${K.length ? `<ul class="g sv-h">${K.join('')}</ul>` : ''}${tabell(r, 1)}</div><footer><button class="go">${txt('knapp.fortsatt')}</button></footer>`;
+    d.innerHTML = `<canvas class="sv-s" aria-hidden="true"></canvas><header><h2 id="svH">${r.done === 'T' && !r.trupper.some(t => t.some(q => q.kvar > 0)) ? txt('utfall.bada') : txt(`utfall.${r.utfall}`)}</h2><p>${namn(0)} <i>${txt('strid.mot')}</i> ${namn(1)} <i>· ${plats}</i></p><p id="svO">${orsak(r)}</p></header><div class="sv-b">${tabell(r, 0)}${K.length ? `<ul class="g sv-h">${K.join('')}</ul>` : ''}${tabell(r, 1)}</div><footer><button class="go">${txt('knapp.fortsatt')}</button></footer>`;
     if (!K.length) d.classList.add('utan'); if (r.z) d.classList.add('hoger'); document.body.append(d); if (app) app.inert = true;
     d.querySelectorAll('[data-tr]').forEach(c => { if (pic) pic(c, c.dataset.tr, farg(r.part[+c.dataset.z].rike)); });
     d.querySelectorAll('[data-por]').forEach(c => { const id = root.Stridshjalte && Stridshjalte.finns(c.dataset.por, +c.dataset.rike); if (id) portratt(c, id, +c.dataset.ruta); });
