@@ -74,11 +74,13 @@ function scen(c, r, lugn) {
   }
   const skarp = q => { const d = c.width / c.clientWidth * k; q.setTransform(d, 0, 0, d, -x0 * d, -y0 * d); q.imageSmoothingQuality = 'high'; };
   const plats = (z, s) => [s[0] * u * -pr(z), s[1]];
+  // Safari saknar filter på duken: där mörkas figuren för sig, med samma ljusstyrka
+  function morkad(a, sx, sv, w, h) { const e = document.createElement('canvas'), g = e.getContext('2d'); e.width = w; e.height = h; g.drawImage(a, sx, sv, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(0,0,0,.34)'; g.fillRect(0, 0, w, h); return e; }
   function fig(q, t, z, x, y, dir, lage) {
     const f = V.figur(t, F[z], F[1 - z]), m = f.m, lik = lage === 'fall', [X, Y, p] = V.pos(lik && f.fall < 0 ? x + dir * f.hojd * f.skala * .45 : x, y), kk = f.skala * p / m.ppu, nr = lik ? Math.max(0, f.fall) : lage === 'jubel' ? f.jubel : 0; let ro = 0, sy = 1, h = lik ? 0 : f.svav, ned = 0;
     if (lik && f.fall < 0) { ro = -(f.svav ? .5 : f.tung ? 1.25 : 1.42); sy = .78; ned = .12; }
     q.save(); const R = p * f.skala * (f.stor ? 1.15 : .62), sg = q.createRadialGradient(0, 0, 0, 0, 0, R); sg.addColorStop(0, 'rgba(18,12,10,.62)'); sg.addColorStop(1, 'rgba(18,12,10,0)'); if (!lik || t !== 'gast') { q.save(); q.translate(X, Y); q.scale(lik ? 1.5 : 1, .3); q.fillStyle = sg; q.fillRect(-R, -R, R * 2, R * 2); q.restore(); }
-    q.translate(X, Y + ned * p - h * p); q.scale(dir * m.vand, sy); if (ro) q.rotate(ro * m.vand); const sx = nr % m.C * m.w, sv = (nr / m.C | 0) * m.h; if (lik) q.filter = 'brightness(.66) saturate(.75)'; q.drawImage(f.a, sx, sv, m.w, m.h, -m.ax * kk, -m.ay * kk, m.w * kk, m.h * kk); q.restore();
+    q.translate(X, Y + ned * p - h * p); q.scale(dir * m.vand, sy); if (ro) q.rotate(ro * m.vand); const sx = nr % m.C * m.w, sv = (nr / m.C | 0) * m.h; if (lik && 'filter' in q) q.filter = 'brightness(.66) saturate(.75)'; const mork = lik && !('filter' in q) && morkad(f.a, sx, sv, m.w, m.h); q.drawImage(mork || f.a, mork ? 0 : sx, mork ? 0 : sv, m.w, m.h, -m.ax * kk, -m.ay * kk, m.w * kk, m.h * kk); q.restore();
   }
   // allt som står still målas en gång. Hjältarna läggs i djupordning bland trupperna, så duken delas vid deras djup
   function grund() {
