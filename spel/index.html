@@ -312,6 +312,7 @@ let sen = false; // har bilderna dröjt en gång väntar vi inte igen, men byter
 // miljön på rutan där striden står: slagfältet, hindren och kullarna följer den. Bilderna hämtas när striden är känd, och dröjer de mer än fyra sekunder visas dagens fält
 // visar kartan inte miljön (utan WebGL 2, eller när markens bild saknas) gör slagfältet det inte heller
 const stridsmiljo = b => { const n = window.Miljo && malad() && b.i >= 0 ? Miljo.pa(S, b.i, W, H) : ''; return n && Kartvy.visar && !Kartvy.visar(n) ? '' : n; };
+if (window.Segervy) Segervy.miljo = stridsmiljo; // segervyn visar samma miljö som slagfältet
 // i lugn och ro medan spelaren planerar: fälten för de miljöer som de egna hjältarna står i eller hinner till, så att en långsam uppkoppling hinner före striden
 function forhamta() { if (phase !== 'plan' || !VY || !VY.miljo) return; if (!VY.klar || malad() && MK.lage !== 'pa') return void setTimeout(forhamta, 3000); const M = new Set(), egna = S.armies.filter(a => a.hero && a.owner === jag); for (let i = 0; i < N; i++) if (egna.some(a => E.dist(a.i, i) <= 3)) M.add(stridsmiljo({i})); for (const n of M) VY.miljo(n); }
 async function hamtamiljoer(bs) { if (!VY || !VY.miljo) return; let klart = false; const m = Promise.all(bs.map(b => VY.miljo(stridsmiljo(b)))).then(() => { klart = true; }), t = setTimeout(() => { if (!klart) toast(txt('strid.laddas')); }, 400); await Promise.race([m, wait(4000)]); clearTimeout(t); if ($('toast').textContent === txt('strid.laddas')) $('toast').hidden = true; }
