@@ -49,16 +49,16 @@ def tappad(b):
 def tappad2(b):
     k = b.new_context(viewport={'width':1440, 'height':900}); g = k.new_page(); fel = []; g.on('pageerror', lambda e: fel.append('SIDFEL ' + str(e)[:200])); g.on('console', lambda m: m.type in ('error', 'warning') and fel.append(m.text[:160]))
     g.add_init_script(SP.HJALP + "window.__gl=[];const o=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){const c=o.call(this,t,...a);if(t==='webgl2'&&c&&!__gl.includes(c))__gl.push(c);return c};localStorage.setItem('furstbane-tips',JSON.stringify({av:1,sedda:[],mal:null,malAv:1}));")
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?sprak=sv'); g.wait_for_timeout(1500); nytt(g); print('webgl', g.evaluate('__gl.length'), lage(g)); g.evaluate("()=>__gl.forEach(c=>{const e=c.getExtension('WEBGL_lose_context');e&&e.loseContext()})"); g.wait_for_timeout(1500); print('efter tappad WebGL', lage(g), fel, g.evaluate("document.querySelector('#toast').textContent")); g.screenshot(path=f'{SP.H}/bilder/tappad.png')
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?sprak=sv'); g.wait_for_timeout(1500); nytt(g); print('webgl', g.evaluate('__gl.length'), lage(g)); g.evaluate("()=>__gl.forEach(c=>{const e=c.getExtension('WEBGL_lose_context');e&&e.loseContext()})"); g.wait_for_timeout(1500); print('efter tappad WebGL', lage(g), fel, g.evaluate("document.querySelector('#toast').textContent")); g.screenshot(path=f'{SP.UT}/bilder/tappad.png')
     i = g.evaluate("spel.S.cities.filter(c=>c.owner<0).map(c=>[Engine.dist(c.i,spel.S.cities[0].i),c.i]).sort((a,b)=>a[0]-b[0])[0][1]"); g.click('#bEnd'); g.wait_for_timeout(5000); print('nästa tur', lage(g), fel)
 def klocka(b):
     """Klockan i strid: rundan ska köras av sig själv, och en vald magi utan mål får inte låsa."""
-    s = json.load(open(sorted(__import__('glob').glob(f'{SP.H}/lagen/a-1.json'))[0]))['spar']; g = sida(b, spar=s); g.click('#s1'); karta(g); g.click('#bClock'); g.wait_for_timeout(300); g.click('#bEnd'); print('strid', strid(g)); g.wait_for_timeout(500); q = g.evaluate('B.stridlage()'); r0 = q['runda']
+    s = json.load(open(sorted(__import__('glob').glob(f'{SP.UT}/lagen/a-1.json'))[0]))['spar']; g = sida(b, spar=s); g.click('#s1'); karta(g); g.click('#bClock'); g.wait_for_timeout(300); g.click('#bEnd'); print('strid', strid(g)); g.wait_for_timeout(500); q = g.evaluate('B.stridlage()'); r0 = q['runda']
     if q['kan']: g.click(f"#hjl [data-hj='{q['sida']}']"); g.wait_for_timeout(200); k = next((k for k in q['kan'] if not k['on'].startswith('alla')), q['kan'][0]); g.click(f"#hjP [data-k='{k['k']}']")
     g.wait_for_timeout(23500); print('efter klockan: runda', r0, 'till', g.evaluate('B.stridlage()')['runda'], g.fel)
 def fonster(b):
     """Fönstret ändras under strid, marsch och stadsvy."""
-    s = json.load(open(f'{SP.H}/lagen/a-1.json'))['spar']; g = sida(b, spar=s); g.click('#s1'); karta(g); g.click('#bEnd')
+    s = json.load(open(f'{SP.UT}/lagen/a-1.json'))['spar']; g = sida(b, spar=s); g.click('#s1'); karta(g); g.click('#bEnd')
     for w, h in ((900, 700), (500, 800), (1600, 900)): g.set_viewport_size({'width':w, 'height':h}); g.wait_for_timeout(300)
     print('strid', strid(g))
     for w, h in ((390, 844), (844, 390), (1180, 820), (1920, 1080), (1440, 900)): g.set_viewport_size({'width':w, 'height':h}); g.wait_for_timeout(500); print(w, h, g.evaluate('B.knappar()'), [i for i in range(35) if not g.evaluate('i=>B.falt(i)', i) and g.evaluate("i=>!spel.F.big.b.obs.includes(i)", i)])
@@ -68,10 +68,10 @@ def meny(b):
     for w, h in ((844, 390), (932, 430), (740, 360), (390, 844)):
         g = sida(b, w, h, True, dpr=2); nytt(g); g.keyboard.press('Escape'); g.wait_for_timeout(200); fore = g.evaluate('B.knappar()'); 
         if g.evaluate("B.antal('#bMer')"): x, y = mitt(g, '#bMer'); g.touchscreen.tap(x, y); g.wait_for_timeout(300)
-        print(w, h, 'före', fore, 'öppen', g.evaluate('B.knappar()'), g.evaluate("(()=>{const r=document.querySelector('#bEnd').getBoundingClientRect();return [r.top|0,r.bottom|0]})()")); g.screenshot(path=f'{SP.H}/bilder/meny-{w}.png'); g.context.close()
+        print(w, h, 'före', fore, 'öppen', g.evaluate('B.knappar()'), g.evaluate("(()=>{const r=document.querySelector('#bEnd').getBoundingClientRect();return [r.top|0,r.bottom|0]})()")); g.screenshot(path=f'{SP.UT}/bilder/meny-{w}.png'); g.context.close()
 if __name__ == '__main__':
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=SP.X, args=['--mute-audio', '--use-angle=metal', '--enable-gpu'])
+        b = p.chromium.launch(executable_path=SP.X, args=['--mute-audio', *SP.ARGS])
         for n in sys.argv[1:]:
             print('==', n, flush=True)
             try: globals()[n](b)

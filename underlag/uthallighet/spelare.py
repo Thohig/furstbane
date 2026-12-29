@@ -5,6 +5,9 @@ import functools, http.server, json, os, random, subprocess, sys, threading, tim
 from playwright.sync_api import sync_playwright
 H = os.path.dirname(os.path.abspath(__file__)); SPEL = os.path.join(H, os.environ.get('SPELMAPP', '../../spel')); HJALP = open(os.path.join(H, 'hjalp.js')).read()
 X = os.environ.get('CHROME') or None  # tomt: Playwrights egen Chromium
+UT = os.path.abspath(os.environ.get('UTMAPP', H))  # här hamnar ut/, bilder/ och lagen/
+for _m in ('ut', 'bilder', 'lagen'): os.makedirs(f'{UT}/{_m}', exist_ok=True)
+ARGS = os.environ.get('CHROMEARG', '--use-angle=metal --enable-gpu' if sys.platform == 'darwin' else '--no-sandbox').split()
 SAVE = 'baner-relik-5'
 class Tyst(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
@@ -26,13 +29,22 @@ class Parti:
         if f['antal'] == 1:
             n = f"{s.a.namn}-{len(s.fynd)}"; f['fil'] = n
             try:
-                if bild: s.g.screenshot(path=f'{H}/bilder/{n}.png', timeout=15000)
-                json.dump({'spar':s.js(f"localStorage.getItem('{SAVE}')"), 'S':s.js("window.spel&&spel.S?JSON.stringify(spel.S):null")}, open(f'{H}/lagen/{n}.json', 'w'))
+                if bild: s.g.screenshot(path=f'{UT}/bilder/{n}.png', timeout=15000)
+                json.dump({'spar':s.js(f"localStorage.getItem('{SAVE}')"), 'S':s.js("window.spel&&spel.S?JSON.stringify(spel.S):null")}, open(f'{UT}/lagen/{n}.json', 'w'))
             except Exception as e: f['bildfel'] = str(e)[:100]
         s.a.spara()
     def kolla(s, *vad):
         for v in vad:
-            for typ, text in s.js(f'()=>B.{v}()'): s.anmal(typ, text)
+            F = s.js(f'()=>B.{v}()')
+            if F and v == 'knappar': # ett tips flyttar sig efter en stund, och paneler kan vara på väg: bara det som står kvar räknas
+                s.sov(500); G = s.js(f'()=>B.{v}()'); n = len(F); F = [f for f in F if f in G]
+                if len(F) < n: s.rakna('täckt bara ett ögonblick', n - len(F))
+            for typ, text in F: s.anmal(typ, text)
+    def missat(s, pos):
+        """Sant när trycket hamnade på en annan ruta än den som mättes: figurerna rörde sig emellan. Då är det provets fel."""
+        z = s.js('()=>B.sista'); s.not_('träffade', z, 'ville', pos)
+        if z and z['mal'].startswith('canvas') and z['ruta'] != pos: s.rakna('figuren rörde sig under trycket'); return True
+        if z and 'nyTips' in z['mal']: s.rakna('tips hann före trycket'); return True
     # ---- klick och tryck
     def tryck(s, x, y):
         if s.o['touch']: s.g.touchscreen.tap(x, y)
@@ -98,7 +110,7 @@ class Parti:
         if getattr(g, 'kopplad', 0): return
         g.kopplad = 1
         g.on('pageerror', lambda e: g.spelare.a.ko.append(('sidfel', str(e)[:200] + ' | ' + (getattr(e, 'stack', '') or '')[:300])))
-        g.on('console', lambda m: m.type in ('error', 'warning') and 'GPU stall' not in m.text and g.spelare.a.ko.append(('konsol', m.type + ': ' + m.text[:250])))
+        g.on('console', lambda m: m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'favicon' not in m.location.get('url', '') and g.spelare.a.ko.append(('konsol', m.type + ': ' + m.text[:250])))
         g.on('requestfailed', lambda q: 'ERR_ABORTED' not in (q.failure or '') and g.spelare.a.ko.append(('hämtning', q.url.split('/', 3)[-1] + ' ' + str(q.failure))))
         g.on('response', lambda q: q.status >= 400 and g.spelare.a.ko.append(('hämtning', f"{q.url.split('/', 3)[-1]} {q.status}")))
     def tom(s):
@@ -114,10 +126,13 @@ class Parti:
                 s.klick('#s3'); s.vanta(lambda l: l['skarm'] == 'dlg', 'reglerna'); s.regler(o['tips'])
             s.klick('#s2'); 
         s.vanta(lambda l: l['skarm'] == 'dlg' and l['mer'] == 'rike', 'val av rike'); s.sov(200); s.kolla('knappar', 'texter', 'bilder')
-        s.js('f=>{window.__fro=f}', o['fro']); s.klick(f".facs [data-v='{o['rike']}']"); s.vanta(lambda l: l['skarm'] == 'plan' and l['karta'] in ('pa', 'reserv', 'enkel'), 'kartan'); s.js('()=>{window.__fro=null}')
+        s.langd(); s.js('f=>{window.__fro=f}', o['fro']); s.klick(f".facs [data-v='{o['rike']}']"); s.vanta(lambda l: l['skarm'] == 'plan' and l['karta'] in ('pa', 'reserv', 'enkel'), 'kartan'); s.js('()=>{window.__fro=null}')
         f = s.js('()=>[spel.S.seed,spel.S.players[0].fac]')
         if f != [o['fro'], o['rike']]: s.anmal('fel parti', f"{f} i stället för {[o['fro'], o['rike']]}")
         s.a.karta[o['nr']] = s.js("()=>spel.MK?spel.MK.lage:'enkel'")
+    def langd(s):
+        v = 'kort' if s.o.get('kort') else 'normal'; s.klick(f".langd label:has([value='{v}'])")
+        if not s.js("v=>document.querySelector(`.langd [value='${v}']`).checked", v): s.anmal('partiets längd', v + ' blev inte vald')
     def regler(s, tips=None):
         s.sov(150); s.kolla('knappar', 'texter', 'bilder')
         for n in range(1, 4):
@@ -183,7 +198,7 @@ class Parti:
             elif p: s.tryck(*p); s.not_('magi på', mal, k['k'])
             else: s.anmal('fältruta går inte att nå', f"{s.o['w']}x{s.o['h']} ruta {mal['pos']}"); s.tangent('Escape'); return None
             s.sov(80); o = (s.js('()=>B.stridlage()') or {}).get('ord', {}).get('spell')
-            if not o or o.get('t') != mal['id']: s.anmal('magi fick fel mål', f"{k['k']} mot {mal['t']}, fönster {s.o['w']}x{s.o['h']}: {o and 'annat mål' or 'ingen magi'}")
+            if (not o or o.get('t') != mal['id']) and not s.missat(mal['pos']): s.anmal('magi fick fel mål', f"{k['k']} mot {mal['t']}, fönster {s.o['w']}x{s.o['h']}: {o and 'annat mål' or 'ingen magi'}")
         return k
     def truppens(s, u, q):
         """Välj en trupp och peka på en fiende eller en ruta."""
@@ -193,13 +208,15 @@ class Parti:
         else: s.tryck(*p)
         s.sov(60); q = s.js('()=>B.stridlage()')
         if not q or q['busy']: return
-        if q['pick'] != u['id']: s.anmal('trupp blev inte vald', f"{s.o['w']}x{s.o['h']} ruta {u['pos']}"); return
+        if q['pick'] != u['id']:
+            if not s.missat(u['pos']): s.anmal('trupp blev inte vald', f"{s.o['w']}x{s.o['h']} ruta {u['pos']}")
+            return
         if s.r.random() < .75 or not q['reach']: mal = s.r.choice(q['fi']); i = mal['pos']; vill = {'target':mal['id']}
         else: i = s.r.choice(q['reach']); vill = {'to':i}
         p = s.js('i=>B.falt(i)', i)
         if not p: return s.anmal('fältruta går inte att nå', f"{s.o['w']}x{s.o['h']} ruta {i}")
         s.tryck(*p); s.not_('order', u['t'], vill); s.sov(50); q = s.js('()=>B.stridlage()'); s.rakna('stridsorder')
-        if q and not q['busy'] and q['ord'].get(str(u['id'])) != vill: s.anmal('stridsorder blev fel', f"{s.o['w']}x{s.o['h']}: ville {'anfalla' if 'target' in vill else 'gå'}")
+        if q and not q['busy'] and q['ord'].get(str(u['id'])) != vill and not s.missat(i): s.anmal('stridsorder blev fel', f"{s.o['w']}x{s.o['h']}: ville {'anfalla' if 'target' in vill else 'gå'}")
     # ---- planeringen
     def plan(s):
         S = s.js('()=>({tur:spel.S.turn,guld:spel.S.players[0].gold,bitar:spel.S.players[0].pieces.length,stader:spel.S.cities.filter(c=>c.owner===0).length,hj:spel.S.players[0].heroes.map(h=>[h.name,h.lvl,h.back,h.by,h.fm.length])})'); s.tur = S['tur']; s.turer.append(S); r = s.r
@@ -232,8 +249,8 @@ class Parti:
         if not s.hex(h['i']): return
         s.sov(250); s.kolla('siffror', 'knappar', 'texter', 'bilder')
         if not s.klick('#kH', frivillig=True): s.not_('kunde inte värva'); s.rakna('kunde inte värva'); return
-        s.sov(150); s.kolla('knappar', 'texter', 'bilder'); g0 = s.js('()=>[spel.S.players[0].gold,spel.S.players[0].heroes.length,Engine.hireCost(spel.S,0)]')
-        namn = h['namn'] if s.r.random() < .6 else s.r.choice(s.js('()=>Engine.varvbara(spel.S,0).map(x=>x.namn)'))
+        s.sov(150); s.kolla('knappar', 'texter', 'bilder'); g0 = s.js('()=>[spel.S.players[0].gold,spel.S.players[0].heroes.length,Motor.hireCost(spel.S,0)]')
+        namn = h['namn'] if s.r.random() < .6 else s.r.choice(s.js('()=>Motor.varvbara(spel.S,0).map(x=>x.namn)'))
         if s.klick(f".vemlista [data-j='{namn}']"):
             g1 = s.js('()=>[spel.S.players[0].gold,spel.S.players[0].heroes.length]')
             if g1 != [g0[0] - g0[2], g0[1] + 1]: s.anmal('värvning', f'före {g0} efter {g1}')
@@ -246,7 +263,7 @@ class Parti:
         if h['kop'] and r.random() < .5: s.klick('.svin', frivillig=True); s.sov(200)
         if r.random() < .3: s.kolla('siffror', 'knappar', 'texter', 'bilder')
         for t, n in h['kop'].items():
-            v = s.js("([a,t])=>{const S=spel.S,x=S.armies.find(q=>q.id===a);return [Engine.buyMax(S,x,t),Engine.price(t),S.players[0].gold,(x.units.find(u=>u.t===t)||{n:0}).n]}", [a, t])
+            v = s.js("([a,t])=>{const S=spel.S,x=S.armies.find(q=>q.id===a);return [Motor.buyMax(S,x,t),Motor.price(t),S.players[0].gold,(x.units.find(u=>u.t===t)||{n:0}).n]}", [a, t])
             if v[0] < 1: continue
             if n >= v[0] or n > 6: ok, k = s.klick(f"#kSida [data-b='{t}']", 1), v[0]
             else:
@@ -264,7 +281,7 @@ class Parti:
             if s.klick(f"#kVald [data-u='{h['val']}']", frivillig=True): s.rakna('uppdrag ' + h['val']); s.kolla('knappar', 'texter', 'siffror')
             else: s.rakna('uppdragsval saknades')
         elif s.js("()=>B.antal('#kVald [data-uo]')") and r.random() < .1: s.klick('#kVald [data-uo]'); s.rakna('karavan övergiven')
-        if h['dig'] or s.js("([a,i])=>{const S=spel.S;return B.antal('#kD')>0&&(Engine.candidates(S,0)||[]).includes(i)}", [a, i]):
+        if h['dig'] or s.js("([a,i])=>{const S=spel.S;return B.antal('#kD')>0&&(Motor.candidates(S,0)||[]).includes(i)}", [a, i]):
             if s.klick('#kD', frivillig=True): s.rakna('grävde'); return
         if h['till'] is None: return
         if s.js("()=>B.antal('#svUt')"): s.klick('#svUt'); s.sov(250)
@@ -363,20 +380,22 @@ class Parti:
         except Exception: pass
         s.tom(); ut.update(tid=round(time.time() - t0), turer=s.turer, tal=s.tal, matt=s.marken, karta=s.a.karta.get(s.o['nr'])); 
         if not ut['klart']: ut['logg'] = s.logg[-40:]
-        open(f'{H}/ut/{s.a.namn}.jsonl', 'a').write(json.dumps(ut, ensure_ascii=False) + '\n'); print(s.a.namn, s.o['nr'], 'klart' if ut['klart'] else 'AVBRUTET ' + (ut.get('fast') or ut.get('provfel', ''))[-200:], ut.get('vinst'), 'tur', s.tur, ut['tid'], 's', len(s.fynd), 'fynd', flush=True); return ut
+        open(f'{UT}/ut/{s.a.namn}.jsonl', 'a').write(json.dumps(ut, ensure_ascii=False) + '\n'); print(s.a.namn, s.o['nr'], 'klart' if ut['klart'] else 'AVBRUTET ' + (ut.get('fast') or ut.get('provfel', ''))[-200:], ut.get('vinst'), 'tur', s.tur, ut['tid'], 's', len(s.fynd), 'fynd', flush=True); return ut
 
 class Arbetare:
     def __init__(s, namn, lista): s.namn = namn; s.lista = lista; s.fynd = {}; s.ko = []; s.karta = {}
-    def spara(s): json.dump(list(s.fynd.values()), open(f'{H}/ut/{s.namn}-fynd.json', 'w'), ensure_ascii=False, indent=1)
+    def spara(s): json.dump(list(s.fynd.values()), open(f'{UT}/ut/{s.namn}-fynd.json', 'w'), ensure_ascii=False, indent=1)
     def rss(s):
         """Minnet i webbläsarens egna processer, i MB."""
-        P = [l.split(None, 3) for l in subprocess.run(['ps', '-Ao', 'pid=,ppid=,rss=,command='], capture_output=True, text=True).stdout.splitlines()]; barn = [p for p in P if p[1] == str(s.pid)]
+        P = [l.split(None, 3) for l in subprocess.run(['ps', '-Ao', 'pid=,ppid=,rss=,command='], capture_output=True, text=True).stdout.splitlines()]; ids = {str(s.pid)}
+        for _ in range(4): ids |= {p[0] for p in P if p[1] in ids}
+        barn = [p for p in P if p[0] in ids]
         r = lambda t: round(sum(int(p[2]) for p in barn if t in p[3]) / 1024); return {'sida_mb':r('--type=renderer'), 'gpu_mb':r('--type=gpu')}
     def kor(s):
         srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Tyst, directory=SPEL)); s.port = srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
         marke = f'--user-agent-suffix-prov={s.namn}-{os.getpid()}'
         with sync_playwright() as p:
-            s.b = p.chromium.launch(executable_path=X, args=['--mute-audio', '--use-angle=metal', '--enable-gpu', marke])
+            s.b = p.chromium.launch(executable_path=X, args=['--mute-audio', *ARGS, marke])
             s.pid = next(l.split()[0] for l in subprocess.run(['ps', '-Ao', 'pid=,command='], capture_output=True, text=True).stdout.splitlines() if marke in l and '--type=' not in l); s.pid = int(s.pid); forra = None
             for o in s.lista:
                 if o.get('serie') and forra: # samma sida, inget omladdat: Nytt parti på slutskärmen

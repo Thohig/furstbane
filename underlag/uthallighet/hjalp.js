@@ -16,7 +16,11 @@ const prick = (e, rulla) => {
   for (let a = .1; a < 1; a += .2) for (let b = .1; b < 1; b += .2) { const u = r.left + r.width * a, v = r.top + r.height * b; if (t(u, v)) return {x:u, y:v, ok:true, delvis:true, av, rullad}; }
   return {x, y, ok:false, av, rullad, r:[r.left, r.top, r.right, r.bottom].map(Math.round)};
 };
+// kort parti har en egen motor: fråga alltid den som hör till partiet
+const Engine = new Proxy({}, {get:(_, k) => { const G = globalThis.Engine, S = window.spel && spel.S; return (S && G.motorFor ? G.motorFor(S) : G)[k]; }}); window.Motor = Engine;
 const kl = o => JSON.parse(JSON.stringify(o));
+// vad senaste trycket verkligen träffade: figurerna rör sig, så rutan kan ha bytts mellan mätningen och trycket
+addEventListener('click', e => { const v = window.spel && spel.F && spel.F.big && spel.F.big.vy; B.sista = {mal:namn(e.target), ruta:v ? v.ruta(e.clientX, e.clientY) : null, sen:spel && spel.F ? Math.round(performance.now() - (spel.F.slutade || -1e9)) : null, x:e.clientX, y:e.clientY}; }, true);
 const B = window.B = {
   get ramar() { return ramar; }, syns, namn,
   lage() {
@@ -68,7 +72,7 @@ const B = window.B = {
   },
   siffror() {
     const ut = [], S = spel.S, E = Engine, q = S.players[0], $ = s => document.querySelector(s), t = s => ($(s) || {}).textContent, lika = (vad, a, b) => { if (String(a) !== String(b)) ut.push(['fel siffra', `${vad}: visar ${a}, motorn säger ${b}`]); }; if (spel.phase !== 'plan' || spel.F) return ut;
-    lika('tur', t('#tTurn'), `${S.turn}/${E.MAXT}`); lika('guld', t('#tGold').replace(/[,\s]/g, ''), `${q.gold}(+${E.income(S, 0)})`); lika('städer', t('#tCity'), `${S.cities.filter(c => c.owner === 0).length}/${E.goal(S)}`); lika('kartbitar', t('#tPc'), `${q.pieces.length}/${E.PIECES}`);
+    lika('tur', t('#tTurn'), `${S.turn}/${E.MAXT}`); lika('guld', t('#tGold').replace(/[,\s]/g, ''), `${q.gold}(+${E.income(S, 0)})`); lika('städer', t('#tCity'), `${S.cities.filter(c => c.owner === 0).length}/${E.goal(S)}`); lika('kartbitar', t('#tPc'), `${q.pieces.length}/${q.pieces.length > E.DIG ? E.PIECES : E.DIG}`);
     const hk = document.querySelectorAll('#kHj button:not(.losen)'); lika('antal hjältar', hk.length, q.heroes.length); q.heroes.forEach((h, k) => { if (hk[k] && !hk[k].querySelector('b').textContent.startsWith(`${h.name} ${h.lvl}`)) ut.push(['fel siffra', 'hjälteknapp ' + hk[k].textContent]); });
     document.querySelectorAll('#kHj .losen').forEach(b => { const h = q.heroes.find(h => h.id === +b.dataset.r); if (!b.textContent.includes(E.ransom(h))) ut.push(['fel siffra', 'lösen ' + b.textContent]); });
     const sel = spel.sel, a = sel && sel.a && S.armies.find(a => a.id === sel.a);
