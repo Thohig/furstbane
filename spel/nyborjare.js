@@ -109,6 +109,12 @@ function bygg() {
 function tillbaka(l) { const e = l && l.F && l.F.big ? l.F.big.cv : $('#map'); if (e) e.focus({preventScroll:true}); }
 // på en smal skärm är kartan bara en glipa mellan panelerna. Ska spelaren leta på kartan får rutan inte ligga i glipan
 function glipa() { if (innerWidth > 680) return []; const k = (L, i, f, a) => f(a, ...L.map(q => $(q)).filter(e => e && syns(e)).map(e => lada(e)[i])), t = k(['#kHj', '#nyMal'], 3, Math.max, 0), n = k(['#kVald', '#kSida', '#kHand'], 1, Math.min, innerHeight); return n > t ? [{r:[0, t, innerWidth, n], knapp:true, glipa:1}] : []; }
+// samma sak i striden: i ett litet fönster ska rutan inte ligga på slagfältet. Mäts en gång per strid och fönster, för fältet flyttar sig aldrig under striden
+let falten = null;
+function slagfalt(l) {
+  const v = (innerWidth <= 680 || innerHeight <= 620) && l.F && l.F.big && l.F.big.vy; if (!v || !v.ruta) return []; if (falten && falten.v === v && falten.w === innerWidth && falten.h === innerHeight) return falten.r;
+  let r = null; for (let y = 60; y < innerHeight; y += 16) for (let x = 8; x < innerWidth; x += 16) if (v.ruta(x, y) >= 0) r = r ? [Math.min(r[0], x), Math.min(r[1], y), Math.max(r[2], x), Math.max(r[3], y)] : [x, y, x, y]; if (!r) return []; falten = {v, w:innerWidth, h:innerHeight, r:[{r:[r[0], r[1] - 28, r[2], r[3]], knapp:true, glipa:1}]}; return falten.r; // 28: vingar som slår når högre än träffytan
+}
 function placera(p, H) {
   const w = ruta.offsetWidth, h = ruta.offsetHeight, W = innerWidth, Hh = innerHeight, sk = p.skydd || vidga(p.r, 6), cx = (p.r[0] + p.r[2]) / 2, cy = (p.r[1] + p.r[3]) / 2; let b = null; const m = 8, sx = Math.max(6, (W - w - 2 * m) / 60), sy = Math.max(6, (Hh - h - 2 * m) / 50);
   for (let y = m; y <= Hh - h - m + .5; y += sy) for (let x = m; x <= W - w - m + .5; x += sx) { const a = [x, y, x + w, y + h]; if (over(a, sk) > 0) continue; const dx = Math.max(p.r[0] - a[2], a[0] - p.r[2], 0), dy = Math.max(p.r[1] - a[3], a[1] - p.r[3], 0); let k = Math.hypot(dx, dy) * 9 + Math.hypot(x + w / 2 - cx, y + h / 2 - cy); for (const q of H) { const v = over(a, q.r); if (v) k += v * (q.go ? 9 : q.knapp ? .9 : .35) + (q.go ? 4000 : 0) + (q.knapp && !q.glipa && over(a, mitt(q.r)) ? 1500 : 0); if (!over(p.r, q.r) && over([Math.min(kl(cx, a[0], a[2]), cx) - 2, Math.min(kl(cy, a[1], a[3]), cy) - 2, Math.max(kl(cx, a[0], a[2]), cx) + 2, Math.max(kl(cy, a[1], a[3]), cy) + 2], q.r)) k += 500; } if (!b || k < b.k) b = {k, x, y}; }
@@ -132,7 +138,7 @@ function visa(l, p) {
 function folj() {
   bild = 0; const l = o && o(); if (!akt || !l || ruta.hidden) return; const H = hinder(l), p = akt.p.m.falt != null ? akt.p : hitta(l, akt.L, akt.d, akt.t, H); if (!p) { gom(); return; }
   const sig = [...p.r, innerWidth, innerHeight, ruta.offsetHeight, ...H.flatMap(h => h.r)].map(Math.round).join(); if (sig !== akt.sig) { akt.sig = sig; akt.ror = nu(); }
-  if (!akt.pos || nu() - akt.ror > 140 && akt.lagd !== sig) { const b = placera(p, akt.t.fritt && !p.rund ? [...H, ...glipa()] : H); akt.lagd = sig; akt.pos = b; }
+  if (!akt.pos || nu() - akt.ror > 140 && akt.lagd !== sig) { const b = placera(p, akt.strid ? [...H, ...slagfalt(l)] : akt.t.fritt && !p.rund ? [...H, ...glipa()] : H); akt.lagd = sig; akt.pos = b; }
   const q = akt.pos, r = q && [q.x, q.y, q.x + ruta.offsetWidth, q.y + ruta.offsetHeight], tacker = !q || over(r, p.r) > 0; ruta.classList.toggle('bort', tacker); if (q) { ruta.style.left = q.x + 'px'; ruta.style.top = q.y + 'px'; visaRingen(p, r); } if (tacker) streck.hidden = true;
   bild = requestAnimationFrame(folj);
 }
@@ -140,8 +146,9 @@ function folj() {
 function gang() {
   const l = o && o(); if (!l || minne.av) return; ritaMalen(l); if (!l.S || !$('#dlg').hidden || !$('#start').hidden || document.hidden) return gom();
   const strid = !!l.F, L = strid ? synStrid(l) : l.phase === 'plan' ? syn({...l, chans:(a, i) => chans(l, a, i)}) : null; if (akt && (!L || akt.strid !== strid)) { if (!L && strid === akt.strid && strid && l.F && !l.F.busy && !l.F.auto) return gom(); klart(); } if (!L) return gom();
-  if (akt) { const d = akt.t.nar(L); if (!d) return klart(!!(akt.t.gjort && akt.t.gjort(L, akt.d))); akt.d = d; akt.L = L; const p = hitta(l, L, d, akt.t, hinder(l)); return p ? visa(l, p) : gom(); }
-  if (nu() - senast < PAUS) return; const nyckel = strid ? l.F : l.S.turn; if (antal.tur !== nyckel || strid && antal.runda !== L.runda) antal = {tur:nyckel, runda:strid ? L.runda : null, n:0}; const full = antal.n >= (strid ? 1 : L.tur === 1 ? FORSTA_TUR : PER_TUR);
+  if (akt) { const d = akt.t.nar(L); if (!d) return klart(!!(akt.t.gjort && akt.t.gjort(L, akt.d))); if (strid && (l.F.hjo != null || l.F.fire)) return gom(); akt.d = d; akt.L = L; const p = hitta(l, L, d, akt.t, hinder(l)); return p ? visa(l, p) : gom(); }
+  if (nu() - senast < PAUS || strid && (l.F.hjo != null || l.F.fire)) return; // spelaren väljer en magi eller läser om hjälten
+  const nyckel = strid ? l.F : l.S.turn; if (antal.tur !== nyckel || strid && antal.runda !== L.runda) antal = {tur:nyckel, runda:strid ? L.runda : null, n:0}; const full = antal.n >= (strid ? 1 : L.tur === 1 ? FORSTA_TUR : PER_TUR);
   const H = hinder(l); for (const t of strid ? STRID : KARTA) { if (minne.sedda.includes(t.id) || full && !t.extra) continue; const d = t.nar(L), p = d && hitta(l, L, d, t, H); if (!p) continue; if (!t.extra) antal.n++; akt = {t, d, L, strid, tid:0, fran:0, pos:null}; return visa(l, p); }
 }
 const chans = (l, a, i) => { const k = [l.S.seed, l.S.turn, a.id, i, a.units.map(u => u.t + u.n)].join(); if (!chanser.has(k)) { if (chanser.size > 60) chanser.clear(); chanser.set(k, l.chans(a, i)); } return chanser.get(k); };

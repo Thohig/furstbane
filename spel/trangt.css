@@ -1,0 +1,22 @@
+/* trånga fönster: det som ska gå att trycka på får inte täckas eller klippas. Laddas sist */
+/* den valda hjälten behåller sin bredd när rutan om det man pekar på dyker upp. Annars växer panelen uppåt och lägger sig över målet */
+@media(min-width:681px){#kVald{flex:none;max-width:100%}#kMal{min-width:150px}}
+/* den öppna menyn är sju knappar hög. I två spalter ryms den ovanför rapporten och Klar */
+@media(max-height:480px) and (min-width:681px) and (max-width:1000px){.verk.oppen{display:grid;grid-template-columns:auto auto;flex:none}}
+/* låga fönster, till exempel en liggande telefon */
+@media(max-height:620px) and (min-width:681px){
+/* knappen och bilden ligger kvar när truppens text rullar */
+#bVald canvas,#bVald button{position:sticky;top:0;bottom:0}
+/* målets kort visar bara vad anfallet väntas ge, när det finns något sådant att visa */
+#bMal:has(em){max-height:88px}#bMal:has(em) .bmrad{display:none}
+/* tre hjältar ryms ovanför den valda */
+#kHj{gap:4px}#kHj button{min-height:44px;padding-top:1px;padding-bottom:1px}
+.kol.v:has(#kHj button:nth-of-type(3)) #kVald:not(.harval){max-height:min(44vh,calc(100vh - 226px))}
+/* vägen in i staden direkt under hjältens namn */
+#kVald>h2{order:-2}#kVald>.row:has(>.svin){order:-1}}
+/* stående telefon: priset för en fången hjälte först i raden */
+@media(max-width:680px){#kHj .losen{order:-1}}
+/* den öppna menyn ligger ovanpå meddelanden */
+@media(max-width:1000px){#app:has(.verk.oppen) #toast{z-index:1}}
+/* valet av rike går att avbryta */
+#dlg .valhuvud{display:flex;justify-content:space-between;align-items:center;gap:12px}

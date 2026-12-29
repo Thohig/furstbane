@@ -82,5 +82,6 @@ function starta(f) {
   addEventListener('keydown', e => { if (ram.hidden || !$('#dlg').hidden || !$('#start').hidden || e.target.closest && e.target.closest('#nyTips')) return; if (/^Arrow/.test(e.key)) e.stopImmediatePropagation(); if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (hamta().varv != null) $('#kX2').click(); else stang(); } }, true);
   let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!ram.hidden) hamta().panel(); }, 120); });
 }
-root.Stadsvy = {starta, oppna, panel, efter, get oppen() { return ram && !ram.hidden ? oppen : null; }};
+// glom: hjälten eller staden väljs på nytt, och då kommer köplistan tillbaka
+root.Stadsvy = {starta, glom() { lamnad = null; }, oppna, panel, efter, get oppen() { return ram && !ram.hidden ? oppen : null; }};
 })(window);
