@@ -109,6 +109,12 @@ function bygg() {
 function tillbaka(l) { const e = l && l.F && l.F.big ? l.F.big.cv : $('#map'); if (e) e.focus({preventScroll:true}); }
 // på en smal skärm är kartan bara en glipa mellan panelerna. Ska spelaren leta på kartan får rutan inte ligga i glipan
 function glipa() { if (innerWidth > 680) return []; const k = (L, i, f, a) => f(a, ...L.map(q => $(q)).filter(e => e && syns(e)).map(e => lada(e)[i])), t = k(['#kHj', '#nyMal'], 3, Math.max, 0), n = k(['#kVald', '#kSida', '#kHand'], 1, Math.min, innerHeight); return n > t ? [{r:[0, t, innerWidth, n], knapp:true, glipa:1}] : []; }
+// samma sak i striden: slagfältet är litet på en smal skärm, och himlen ovanför är tom. Mäts en gång per strid och fönster, för fältet flyttar sig aldrig under striden
+let falten = null;
+function slagfalt(l) {
+  const F = l.F, v = innerWidth <= 680 && F && F.big && F.big.vy; if (!v || !v.ruta) return []; if (falten && falten.v === v && falten.w === innerWidth && falten.h === innerHeight) return [{r:falten.r, knapp:true, glipa:1}];
+  let r = null; for (let y = 60; y < innerHeight; y += 16) for (let x = 8; x < innerWidth; x += 16) if (v.ruta(x, y) >= 0) r = r ? [Math.min(r[0], x), Math.min(r[1], y), Math.max(r[2], x), Math.max(r[3], y)] : [x, y, x, y]; if (!r) return []; falten = {v, r, w:innerWidth, h:innerHeight}; return slagfalt(l);
+}
 function placera(p, H) {
   const w = ruta.offsetWidth, h = ruta.offsetHeight, W = innerWidth, Hh = innerHeight, sk = p.skydd || vidga(p.r, 6), cx = (p.r[0] + p.r[2]) / 2, cy = (p.r[1] + p.r[3]) / 2; let b = null; const m = 8, sx = Math.max(6, (W - w - 2 * m) / 60), sy = Math.max(6, (Hh - h - 2 * m) / 50);
   for (let y = m; y <= Hh - h - m + .5; y += sy) for (let x = m; x <= W - w - m + .5; x += sx) { const a = [x, y, x + w, y + h]; if (over(a, sk) > 0) continue; const dx = Math.max(p.r[0] - a[2], a[0] - p.r[2], 0), dy = Math.max(p.r[1] - a[3], a[1] - p.r[3], 0); let k = Math.hypot(dx, dy) * 9 + Math.hypot(x + w / 2 - cx, y + h / 2 - cy); for (const q of H) { const v = over(a, q.r); if (v) k += v * (q.go ? 9 : q.knapp ? .9 : .35) + (q.go ? 4000 : 0) + (q.knapp && !q.glipa && over(a, mitt(q.r)) ? 1500 : 0); if (!over(p.r, q.r) && over([Math.min(kl(cx, a[0], a[2]), cx) - 2, Math.min(kl(cy, a[1], a[3]), cy) - 2, Math.max(kl(cx, a[0], a[2]), cx) + 2, Math.max(kl(cy, a[1], a[3]), cy) + 2], q.r)) k += 500; } if (!b || k < b.k) b = {k, x, y}; }
@@ -132,7 +138,7 @@ function visa(l, p) {
 function folj() {
   bild = 0; const l = o && o(); if (!akt || !l || ruta.hidden) return; const H = hinder(l), p = akt.p.m.falt != null ? akt.p : hitta(l, akt.L, akt.d, akt.t, H); if (!p) { gom(); return; }
   const sig = [...p.r, innerWidth, innerHeight, ruta.offsetHeight, ...H.flatMap(h => h.r)].map(Math.round).join(); if (sig !== akt.sig) { akt.sig = sig; akt.ror = nu(); }
-  if (!akt.pos || nu() - akt.ror > 140 && akt.lagd !== sig) { const b = placera(p, akt.t.fritt && !p.rund ? [...H, ...glipa()] : H); akt.lagd = sig; akt.pos = b; }
+  if (!akt.pos || nu() - akt.ror > 140 && akt.lagd !== sig) { const b = placera(p, akt.strid && akt.p.m.falt == null ? [...H, ...slagfalt(l)] : akt.t.fritt && !p.rund ? [...H, ...glipa()] : H); akt.lagd = sig; akt.pos = b; }
   const q = akt.pos, r = q && [q.x, q.y, q.x + ruta.offsetWidth, q.y + ruta.offsetHeight], tacker = !q || over(r, p.r) > 0; ruta.classList.toggle('bort', tacker); if (q) { ruta.style.left = q.x + 'px'; ruta.style.top = q.y + 'px'; visaRingen(p, r); } if (tacker) streck.hidden = true;
   bild = requestAnimationFrame(folj);
 }
