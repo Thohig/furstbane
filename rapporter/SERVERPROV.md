@@ -29,7 +29,7 @@ Hela `angrepp.prov.ts` kördes sedan 40 gånger, tio åt gången på två kärno
 | Prov | Resultat |
 | --- | --- |
 | Alla `prov/*.prov.ts`, före och efter rättningarna | Alla godkända |
-| `klocka.prov.ts` ensamt | Godkänt 5 av 5 före rättningarna. Slutlig körning återstår |
+| `klocka.prov.ts` ensamt | Godkänt 5 av 5 före rättningarna och 10 av 10 efter |
 | `PARTIER=300 FRO=2 kaos` | Godkänt, 188 s. 300 partier till slut, 5 687 turer, 684 omstarter, 220 påhittade fel i motorn, 359 byten till eller från full disk |
 | `LAGEN=60 FRO=2 granskning` | Godkänt, 76 s |
 | `PARTIER=110 LAGEN=60 FRO=3 foremal` | Godkänt, 196 s |
@@ -72,7 +72,17 @@ Utan gräns satte Node taket till 8 195 MB, trots att den såg att gruppen bara 
 
 `prov/langprov.ts` är nytt och kör den riktiga `server/index.ts`. 30 partier pågår hela tiden, nya börjar när gamla tar slut, 80 besökare kommer och går, och någon tappar förbindelsen var tredje sekund.
 
-Körningen pågår, siffrorna fylls i.
+| | Utan heapgräns, 75 minuter | Slutlig kod med 192 MB heap, 62 minuter |
+| --- | --- | --- |
+| Partier startade / spelade till slut | 1 761 / 1 731 | 1 453 / 1 423 |
+| Turer | 36 926 | 30 188 |
+| Heap efter städning, 10 min → slutet | 49 → 50 MB | 48 → 50 MB |
+| Minne högst (rss) | 318 MB | 197 MB |
+| Svar på order, median / 99 % / högst | 2 / 39 / 452 ms | 2 / 42 / 247 ms |
+| Längsta stopp | 426 ms | 221 ms |
+| Processor | 31 % | 33 % |
+
+**Minnet växer inte.** Det planar ut efter tio minuter, när de 200 filer som får finnas är fulla. Inga fel och inga oväntade rader i loggen. Den första körningen startade innan två av rättningarna var klara (loggen, och det nya försöket att spara var 15:e sekund i stället för varje minut), därför kördes den andra med den slutliga koden. Körningarna gick delvis samtidigt som andra mätningar på samma dator, så de högsta tiderna kan vara lite för höga.
 
 ## Omstarter
 
