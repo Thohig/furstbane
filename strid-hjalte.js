@@ -30,9 +30,9 @@ function duk(g, A, C, d, P, f, t, slak, rike, lugn) {
 }
 // ---- hjältarna i en strid. o: {b, lista:[{id, rike}|null, …], pos, farg, lugn, ritaom}
 function vy(o) {
-  const D = data(), S = [0, 1].map(z => { const h = o.lista[z], m = h && D && D.figurer[h.id]; return m ? {z, m, rike:h.rike, dir:z ? -1 : 1, lage:'vila', t:0, bas:'vila'} : null; }), h = {S, plats:null, lyss:null};
+  const D = data(), KU = D ? [...o.kullar || D.kullar || []] : [], S = [0, 1].map(z => { const h = o.lista[z], m = h && D && D.figurer[h.id]; return m ? {z, m, rike:h.rike, dir:z ? -1 : 1, lage:'vila', t:0, bas:'vila'} : null; }), h = {S, plats:null, lyss:null};
   for (const s of S) if (s) hamta(s.m.fil).then(a => { s.bild = B[s.m.fil] = B[s.m.fil] || dis(a); s.skugga = B[s.m.fil + 's'] = B[s.m.fil + 's'] || siluett(a); o.ritaom(); }, () => {});
-  if (D) (D.kullar || []).forEach((k, z) => S[z] && hamta(k.fil).then(a => { B[k.fil] = a; h.nr = (h.nr || 0) + 1; o.ritaom(1); }, () => {}));
+  KU.forEach((k, z) => S[z] && hamta(k.fil).then(a => { B[k.fil] = a; h.nr = (h.nr || 0) + 1; o.ritaom(1); }, () => {}));
   const satt = (s, l) => { s.lage = l; s.t = 0; if (h.lyss) h.lyss(s.z, l, LAGEN[l].pr); };
   // slutläget läses ur striden, så en vy som skapas efteråt visar rätt
   h.synk = () => { for (const s of S) if (s) { const v = o.b.done === 'A' ? 0 : o.b.done === 'D' ? 1 : -1, l = v < 0 ? s.bas : v === s.z ? 'seger' : 'nederlag'; if (s.lage !== l) { satt(s, l); s.t = 9; } } };
@@ -50,7 +50,7 @@ function vy(o) {
     return false; };
   h.nyckel = () => (h.plats ? h.plats.map(p => p && [p.X | 0, p.Y | 0, p.q | 0].join('.')).join() : '-') + (h.nr || 0);
   // kullen målas in i bakgrunden, före palissad och vinjett, så att den får samma ljus som fältet
-  h.kullar = q => { if (h.plats) for (const p of h.plats) if (p) { const m = D.kullar[p.z], a = B[m.fil], s = p.p / m.ppu; if (a) q.drawImage(a, p.X - m.ax * s, p.Y - m.ay * s, m.w * s, m.h * s); } };
+  h.kullar = q => { if (h.plats) for (const p of h.plats) if (p) { const m = KU[p.z], a = B[m.fil], s = p.p / m.ppu; if (a) q.drawImage(a, p.X - m.ax * s, p.Y - m.ay * s, m.w * s, m.h * s); } };
   h.djup = z => h.plats && h.plats[z] ? h.plats[z].y : null;
   h.rita = (g, z, t) => { const s = S[z], p = h.plats && h.plats[z]; if (!s || !p || !s.bild) return; const m = s.m, r = h.ruta(s), k = p.q / m.ppu, and = o.lugn ? 1 : 1 + .006 * Math.sin(t * 1.7 + z * 2), F = m.fana[r], X = p.X, Y = p.fy;
     // markskugga: mjuk och mörkast under buken (aldrig en skiva med kant, den läses som en spelpjäs fot), plus figurens egen slagskugga åt samma håll som truppernas. Den är låg, eftersom krönet är välvt, och slutar vid ryttarens bröst så att stången inte ritar ett streck ut i luften

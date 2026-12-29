@@ -21,6 +21,7 @@ function synligt({S, V, jag, anim, upp = []}) {
     // uppdragen kommer färdiga från uppdragFor i motorn, som bara lämnar det spelaren känner till
     vagnar:upp.filter(q => q.typ === 'karavan' && q.eget == null).map(q => q.i), spar:upp.flatMap(q => q.spar || []),
     hogar:S.sites.filter(x => x.grav && !x.done && sedd[x.i]).map(x => x.i),
+    tomda:S.sites.filter(x => x.grav && x.done && sedd[x.i]).map(x => x.i), // genomsökta gravhögar
     kistor:S.sites.filter(x => x.kind === 'chest' && !x.done && sedd[x.i]).map(x => x.i),
     // under marschen syns en främmande armé bara de steg som slutar på en synlig hex
     armeer:(anim ? anim.armies : S.armies).filter(a => a.owner === jag || (anim ? V[a.i] || anim.steps.some(q => q.a === a.id && V[q.to]) : V[a.i]))
@@ -105,6 +106,12 @@ function gravhog(g) {
   yta([[-19, 6], [-17, -21], [-9, -22], [-8, 7]], '#a59c8c'); yta([[8, 7], [9, -22], [17, -21], [19, 6]], '#7d7568'); yta([[-8, 7], [-9, -20], [9, -20], [8, 7]], '#17101a', 1.6); yta([[-24, -21], [-21, -31], [20, -32], [24, -22]], '#bdb3a1');
   yta([[-4, -42], [-5, -62], [1, -67], [6, -61], [5, -42]], '#a59c8c'); g.fillStyle = 'rgba(255,205,92,.8)'; g.beginPath(); g.ellipse(0, 4, 6, 3, 0, 0, 7); g.fill();
 }
+// gravhögens målade bilder: öppen och genomsökt, i samma skala som husen (144 bildpunkter per meter). Innan de är hämtade, eller om de saknas, ritas den enkla ovan
+const HOG = [{fil:"hus-gravhog-0.webp", w:373, h:250, ax:158.6, ay:156.4}, {fil:"hus-gravhog-1.webp", w:355, h:286, ax:158.6, ay:188.4}].map(m => ({...m, b_:null, mork:null, bett:false}));
+function hogbild(n, mork, klar) {
+  const m = HOG[n]; if (!m.bett) { m.bett = true; const b = new Image(); b.onload = () => { m.b_ = b; const c = duk(m.w, m.h), g = c.getContext('2d'); g.drawImage(b, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,14,27,.50)'; g.fillRect(0, 0, m.w, m.h); m.mork = c; klar(); }; b.onerror = () => console.warn('Saknar ' + m.fil); b.src = 'karta/delar/' + m.fil; }
+  return mork ? m.mork : m.b_;
+}
 // kanten mellan ödemarken och landet nära huvudstäderna, i meter. Räknas en gång
 let grans = null; function odemarkskant(mitten) { if (grans) return grans; const E = root.Engine; grans = []; for (let i = 0; i < E.N; i++) if (E.deep(i)) for (const n of E.NB[i]) if (!E.deep(n)) { const [a, b] = mitten(i), [c, d] = mitten(n), l = Math.hypot(c - a, d - b), u = -(d - b) / l * .475, v = (c - a) / l * .475; grans.push([i, n, (a + c) / 2 - u, (b + d) / 2 - v, (a + c) / 2 + u, (b + d) / 2 + v]); } return grans; }
 function svard(g, x, y, u) { g.save(); g.translate(x, y); g.scale(u, u); g.lineCap = 'round'; for (const v of [-1, 1]) { g.save(); g.rotate(v * .72); for (const [w, k] of [[9, TUSCH], [5, '#e9edf2']]) { g.beginPath(); g.moveTo(0, 22); g.lineTo(0, -28); linje(g, w, k); } for (const [w, k] of [[9, TUSCH], [5, '#d9a441']]) { g.beginPath(); g.moveTo(-9, 15); g.lineTo(9, 15); linje(g, w, k); } g.restore(); } g.restore(); }
@@ -135,7 +142,7 @@ function ny(opt) {
   const SIDOR = [[1, 0, 0], [-1, 0, 0], [1, .2, -.16], [-1, .2, -.16], [1, .56, -.32], [-1, .56, -.32], [0, 0, .28], [1, 1.18, -.5], [-1, 1.18, -.5]];
   function uppstallning(armeer) {
     const paHex = {}, ut = {}; for (const a of armeer) (paHex[a.i] = paHex[a.i] || []).push(a); const stader = [];
-    for (const i in paHex) { const l = paHex[i].sort((a, b) => b.hjalte - a.hjalte), n = l.length, site = E.siteAt(S, +i); if (E.cityAt(S, +i)) { stader.push(+i); continue; } l.forEach((a, j) => { ut[a.id] = [(j - (n - 1) / 2) * .62, j * -.1 + (site && site.kind === 'ruin' && a.agare < 0 ? site.grav ? .5 : .42 : 0), 0]; }); }
+    for (const i in paHex) { const l = paHex[i].sort((a, b) => b.hjalte - a.hjalte), n = l.length, site = E.siteAt(S, +i); if (E.cityAt(S, +i)) { stader.push(+i); continue; } l.forEach((a, j) => { const hog = S.sites.some(x => x.grav && x.i === +i); ut[a.id] = [(j - (n - 1) / 2) * .62 - (hog ? .52 : 0), j * -.1 + (hog ? .48 : site && site.kind === 'ruin' && a.agare < 0 ? .42 : 0), 0]; /* vid en gravhög står vakten, och den som har genomsökt den, framför till vänster */ }); }
     for (const i of stader) {
       const h = vy.hus.find(q => q.i === i), p0 = plats(i), m = mitten(i), tagna = [], T = vy.terrang; for (const q in paHex) { const j = +q; if (j === i || E.dist(i, j) > 2 || E.cityAt(S, j)) continue; for (const a of paHex[j]) { const [x, y] = plats(j), u = ut[a.id]; tagna.push([x + u[0], y + u[1], a.hjalte ? .46 : .4]); } }
       // hur mycket av figuren på (x, y) som skyms eller skymmer andra
@@ -150,7 +157,9 @@ function ny(opt) {
     if (!L) return []; const z = vy.kamera.z, kz = kl(.72 / z, 1, 1.45), ut = [], V = L.V, an = L.anim, syn = synligt(L), flest = {}, ordn = {};
     const stall = stallen(syn); for (const a of syn.armeer) (ordn[a.i] = ordn[a.i] || []).push(a); for (const i in ordn) ordn[i].sort((a, b) => b.hjalte - a.hjalte);
     if (an && (!resa || resa.an !== an)) { resa = {an, t0:performance.now(), vag:{}, fran:new Map(visad)}; for (const q of an.steps) (resa.vag[q.a] = resa.vag[q.a] || []).push(q); } if (!an) resa = null;
-    for (const i of syn.hogar) { const [x, y] = plats(i); ut.push({x, y:y - .12, b:104 * kz, h:66 * kz, hex:i, rita(g) { g.scale(kz, kz); gravhog(g); }}); }
+    // gravhögen: bilden ritas för sig och får ingen hex, eftersom slagskuggan når långt åt höger. Klicket tas av en osynlig ruta lika stor som högen. Träden på samma ruta står bakom den öppna högen (fr), och arméer på marsch framför den genomsökta
+    for (const [L_, n] of [[syn.tomda, 1], [syn.hogar, 0]]) for (const i of L_) { const [x, y] = plats(i), m = HOG[n], b = hogbild(n, !V[i], be), s = Q / 144 * (n ? 1 : 1 + (kz - 1) * .4), fr = n ? .08 : .34, dx = n ? 0 : .10, dy = n ? -.10 : -.16; if (n && !b) continue;
+      const o = {x:x + dx, y:y + dy + fr, b:2 * (m.w - m.ax) * s, h:m.ay * s + fr * Q * K, fri:1, rita(g) { g.translate(0, -fr * Q * K); if (b) g.drawImage(b, -m.ax * s, -m.ay * s, m.w * s, m.h * s); else gravhog(g); }}; ut.push(o); if (!n) ut.push({x:o.x, y:o.y, b:200 * s * 1.5, h:o.h, hex:i, rita() {}}); }
     for (const i of syn.kistor) { const [x, y] = plats(i), m = ordn[i] ? .5 : 0; ut.push({x:x + m, y:y + .08, b:58 * kz, h:42 * kz, hex:i, rita(g) { g.scale(kz, kz); if (!V[i]) g.globalAlpha = .72; kista(g); }}); }
     // >>> uppdrag: karavaner och spår
     for (const i of syn.vagnar) { const [x, y] = plats(i), q = L.upp.find(q => q.typ === 'karavan' && q.eget == null && q.i === i), v = mitten(q.mal)[0] < mitten(i)[0] ? -1 : 1, m = ordn[i] ? 1 : 0; ut.push({x:x - 1.3 * v * m, y:y - .06 - .28 * m, b:192 * kz, h:98 * kz, hex:i, rita(g) { g.scale(v * kz, kz); if (!V[i]) g.globalAlpha = .72; root.Foremalvy.vagn(g); }}); }
@@ -227,7 +236,8 @@ function ny(opt) {
     async oppna(S_, jag_, i) {
       if (lage === 'reserv') return false; const nr = ++jobb; stada(); S = S_; jag = jag_; mal = i; lage = 'laddar'; cv.hidden = vanta.hidden = false; framsteg(0); const paus = () => new Promise(r => setTimeout(r, 16)), t0 = performance.now();
       try {
-        await m.hamta();
+        if (root.Kartvy.miljoforhand) root.Kartvy.miljoforhand(S, E.W, E.H);
+        await m.hamta(); if (root.Kartvy.miljobilder) await root.Kartvy.miljobilder(S, E.W, E.H);
         if (nr !== jobb) return false; framsteg(.5); await paus(); await paus(); if (nr !== jobb) return false; const t1 = performance.now();
         vy = root.Kartvy.ny(cv, S, zoomram({sedd, synlig:i => !L || !!L.V[i], agare, foremal, under, over, lyft, marg:opt.marg, vaj:!opt.lugn && !telefon, skarpa:telefon ? 1.500 : 2, fel:e => reserv(e, TEXT.tappad)}));
         L = opt.lage(); forraV = L.V; dim = dimman(vy, opt.lugn); dim.byt(L.V, true); const b = ruta.clientWidth; vy.kamera.z = b < 600 ? .55 : kl(b / 2060, .6, 1.1); placera(mal, true); await vy.forbered(f => framsteg(.6 + f * .4)); if (nr !== jobb) return false;

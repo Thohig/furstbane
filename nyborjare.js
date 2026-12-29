@@ -12,7 +12,7 @@ const MAL = ['kop', 'stad', 'hjalte', 'bit'];
 function syn({S, V, jag, E, sel, varv, upp, chans}) {
   const q = S.players[jag], egna = S.armies.filter(a => a.owner === jag && a.hero), namn = a => E.hero(S, a.hero).name, vald = sel && sel.a != null ? egna.find(a => a.id === sel.a) : null;
   const stad = vald && S.cities.find(c => c.i === vald.i && c.owner === jag), mal = a => a.path[a.path.length - 1];
-  return {tur:S.turn, fred:E.FRED, brutit:!!S.brott[jag], guld:q.gold, maxH:E.MAXH, bitar:q.pieces.length, allaBitar:E.DIG, varvar:varv != null, sel:sel ? sel.i : null,
+  return {tur:S.turn, fred:E.FRED, brutit:!!S.brott[jag], guld:q.gold, maxH:E.MAXH, bitar:q.pieces.length, allaBitar:E.DIG, finns:E.PIECES, varvar:varv != null, sel:sel ? sel.i : null,
     hjaltar:q.heroes.length, pris:E.hireCost(S, jag), stader:S.cities.filter(c => c.owner === jag).map(c => c.i),
     fangar:q.heroes.filter(h => h.by != null && h.back > 1).map(h => ({id:h.id, namn:h.name})),
     vald:vald && {id:vald.id, i:vald.i, gar:vald.path.length > 0, kan:!!stad && stad.can.some(t => E.buyMax(S, vald, t) > 0)},
@@ -40,7 +40,7 @@ const KARTA = [
   {id:'kop', nar:L => ja(L.vald && L.vald.kan && !L.varvar && !L.vald.gar), mal:() => [{el:'#kSida .buy', alla:1}]},
   {id:'hjalte', fritt:1, gjort:L => L.egna.some(a => a.till != null), nar:L => ja(L.tur <= 2 && L.egna.length && L.egna.every(a => a.till == null) && !L.varvar), mal:L => [...L.neutrala.map(i => ({hex:i})), {el:'#kHj .ledig'}]},
   {id:'turer', info:1, nar:L => ja(L.egna.some(a => a.till != null)), mal:L => L.egna.filter(a => a.till != null).map(a => ({hex:a.till}))},
-  {id:'bit', info:1, nar:L => ja(L.bitar > 0 && L.bitar < L.allaBitar, {n:L.allaBitar}), mal:() => [{el:'#bSkatt'}, {el:'#tPc'}, {el:'#bMer'}]},
+  {id:'bit', info:1, nar:L => ja(L.bitar > 0 && L.bitar < L.allaBitar, L.allaBitar < L.finns ? {n:L.allaBitar, alla:L.finns, text:'bit.nog'} : {n:L.allaBitar}), mal:() => [{el:'#bSkatt'}, {el:'#tPc'}, {el:'#bMer'}]},
   {id:'foremal', gjort:(L, d) => L.vald && L.vald.id === d.id, nar:L => { const a = L.egna.find(a => a.bar); return ja(a && !(L.vald && L.vald.id === a.id), a); }, mal:(L, d) => [{el:`#kHj [data-h="${d.id}"]`}]},
   {id:'tva', nar:L => ja(L.tur > 1 && L.hjaltar === 1 && L.guld >= L.pris && L.stader.length && !L.varvar), mal:L => [{el:'#kH'}, ...L.stader.map(i => ({hex:i}))]},
   {id:'uppdrag', gjort:L => L.uppdrag.includes(L.sel), nar:L => ja(L.uppdrag.length && !L.vald && !L.uppdrag.includes(L.sel)), mal:L => L.uppdrag.map(i => ({hex:i, upp:1}))},
