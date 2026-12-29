@@ -60,6 +60,20 @@ Förslaget följer med till korta partier, eftersom samma frö ska ge samma land
 
 **Korta partier blir 0,8 turer kortare.** Det är mer än den halva tur som var gränsen i förväg, så på den punkten klarar förslaget inte målet i korta partier. Balansen klarar det. Korta partier låg redan inom målet, men Skogsriket bara nätt och jämnt (47,3 %), så där är vinsten liten. Vill ägaren ha dem kvar som de är går det att lägga de gamla talen i raden för korta partier med två furstar, men då ligger reliken inte längre på samma plats i ett kort och ett normalt parti med samma frö.
 
+## Oberoende granskning
+
+En annan granskare försökte motbevisa rapporten med eget program och egna frön. Vinnaren räknades ut ur läget och stämde med motorn i alla 57 600 partier. Huvudslutsatserna höll:
+
+| | Normalt i dag | **Normalt, förslaget** | Kort i dag | **Kort, förslaget** |
+| --- | --- | --- | --- | --- |
+| Partier | 9 600 | 9 600 | 4 800 | 4 800 |
+| Kungariket / Bergariket / Dödsriket / Skogsriket | 54,0 / 51,3 / 49,9 / 44,8 (±1,4) | **50,1 / 50,8 / 49,3 / 49,8** (±1,4) | 51,9 / 50,1 / 49,2 / 48,7 (±2,0) | **49,4 / 50,6 / 48,1 / 51,9** (±2,0) |
+| Paren, lägst–högst | 50,6–58,2 (±2,5) | **47,0–51,9** (±2,5) | 50,1–53,2 (±3,5) | **47,1–51,6** (±3,5) |
+| Längd, snitt | 17,6 | **17,7** | 15,4 | **14,6** |
+| Slut på relik / städer / tid | 46 / 44 / 10 | **76 / 17 / 7** | 55 / 29 / 16 | **81 / 9 / 10** |
+
+Granskaren fick igenom flera ändringar i texten: vad ett enda tal räcker till, priset för den som leder och vad den längre sikten betyder.
+
 ## Varför Skogsriket förlorar
 
 Man kan vinna på två sätt, och rikena är olika bra på dem. Andel vinster i dag, i slutmätningens 24 000 partier (±1,3):
@@ -71,7 +85,7 @@ Man kan vinna på två sätt, och rikena är olika bra på dem. Andel vinster i 
 | Städer efter tur 11 | 5,0 | 4,8 | 5,0 | **4,6** |
 | Kartbitar efter tur 11 | 3,6 | 3,7 | 3,5 | **3,8** |
 
-Skogsriket ser längre och går lättare i skog. Det hittar därför kartbitar snabbast, men håller färre städer. Med två furstar slutar 43 % av partierna på städer, mot 34–36 % med fyra, och därför syns svagheten mest här. Det är samma orsak som med tre furstar.
+Skogsriket går lättare i skog och hittar kartbitar snabbast, men håller färre städer. Med två furstar slutar 43 % av partierna på städer, mot 34–36 % med fyra, och därför syns svagheten mest här. Det är samma orsak som med tre furstar.
 
 **Sämst går det mot Kungariket** (41,7 %), som är bäst på städer och får mer guld av dem. Mot Bergariket får Skogsriket 45,3 % och mot Dödsriket 47,0 %.
 
@@ -89,29 +103,30 @@ Orsaken provades genom att stänga av en sak i taget, 6 000 partier per rad (±1
 | Dödsriket får inga skelett | 54,6 | 53,2 | 45,2 | 47,0 |
 | Inga uppdrag | 53,5 | 52,9 | 50,0 | 43,6 |
 
-De två raderna om sättet att vinna är de som flyttar Skogsriket mest åt var sitt håll, bortsett från skogsvanan, som är rikets egen styrka. Kungarikets extra guld förklarar bara en liten del. Startplatsen spelar ingen roll: vänster och höger vinner lika ofta (49,7 och 50,3 %, ±0,6).
+De två raderna om sättet att vinna är de som flyttar Skogsriket mest åt var sitt håll, bortsett från skogsvanan, som är det som bär riket. Den längre sikten gav ingen fördel som syns. Kungarikets extra guld förklarar nästan hela Kungarikets eget överskott, men lite av Skogsrikets svaghet. Startplatsen spelar ingen roll: vänster och höger vinner lika ofta (49,7 och 50,3 %, ±0,6).
 
 ## Varför det blev tre tal
 
-1. **Alla 10 städer** gör att färre partier avgörs på städer. Ensamt räcker det nästan, men partierna blir en och en halv tur längre.
+1. **Alla 10 städer** gör att färre partier avgörs på städer. Ensamt räcker det nätt och jämnt, men partierna blir en och en halv tur längre.
 2. **Ruinerna** ger fler kartbitar att hitta, och partierna blir kortare igen. De finns redan på kartan för fyra furstar.
 3. **Gravhögarna från tur 8** tar tillbaka den tur som ruinerna gjorde partierna för korta med.
 
-**Enklare val för ägaren:** hoppa över det tredje talet. Då är balansen lika bra, men partierna blir ungefär en tur kortare och ännu fler avgörs av reliken. Kolumnen längst till höger i slutmätningen visar det.
+**Enklare val för ägaren:** hoppa över det tredje talet. Då klaras balansmålet fortfarande, men partierna blir ungefär en tur kortare och ännu fler avgörs av reliken (84 %). Kolumnen längst till höger i slutmätningen visar det. I granskarens mätning var det lite ojämnare än förslaget: Kungariket mot Bergariket 43,8 % (±2,5).
 
-**Går det med bara ett tal?** Nej, inget av de enskilda talen som provades höll alla riken inom 47–53 % med säkerhet. Närmast kom alla 10 städer (Skogsriket och Dödsriket 47,7 %, 1,5 turer längre) och ruinerna (Skogsriket 47,3 %, två turer kortare). Båda ligger precis på gränsen med ±1,8.
+**Går det med bara ett tal?** För balansen räcker det nätt och jämnt med alla 10 städer. Slår man ihop min och granskarens mätning, 15 600 partier, blir det 51,6 / 52,5 / 47,7 / 48,2 % (±1,1) för Kungariket, Bergariket, Dödsriket och Skogsriket. Men partierna blir 1,5 turer längre, 19,1 i stället för 17,6, och fler slutar på tid. Därför är det inte valt. Är längden mindre viktig än att ändra så lite som möjligt är det ett rimligt val. Bara ruinerna gav Skogsriket 47,3 och 47,4 % och två turer kortare partier.
 
 ## Blir spelet sämre av det?
 
 Det är ägarens bedömning. Det här talar emot förslaget:
 
-- **"Alla 10 städer" är nästan att krossa motståndaren.** Det händer i vart sjätte parti. Den som ligger under kan inte längre förlora på att motståndaren har alla städer utom en, och hinner därför jaga reliken.
+- **"Alla 10 städer" är nästan att krossa motståndaren.** Det händer i vart sjätte parti. Den som ligger under förlorar inte längre på att motståndaren har alla städer utom en, och hinner därför jaga reliken.
+- **En stor ledning är mindre värd.** I dag vinner den som först når 9 städer 97 % av gångerna. Med förslaget är det 72 %, så i ungefär vart tionde parti vinner den som låg så långt efter. Den som har flest städer efter tur 11 vinner 63 % av gångerna mot 71 % i dag.
 - **Reliken blir huvudvägen**, 77 % av partierna. Med tre furstar är det 67 %, så två furstar hamnar en bit över. Skogsriket vinner nu bara 20 % av de få partier som slutar på städer. Jämvikten bygger alltså på att reliken avgör, inte på att alla riken är lika bra på allt.
 
 Det här talar för:
 
 - Regeltexten säger redan att kartbitar finns i ödemarkens ruiner. Med två furstar är det i dag fel, och med förslaget stämmer det.
-- Färre partier tar slut innan de har kommit i gång.
+- Färre normala partier tar slut innan de har kommit i gång: 2 % i tur 11 eller tidigare, mot 6 %. I korta partier är det tvärtom en aning fler, 8 mot 7 %.
 
 ## Alla varianter som provades
 
@@ -177,9 +192,11 @@ efter: ruin:2, … regler:{mal:1, gravFran:8, aiStad:80}
 
 Hela förslaget ligger i `matning/balans2/forslag.patch`: raden, den byggda motorn, två prov som väntar sig de nya talen och tabellen i `LAS-MIG.md`. Den läggs in med `git apply matning/balans2/forslag.patch` från repots rot.
 
-- Samma frö ger samma land, vägar och städer som förut. Reliken, kartbitarnas platser och uppdragen hamnar annorlunda, eftersom ruinerna ska få plats.
+- Samma frö ger samma land, vägar och städer som förut. Resten hamnar annorlunda, eftersom ruinerna ska få plats: reliken, kistor, skurkar, vakter, starthjältar och uppdrag.
+- På ungefär 3 av 1 000 kartor får bara tre av de fyra ruinerna plats i ödemarken.
 - Ett sparat parti bär med sig sina gamla regler och spelas klart med dem.
-- Regeltexten hämtar talen ur motorn och visar "10 av 10 städer" och "från tur 8" av sig själv. Den byggda klienten är inte provad med ändringen.
+- Regeltexten hämtar talen ur motorn och visar "10 av 10 städer" och "från tur 8" av sig själv. Den byggda klienten är inte provad med ändringen. Texten bör få ett tillägg om att alla städer även betyder motståndarens huvudstad.
+- `matning/KORT.md` nämner fortfarande 9 av 10 städer.
 - Flerspelets server och klient måste byta motor samtidigt.
 
 ## Kontroller med förslaget inlagt
@@ -190,7 +207,9 @@ Hela förslaget ligger i `matning/balans2/forslag.patch`: raden, den byggda moto
 - `jamfor.js` och `slumpprov.js` svarar lika mot spelets motor.
 
 
-**Inte provat:** människor, andra sätt att spela än datorns, och typkontrollen (`tsc`), som inte finns här. Ändringen är bara tre tal i en tabell.
+**Inte provat:** människor, andra sätt att spela än datorns, och typkontrollen (`tsc`), som inte finns här. Ändringen är bara tre tal i en tabell. `prov-platser.js` och de andra jämförelserna behöver `spel/engine.js` kopierad till `matning/ts/spel/`, som inte finns i grenen. `node bygg.mjs --kolla` klagar här redan utan ändringen, eftersom Node 22 lägger blanktecken annorlunda än den Node som byggde filen.
+
+**Så mättes det:** med en snabbare kopia av motorn och de nya talen pålagda. Granskaren visade att den spelar likadant som motorn med förslaget inlagt, 60 partier av 60. Fem enskilda varianter (tre kistor, en kista, högre karta, starkare stadsvakter, vakter som växer fortare) kördes klart först efter slutmätningen. De påverkade inte valet.
 
 ## Göra om mätningen
 

@@ -6,9 +6,11 @@ Resultatet står i `rapporter/BALANS2.md`. Alla kommandon körs i den här mappe
 | --- | --- |
 | `mat2.js` | Spelar partier där datorn styr båda furstarna. Alla tolv ordnade par av riken spelas lika många gånger |
 | `omgang.sh`, `omgang2.sh` | Kör listor med försök efter varandra. Det som redan ligger i `data/` hoppas över |
-| `orsaker.txt`, `urval1.txt`, `urval2.txt`, `urval3.txt` | Försöken som sökte orsaken och valde ändringen |
+| `orsaker.txt`, `urval1.txt`, `urval2.txt`, `urval3.txt`, `urval4.txt`, `urval5.txt`, `urval1b.txt` | Försöken som sökte orsaken och valde ändringen |
 | `slut.txt` | Slutmätningen: antal och frön bestämdes innan den kördes |
-| `data/` | Ett svar per försök, med varje parti |
+| `data/` | Ett svar per försök, med summor |
+| `lika.js` | Visar att en ändrad motor spelar som förut med 3 och 4 furstar |
+| `granskning/` | Granskarens eget mätprogram och plan. `sum.py` läser svaren i `ut/`, som inte är sparade |
 | `forslag.patch` | Ändringsförslaget. Inte inlagt |
 
 ```sh

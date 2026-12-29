@@ -7,7 +7,7 @@
 - **54 000 partier är spelade med kontroller efter varje steg**, i båda motorerna. Guld, föremål, antal hjältar, fångar, uppdrag, segrare och sparade partier stämde i alla.
 - **Sju fel i motorn hittades.** Inget av dem kraschar ett vanligt parti. De viktigaste gör att en vunnen strid kan ge fel resultat.
 - **Ledtråden om freden är löst.** Datorn bryter freden av misstag i ungefär ett parti av tio tusen, när den värvar en hjälte mitt i sin planering.
-- **Texten har fel på åtta ställen.** Tydligast: den säger att reliken ska grävas upp *före* sista turen, men det går under sista turen också.
+- **Texten har fel på nio ställen.** Tydligast: den säger att reliken ska grävas upp *före* sista turen, men det går under sista turen också.
 - **De två motorerna har samma fel**, så båda behöver samma rättning, samtidigt.
 
 Alla fel har ett kort fall som går att köra om, och ett rättningsförslag som är provat på en kopia.
@@ -108,6 +108,7 @@ De andra felaktiga order som provades avvisas rätt: för dyra köp, negativa an
 | `uppdrag.odjur.text` | Vänta tills någon annan har **skadat** odjuret | Rimtand är en enda drake, och bara antalet djur sparas mellan strider, inte såren. En drake med 23 av 130 liv kvar har 130 igen i nästa strid (*odjur*). För de andra odjuren stämmer det bara om något djur har dött | "tills någon annan har försvagat det", eller spara odjurets sår i motorn |
 | `klass.magiker.verkan`, `foremal.kristall.verkan` | Mana i **varje strid** | Bara när hjälten leder striden, alltså har högst nivå på sin sida. Rycker han in under en annan hjälte räknas varken klassen eller föremålen (*leder*). Det gäller alla klasser och föremål som verkar i strid | Lägg till i `hjalp.klasser` och `hjalp.foremal`: "I en strid med flera hjältar räknas bara den som leder" |
 | `hjalp.ingress` | **Tre** furstar vill ha samma rike som du | Fel med två eller tre furstar i partiet | Hämta antalet från partiet |
+| `langd.kort.text` | I ett kort parti räcker det med **färre städer** eller kartbitar | Med två och tre furstar krävs lika många städer som i ett normalt parti, 9 och 12. Bara kartbitarna är färre | Stryk "städer eller" när två eller tre furstar spelar |
 | `hjalp.bitar`, `skatt.tom` med två furstar | Kartbitar finns i **ödemarkens ruiner** | På kartan för två furstar finns inga sådana ruiner, bara gravhögar och skurkar | Stryk ruinerna när två furstar spelar. Med förslaget i `BALANS2.md` stämmer texten av sig själv |
 | `uppdrag.skurk.text` | Skurken ger ett **föremål** | Inget föremål om alla tolv vanliga redan är hittade | Kan stå kvar, det är ovanligt |
 | `magi.vack.verkan` | Väcker fallna trupper | En trupp som är helt utplånad kan inte väckas | Lägg till "i en trupp som lever" |
