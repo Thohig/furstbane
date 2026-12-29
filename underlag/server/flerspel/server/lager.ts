@@ -1,0 +1,148 @@
+// Sparade partier: en fil per parti, <id>.json med rättigheterna 600 (PLAN.md avsnitt 8 och 9).
+// Filen skrivs först till .tmp och byter sedan namn, så att ett avbrott aldrig lämnar en halv fil.
+// Filerna innehåller partinyckeln. Skriv aldrig ut något ur dem i loggen.
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import type { Granser, Tider } from '../delat/tal.ts';
+import type { Handelse, In, Langd, Tomma, Ut } from '../delat/protokoll.ts';
+import type { Strid } from '../delat/motor.ts';
+import type { Partilage, Svar } from '../delat/vy.ts';
+import type { Partiplats } from './rum.ts';
+
+/** Höjs när filen ändras. En fil med ett annat nummer går inte att läsa */
+export const FORMAT = 2;
+
+export interface Spelplats extends Partiplats {
+  /** datorn spelar åt spelaren. Skiljer sig från S.players[p].typ när någon lämnar mitt i en tur */
+  taget: boolean;
+  villTillbaka: boolean;
+  /** missade turer i rad */
+  missade: number;
+  /** bara under orderfasen: har sagt klar, och har gjort något alls */
+  klar: boolean; aktiv: boolean;
+}
+type Par<T> = [T, T];
+export interface Givet { ord: In<'strid'>['ord'] | null; magi?: In<'strid'>['magi'] }
+/** En strid under stridsfasen. Listorna har anfallaren först */
+export interface Slag {
+  b: Strid;
+  /** sidan har en människa som kunde välja striden när marschen var klar */
+  kan: Par<boolean>;
+  /** spelaren har lämnat över resten till datorn */
+  av: Par<boolean>;
+  /** missade rundor i rad */
+  missade: Par<number>;
+  /** order för rundan som väntar. ord är null när tiden gick ut */
+  givet: Par<Givet | null>;
+}
+/** Allt som behövs för att fortsätta partiet. Inga klockslag för klockorna: fasen börjar om med full tid */
+export interface Sparat {
+  format: number; ver: number; id: string; skapad: number; andrad: number;
+  /** partinyckeln */
+  nyckel: string;
+  installning: { antal: number; tomma: Tomma; langd: Langd };
+  platser: Spelplats[];
+  fas: 'order' | 'strid' | 'slut'; paus: boolean;
+  /** S, bas, minne, mål och lösen */
+  l: Partilage;
+  /** platserna som datorn ska planera åt den här turen men inte har hunnit med */
+  attPlanera: number[];
+  /** orderfasens tid är ute */
+  tidUte: boolean;
+  /** marschen ritas fortfarande när nästa klocka startar */
+  marschtid: boolean;
+  /** rapporten från förra turen, per plats */
+  rapporter: Handelse[][];
+  /** stridsfasen: marschen som varje människa fick, striderna i motorns ordning, valen (-1 väntar, null ingen) och svaren */
+  marsch: (Ut<'marsch'> | null)[]; strider: Slag[]; val: (number | null)[]; svar: Svar[];
+  /** stridsfasens tak är nått, och striderna är avslutade så att bara frågor är kvar */
+  tak: boolean; avslutat: boolean;
+}
+
+export interface Lager {
+  las(id: string): string | null;
+  /** vilar: partiet är pausat eller slut, och får tas bort när det blir fullt */
+  skriv(id: string, text: string, vilar: boolean): void;
+  bort(id: string): void;
+  /** inget mer får plats, inte ens om de vilande tas bort */
+  fullt(): boolean;
+  /** anropas i stället för bort() när ett vilande parti måste bort för att göra plats */
+  kasta: (id: string) => void;
+}
+
+/** Partier i minnet, för prov och när ingen mapp är angiven. En omstart glömmer dem */
+export class Minneslager implements Lager {
+  filer = new Map<string, string>();
+  kasta = (id: string): void => this.bort(id);
+  las(id: string): string | null { return this.filer.get(id) ?? null; }
+  skriv(id: string, text: string): void { this.filer.set(id, text); }
+  bort(id: string): void { this.filer.delete(id); }
+  fullt(): boolean { return false; }
+}
+
+export interface Lagerval { mapp: string; granser: Granser; tider: Tider; logg(text: string): void; /** klockslag i millisekunder */ datum(): number }
+export interface Inlast { partier: Sparat[]; /** nycklarna till partier från en annan version av reglerna eller filen */ gamla: string[] }
+
+export class Fillager implements Lager {
+  private val: Lagerval;
+  private poster = new Map<string, { byte: number; andrad: number; vilar: boolean }>();
+  private byte = 0;
+  kasta = (id: string): void => this.bort(id);
+  constructor(val: Lagerval) { this.val = val; mkdirSync(val.mapp, { recursive: true, mode: 0o700 }); }
+  private fil(id: string, slut = 'json'): string { return `${this.val.mapp}/${id}.${slut}`; }
+
+  las(id: string): string | null { try { return readFileSync(this.fil(id), 'utf8'); } catch { return null; } }
+  skriv(id: string, text: string, vilar: boolean): void {
+    writeFileSync(this.fil(id, 'tmp'), text, { mode: 0o600 });
+    renameSync(this.fil(id, 'tmp'), this.fil(id));
+    this.minns(id, Buffer.byteLength(text), this.val.datum(), vilar);
+    this.stada(id);
+  }
+  bort(id: string): void { this.glom(id); rmSync(this.fil(id), { force: true }); rmSync(this.fil(id, 'tmp'), { force: true }); }
+  fullt(): boolean { return this.over(1) && ![...this.poster.values()].some(x => x.vilar); }
+
+  private over(till = 0): boolean { return this.poster.size + till > this.val.granser.filer || this.byte > this.val.granser.filerByte; }
+  private glom(id: string): void { this.byte -= this.poster.get(id)?.byte ?? 0; this.poster.delete(id); }
+  private minns(id: string, byte: number, andrad: number, vilar: boolean): void { this.glom(id); this.poster.set(id, { byte, andrad, vilar }); this.byte += byte; }
+  /** över taken: de som har vilat längst tas bort först, aldrig ett parti som pågår */
+  private stada(utom?: string): void {
+    while (this.over()) {
+      const aldst = [...this.poster].filter(([id, x]) => x.vilar && id !== utom).sort((a, b) => a[1].andrad - b[1].andrad)[0];
+      if (!aldst) return;
+      this.kasta(aldst[0]);
+      if (this.poster.has(aldst[0])) this.bort(aldst[0]);
+    }
+  }
+
+  /** Vid start. En fil som inte går att läsa läggs undan och stoppar inget. ver är motorns version */
+  lasAlla(ver: number): Inlast {
+    const ut: Inlast = { partier: [], gamla: [] }, { tider, logg } = this.val, nu = this.val.datum();
+    for (const namn of readdirSync(this.val.mapp)) {
+      const vag = `${this.val.mapp}/${namn}`;
+      try {
+        if (namn.endsWith('.tmp') || (namn.endsWith('.trasig') && nu - statSync(vag).mtimeMs > tider.pausatSparas)) { rmSync(vag, { force: true }); continue; }
+      } catch { continue; }
+      const id = /^([a-z0-9]{6})\.json$/.exec(namn)?.[1];
+      if (!id) continue;
+      try {
+        const text = readFileSync(vag, 'utf8'), d = JSON.parse(text) as Sparat;
+        const hashar = d.platser.flatMap(x => (x.nyckelhash === null ? [] : [x.nyckelhash]));
+        if (d.id !== id || !Number.isFinite(d.andrad) || !hashar.length || hashar.some(x => !/^[0-9a-f]{64}$/.test(x))) throw new Error('fel innehåll');
+        if (nu - d.andrad > (d.fas === 'slut' ? tider.slutSparas : tider.pausatSparas)) { rmSync(vag, { force: true }); continue; }
+        // går inte att fortsätta, men får ligga kvar tills den är för gammal: då får spelaren veta varför, och versionen går att backa
+        const gammal = d.format !== FORMAT || d.ver !== ver || d.l.S.v !== ver;
+        if (gammal) ut.gamla.push(...hashar); else ut.partier.push(d);
+        this.minns(id, Buffer.byteLength(text), d.andrad, gammal || d.paus || d.fas === 'slut');
+      } catch { this.trasig(id); }
+    }
+    this.stada();
+    ut.partier = ut.partier.filter(d => this.poster.has(d.id));
+    logg(`Sparade partier: ${ut.partier.length}`);
+    return ut;
+  }
+  /** Läggs undan i sju dygn */
+  trasig(id: string): void {
+    this.glom(id);
+    try { renameSync(this.fil(id), this.fil(id, 'trasig')); } catch { /* den ligger kvar till nästa start */ }
+    this.val.logg(`Partiet ${id} gick inte att läsa och är undanlagt`);
+  }
+}

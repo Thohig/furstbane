@@ -1,0 +1,4 @@
+[
+  {"t":"lage","lage":{"fas":"order","tur":14,"kvar":120000,"platser":[{"p":0,"namn":[3,17],"typ":"manniska","taget":false,"ansluten":true,"klar":false},{"p":1,"namn":[11,0],"typ":"manniska","taget":false,"ansluten":false,"klar":true},{"p":2,"namn":null,"typ":"ai","taget":false,"ansluten":false,"klar":true},{"p":3,"namn":null,"typ":"ai","taget":false,"ansluten":false,"klar":true}]}},
+  {"t":"lage","lage":{"fas":"paus","tur":3,"kvar":null,"platser":[{"p":0,"namn":[3,17],"typ":"manniska","taget":false,"ansluten":true,"klar":false},{"p":1,"namn":[11,0],"typ":"manniska","taget":false,"ansluten":false,"klar":true}]}}
+]
