@@ -170,7 +170,7 @@ class Parti:
         if q['runda'] == 0: s.rakna('strider'); s.sov(420); s.kolla('knappar', 'texter', 'bilder')
         if s.r.random() < .12: s.klick('#bAuto', frivillig=True); s.rakna('autostrid'); return
         sagt = None
-        if q['kan'] and s.r.random() < .75: sagt = s.magi(q)
+        if q['kan'] and not q['ord'].get('spell') and s.r.random() < .75: sagt = s.magi(q)
         for u in q['egna']:
             z = s.r.random()
             if z < .35: s.truppens(u, q)
