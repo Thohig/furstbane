@@ -37,8 +37,8 @@ function parti(o) {
   }
   function slumpOrder(p) {
     const q = s.players[p];
-    if (P(.5)) E.aiPlan(s, p), s.armies.forEach(a => { if (a.owner === p && a.hero) noteraMarsch(p, a); });
-    for (const h of [...q.heroes]) if (h.by != null && P(.5)) { const by = h.by, k = 75 + 50 * h.lvl; gor('losen', () => E.payRansom(s, p, h.id), () => ({g:{[p]:-k, [by]:k}})); }
+    if (P(.35)) E.aiPlan(s, p), s.armies.forEach(a => { if (a.owner === p && a.hero) noteraMarsch(p, a); });
+    for (const h of [...q.heroes]) if (h.by != null && P(.12)) { const by = h.by, k = 75 + 50 * h.lvl; gor('losen', () => E.payRansom(s, p, h.id), () => ({g:{[p]:-k, [by]:k}})); }
     if (P(.35)) { const egna = s.cities.filter(c => c.owner === p), i = egna.length && P(.9) ? ur(egna).i : I(E.N), k = 150 * q.heroes.length, fri = E.varvbara(s, p), n = P(.8) && fri.length ? ur(fri).namn : P(.5) ? undefined : ur(['Ingen', q.heroes[0].name]); gor('varva', () => E.hire(s, p, i, n), () => ({g:{[p]:-k}})); }
     for (const x of s.fynd.filter(x => x.p === p)) if (P(.6)) { const h = K.hjalte(s, x.h); gor('fynd', () => E.valjFynd(s, p, x.h, P(.9) ? ur([...h.fm, x.f]) : 'finnsej')); }
     for (const a of hj(p)) {
@@ -47,11 +47,11 @@ function parti(o) {
       const b = E.partner(s, a) || (P(.1) ? ur(s.armies) : null);
       if (b && a.units.length) for (let k = I(3); k--;) { const u = ur(a.units); if (!u) break; const n = ur([u.n, 1, 1 + I(u.n), u.n + 1, 0]); gor('ge', () => E.give(s, a, b, u.t, n)); }
       if (b && P(.6)) { const h = K.hjalte(s, a.hero), f = h.fm.length && P(.9) ? ur(h.fm) : ur(Object.keys(E.FOREMAL)); gor('ge foremal', () => E.geForemal(s, a, b, f)); }
-      const val = E.uppdragVal(s, a); if (val.length && P(.6)) gor('uppdrag', () => E.valjUppdrag(s, a, ur(val).val)); else if (P(.05)) gor('uppdrag', () => E.valjUppdrag(s, a, ur(['skydda', 'plundra', 'trupper', null])));
-      if (P(.05)) gor('lamna', () => E.lamnaUppdrag(s, a));
+      const val = E.uppdragVal(s, a); if (val.length && P(.85)) gor('uppdrag', () => E.valjUppdrag(s, a, ur(val).val)); else if (P(.05)) gor('uppdrag', () => E.valjUppdrag(s, a, ur(['skydda', 'plundra', 'trupper', null])));
+      if (P(.02)) gor('lamna', () => E.lamnaUppdrag(s, a));
       if (P(.55) && a.val !== 'trupper') {
         const v = E.vis(s, p), syns = s.armies.filter(x => x.owner !== p && v[x.i]), upp = E.uppdragFor(s, p), h = K.hjalte(s, a.hero), eget = h.upp && upp.find(u => u.eget === h.id), nara = x => x.sort((m, n) => E.dist(m, a.i) - E.dist(n, a.i)).slice(0, 3);
-        const mal = eget && P(.7) ? eget.mal : P(.3) && syns.length ? ur(syns).i : P(.4) ? ur(nara(s.cities.filter(c => c.owner !== p).map(c => c.i))) : P(.4) && s.sites.length ? ur(nara(s.sites.filter(x => !x.done).map(x => x.i)).concat(a.i)) : P(.3) && upp.length ? ur(upp).i : P(.3) ? ur(nara(hj(p).filter(x => x !== a).map(x => x.i)).concat(a.i)) : I(E.N);
+        const mal = eget && P(.3) ? eget.mal : P(.3) && syns.length ? ur(syns).i : P(.4) ? ur(nara(s.cities.filter(c => c.owner !== p).map(c => c.i))) : P(.4) && s.sites.length ? ur(nara(s.sites.filter(x => !x.done).map(x => x.i)).concat(a.i)) : P(.3) && upp.length ? ur(upp).i : P(.3) ? ur(nara(hj(p).filter(x => x !== a).map(x => x.i)).concat(a.i)) : I(E.N);
         if (mal != null) { const vag = E.findPath(s, p, a.i, mal); gor('marsch', () => E.march(s, a, vag)); noteraMarsch(p, arme(id)); }
       }
       if (q.pieces.length >= E.DIG) { const k = E.candidates(s, p); if (k && k.includes(a.i) || P(.05)) { a.dig = true; a.path = []; } else if (k && k.length && P(.5)) { gor('marsch', () => E.march(s, a, E.findPath(s, p, a.i, ur(k)))); noteraMarsch(p, a); } }
@@ -80,10 +80,14 @@ function parti(o) {
     }
     const fredMal = {}; for (const a of s.armies) if (a.hero && a.path.length && order[a.id]) fredMal[a.id] = order[a.id];
     // ---- marsch
+    // siffran som spelaren ser: hur många rutor av vägen som ska hinnas den här turen, och vilka som gräver
+    const lovat = {}, gravare = {}; for (const a of s.armies) if (a.hero) { if (a.path.length && a.val !== 'trupper' && a.val !== 'skydda') lovat[a.id] = E.turerFor(s, a, a.path).filter(t => t <= 1).length; if (a.dig) gravare[a.id] = a.i; }
     const g0 = guld(), n0 = s.log.length, ag0 = s.cities.map(c => c.owner), brott0 = [...s.brott], fore = latt(s); let mv;
     try { mv = E.resolveMoves(s); } catch (e) { fel('kast', 'resolveMoves: ' + e.message); break; }
     K.guldet(g0, s, n0, 'marsch'); K.alltid(s, 'marsch');
     for (const a of fore.armies) { const n = arme(a.id); if (!n) { if (!(a.vill && s.log.slice(n0).some(l => l.k === 'h.skurk.bytte'))) fel('trupper-marsch', 'en armé försvann'); } else if (K.lika(K.antal(a.units), K.antal(n.units)) && a.val !== 'trupper') fel('trupper-marsch', 'andra trupper efter marschen'); if (n && a.hero) { let m = 0, i = a.i; for (const st of mv.steps.filter(x => x.a === a.id)) { if (st.from !== i || !E.NB[st.from].includes(st.to)) fel('steg', 'hopp'); i = st.to; m += E.cost(s, st.to, a.owner); } if (i !== n.i) fel('steg', 'slutar på fel ruta'); if (m > E.mpFor(fore, fore.armies.find(x => x.id === a.id)) + 1e-9 + (0)) { const hh = K.hjalte(fore, a.hero); if (!(hh.upp || a.val)) fel('marsch-langd', `${m} poäng`); } } }
+    for (const id in lovat) { const a = arme(+id), n = mv.steps.filter(x => x.a === +id).length; if (n > lovat[id] || a && a.path.length && n !== lovat[id]) fel('marsch-tid', `${n} rutor, lovat ${lovat[id]}`); }
+    for (const id in gravare) { const a = arme(+id); if (a && a.dig && a.i !== gravare[id] && s.players[a.owner].pieces.length >= E.DIG) fel('grav-efter-marsch', `gräver på ${a.i} efter marsch från ${gravare[id]} samma tur`); }
     s.brott.forEach((x, p) => { if (x && !brott0[p]) { rakna(typ[p] === 'ai' ? 'fredsbrott av dator' : 'fredsbrott av slump'); if (typ[p] === 'ai') fel('dator-bryter-fred', `spelare ${p}, bitar ${s.players[p].pieces.length}`); if (tur > FRED) fel('fred', 'brott efter fredens slut'); } });
     // freden: strider mellan furstar till och med FRED, och städer som bytte furste
     for (const b of mv.battles) if (b.ao >= 0 && b.dp >= 0 && tur <= FRED) {
@@ -107,6 +111,7 @@ function parti(o) {
         K.guldet(g, s, n, 'strid'); K.avslutad(s, bf, f, n); K.alltid(s, 'strid');
         if (bf.vill && bf.done === 'A' && f.players[b.ao].pieces.length === s.players[b.ao].pieces.length) rakna('skurk slagen utan kartbit'); if (bf.vill && bf.done === 'A') { rakna('skurk slagen'); if (!f.gomda.length) rakna('skurk slagen utan föremål'); }
         for (const [ids, by, byH] of [[bf.attIds, bf.dp, bf.hero[1]], [bf.defIds, bf.ao, bf.hero[0]]]) for (const id of ids) { const a = f.armies.find(a => a.id === id); if (a && a.hero && !arme(id)) { const h = K.hjalte(s, a.hero), fange = by >= 0 && !!byH; tillfanga[a.hero] = {tur, om:fange ? 7 : 3}; if ((h.by != null) !== fange) fel('fange', `by ${h.by}, vinnare ${by}`); } }
+        for (const q of s.players) for (const h of q.heroes) { let l = 1; while (h.xp >= 50 * l * l) l++; if (l !== h.lvl) fel('niva', `${h.name} nivå ${h.lvl}, ${h.xp} erfarenhet`); }
         if (bf.done !== 'T') for (const ids of [bf.done === 'A' ? bf.attIds : bf.defIds]) { const hs = ids.map(arme).filter(a => a && a.hero); if (hs.length > 1) rakna('seger med flera hjältar'); }
       }
       om(); if (omladda) bs = kopia(bs);
@@ -114,7 +119,7 @@ function parti(o) {
     if (vakt >= 400) { fel('strid-rundor', 'striderna tog aldrig slut'); break; }
     // ---- kistor
     if (!platser) { for (const a of s.ask || []) { const h = K.hjalte(s, a.h); if (h && R() < .5) h.bonus += a.lead; else s.players[0].gold += a.gold; } s.ask = null; }
-    else for (const a of [...(s.ask || [])]) if (typ[a.p] === 'slump' && P(.6)) { const g = guld(); const v = ur(['guld', 'folk']); E.svara(s, a.p, a.h, v); if (guld()[a.p] - g[a.p] !== (v === 'guld' ? a.gold : 0)) fel('guld-orsak', 'kista'); }
+    else for (const x of [...(s.ask || [])]) if (typ[x.p] === 'slump' && P(.6)) { const g = guld(), a = s.ask.find(y => y.h === x.h); const v = ur(['guld', 'folk']); E.svara(s, a.p, a.h, v); if (guld()[a.p] - g[a.p] !== (v === 'guld' ? a.gold : 0)) fel('guld-orsak', 'kista'); }
     om();
     // ---- skörd
     const f = latt(s), g = guld(), n = s.log.length, obesvarat = s.players.map((_, p) => platser ? (s.ask || []).filter(a => a.p === p).reduce((x, a) => x + a.gold, 0) : 0);
@@ -123,7 +128,7 @@ function parti(o) {
     K.guldet(g, s, n, 'skörd', ink.map((x, p) => x + obesvarat[p])); K.alltid(s, 'skörd'); K.skordat(s);
     const lg = s.log.slice(n);
     for (const a of f.armies) { const b = arme(a.id); if (!b) { if (a.hero) fel('trupper-skord', 'en hjälte försvann'); continue; } const v = K.antal(a.units), w = K.antal(b.units); for (const t in v) if ((w[t] || 0) < v[t]) fel('trupper-skord', `${t} minskade`); const d = K.led(b.units) - K.led(a.units); if (a.hero && d > 0) { const nm = K.hjalte(s, a.hero).name; if (!lg.some(l => l.p === a.owner && /folk/.test(l.k) && (l.d.namn === nm))) fel('trupper-skord', `${nm} fick ${d} utan orsak`); if (d > 45) fel('trupper-skord', `${nm} fick ${d}`); } if (!a.hero && a.owner < 0 && d) fel('trupper-skord', 'neutrala växte'); if (!a.hero && a.owner >= 0 && d > 50) fel('trupper-skord', `vakten växte med ${d}`); }
-    for (const l of lg) { if (l.k === 'h.jord' ) { const nk = l.p + ' ' + l.d.namn + ' ' + l.i; if (typ[l.p] === 'ai') { rakna('dator grävde förgäves'); if (jordat[nk]) { rakna('dator grävde igen på samma ruta'); fel('grav-igen', `${l.d.namn} på ruta ${l.i}`); } jordat[nk] = 1; } } if (l.k === 'h.hog.oppen' && l.p === 0) rakna('gravhög öppnad'); }
+    for (const l of lg) { if (l.k === 'h.jord' ) { if (s.players[l.p].pieces.length < E.DIG) fel('grav-utan-bitar', `${s.players[l.p].pieces.length} bitar`); const nk = l.p + ' ' + l.d.namn + ' ' + l.i; if (typ[l.p] === 'ai') { rakna('dator grävde förgäves'); if (jordat[nk]) { rakna('dator grävde igen på samma ruta'); fel('grav-igen', `${l.d.namn} på ruta ${l.i}`); } jordat[nk] = 1; } } if (l.k === 'h.hog.oppen' && l.p === 0) rakna('gravhög öppnad'); }
     // fångar och besegrade
     for (const q of s.players) for (const h of q.heroes) { const t = tillfanga[h.id]; if (!t) continue; const klar = t.tur + t.om; if (h.back > 0 ? s.turn >= klar && !s.win : s.turn < klar && !(s.win && tur + 1 >= klar)) fel('fange-tur', `${h.name} back ${h.back} i tur ${s.turn}, väntat ${klar}`); if (h.back === 0) delete tillfanga[h.id]; }
     // segraren
@@ -131,7 +136,7 @@ function parti(o) {
     const grav = f.armies.filter(a => a.hero && a.dig && a.i === s.relic && s.players[a.owner].pieces.length >= E.DIG).map(a => a.owner), stor = antalS.map((n, p) => n >= Math.ceil(s.cities.length * E.REGEL.mal) ? p : -1).filter(p => p >= 0);
     let v = null; if (grav.length) v = {how:'relic', av:[grav[0]]}; else if (stor.length) v = {how:'cities', av:stor}; else if (tur >= E.MAXT) { const m = Math.max(...poang); let k = poang.map((x, p) => x === m ? p : -1).filter(p => p >= 0); if (k.length > 1) rakna('lika poäng vid tidens slut'); const kv = [p => antalS[p], p => s.armies.filter(a => a.owner === p).reduce((x, a) => x + K.led(a.units), 0), p => s.players[p].gold]; for (const q of kv) { const m = Math.max(...k.map(q)); k = k.filter(p => q(p) === m); } if (k.length > 1) rakna('lottad seger'); v = {how:'time', av:k}; }
     if (!!v !== !!s.win || v && (v.how !== s.win.how || !v.av.includes(s.win.p))) fel('segrare', `${JSON.stringify(s.win)}, väntat ${JSON.stringify(v)}`);
-    if (new Set(grav).size > 1) rakna('två grävde upp reliken samma tur');
+    if (new Set(grav).size > 1) { rakna('två grävde upp reliken samma tur'); if (s.win.p === Math.min(...grav)) rakna('två grävde samma tur, lägst nummer vann'); }
     if (s.win) { rakna('slut ' + s.win.how); if (s.win.how === 'relic' && tur === E.MAXT) rakna('relik under sista turen'); }
     if (!s.win && s.turn >= E.REGEL.gravFran && !lg.some(l => l.k === 'h.hog.oppen')) rakna('tur utan ny gravhög');
     if (!s.win && s.turn >= E.REGEL.gravFran) rakna('tur då gravhög ska öppnas');

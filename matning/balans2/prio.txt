@@ -1,0 +1,5 @@
+w-bas 6000 2000000 normal
+w-grav5 6000 2000000 normal {"regler":{"gravFran":5}}
+w-grav4 6000 2000000 normal {"regler":{"gravFran":4}}
+w-r2mal10 6000 2000000 normal {"ruin":2,"regler":{"mal":0.95}}
+w-r2grav8 6000 2000000 normal {"ruin":2,"regler":{"gravFran":8}}

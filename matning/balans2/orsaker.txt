@@ -1,0 +1,14 @@
+# namn partier första-frö längd kartfält prov
+bas-kort 12000 1000000 kort
+o-ejstad 6000 1000000 normal - ejstad
+o-ejrelik 6000 1000000 normal - ejrelik
+o-sikt 6000 1000000 normal - sikt
+o-skog 6000 1000000 normal - skog
+o-guld 6000 1000000 normal - guld
+o-kulle 6000 1000000 normal - kulle
+o-skelett 6000 1000000 normal - skelett
+o-utanuppdrag 6000 1000000 normal {"regler":{"uppOppna":0}}
+v-bit7 6000 1000000 normal {"regler":{"bitar":7}}
+v-bit6 6000 1000000 normal {"regler":{"bitar":6}}
+v-mal10 6000 1000000 normal {"regler":{"mal":0.95}}
+v-mal8 6000 1000000 normal {"regler":{"mal":0.75}}

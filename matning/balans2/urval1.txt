@@ -1,0 +1,15 @@
+# första urvalet: en sak i taget, samma frön som bas
+v-bit7mal10 6000 1000000 normal {"regler":{"mal":0.95,"bitar":7}}
+v-ruin2 6000 1000000 normal {"ruin":2}
+v-ruin2bit7 6000 1000000 normal {"ruin":2,"regler":{"bitar":7}}
+v-grav5 6000 1000000 normal {"regler":{"gravFran":5}}
+v-grav7bit7 6000 1000000 normal {"regler":{"gravFran":7,"bitar":7}}
+v-fred6 6000 1000000 normal {"fred":6}
+v-fred4 6000 1000000 normal {"fred":4}
+v-vakt90 6000 1000000 normal {"regler":{"vakt":90}}
+v-stad3 6000 1000000 normal {"stad":3}
+v-kista3 6000 1000000 normal {"kista":3}
+v-kista1 6000 1000000 normal {"kista":1}
+v-H16 6000 1000000 normal {"H":16}
+v-vaktstad 6000 1000000 normal {"regler":{"vaktStad":130,"vaktHuvud":180}}
+v-vaxt20 6000 1000000 normal {"regler":{"vaktVaxt":20}}

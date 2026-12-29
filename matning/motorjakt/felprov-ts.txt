@@ -1,0 +1,28 @@
+fångat   guld: köp utan att ha råd: larm guld efter 1 partier
+fångat   guld: Kungarikets tillägg är 25 %: larm guld-orsak efter 1 partier
+fångat   guld: lösen kostar för mycket: larm guld-orsak efter 1 partier
+fångat   trupper: en extra vid överlämning: larm trupper-order efter 1 partier
+fångat   trupper: alla går över när moralen brister: larm trupper-strid efter 1 partier
+fångat   trupper: skeletten blir dubbelt så många: larm trupper-strid efter 1 partier
+fångat   trupper: ledarskapet räknas inte vid köp: larm ledarskap efter 1 partier
+fångat   föremål: segraren får en kopia: larm foremal-dubbelt efter 1 partier
+fångat   föremål: det som läggs ifrån sig försvinner: larm foremal-borta efter 6 partier
+fångat   föremål: fyra får plats: larm foremal-antal efter 6 partier
+fångat   hjältar: fyra får plats: larm hjaltar efter 1 partier
+fångat   freden: slumpmöten blir strid: larm fred efter 1 partier
+fångat   samma ruta: en ensam hjälte går in hos fienden: larm samma-ruta efter 4 partier
+fångat   trupper: karavanen ger tre gånger så många: larm trupper-skord efter 22 partier
+fångat   uppdrag: hjälten följer en karavan som är slut: larm uppdrag-hjalte efter 5 partier
+fångat   uppdrag: skurken står kvar fast han bytt sida: larm plats-utan-vakt efter 2 partier
+fångat   fångar: släpps en tur för sent: larm fange-tur efter 4 partier
+fångat   fångar: den som slås av neutrala blir fånge: larm fange efter 1 partier
+fångat   segrare: en stad för lite räcker: larm segrare efter 2 partier
+fångat   segrare: kartbitar räknas inte när tiden är ute: larm segrare efter 16 partier
+fångat   uppdrag: karavanen får en tur till: larm uppdrag-tid efter 34 partier
+fångat   sparat parti: motorn minns något utanför läget: larm omladdat efter 1 partier
+fångat   marsch: en poäng för mycket: larm marsch-tid efter 1 partier
+fångat   strid: nio rundor: larm strid-rundor efter 1 partier
+fångat   strid: helning över full styrka: larm strid-antal efter 1 partier
+fångat   segrare: en bit för lite räcker för att gräva: larm grav-utan-bitar efter 25 partier
+fångat   freden: en order mot någon annan räcker: larm fred efter 293 partier
+27 av 27 inlagda fel fångades (ts)
