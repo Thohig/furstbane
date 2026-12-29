@@ -9,7 +9,7 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 - Städer ger guld som hjältarna köper trupper för.
 - När en hjälte förlorar kan trupper desertera eller gå över till fienden. Hjälten kan tas till fånga och lösas ut.
 - Fyra riken med egna trupper och egen magi: Kungariket, Bergariket, Dödsriket och Skogsriket.
-- Ett normalt parti är ungefär 20–22 turer.
+- Ett normalt parti är ungefär 20–22 turer. Kort parti kan väljas mot datorn: högst 18 turer, 11 städer, 6 kartbitar, inga uppdrag.
 
 ## Regler för koden
 

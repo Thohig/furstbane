@@ -4,7 +4,11 @@
 'use strict';
 // Kartans mått och innehåll. Allt som beror på storleken räknas ut här, utifrån provkartan 24 x 16 som reglerna balanserades på.
 // Värdet kan bytas innan filen laddas: globalThis.KARTA = {W:24, H:16}. W och H ska vara jämna.
-const KARTA = {W:30, H:20, stad:4, skurk:1, ruin:2, kista:3, ...root.KARTA}; // antal per fjärdedel av kartan
+const STANDARD = {W:30, H:20, stad:4, skurk:1, ruin:2, kista:3, ...root.KARTA}; // antal per fjärdedel av kartan
+// Kort parti: samma karta, men färre turer och inga sidouppdrag. Allt följer med partiet i s.karta. Samma tal som KORT[4] i TypeScript-motorn. Mätta i arbete/kort.
+const KORT = {maxt:18, fred:5, regler:{bitar:6, mal:.55, gravFran:5, uppOppna:0}};
+// ==== En motor för en karta och en längd. Allt härifrån till slutet av bygg gäller bara partier med den kartan. Hämta motorn för ett parti med Engine.motorFor(s).
+function bygg(KARTA) {
 const W = KARTA.W, H = KARTA.H, N = W * H;
 const SK = Math.sqrt(N / (24 * 16));                                                                                  // längdskala: 1 på 24 x 16, 1,25 på 30 x 20
 const GLES = Math.sqrt(N / (24 * 16) * 4 / KARTA.stad);                                                               // hur mycket längre det är mellan städerna
@@ -28,7 +32,7 @@ const R = {
   odjurVakt:40, odjurGuld:70, odjurKrigare:.1,                   // odjuret: styrka i ledarskap, guld, krigarens extra skada mot det
   skurkFolk:30,                                                  // trupper från en skurk som byter sida
   // <<<
-  ...root.SKATT};
+  ...root.SKATT, ...KARTA.regler};
 const DJUP = Math.round(R.djup / 1.25 * SK);
 const VER = 5 /* 5: föremål, klasser och uppdrag. Partier från version 4 går inte att fortsätta */, PIECES = 8, ROUNDS = 8, DIG = R.bitar, MAXH = 3, BW = 7, BH = 5;
 
@@ -211,6 +215,7 @@ function newGame(seed, fac = 0) {
   const s = {v:VER, seed, rng:seed | 0, turn:1, map:[], road:Array(N).fill(0), cities:[], sites:[], armies:[], nid:1, log:[], win:null, ask:null, hist:[],
     players:[fac, 0, 0, 0].map((f, k) => ({fac:f, gold:150, pieces:[], heroes:[]})), seen:[0,1,2,3].map(() => Array(N).fill(0)), brott:[0,0,0,0]};
   shuffle(s, [0,1,2,3].filter(f => f !== fac)).forEach((f, k) => Object.assign(s.players[k + 1], {fac:f}));
+  if (KARTA.langd) s.karta = JSON.parse(JSON.stringify(KARTA)); // bara korta partier. Ett normalt parti har samma fält som förut
   const field = () => { let f = Array.from({length:N}, () => rnd(s)); for (let k = 0; k < 2; k++) f = f.map((v, i) => (v * 2 + NB[i].reduce((a, n) => a + f[n], 0)) / (2 + NB[i].length)); const o = [...f].sort((a, b) => a - b); return f.map(v => o.indexOf(v) / N); };
   const e = field(), m = field();
   s.map = e.map((v, i) => v < .13 ? 'w' : v > .88 ? 'm' : v > .76 ? 'h' : m[i] > .66 ? 'f' : 'g');
@@ -484,7 +489,7 @@ function xp(s, p, id, n) { const h = H_(s, id); h.xp += Math.round(n * (1 + (bon
 function fall(s, p, id, by, byHero, vinnare) { const h = H_(s, id); uppFall(s, p, h, by); if (jagTar(s, by, vinnare)) taForemal(s, p, h, by, vinnare); /* föremål, uppdrag */ const jail = by >= 0 && byHero; h.back = jail ? 7 : 3; h.by = jail ? by : null; say(s, p, jail ? 'h.fangad' : 'h.besegrad', {namn:h.name}); if (jail) say(s, by, 'h.fange', {namn:h.name}); }
 const ransom = h => 75 + 50 * h.lvl;
 function payRansom(s, p, id) { const q = s.players[p], h = q.heroes.find(x => x.id === id), k = h && ransom(h); if (!h || h.by == null || !h.back || q.gold < k) return false; q.gold -= k; s.players[h.by].gold += k; say(s, h.by, 'h.losen', {namn:h.name, g:k}); h.by = null; h.back = 1; return true; }
-function piece(s, p, k) { const h = s.players[p].pieces; if (k == null) { const m = []; for (let j = 0; j < PIECES; j++) if (!h.includes(j)) m.push(j); if (!m.length) return; k = pick(s, m); } h.push(k); say(s, p, 'h.bit', {n:h.length, av:PIECES}); }
+function piece(s, p, k) { const h = s.players[p].pieces; if (k == null) { const m = []; for (let j = 0; j < PIECES; j++) if (!h.includes(j)) m.push(j); if (!m.length) return; k = pick(s, m); } h.push(k); say(s, p, 'h.bit', {n:h.length, av:KARTA.langd && h.length <= DIG ? DIG : PIECES}); }
 
 // ---- fynd
 // En ruin nära huvudstäderna ger guld och trupper, en i ödemarken guld och en kartbit. En gravhög ger alltihop, och fler trupper.
@@ -717,6 +722,14 @@ function aiPlan(s, p) {
   }
 }
 
-root.Engine = {MP,KLASS,KLASSAV,FOREMAL,MAXF,ODJUR,bonus,synligBonus,foremalAv,foremalText,klassText,varvbara,mpFor,turerFor,styrka,geForemal,fyndFor,valjFynd,uppdragFor,uppdragVal,valjUppdrag,lamnaUppdrag,eskort,VER,SPELL,spellsOf,canCast,_setup:setup,FAC,INFO,WILD,ransom,payRansom,W,H,N,MAXT,KARTA,CAPS,FRED,REGEL:R,DJUP,deep,PIECES,DIG,MAXH,ROUNDS,BW,BH,U,T,NB,BNB,newGame,dist,distW,lead,cap,at,cityAt,siteAt,heroes,hero:H_,garrison,partner,give,price,buy,buyMax,canAdd,hire,hireCost,cost,costs,blocks,pathTo,findPath,turnsFor,vis,look,march,tidy,resolveMoves,battleRound,aiBattle,autoBattle,estimate,finishBattle,harvest,goal,score,income,aiPlan,candidates,alive,reach,rnd};
+return {motorForAntal,motorFor,MP,KLASS,KLASSAV,FOREMAL,MAXF,ODJUR,bonus,synligBonus,foremalAv,foremalText,klassText,varvbara,mpFor,turerFor,styrka,geForemal,fyndFor,valjFynd,uppdragFor,uppdragVal,valjUppdrag,lamnaUppdrag,eskort,VER,SPELL,spellsOf,canCast,_setup:setup,FAC,INFO,WILD,ransom,payRansom,W,H,N,MAXT,KARTA,CAPS,FRED,REGEL:R,DJUP,deep,PIECES,DIG,MAXH,ROUNDS,BW,BH,U,T,NB,BNB,newGame,dist,distW,lead,cap,at,cityAt,siteAt,heroes,hero:H_,garrison,partner,give,price,buy,buyMax,canAdd,hire,hireCost,cost,costs,blocks,pathTo,findPath,turnsFor,vis,look,march,tidy,resolveMoves,battleRound,aiBattle,autoBattle,estimate,finishBattle,harvest,goal,score,income,aiPlan,candidates,alive,reach,rnd};
+}
+// ---- en motor per längd. Namnen är desamma som i TypeScript-motorn, men här finns bara fyra furstar.
+const MOTORER = new Map();
+function skapaMotor(karta) { const K = {...STANDARD, ...karta}, k = JSON.stringify(K); if (!MOTORER.has(k)) MOTORER.set(k, bygg(K)); return MOTORER.get(k); }
+function motorForAntal(n, langd) { if (n !== 4) throw new Error('den här motorn har bara fyra furstar'); return langd === 'kort' ? skapaMotor({...KORT, langd}) : skapaMotor(); }
+// Partiet säger själv vilka regler det har. Utan karta är det ett normalt parti, även alla som sparades innan längden gick att välja.
+function motorFor(s) { return s.karta ? skapaMotor(s.karta) : root.Engine; }
+root.Engine = motorForAntal(4);
 if (typeof module !== 'undefined') module.exports = root.Engine;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

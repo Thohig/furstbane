@@ -51,7 +51,7 @@ function oversatt() { document.documentElement.lang = Sprak.sprak; document.titl
 oversatt();
 // byter språk utan omladdning, för en framtida knapp på startsidan eller i reglerna. Inte mitt i en strid. Ingen knapp använder den ännu
 function bytSprak(s, spara = true) { if (F) return false; Sprak.satt(s); if (spara) try { localStorage.setItem(SKEY, Sprak.sprak); } catch (e) {} oversatt(); tempoKnapp(); startText(); if (clock) $('bClock').textContent = txt('klocka.kvar', {n:left}); if (S) repaint(); return true; }
-const E = Engine, {W, H, N, U} = E, $ = id => document.getElementById(id), R3 = Math.sqrt(3), KEY = 'baner-relik-3', SPAR = 'baner-relik-5';
+let E = Engine; /* motorn för partiets längd, byts i open */ const {W, H, N, U} = E, $ = id => document.getElementById(id), R3 = Math.sqrt(3), KEY = 'baner-relik-3', SPAR = 'baner-relik-5';
 const COL = [['#e0423a','#a3222a'],['#3a8bf0','#1f58ad'],['#a066e6','#6b39a8'],['#19b39c','#0c7768']], NEU = ['#b8ad9c','#83796c'], col = p => p < 0 ? NEU : COL[S.players[p].fac];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wait = ms => new Promise(r => setTimeout(r, ms));
 // namn på det som motorn bara har id för. trupper(5, 'bage') är "5 bågskyttar", smatt är samma namn mitt i en mening utan antal
@@ -219,7 +219,7 @@ function pic(c, t, k) { const n = IKONER.indexOf(t), ny = n >= 0 && IKON.complet
 // kantlagret på kartan. Varje grupp har sin fasta plats och visas bara när den gäller något
 function panel() {
   const q = S.players[0], plan = phase === 'plan', a = plan && hero(), c = plan && sel && E.cityAt(S, sel.i), own = plan && sel && mine(sel.i), stad = c && c.owner === 0; if (plan) upp = E.uppdragFor(S, jag); /* uppdrag */
-  $('tTurn').textContent = `${S.turn}/${E.MAXT}`; $('tGold').textContent = `${Sprak.tal(q.gold)} (+${Sprak.tal(E.income(S, 0))})`; $('tCity').textContent = `${S.cities.filter(c => c.owner === 0).length}/${E.goal(S)}`; $('tPc').textContent = `${q.pieces.length}/${E.PIECES}`;
+  $('tTurn').textContent = `${S.turn}/${E.MAXT}`; $('tGold').textContent = `${Sprak.tal(q.gold)} (+${Sprak.tal(E.income(S, 0))})`; $('tCity').textContent = `${S.cities.filter(c => c.owner === 0).length}/${E.goal(S)}`; $('tPc').textContent = `${q.pieces.length}/${q.pieces.length > E.DIG ? E.PIECES : E.DIG}`;
   const id = E.heroes(S, 0).filter(a => !a.path.length && !a.dig && a.val !== 'trupper').length; $('idle').textContent = id ? txt('hjalte.lediga', {n:id}) : '';
   $('kHand').hidden = $('kVerk').hidden = !plan; if (!plan) $('kMal').hidden = true; $('bRapp').hidden = !report.length; $('bSkatt').hidden = !q.pieces.length;
   // vänsterkanten: hjältarna
@@ -241,7 +241,7 @@ function panel() {
   // högerkanten: det man väljer ur
   cands = E.candidates(S, 0); const P = $('kSida'); h = '';
   if (plan && flik === 'rapport') h = `<h2>${txt('rapport.rubrik')}</h2>` + (report.length ? `<ul id="log">${report.map((r, k) => `<li><button data-l="${k}">${Sprak.rad(r)}</button></li>`).join('')}</ul>` : `<p>${txt('rapport.lugn')}</p>`);
-  else if (plan && flik === 'skatt') h = `<h2>${txt('skatt.rubrik')}</h2><canvas id="chart" width="440" height="380"></canvas><p>${!q.pieces.length ? txt('skatt.tom') : txt(q.pieces.length < E.DIG ? 'skatt.fler' : 'skatt.grav', {n:cands.length, av:E.DIG})}</p>`;
+  else if (plan && flik === 'skatt') h = `<h2>${txt('skatt.rubrik')}</h2><canvas id="chart" width="440" height="380"></canvas><p>${!q.pieces.length ? txt('skatt.tom') : txt(q.pieces.length >= E.DIG ? 'skatt.grav' : E.DIG < E.PIECES ? 'skatt.fler.nog' : 'skatt.fler', {n:cands.length, av:E.DIG, alla:E.PIECES})}</p>`;
   else if (plan && flik === 'furstar') h = `<h2>${txt('furstar.rubrik')}</h2>${S.players.map((x, p) => `<div class="lord"><i style="background:${COL[x.fac][0]}"></i><b>${furste(p)}<small class="mut" style="display:block;font-weight:500">${txt('rike.' + x.fac)}</small></b><span>${tally(p)}</span></div>`).join('')}`;
   else if (stad && varv === sel.i) h = vemLista();
   else if (stad) { const g = E.garrison(S, 0, c.i), hc = E.hireCost(S, 0);
@@ -516,9 +516,11 @@ $('bRound').onclick = () => { if (!nyss()) bRun(); }; /* knappen ligger där Hop
 
 // ---- start
 const side4 = f => `<button class="fac" data-v="${f}" style="--k:${COL[f][0]}"><img src="img/rike/${f}.webp" width="900" height="420" alt=""><b>${txt('rike.' + f)}</b><small>${E.FAC[f].units.map(smatt).join(', ')}</small><small>${txt(`rike.${f}.drag`)}</small><small>${txt('rike.magi', {lista:E.spellsOf(f).map(k => magi(k).toLowerCase()).join(', ')})}</small></button>`;
-function choose() { const p = dialog(`<h2>${txt('start.valj')}</h2><p>${txt('start.valj.text')}</p><div class="facs">${[0,1,2,3].map(side4).join('')}</div>`); return p; }
-const help = first => dialog(`<canvas id="dcan"></canvas><h2>${txt('spel.namn')}</h2><p>${txt('hjalp.ingress')}</p>${Nyborjare.flikar({vinna:[txt('hjalp.vinn', {n:E.goal(S), av:S.cities.length, tur:E.MAXT}), txt('hjalp.bitar', {n:E.DIG, tur:E.REGEL.gravFran}), txt('hjalp.fred', {n:E.FRED})], kartan:[txt('hjalp.order'), txt('hjalp.stader'), txt('hjalp.odemark'), txt('hjalp.uppdrag')], striden:[txt('hjalp.strid'), txt('hjalp.fart'), txt('hjalp.flank'), txt('hjalp.magi'), txt('hjalp.forstarkning'), txt('hjalp.moral')], hjaltar:[txt('hjalp.hjaltar', {n:E.MAXH}), txt('hjalp.klasser', {n:E.MP}), txt('hjalp.foremal', {n:E.MAXF}), txt('hjalp.fangar')]})}<label class="chk"><input type="checkbox" id="kP" ${sprite.paint !== false ? 'checked' : ''}>${txt('hjalp.malade')}</label>${Nyborjare.val()}<div class="row"><button class="go" data-v="1">${txt(first ? 'hjalp.tillbaka' : 'hjalp.tillspelet')}</button>${first ? '' : `<button data-v="n">${txt('start.nytt')}</button>`}</div>`);
-function poster() { Nyborjare.koppla($('dlg')); $('kP').onchange = e => { sprite.paint = e.target.checked; try { localStorage.setItem(KEY + '-m', +e.target.checked); } catch (x) {} repaint(); }; const c = $('dcan'), w = c.clientWidth; c.width = w * dpr; c.height = 150 * dpr; const q = c.getContext('2d'); q.scale(dpr, dpr); q.fillStyle = '#e8895a'; q.fillRect(0, 0, w, 150); q.fillStyle = '#ffd58a'; q.beginPath(); q.arc(w * .68, 70, 34, 0, 7); q.fill(); for (let k = 0; k < 7; k++) sprite(q, 'mount', k * w / 6, 118, 74 + hs(k, 2) * 40, NEU, k % 2, true); q.fillStyle = '#5d9a48'; q.beginPath(); q.ellipse(w / 2, 175, w * .8, 68, 0, 0, 7); q.fill(); sprite(q, 'city', w * .86, 128, 92, COL[1]); ['milis','svard','hero','grip','troll'].forEach((t, k) => sprite(q, t, w * (.09 + k * .145), 140, t === 'hero' ? 100 : 72, COL[t === 'troll' ? 1 : 0], t === 'troll')); }
+// partiets längd väljs i samma ruta som riket. Normal är alltid förvald
+const langdval = () => `<fieldset class="langd"><legend>${txt('start.langd')}</legend>${['normal', 'kort'].map(k => `<label><input type="radio" name="langd" value="${k}" ${k === 'normal' ? 'checked' : ''}><span><b>${txt('langd.' + k)}</b><small>${txt(`langd.${k}.text`, {n:Engine.motorForAntal(4, k).MAXT})}</small></span></label>`).join('')}</fieldset>`;
+function choose() { const p = dialog(`<h2>${txt('start.valj')}</h2><p>${txt('start.valj.text')}</p>${langdval()}<div class="facs">${[0,1,2,3].map(side4).join('')}</div>`); return p.then(f => ({f:+f, langd:$('dlg').querySelector('[name=langd]:checked')?.value})); }
+const help = first => dialog(`<picture id="dcan"><source media="(max-width:560px)" srcset="img/regler-liten.webp"><img src="img/regler.webp" alt=""></picture><h2>${txt('spel.namn')}</h2><p>${txt('hjalp.ingress')}</p>${Nyborjare.flikar({vinna:[txt('hjalp.vinn', {n:E.goal(S), av:S.cities.length, tur:E.MAXT}), txt(E.DIG < E.PIECES ? 'hjalp.bitar.nog' : 'hjalp.bitar', {n:E.DIG, alla:E.PIECES, tur:E.REGEL.gravFran}), txt('hjalp.fred', {n:E.FRED})], kartan:[txt('hjalp.order'), txt('hjalp.stader'), txt('hjalp.odemark'), ...(E.REGEL.uppOppna ? [txt('hjalp.uppdrag')] : [])], striden:[txt('hjalp.strid'), txt('hjalp.fart'), txt('hjalp.flank'), txt('hjalp.magi'), txt('hjalp.forstarkning'), txt('hjalp.moral')], hjaltar:[txt('hjalp.hjaltar', {n:E.MAXH}), txt('hjalp.klasser', {n:E.MP}), txt('hjalp.foremal', {n:E.MAXF}), txt('hjalp.fangar')]})}<label class="chk"><input type="checkbox" id="kP" ${sprite.paint !== false ? 'checked' : ''}>${txt('hjalp.malade')}</label>${Nyborjare.val()}<div class="row"><button class="go" data-v="1">${txt(first ? 'hjalp.tillbaka' : 'hjalp.tillspelet')}</button>${first ? '' : `<button data-v="n">${txt('start.nytt')}</button>`}</div>`);
+function poster() { Nyborjare.koppla($('dlg')); $('kP').onchange = e => { sprite.paint = e.target.checked; try { localStorage.setItem(KEY + '-m', +e.target.checked); } catch (x) {} repaint(); }; }
 const repaint = () => { if (!S) return; if (phase === 'plan' || phase === 'over') panel(); redraw(); if (F) F.L.forEach(bDraw); };
 try { sprite.paint = localStorage.getItem(KEY + '-m') !== '0'; } catch (e) {}
 let rt; addEventListener('spritar', () => { clearTimeout(rt); rt = setTimeout(repaint, 60); });
@@ -527,11 +529,11 @@ startvy.bild.dataset.aria = 'aria.startbild'; oversatt();
 let startText = () => {};
 function start(old) { $('start').hidden = false; $('s1').hidden = !old; $('s2').className = old ? '' : 'go'; startText = () => { $('s2').textContent = txt(old ? 'start.nytt' : 'start.borja'); }; startText(); return new Promise(r => { $('s1').onclick = () => { $('start').hidden = true; r(1); }; $('s2').onclick = () => { $('start').hidden = true; r(0); }; $('s3').onclick = () => { help(true); poster(); }; }); }
 async function begin(d, again) {
-  const open = (x, rep, mala) => { S = x; report = rep; anim = null; fit(); cam.s = startS(); if (!malad()) drawTerr(); startPlan(); const h = E.heroes(S, 0)[0], i = h ? h.i : S.cities[0].i; karta.till(i, true); if (malad()) mala ? MK.oppna(S, 0, i) : MK.hamta().catch(() => {}); return h; };
+  const open = (x, rep, mala) => { S = x; E = Engine.motorFor(S); report = rep; anim = null; fit(); cam.s = startS(); if (!malad()) drawTerr(); startPlan(); const h = E.heroes(S, 0)[0], i = h ? h.i : S.cities[0].i; karta.till(i, true); if (malad()) mala ? MK.oppna(S, 0, i) : MK.hamta().catch(() => {}); return h; };
   if (d) { open(d.S, d.report || [], true); if (d.hot || await start(true)) { left = 90; return fyndval(); } again = true; }
-  open(E.newGame((Date.now() % 2147483647) | 0), []); try { localStorage.removeItem(SPAR); } catch (e) {}
+  open(Engine.newGame((Date.now() % 2147483647) | 0), []); try { localStorage.removeItem(SPAR); } catch (e) {}
   if (!again) await start(false);
-  const f = +await choose(), h = open(E.newGame((Date.now() % 2147483647) | 0, f), [], true); if (h) { select(h.i, h.id); karta.till(h.i, true); } if (!MK && window.Varldskarta && Varldskarta.skal) toast(Varldskarta.skal);
+  const {f, langd} = await choose(), h = open(Engine.motorForAntal(4, langd).newGame((Date.now() % 2147483647) | 0, f), [], true); if (h) { select(h.i, h.id); karta.till(h.i, true); } if (!MK && window.Varldskarta && Varldskarta.skal) toast(Varldskarta.skal);
 }
 $('bHelp').onclick = async () => { if (phase !== 'plan') return; const p = help(false); poster(); if (await p === 'n') begin(null, true); };
 $('bEnd').onclick = endTurn; $('zi').onclick = () => karta.zooma(1.25); $('zo').onclick = () => karta.zooma(.8);
