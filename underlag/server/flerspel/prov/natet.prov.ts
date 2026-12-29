@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { FranServer } from '../delat/protokoll.ts';
@@ -70,6 +70,18 @@ test('hela partier med 2, 3 och 4 furstar över nätet, med omstart mitt i en st
       console.log(`  ${b.antal} furstar: ${S.turn} turer, vinst ${JSON.stringify(S.win)}. Rundor ${summa('runda')}, order godtagna ${summa('eget')}, nekade ${summa('nej')}, frågor om kistor ${summa('frågor kista')} och full packning ${summa('frågor fynd')}, karavaner ${summa('skydda')} och ${summa('plundra')}, skurkar ${summa('trupper')}`);
     }
   } finally { clearInterval(takt); for (const k of klienter()) k.ws.close(); await server.stang('SIGKILL').catch(() => {}); rmSync(mapp, { recursive: true, force: true }); }
+});
+
+// bara Linux har /dev/full: allt som skrivs dit ger samma fel som en full disk
+if (existsSync('/dev/full')) test('servern lever fast loggen hamnar på en full disk', async () => {
+  const s = spawn('/bin/sh', ['-c', 'exec "$@" >/dev/full', 'sh', process.execPath, fileURLToPath(new URL('../server/index.ts', import.meta.url).href)], { env: { ...process.env, FURSTBANE_PORT: `${PORT}`, FURSTBANE_ORIGINS: ORIGIN, FURSTBANE_DATA: undefined, FURSTBANE_PARTI: undefined } });
+  let kod: number | null | undefined, svar = 0; s.on('exit', (k: number | null) => { kod = k; });
+  try {
+    const halsa = async () => { try { svar = (await fetch(`http://127.0.0.1:${PORT}/furstbane/halsa`)).status; } catch { svar = 0; } };
+    for (let i = 0; i < 50 && svar !== 200 && kod === undefined; i++) { await halsa(); await vila(100); }
+    await vila(200); assert.equal(kod, undefined, 'servern dog'); await halsa(); assert.equal(svar, 200);
+    s.kill('SIGTERM'); await tills('servern stänger', () => kod !== undefined, 10_000); assert.equal(kod, 0);
+  } finally { s.kill('SIGKILL'); }
 });
 
 test('servern dödas och stängs mitt i frågorna om full packning: samma fråga igen, och svaren gäller', async () => {

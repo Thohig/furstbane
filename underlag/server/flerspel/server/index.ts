@@ -15,7 +15,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Socket } from 'node:net';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync, writeSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { arFranKlient, PROTOKOLL } from '../delat/protokoll.ts';
 import type { Kod } from '../delat/protokoll.ts';
@@ -29,6 +29,9 @@ import type { Klient, Partifabrik } from './rum.ts';
 import { nyKlocka } from './klocka.ts';
 
 const VAG = '/furstbane';
+
+/** Loggen. console.log stoppar hela servern när utskriften går till en fil på en full disk. Här går bara raden förlorad */
+const skrivLogg = (text: string): void => { try { writeSync(1, `${text}\n`); } catch { /* inget att göra */ } };
 
 export interface Val {
   fabrik: Partifabrik;
@@ -57,7 +60,7 @@ function version(): string {
 
 export function starta(val: Val): Promise<Server> {
   const tider: Tider = { ...TIDER, ...val.tider }, granser: Granser = { ...GRANSER, ...val.granser };
-  const logg = val.logg ?? (text => console.log(text)), klocka = nyKlocka(logg), origins = val.origins ?? [];
+  const logg = val.logg ?? skrivLogg, klocka = nyKlocka(logg), origins = val.origins ?? [];
   const hall = new Hall({ fabrik: val.fabrik, klocka, tider, granser, logg });
   val.fabrik.aterta?.(hall);
   const ver = val.fabrik.ver, kodversion = version();
@@ -183,14 +186,13 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const env = process.env, fil = new URL(env.FURSTBANE_PARTI ?? './parti.ts', import.meta.url).href;
   // parti.ts får sin klocka och sin mapp här. En fil för prov kan ha en färdig fabrik i stället
   const modul = await import(fil) as { nyFabrik?(u: Fabriksval): Partifabrik; fabrik?: Partifabrik };
-  const logg = (text: string) => console.log(text);
-  const fabrik = modul.fabrik ?? modul.nyFabrik!({ klocka: nyKlocka(logg), tider: TIDER, granser: GRANSER, logg, mapp: env.FURSTBANE_DATA });
+  const fabrik = modul.fabrik ?? modul.nyFabrik!({ klocka: nyKlocka(skrivLogg), tider: TIDER, granser: GRANSER, logg: skrivLogg, mapp: env.FURSTBANE_DATA });
   const server = await starta({
     fabrik, port: Number(env.FURSTBANE_PORT ?? 8804), host: env.FURSTBANE_HOST ?? '127.0.0.1',
     origins: (env.FURSTBANE_ORIGINS ?? 'https://thohig.github.io').split(',').map(x => x.trim()).filter(Boolean),
     lokalt: env.FURSTBANE_LOKALT === '1',
   });
-  console.log(`Furstbane lyssnar på port ${server.port}`);
+  skrivLogg(`Furstbane lyssnar på port ${server.port}`);
   const slut = () => { void server.stang().then(() => process.exit(0)); };
   process.on('SIGTERM', slut);
   process.on('SIGINT', slut);

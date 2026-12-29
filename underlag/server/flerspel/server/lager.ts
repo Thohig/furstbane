@@ -1,7 +1,7 @@
 // Sparade partier: en fil per parti, <id>.json med rättigheterna 600 (PLAN.md avsnitt 8 och 9).
 // Filen skrivs först till .tmp och byter sedan namn, så att ett avbrott aldrig lämnar en halv fil.
 // Filerna innehåller partinyckeln. Skriv aldrig ut något ur dem i loggen.
-import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import type { Granser, Tider } from '../delat/tal.ts';
 import type { Handelse, In, Langd, Tomma, Ut } from '../delat/protokoll.ts';
 import type { Strid } from '../delat/motor.ts';
@@ -92,8 +92,12 @@ export class Fillager implements Lager {
 
   las(id: string): string | null { try { return readFileSync(this.fil(id), 'utf8'); } catch { return null; } }
   skriv(id: string, text: string, vilar: boolean): void {
-    writeFileSync(this.fil(id, 'tmp'), text, { mode: 0o600 });
-    renameSync(this.fil(id, 'tmp'), this.fil(id));
+    const tmp = this.fil(id, 'tmp');
+    try { writeFileSync(tmp, text, { mode: 0o600 }); renameSync(tmp, this.fil(id)); } catch (e) {
+      // en halv fil får inte ta plats på en disk som redan är full
+      try { rmSync(tmp, { force: true }); } catch { /* tas bort vid nästa start */ }
+      throw e;
+    }
     this.minns(id, Buffer.byteLength(text), this.val.datum(), vilar);
     this.stada(id);
   }
@@ -123,8 +127,11 @@ export class Fillager implements Lager {
       } catch { continue; }
       const id = /^([a-z0-9]{6})\.json$/.exec(namn)?.[1];
       if (!id) continue;
+      let text: string;
+      // fel ägare eller för många öppna filer är inget fel på partiet: filen ligger kvar till nästa start
+      try { text = readFileSync(vag, 'utf8'); } catch (e) { logg(`Partiet ${id} gick inte att öppna och ligger kvar: ${(e as { code?: string }).code}`); continue; }
       try {
-        const text = readFileSync(vag, 'utf8'), d = JSON.parse(text) as Sparat;
+        const d = JSON.parse(text) as Sparat;
         const hashar = d.platser.flatMap(x => (x.nyckelhash === null ? [] : [x.nyckelhash]));
         if (d.id !== id || !Number.isFinite(d.andrad) || !hashar.length || hashar.some(x => !/^[0-9a-f]{64}$/.test(x))) throw new Error('fel innehåll');
         if (nu - d.andrad > (d.fas === 'slut' ? tider.slutSparas : tider.pausatSparas)) { rmSync(vag, { force: true }); continue; }
@@ -142,7 +149,9 @@ export class Fillager implements Lager {
   /** Läggs undan i sju dygn */
   trasig(id: string): void {
     this.glom(id);
-    try { renameSync(this.fil(id), this.fil(id, 'trasig')); } catch { /* den ligger kvar till nästa start */ }
+    const nu = this.val.datum() / 1000;
+    // tiden räknas från nu: annars försvinner ett parti som var pausat länge redan vid nästa start
+    try { renameSync(this.fil(id), this.fil(id, 'trasig')); utimesSync(this.fil(id, 'trasig'), nu, nu); } catch { /* den ligger kvar till nästa start */ }
     this.val.logg(`Partiet ${id} gick inte att läsa och är undanlagt`);
   }
 }

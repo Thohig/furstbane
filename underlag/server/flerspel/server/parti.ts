@@ -39,6 +39,8 @@ type Omgivning = Fabriksval & { lager: Lager; datum(): number };
 interface Visat { skede: string; lage: string; strid: string; fragor: Set<string> }
 const inget = (): Visat => ({ skede: '', lage: '', strid: '', fragor: new Set() });
 const VANTAR = -1;
+/** så länge efter en misslyckad sparning görs ett nytt försök, om inget annat händer i partiet */
+const SPARA_IGEN = 15_000;
 const SIDOR: readonly Sida[] = [0, 1];
 
 export class Partimotor implements Parti {
@@ -143,8 +145,11 @@ export class Partimotor implements Parti {
   private spara(): void {
     this.sparas = ''; this.liv.bort('spara'); this.d.andrad = this.u.datum();
     // full disk ska inte stoppa spelet
-    this.osparat = false; this.senast = JSON.stringify(this.d);
-    try { this.u.lager.skriv(this.d.id, this.senast, this.pausad); } catch (e) { this.osparat = true; this.u.logg(`Partiet ${this.d.id} gick inte att spara: ${felText(e)}`); }
+    const igen = this.osparat; this.osparat = false; this.senast = JSON.stringify(this.d);
+    try { this.u.lager.skriv(this.d.id, this.senast, this.pausad); } catch (e) {
+      this.osparat = true; if (!igen) this.u.logg(`Partiet ${this.d.id} gick inte att spara: ${felText(e)}`); // en rad i loggen, inte en per försök
+      if (!this.stangt) this.liv.stall(this.livstider());
+    }
   }
   private snart(): void { this.sparas ||= 'snart'; }
   /** Går det inlästa partiet att visa? Kastar ett fel om filen är skadad */
@@ -385,8 +390,10 @@ export class Partimotor implements Parti {
   private livstider(): Onskade {
     const { d } = this, { tider } = this.u, slut = d.fas === 'slut', ut: Onskade = new Map();
     const satt = (namn: string, ms: number, f: () => void) => { ut.set(namn, [Math.max(0, ms), f]); };
-    const kvar = (ms: number) => d.andrad + ms - this.u.datum();
+    // aldrig mer än hela tiden: har datorns klocka ställts tillbaka blir den annars längre än setTimeout klarar, och är då ute direkt
+    const kvar = (ms: number) => Math.min(ms, d.andrad + ms - this.u.datum());
     if (this.sparas === 'snart') satt('spara', tider.spara, () => { if (!this.stangt && this.sparas) this.spara(); });
+    else if (this.osparat) satt('spara igen', SPARA_IGEN, () => { if (!this.stangt && this.osparat) this.spara(); });
     if (slut) { satt('glom', this.sparas ? tider.slutSparas : kvar(tider.slutSparas), () => this.kasta()); return ut; }
     if (d.paus) satt('gammal', this.sparas ? tider.pausatSparas : kvar(tider.pausatSparas), () => this.kasta());
     else {

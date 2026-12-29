@@ -2,20 +2,17 @@
 //   nice -n 10 node prov/matning.ts <fall>     fallen står längst ned. SEK=60 avbryter efter så lång tid
 // Tre processer: servern med mätare, robotarna, och den här, som bara mäter svarstiden med en egen förbindelse i ett väntrum.
 // HEAP=160 ger servern så många MB i --max-old-space-size.
+// KARNA och CGRUPP låser servern till en kärna och till en minnesgräns, se instangd.ts.
 // BROMS=50 släpper fram servern halva tiden (50 ms av 100), ungefär som CPUQuota=50% när den är som strängast.
-import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { Bord } from './bord.ts';
 import { Natklient, NORMAL, tills, vila } from './hjalp.ts';
+import { barn } from './instangd.ts';
+import type { Barn } from './instangd.ts';
 import type { Rapport } from './matserver.ts';
 
-type Barn = { pid: number; send(m: unknown): void; on(n: string, f: (m: any) => void): void; kill(s: string): boolean };
-const fil = (n: string) => fileURLToPath(new URL(n, import.meta.url).href);
-const barn = (n: string, env: { [k: string]: string }, flaggor: string[] = []) =>
-  (spawn as unknown as (f: string, a: string[], v: unknown) => Barn)(process.execPath, [...flaggor, fil(n)], { env: { ...process.env, ...env }, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
 const PORT = Number(process.env.PORT ?? 8911), BROMS = Number(process.env.BROMS ?? 0), SEK = Number(process.env.SEK ?? 0), HEAP = process.env.HEAP;
 
 const del = (l: number[], q: number) => { const s = [...l].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))] : 0; };
@@ -39,7 +36,7 @@ function laggSparade(mapp: string, antal: number, pagar: number): void {
 async function kor(namn: string, v: Fall): Promise<void> {
   const mapp = mkdtempSync(`${tmpdir()}/furstbane-mat-`);
   if (v.sparade) laggSparade(mapp, v.sparade, v.partier ? 0 : 40);
-  const fran = performance.now(), s = barn('./matserver.ts', { PORT: `${PORT}`, FURSTBANE_DATA: mapp, TIDER: JSON.stringify(v.tider ?? {}), GRANSER: JSON.stringify(v.granser ?? {}) }, ['--expose-gc', ...(HEAP ? [`--max-old-space-size=${HEAP}`] : [])]);
+  const fran = performance.now(), s = barn('./matserver.ts', { PORT: `${PORT}`, FURSTBANE_DATA: mapp, TIDER: JSON.stringify(v.tider ?? {}), GRANSER: JSON.stringify(v.granser ?? {}) }, ['--expose-gc', ...(HEAP ? [`--max-old-space-size=${HEAP}`] : [])], true);
   let uppe = false, rapport: Rapport | null = null, doda: string | null = null, robotslut: any = null, igang = false, stangd: { logg: string[] } | null = null;
   s.on('message', m => { if (m.port) uppe = true; else if (m.stangd) stangd = m; else rapport = m; });
   s.on('exit', k => { doda = `servern avslutades med ${k}`; });
@@ -110,6 +107,7 @@ const TAL: { [namn: string]: Fall } = {
   sparade: { sparade: 200, sek: 5, granser: { partier: 41 } },
   ett2: { partier: 1, manniskor: 2 }, ett3: { partier: 1, manniskor: 3 }, ett4: { partier: 1, manniskor: 4 },
   tio: { partier: 10, tank: 3000 },
+  tjugo: { partier: 20, tank: 6000, sek: 100 },
   // sonden har ett eget väntrum, därför ett till
   fyrtio: { partier: 40, tank: 12_000, sek: 100, granser: { rum: 41 } },
   trehundra: { partier: 40, manniskor: 4, vilande: 139, tank: 12_000, sek: 100, granser: { rum: 81 } },

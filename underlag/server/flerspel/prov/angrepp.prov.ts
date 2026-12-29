@@ -146,7 +146,10 @@ test('en långsam klient i ett rum stoppar inte de andra', () => med({ granser: 
   lat.s.pause();
   b.skicka({ t: 'ga-in', id });
   await a.vanta('rum', 3);
+  const fore = b.alla.filter(m => m.t === 'rum').length;
   for (let i = 0; i < 30; i++) { b.skicka({ t: 'rike', rike: i % 2 }); await vila(5); }
+  // väntar på svaren, inte på tiden: på en belastad dator är de sista fortfarande på väg
+  await b.vanta('rum', fore + 30);
   assert.deepEqual([a.stangd, b.stangd], [null, null]);
   assert.equal(b.sista('rum').platser[2].rike, 1);
   lat.s.destroy();

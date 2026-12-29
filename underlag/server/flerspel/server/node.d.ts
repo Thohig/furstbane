@@ -95,8 +95,11 @@ declare module 'node:fs' {
   export function readFileSync(fil: string | URL, kodning: 'utf8'): string;
   export function readdirSync(mapp: string | URL): string[];
   export function realpathSync(fil: string): string;
+  export function existsSync(vag: string): boolean;
+  export function writeSync(fil: number, text: string): number;
   export function writeFileSync(fil: string, text: string, val?: { mode: number }): void;
   export function mkdirSync(vag: string, val: { recursive: boolean; mode: number }): void;
+  export function chmodSync(vag: string, mode: number): void;
   export function renameSync(fran: string, till: string): void;
   export function statSync(vag: string): { mtimeMs: number; mode: number; size: number };
   export function utimesSync(vag: string, last: number, andrad: number): void;
