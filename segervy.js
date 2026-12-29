@@ -2,6 +2,7 @@
 //   egen(b, jag)                              är striden en som jag själv ledde med en hjälte?
 //   avsluta({S, E, strider, egna, jag})       kör E.finishBattle för alla strider, i samma ordning som förut, och ger en rapport för var och en av de egna
 //   visa(rapport, {pic})                      visar skärmen, löftet är klart när spelaren går vidare
+//   Segervy.miljo = ({i}) => 'sno'            sätts av klienten: miljön på en ruta, eller '' för ängen. Samma svar som slagfältet får
 // Rapporten är ren data (JSON) om det jag själv får veta: truppernas antal på fältet, mina egna hjältar och mina egna rader ur loggen.
 // En server kan göra rapporten och skicka den som den är. Fiendens mana, dolda föremål och erfarenhet finns aldrig med.
 (root => {
@@ -14,7 +15,7 @@ const egen = (b, jag) => { const z = b.ao === jag ? 0 : b.dp === jag ? 1 : -1; r
 function fore(S, E, b, jag) {
   const z = b.ao === jag ? 0 : 1, mina = (z ? b.defIds : b.attIds).map(id => S.armies.find(a => a.id === id)).filter(Boolean), rike = p => p < 0 ? -1 : S.players[p].fac;
   const part = s => { const p = s ? b.dp : b.ao; return {jag:p === jag, rike:rike(p), hjalte:b.hn[s] || null, skurk:s && b.vill ? b.vill : null, odjur:s && b.odjur ? b.odjur : null}; };
-  return {z, utfall:b.done === 'T' ? (z ? 'holl' : 'retratt') : (b.done === 'D') === !!z ? 'seger' : 'nederlag', done:b.done, moral:b.broke == null ? -1 : b.broke, rundor:E.ROUNDS, plats:b.where, part:[part(0), part(1)],
+  return {z, utfall:b.done === 'T' ? (z ? 'holl' : 'retratt') : (b.done === 'D') === !!z ? 'seger' : 'nederlag', done:b.done, moral:b.broke == null ? -1 : b.broke, rundor:E.ROUNDS, plats:b.where, ruta:b.i, part:[part(0), part(1)],
     trupper:[0, 1].map(s => b.st.filter(q => q.side === s).map(q => ({t:q.t, n0:q.n0, foll:q.n0 - q.n, kvar:q.n, over:0, bort:0}))),
     hjaltar:mina.filter(a => a.hero).map(a => { const h = E.hero(S, a.hero); return {id:h.id, namn:h.name, lvl:h.lvl, xp:h.xp}; }), arm:mina.map(a => a.id), agare:(c => c ? rike(c.owner) : -1)(E.cityAt(S, b.i))};
 }
@@ -60,7 +61,11 @@ function urval(V, L, max, falt) { // vilka figurer som visas: alla truppslag fö
   for (let v = 0; v < 3; v++) for (const q of Q) if (ut.length < max && q.n > v * 2 && (!q.f.stor || v < 1)) ut.push(q.t);
   return ut;
 }
+// miljöernas mark (arbete/segermiljo). Tonen läggs över marken: vid seger, vid nederlag och annars. Talet är hur mycket ljus himmel och dimma dämpas bakom rubriken. Ängens toner är de som gällde förut
+const TON = {'':['#d8bfa2', '#7c84a4', '#9c98a4'], oken:['#d8bfa2', '#8a88a2', '#a29a9e', .16], trask:['#e4d0ae', '#7c84a4', '#b6b4bc', .42], tat:['#dcc8a8', '#8a92aa', '#a8a4aa'], sno:['#dccfc8', '#868aa2', '#a6a2a6']};
+function miljon(r) { try { const n = root.Segervy.miljo && r.ruta >= 0 ? root.Segervy.miljo({i:r.ruta}) : ''; return n && TON[n] ? n : ''; } catch (e) { console.warn('Segervyns miljö hoppas över.', e.message); return ''; } }
 function scen(c, r, lugn) {
+  let mil = miljon(r);
   const V = root.Stridsvy, HJ = root.Stridshjalte, g = c.getContext('2d'); let H = null, falt = null, bak = null, k = 1, x0 = 0, y0 = 0, u = 6, igang = true, ram = 0, sist = 0;
   const vinnare = r.done === 'A' ? 0 : r.done === 'D' ? 1 : -1, F = r.part.map(p => farg(p.rike)), pr = z => (z ? -1 : 1);
   if (HJ) H = HJ.vy({b:{done:r.done}, lista:r.part.map(p => { const id = p.rike >= 0 && p.hjalte && HJ.finns(p.hjalte, p.rike); return id ? {id, rike:p.rike} : null; }), pos:V.pos, farg:z => [F[z], MORK[r.part[z].rike] || '#5a5248'], lugn:false, ritaom:() => rita()});
@@ -74,17 +79,20 @@ function scen(c, r, lugn) {
   }
   const skarp = q => { const d = c.width / c.clientWidth * k; q.setTransform(d, 0, 0, d, -x0 * d, -y0 * d); q.imageSmoothingQuality = 'high'; };
   const plats = (z, s) => [s[0] * u * -pr(z), s[1]];
+  // Safari saknar filter på duken: där mörkas figuren för sig, med samma ljusstyrka
+  function morkad(a, sx, sv, w, h) { const e = document.createElement('canvas'), g = e.getContext('2d'); e.width = w; e.height = h; g.drawImage(a, sx, sv, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(0,0,0,.34)'; g.fillRect(0, 0, w, h); return e; }
   function fig(q, t, z, x, y, dir, lage) {
     const f = V.figur(t, F[z], F[1 - z]), m = f.m, lik = lage === 'fall', [X, Y, p] = V.pos(lik && f.fall < 0 ? x + dir * f.hojd * f.skala * .45 : x, y), kk = f.skala * p / m.ppu, nr = lik ? Math.max(0, f.fall) : lage === 'jubel' ? f.jubel : 0; let ro = 0, sy = 1, h = lik ? 0 : f.svav, ned = 0;
     if (lik && f.fall < 0) { ro = -(f.svav ? .5 : f.tung ? 1.25 : 1.42); sy = .78; ned = .12; }
     q.save(); const R = p * f.skala * (f.stor ? 1.15 : .62), sg = q.createRadialGradient(0, 0, 0, 0, 0, R); sg.addColorStop(0, 'rgba(18,12,10,.62)'); sg.addColorStop(1, 'rgba(18,12,10,0)'); if (!lik || t !== 'gast') { q.save(); q.translate(X, Y); q.scale(lik ? 1.5 : 1, .3); q.fillStyle = sg; q.fillRect(-R, -R, R * 2, R * 2); q.restore(); }
-    q.translate(X, Y + ned * p - h * p); q.scale(dir * m.vand, sy); if (ro) q.rotate(ro * m.vand); const sx = nr % m.C * m.w, sv = (nr / m.C | 0) * m.h; if (lik) q.filter = 'brightness(.66) saturate(.75)'; q.drawImage(f.a, sx, sv, m.w, m.h, -m.ax * kk, -m.ay * kk, m.w * kk, m.h * kk); q.restore();
+    q.translate(X, Y + ned * p - h * p); q.scale(dir * m.vand, sy); if (ro) q.rotate(ro * m.vand); const sx = nr % m.C * m.w, sv = (nr / m.C | 0) * m.h; if (lik && 'filter' in q) q.filter = 'brightness(.66) saturate(.75)'; const mork = lik && !('filter' in q) && morkad(f.a, sx, sv, m.w, m.h); q.drawImage(mork || f.a, mork ? 0 : sx, mork ? 0 : sv, m.w, m.h, -m.ax * kk, -m.ay * kk, m.w * kk, m.h * kk); q.restore();
   }
   // allt som står still målas en gång. Hjältarna läggs i djupordning bland trupperna, så duken delas vid deras djup
   function grund() {
     bak = [document.createElement('canvas'), document.createElement('canvas')]; for (const b of bak) { b.width = c.width; b.height = c.height; } const q = bak[0].getContext('2d'); skarp(q); q.drawImage(falt, BILD.x, BILD.y, BILD.w, BILD.h); q.save(); q.translate(2 * (BILD.x + BILD.w) - 1, 0); q.scale(-1, 1); q.drawImage(falt, BILD.x, BILD.y, BILD.w, BILD.h); q.restore(); // speglad fortsättning till höger, bakom panelerna på liggande telefon
     { const n = BILD.y + BILD.h, t = q.createLinearGradient(0, n - 320, 0, n); t.addColorStop(0, 'rgba(24,14,12,0)'); t.addColorStop(1, '#180e0c'); q.fillStyle = t; q.fillRect(BILD.x, n - 320, BILD.w * 2, 9000); } // under panelerna räcker inte målningen alltid till
-    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = r.utfall === 'seger' ? '#d8bfa2' : r.utfall === 'nederlag' ? '#7c84a4' : '#9c98a4'; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'source-over';
+    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = TON[mil][r.utfall === 'seger' ? 0 : r.utfall === 'nederlag' ? 1 : 2]; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'source-over';
+    if (TON[mil][3]) { const n = (parseFloat(getComputedStyle(c).getPropertyValue('--topp')) || 0) * c.height / c.clientHeight, t = q.createLinearGradient(0, 0, 0, n * 1.7), f = a => `rgba(20,14,16,${a})`; t.addColorStop(0, f(TON[mil][3])); t.addColorStop(.6, f(TON[mil][3])); t.addColorStop(1, f(0)); q.fillStyle = t; q.fillRect(0, 0, c.width, n * 1.7); }
     const smal = u < 5.4, M = smal ? 4 : 7, A = [];
     for (const z of [0, 1]) { const T = r.trupper[z], vann = z === vinnare, hj = !!H.S[z], dir = pr(z);
       const lik = urval(V, T, vann ? 2 : vinnare < 0 ? 3 : smal ? 4 : 6, 'foll'), st = vinnare < 0 || vann ? urval(V, T, vinnare < 0 ? M - 2 : M, 'kvar') : [];
@@ -104,7 +112,7 @@ function scen(c, r, lugn) {
     if (r.utfall === 'nederlag') { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#c3c6da'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
   }
   const slinga = n => { if (!igang) return; if (n - sist > 32) { sist = n; rita(n); } ram = requestAnimationFrame(slinga); };
-  hamta('segervy/falt.webp').then(a => { falt = a; rita(); if (!lugn && H.S.some(Boolean)) ram = requestAnimationFrame(slinga); c.classList.add('klar'); }).catch(e => console.warn(e.message));
+  (mil ? hamta(`segervy/falt-${mil}.webp`).catch(e => { console.warn(e.message); mil = ''; return hamta('segervy/falt.webp'); }) : hamta('segervy/falt.webp')).then(a => { falt = a; rita(); if (!lugn && H.S.some(Boolean)) ram = requestAnimationFrame(slinga); c.classList.add('klar'); }).catch(e => console.warn(e.message));
   const obs = new ResizeObserver(() => { bak = null; rita(); }); obs.observe(c);
   return () => { igang = false; obs.disconnect(); cancelAnimationFrame(ram); };
 }

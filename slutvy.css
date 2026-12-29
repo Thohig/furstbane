@@ -30,10 +30,10 @@
 .slutvy[hidden],.slutvy [hidden]{display:none!important}
 .sl-utan .sl-forlopp{display:none}.sl-utan .sl-furstar li:last-child{border:0}
 /* låg och bred: allt måste rymmas på höjden */
-@media (max-height:860px) and (min-width:801px){.sl-furstar li{padding:5px 0}.sl-furstar svg{height:30px;width:21px}.sl-ruta{padding:4px 14px 10px}.sl-spar{height:34px}.sl-tur::-webkit-slider-thumb{height:34px}}
+@media (max-height:860px) and (min-width:801px){.sl-furstar li{padding:5px 0}.sl-furstar svg{height:30px;width:21px}.sl-ruta{padding:4px 14px 10px}.sl-spar{height:34px}.sl-tur::-webkit-slider-thumb{height:34px}.sl-tur::-moz-range-thumb{height:32px}}
 /* stående: ord överst, ställningen nederst i full bredd, figuren mellan */
 @media (max-aspect-ratio:1/1){.sl-ord,.sl-ruta,.sl-knappar{left:var(--marg);right:var(--marg);width:auto}.sl-ord{text-align:left}.sl-furstar{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}}
-@media (max-width:560px){.slutvy h1{font-size:42px}.sl-furstar{display:block}.sl-furstar li{padding:4px 0;grid-template-columns:18px 1fr auto auto}.sl-furstar svg{width:17px;height:25px}.sl-furstar b{font-size:16px}.sl-furstar li small.rike{display:none}.sl-furstar .tal{font-size:16px;display:flex;gap:4px;align-items:baseline;min-width:0}.sl-furstar .tal small{font-size:14px}.sl-forlopp{padding-top:7px}.sl-spar{height:26px}.sl-tur::-webkit-slider-thumb{height:26px}.sl-ruta{padding:4px 12px 8px;bottom:calc(max(var(--marg),env(safe-area-inset-bottom)) + 60px)}.slutvy button{min-height:48px;padding:0 12px}.sl-skyltar i{font-size:14px;padding:3px 7px}}
+@media (max-width:560px){.slutvy h1{font-size:42px}.sl-furstar{display:block}.sl-furstar li{padding:4px 0;grid-template-columns:18px 1fr auto auto}.sl-furstar svg{width:17px;height:25px}.sl-furstar b{font-size:16px}.sl-furstar li small.rike{display:none}.sl-furstar .tal{font-size:16px;display:flex;gap:4px;align-items:baseline;min-width:0}.sl-furstar .tal small{font-size:14px}.sl-forlopp{padding-top:7px}.sl-spar{height:26px}.sl-tur::-webkit-slider-thumb{height:26px}.sl-tur::-moz-range-thumb{height:24px}.sl-ruta{padding:4px 12px 8px;bottom:calc(max(var(--marg),env(safe-area-inset-bottom)) + 60px)}.slutvy button{min-height:48px;padding:0 12px}.sl-skyltar i{font-size:14px;padding:3px 7px}}
 @media (prefers-reduced-motion:reduce){.slutvy *{transition:none!important}}
 
 .sl-kartlage{touch-action:none}
