@@ -1,0 +1,83 @@
+diff --git a/matning/ts/LAS-MIG.md b/matning/ts/LAS-MIG.md
+index e076cac..72e0e6d 100644
+--- a/matning/ts/LAS-MIG.md
++++ b/matning/ts/LAS-MIG.md
+@@ -61,11 +61,11 @@ const E = Engine.motorFor(s);      // motorn för partiets storlek, används fö
+ 
+ | Furstar | Karta | Städer / mål | Fred till och med | Sista turen |
+ | --- | --- | --- | --- | --- |
+-| 2 | 24 × 14 | 10 / 9 | 5 | 22 |
++| 2 | 24 × 14 | 10 / 10 | 5 | 22 |
+ | 3 | 26 × 18 | 17 / 12 | 6 | 23 |
+ | 4 | 30 × 20 | 20 / 12 | 7 | 26 |
+ 
+-Med 3 furstar räcker 7 av de 8 kartbitarna för att gräva (`regler.bitar` i `PLANER`), annars krävs alla 8.
++Med 3 furstar räcker 7 av de 8 kartbitarna för att gräva (`regler.bitar` i `PLANER`), annars krävs alla 8. Med 2 furstar öppnas gravhögar från tur 8 (`regler.gravFran`), annars från tur 6 (5 i korta partier med fyra). Kartan för 2 furstar har fyra ruiner i ödemarken, en per fjärdedel, precis som kartan för fyra.
+ 
+ Reglerna står i `arbete/platser/PLATSER.md`, med tre skillnader: högst tre hjältar, samtidig ankomst och lika poäng lottas som i `arbete/rattvisa`, och städerna läggs ut en i taget i lottad ordning som i `arbete/horn`. Tabellen `PLANER` överst i `engine.ts` har måtten.
+ 
+diff --git a/matning/ts/bygge/engine.js b/matning/ts/bygge/engine.js
+index 29ee063..d2e6eb1 100644
+--- a/matning/ts/bygge/engine.js
++++ b/matning/ts/bygge/engine.js
+@@ -13,7 +13,7 @@
+ const STANDARD           = {W:30, H:20, stad:4, skurk:1, ruin:2, kista:3};
+ // Kartan för varje antal furstar, människor och datorer tillsammans. Utan antal är de fyra, utan start börjar de i hörnen.
+ const PLANER                                    = {
+-  2:{antal:2, W:24, H:14, start:'andar', stad:2, ruin:1, kista:2, maxt:22, regler:{mal:.85, aiStad:80}},
++  2:{antal:2, W:24, H:14, start:'andar', stad:2, ruin:2, kista:2, maxt:22, regler:{mal:1, gravFran:8, aiStad:80}},
+   3:{antal:3, W:26, H:18, start:'tre', stad:3, regler:{mal:.7, bitar:7}},
+   4:{...globalThis.KARTA},
+ };
+diff --git a/matning/ts/bygge/engine.mjs b/matning/ts/bygge/engine.mjs
+index da08059..9471b61 100644
+--- a/matning/ts/bygge/engine.mjs
++++ b/matning/ts/bygge/engine.mjs
+@@ -13,7 +13,7 @@
+ const STANDARD           = {W:30, H:20, stad:4, skurk:1, ruin:2, kista:3};
+ // Kartan för varje antal furstar, människor och datorer tillsammans. Utan antal är de fyra, utan start börjar de i hörnen.
+ const PLANER                                    = {
+-  2:{antal:2, W:24, H:14, start:'andar', stad:2, ruin:1, kista:2, maxt:22, regler:{mal:.85, aiStad:80}},
++  2:{antal:2, W:24, H:14, start:'andar', stad:2, ruin:2, kista:2, maxt:22, regler:{mal:1, gravFran:8, aiStad:80}},
+   3:{antal:3, W:26, H:18, start:'tre', stad:3, regler:{mal:.7, bitar:7}},
+   4:{...globalThis.KARTA},
+ };
+diff --git a/matning/ts/motor/engine.ts b/matning/ts/motor/engine.ts
+index c72362d..957f859 100644
+--- a/matning/ts/motor/engine.ts
++++ b/matning/ts/motor/engine.ts
+@@ -13,7 +13,7 @@ import type {
+ const STANDARD: Kartmatt = {W:30, H:20, stad:4, skurk:1, ruin:2, kista:3};
+ // Kartan för varje antal furstar, människor och datorer tillsammans. Utan antal är de fyra, utan start börjar de i hörnen.
+ const PLANER: Record<number, Partial<Kartmatt>> = {
+-  2:{antal:2, W:24, H:14, start:'andar', stad:2, ruin:1, kista:2, maxt:22, regler:{mal:.85, aiStad:80}},
++  2:{antal:2, W:24, H:14, start:'andar', stad:2, ruin:2, kista:2, maxt:22, regler:{mal:1, gravFran:8, aiStad:80}},
+   3:{antal:3, W:26, H:18, start:'tre', stad:3, regler:{mal:.7, bitar:7}},
+   4:{...globalThis.KARTA},
+ };
+diff --git a/matning/ts/prov-kort.js b/matning/ts/prov-kort.js
+index 239fedb..6a8a104 100644
+--- a/matning/ts/prov-kort.js
++++ b/matning/ts/prov-kort.js
+@@ -5,7 +5,7 @@ let n = 0; const prov = (namn, f) => { f(); n++; console.log('ok  ' + namn); };
+ const plats = k => [0, 1, 2, 3].slice(0, k).map(rike => ({typ:'ai', rike}));
+ const tur = (E, s) => { s.players.forEach((_, p) => E.aiPlan(s, p)); for (const b of E.resolveMoves(s).battles) { E.autoBattle(s, b); E.finishBattle(s, b); } E.harvest(s); s.log = []; };
+ 
+-prov('kort parti för 2, 3 och 4 furstar bär sina regler', () => { for (const [k, W, goal] of [[2, 24, 9], [3, 26, 12], [4, 30, 11]]) {
++prov('kort parti för 2, 3 och 4 furstar bär sina regler', () => { for (const [k, W, goal] of [[2, 24, 10], [3, 26, 12], [4, 30, 11]]) {
+   const s = B.newGame(77 + k, 0, plats(k), null, 'kort'), E = B.motorFor(s);
+   assert.deepEqual([s.karta.langd, E.W, E.MAXT, E.DIG, E.REGEL.uppOppna, s.upp.length, E.goal(s), s.players.length], ['kort', W, 18, 6, 0, 0, goal, k]); } });
+ prov('ensamspelet kan vara kort och har människan på plats 0', () => { const s = B.newGame(5, 2, null, null, 'kort'), E = B.motorFor(s); assert(s.karta.langd === 'kort' && E.manniska(s, 0) && !E.manniska(s, 1) && s.players[0].fac === 2 && !('typ' in s.players[0])); });
+diff --git a/matning/ts/prov-platser.js b/matning/ts/prov-platser.js
+index 08b68c9..bb35970 100644
+--- a/matning/ts/prov-platser.js
++++ b/matning/ts/prov-platser.js
+@@ -37,7 +37,7 @@ prov('ett parti sparat i dagens spel går att öppna och fortsätter likadant',
+   assert.ok(B.svara(s, 0, h, 'folk')); assert.equal(B.hero(s, h).bonus, 10); assert.equal(s.ask, null); return `${M} partier, ${fragor} kistfrågor`;
+ });
+ 
+-const MATT = {2:[24, 14, 10, 22, 5, 9], 3:[26, 18, 17, 23, 6, 12], 4:[30, 20, 20, 26, 7, 12]};
++const MATT = {2:[24, 14, 10, 22, 5, 10], 3:[26, 18, 17, 23, 6, 12], 4:[30, 20, 20, 26, 7, 12]};
+ prov('kartorna: mått, starter, vakter, ödemark och att allt går att nå', () => {
+   const farre = {}; for (const a of [2, 3, 4]) for (let k = 0; k < M * 4; k++) {
+     const rik = SATS[a][k % SATS[a].length], s = B.newGame(7000 + k * 13, 0, ai(rik)), E = B.motorFor(s), [W, H, st, mx, fred, mal] = MATT[a], c = P(s).map(p => s.cities[p]), D = c.map(x => E.costs(s, x.i, null).D);

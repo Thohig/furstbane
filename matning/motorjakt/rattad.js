@@ -11,6 +11,7 @@ const RATT = {
     [/val:\[\.\.\.H_\(s, x\.h\)\s*\.fm, x\.f\]/g, "val:kanBort(s, H_(s, x.h), x.f)"]],
   igen:[["else say(s, p, 'h.jord', {namn:h.name}, a.i);", "else { (q.jord = q.jord || []).push(a.i); say(s, p, 'h.jord', {namn:h.name}, a.i); }"], ["const cand = q.pieces.length >= DIG ? candidates(s, p) : null;", "const cand = q.pieces.length >= DIG ? candidates(s, p).filter(i => !(q.jord || []).includes(i)) : null;"]],
   fred:[["taken.add(best); march(s, a, pathTo(res, best)); } }", "taken.add(best); march(s, a, pathTo(res, best)); } for (const a of heroes(s, p)) if (a.path.length && a.mot >= 0 && fredad(s, a.mot)) a.path = []; }"]],
+  tom:[["function battleRound(s, b, oa, od) {", "function battleRound(s, b, oa, od) { oa = oa || {}; od = od || {};"]],
   halva:[["if (!(n > 0) || n > buyMax(s, a, t)) return false;", "if (!Number.isInteger(n) || n < 1 || n > buyMax(s, a, t)) return false;"], ["|| n < 1 || n > u.n", "|| !Number.isInteger(n) || n < 1 || n > u.n"]],
   vag:[["if (!a.hero || !path || !path.length) return false;", "if (!a.hero || !path || !path.length || !path.every((i, k) => NB[k ? path[k - 1] : a.i].includes(i) && cost(s, i, a.owner))) return false;"]],
 };

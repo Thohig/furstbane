@@ -1,0 +1,6 @@
+# de sista enskilda talen
+v-kista3 6000 1000000 normal {"kista":3}
+v-kista1 6000 1000000 normal {"kista":1}
+v-H16 6000 1000000 normal {"H":16}
+v-vaktstad 6000 1000000 normal {"regler":{"vaktStad":130,"vaktHuvud":180}}
+v-vaxt20 6000 1000000 normal {"regler":{"vaktVaxt":20}}
