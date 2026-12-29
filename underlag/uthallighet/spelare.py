@@ -333,6 +333,7 @@ class Parti:
         """Laddar om sidan och fortsätter partiet. Läget efteråt ska vara det sparade."""
         fore = s.js(f"()=>localStorage.getItem('{SAVE}')"); l0 = s.lage(); s.not_('laddar om', nar, l0['sig']); s.rakna('omladdning ' + l0['skarm']); s.ladda(); s.tom()
         if not fore: return s.not_('inget sparat')
+        fore = s.js(f"()=>localStorage.getItem('{SAVE}')") or fore # nästa tur kan ha hunnit sparas medan sidan stängdes
         if not s.klick('#s1'): s.anmal('fortsätt saknas', nar); raise Fast('fortsätt')
         s.vanta(lambda l: l['skarm'] in ('plan', 'dlg') and l['karta'] in ('pa', 'reserv', 'enkel'), 'kartan efter omladdning')
         a, b = json.loads(fore)['S'], json.loads(s.js('()=>JSON.stringify(spel.S)')); d = [k for k in a if a[k] != b.get(k)]

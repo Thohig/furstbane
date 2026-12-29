@@ -56,7 +56,7 @@ const B = window.B = {
   // ---- granskningar. Varje rad är [typ, text]
   texter() {
     const ut = [], en = Sprak.sprak === 'en'; for (const f of Sprak.fel) ut.push(['saknad text', f]);
-    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const namnen = B.egna = B.egna || new Set([...Engine.FAC.flatMap(f => f.heroes)].join(' ').split(' '));
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const namnen = B.egna = B.egna || new Set([...Engine.FAC.flatMap(f => f.heroes), 'Mörkna'].join(' ').split(' '));
     while (w.nextNode()) { const e = w.currentNode.parentElement; if (!e || /SCRIPT|STYLE/.test(e.tagName)) continue; const t = w.currentNode.textContent.trim(); if (!t || !syns(e)) continue;
       if (/undefined|NaN|\[object|\{\w+[?.}]|\bnull\b/.test(t) || /^[a-zåäö]+(\.[a-zåäö0-9]+)+$/.test(t)) ut.push(['konstig text', namn(e) + ': ' + t.slice(0, 80)]);
       if (en && /[åäöÅÄÖ]/.test(t)) { const rest = t.split(/[^A-Za-zåäöÅÄÖ]+/).filter(o => /[åäöÅÄÖ]/.test(o) && !spel.S.cities.some(c => c.name === o || c.name + 's' === o) && !namnen.has(o)); if (rest.length) ut.push(['svenska i engelskan', namn(e) + ': ' + t.slice(0, 80)]); } }
