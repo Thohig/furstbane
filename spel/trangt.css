@@ -8,15 +8,26 @@
 /* knappen och bilden ligger kvar när truppens text rullar */
 #bVald canvas,#bVald button{position:sticky;top:0;bottom:0}
 /* målets kort visar bara vad anfallet väntas ge, när det finns något sådant att visa */
-#bMal:has(em){max-height:88px}#bMal:has(em) .bmrad{display:none}
+#bMal:has(em){max-height:90px}#bMal:has(em) .bmrad{display:none}
 /* tre hjältar ryms ovanför den valda */
 #kHj{gap:4px}#kHj button{min-height:44px;padding-top:1px;padding-bottom:1px}
 .kol.v:has(#kHj button:nth-of-type(3)) #kVald:not(.harval){max-height:min(44vh,calc(100vh - 226px))}
 /* vägen in i staden direkt under hjältens namn */
 #kVald>h2{order:-2}#kVald>.row:has(>.svin){order:-1}}
+/* stående telefon: tre hjältar bredvid varandra. En lång status bryts i stället för att göra knappen bredare */
+@media(max-width:680px){#kHj:has(button:nth-of-type(3)) [data-h]{flex:1 0 118px;width:118px;min-width:0;grid-template-columns:32px minmax(0,1fr);gap:0 6px;padding-right:4px}#kHj:has(button:nth-of-type(3)) [data-h] canvas{width:32px;height:32px}#kHj:has(button:nth-of-type(3)) [data-h] small{white-space:normal;line-height:1.05}}
 /* stående telefon: priset för en fången hjälte först i raden */
 @media(max-width:680px){#kHj .losen{order:-1}}
 /* den öppna menyn ligger ovanpå meddelanden */
 @media(max-width:1000px){#app:has(.verk.oppen) #toast{z-index:1}}
+/* den valda truppens order står direkt under namnet, så att den alltid syns. Det som inte ryms av värdena går att rulla fram */
+@media(max-width:1319px),(max-height:620px){#bVald:not(.slut)>div{display:flex;flex-direction:column}#bVald br{display:none}#bVald em{order:1}#bVald span{order:2}}
+/* liggande telefon: hjältens ruta behöver platsen, så korten under den väntar tills den stängs */
+@media(max-height:599px) and (min-width:681px){#hjP{max-height:calc(100vh - 150px);overflow-y:auto;padding:3px 12px 5px;gap:4px}#btw:has(#hjP:not([hidden])) :is(.nere,#bTagg){visibility:hidden}}
+/* liggande telefon: tipset når ned över skylten vid målet. Samma sak står i målets kort, så skylten väntar */
+@media(max-height:480px){body:has(#nyTips:not([hidden],.bort)) #bTagg{visibility:hidden}}
+/* valet av strid: tiden och knappen under striderna syns alltid. Ryms inte alla strider rullar de, inte hela rutan */
+@media(max-height:620px),(max-width:680px){#dlg:has(.stridsval){padding:8px}#dlg>div:has(.stridsval){max-height:calc(100dvh - 16px);margin:auto;padding:12px 16px;gap:8px;grid-template-rows:auto auto minmax(0,1fr)}#dlg .stridsval{overflow-y:auto;min-height:0;grid-auto-rows:max-content}}
+@media(max-height:620px) and (min-width:681px){#dlg>div:has(.stridsval){max-width:800px}#dlg>div:has(.stridsval) h2{font-size:28px}.stridsval{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* valet av rike går att avbryta */
 #dlg .valhuvud{display:flex;justify-content:space-between;align-items:center;gap:12px}

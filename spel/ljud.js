@@ -180,7 +180,7 @@ function bygg() {
   visaVal(); new MutationObserver(trygg(visaVal)).observe(document.documentElement, {attributes:true, attributeFilter:['lang']}); // språket byts på sidan
 }
 if (AC && V) trygg(bygg)();
-root.Ljud = {hor:trygg(hor), tur:trygg(tur), plan:trygg(plan), marsch:trygg(marsch), runda:trygg(rundan), slag:trygg(slag), tysta:trygg(() => { if (ctx) tysta(); }), slut:trygg(slut),
+root.Ljud = {hor:trygg(hor), tur:trygg(tur), plan:trygg(plan), marsch:trygg(marsch), runda:trygg(rundan), slag:trygg(slag), tysta:trygg(() => { if (ctx) tysta(); }), slut:trygg(slut), stang:trygg(() => stang()),
   // för prov
   get lage() { return {scen, tillstand:ctx && ctx.state, tid:ctx && ctx.currentTime, bit:bit && {vad:bit.vad, t:bit.t, fran:bit.fran, lager:bit.lager.map(g => g.gain.value), g:bit.g.gain.value}, sank:ctx && mSank.gain.value, vila:kart.vila, kartnr:kart.nr, bak:bak && bakVill, roster:roster.size, ko:ko.size, filer:[...lager].map(([f, x]) => f + (x.buf ? '' : x.fel ? '!' : '?')), val:{...val}, snal, telefon}; }, get ctx() { return ctx; }, get ut() { return ut; }};
 })(window);

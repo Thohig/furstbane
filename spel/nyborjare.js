@@ -85,7 +85,7 @@ function kopt() { const l = o && !minne.av && o(); if (!l || !l.S) return; const
 // ---- var saker finns på skärmen: [vänster, överkant, höger, nederkant]
 const lada = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), yta = a => Math.max(0, a[2] - a[0]) * Math.max(0, a[3] - a[1]), vidga = (a, m) => [a[0] - m, a[1] - m, a[2] + m, a[3] + m];
 const mitt = r => { const x = (r[0] + r[2]) / 2, y = (r[1] + r[3]) / 2; return [x - 1, y - 1, x + 1, y + 1]; };
-const syns = e => e.offsetParent !== null && e.getClientRects().length > 0 && !e.closest('[hidden]');
+const syns = e => (e.offsetParent !== null || getComputedStyle(e).position === 'fixed') && e.getClientRects().length > 0 && !e.closest('[hidden]');
 const hinder = l => [...document.querySelectorAll(l.F ? '#btw .g, #btw .hud button, #trupp button' : '#app .g, #app .hud button')].filter(e => syns(e) && !e.classList.contains('dold')).map(e => ({r:lada(e), knapp:e.tagName === 'BUTTON', go:e.classList.contains('go')})).filter(h => yta(h.r) > 9);
 function element(m) {
   const L = [...document.querySelectorAll(m.el)].filter(syns); if (!L.length) return null; let r = null;
@@ -122,7 +122,7 @@ function slagfalt(l) {
 }
 function placera(p, H) {
   const w = ruta.offsetWidth, h = ruta.offsetHeight, W = innerWidth, Hh = innerHeight, sk = p.skydd || vidga(p.r, 6), cx = (p.r[0] + p.r[2]) / 2, cy = (p.r[1] + p.r[3]) / 2; let b = null; const m = 8, sx = Math.max(6, (W - w - 2 * m) / 60), sy = Math.max(6, (Hh - h - 2 * m) / 50);
-  for (let y = m; y <= Hh - h - m + .5; y += sy) for (let x = m; x <= W - w - m + .5; x += sx) { const a = [x, y, x + w, y + h]; if (over(a, sk) > 0) continue; const dx = Math.max(p.r[0] - a[2], a[0] - p.r[2], 0), dy = Math.max(p.r[1] - a[3], a[1] - p.r[3], 0); let k = Math.hypot(dx, dy) * 9 + Math.hypot(x + w / 2 - cx, y + h / 2 - cy); for (const q of H) { const v = over(a, q.r); if (v) k += v * (q.go ? 9 : q.knapp ? .9 : .35) + (q.go ? 4000 : 0) + (q.knapp && !q.glipa && over(a, mitt(q.r)) ? 1500 : 0); if (!over(p.r, q.r) && over([Math.min(kl(cx, a[0], a[2]), cx) - 2, Math.min(kl(cy, a[1], a[3]), cy) - 2, Math.max(kl(cx, a[0], a[2]), cx) + 2, Math.max(kl(cy, a[1], a[3]), cy) + 2], q.r)) k += 500; } if (!b || k < b.k) b = {k, x, y}; }
+  for (let y = m; y <= Hh - h - m + .5; y += sy) for (let x = m; x <= W - w - m + .5; x += sx) { const a = [x, y, x + w, y + h]; if (over(a, sk) > 0) continue; const dx = Math.max(p.r[0] - a[2], a[0] - p.r[2], 0), dy = Math.max(p.r[1] - a[3], a[1] - p.r[3], 0); let k = Math.hypot(dx, dy) * 9 + Math.hypot(x + w / 2 - cx, y + h / 2 - cy); for (const q of H) { const v = over(a, q.r); if (v) k += v * (q.go ? 9 : q.knapp ? .9 : .35) + (q.go ? 4000 : 0) + (q.knapp && !q.glipa && (W <= 680 || over(a, mitt(q.r))) ? 1500 : 0); if (!over(p.r, q.r) && over([Math.min(kl(cx, a[0], a[2]), cx) - 2, Math.min(kl(cy, a[1], a[3]), cy) - 2, Math.max(kl(cx, a[0], a[2]), cx) + 2, Math.max(kl(cy, a[1], a[3]), cy) + 2], q.r)) k += 500; } if (!b || k < b.k) b = {k, x, y}; }
   return b;
 }
 function visaRingen(p, r) {
