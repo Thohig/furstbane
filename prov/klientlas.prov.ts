@@ -88,6 +88,8 @@ type Flik = ReturnType<typeof flik>;
 
 /** Spelaren bakom flikarna. sen: hur långsam den är */
 class Spelare {
+  /** den första ordern är att hyra legoknektar, i stället för att vänta på att det råkar ske. Se spela */
+  hyrForst = false;
   flik: Flik; r; v: Varld; p = -1; sen: number; slut: any = null; varv = 0; steg = 'start'; borta = false;
   constructor(v: Varld, fro: number, ms: number) { this.v = v; this.r = tarning(fro); this.sen = this.r.ta([500, 3000, 15000]); this.flik = flik(v, ms); }
   oppna(ms: number, stangGamla: boolean): void { const n = this.flik.nyckel, g = this.flik; if (stangGamla) g.stang(); this.flik = flik(this.v, ms, n); this.slinga(); }
@@ -120,6 +122,7 @@ class Spelare {
     const { K } = f, { r } = this, tur = K.S.turn, ok = () => min() && K.far() && K.S.turn === tur; await f.vila(1 + r() * this.sen); if (!ok() || this.borta) return; K.har(); const E = K.E, S = K.S;
     // köpen läses med motorns funktioner ur klientens läge. Det de säger går ska servern godta
     const kop = async (o: any) => { const x = await K.order(o); rakna(x.ok ? o.o : `${o.o} ${x.kod}`); return x.ok; };
+    if (this.hyrForst) for (const a of E.heroes(S, K.jag)) { const l = E.legoFor(S, a).find((x: any) => x.max > 0); if (l && await kop({ o: 'hyra', a: a.id, i: l.i, n: 1 })) { this.hyrForst = false; break; } if (!ok()) return; }
     for (const c of S.cities.filter((x: any) => x.owner === K.jag)) { const x = r() < .5 && E.vaktFor(S, K.jag, c.i)?.rader.find((y: any) => y.max > 0); if (x && ok()) { await kop({ o: 'vakt', i: c.i, slag: x.t, n: r.hel(1, x.max) }); break; } }
     for (const a of E.heroes(S, K.jag)) {
       if (!ok()) return; const f = S.kop?.sett[K.jag]?.find((x: any) => x && E.kopHinder(S, a, x) === null); if (f && await kop({ o: 'vara', a: a.id, f }) && r() < .3 && ok()) await kop({ o: 'angra-vara', a: a.id });
@@ -134,13 +137,16 @@ class Spelare {
   }
 }
 
+/** varje slags händelse sker en gång innan slumpen tar över, så att inget slag saknas av en slump */
+const kvar = ['bryt', 'stum', 'omladdning', 'flik', 'borta', 'lamna', 'alla', 'nere', 'omstart'];
 async function spela(fro: number): Promise<void> {
   const r = tarning(fro), v = new Varld(fro), n = r.ta([2, 2, 3]), dator = r() < .25 ? 1 : 0, ms = () => r.ta([5, 40, 300]), alla: Spelare[] = [];
   const ga = (t: number) => v.klocka.ga(t);
   for (let k = 0; k < n; k++) alla.push(new Spelare(v, fro * 100 + k, ms())); for (const s of alla) s.slinga(); await ga(2000);
   alla[0].flik.K.sag({ t: 'skapa', antal: n + dator, tomma: 'ai', langd: 'normal', rike: null }); await ga(1500); const { id } = v.hall.lista()[0];
-  for (const s of alla.slice(1)) { s.flik.K.sag({ t: 'ga-in', id }); await ga(700); } if (dator) alla[0].flik.K.sag({ t: 'starta' }); await ga(17000); assert(v.parti, 'partiet startade');
-  if (fro % 2) { const { l, fas } = v.parti.d; if (l.S.turn === 1 && fas === 'order') { vidKopen(l.S, [...Array(n).keys()], r.ta(['kopman', 'lego'] as const)); borjaTur(l); for (const s of alla) s.flik.trad.bryt(); await ga(3000); } } // hjältarna börjar vid köpen, och klienterna läser om vyn
+  for (const s of alla.slice(1)) { s.flik.K.sag({ t: 'ga-in', id }); await ga(700); } if (dator) alla[0].flik.K.sag({ t: 'starta' }); for (let t = 0; t < 17000 && !v.parti; t += 50) await ga(50); assert(v.parti, 'partiet startade');
+  // hjältarna börjar vid köpen, och klienterna läser om vyn. Direkt när partiet finns: väntade provet hann snabba spelare ibland ur orderfasen, och då blev det inga köp
+  if (fro % 2) { const { l, fas } = v.parti.d; assert(l.S.turn === 1 && fas === 'order'); vidKopen(l.S, [...Array(n).keys()], fro % 4 === 1 ? 'kopman' : 'lego'); alla[0].hyrForst = fro % 4 === 3; borjaTur(l); for (const s of alla) s.flik.trad.bryt(); await ga(3000); }
   const efter = new Map<Spelare, number>(); let gammal = 0, sistTur = 0;
   const handelser: { [namn: string]: (s: Spelare) => Promise<void> | void } = {
     bryt: s => { s.flik.trad.bryt(); },
@@ -156,11 +162,12 @@ async function spela(fro: number): Promise<void> {
       const d = JSON.parse(fil && v.lager.filer.get(fil[0])!); v.hall.aterta(d.id, d.platser, u => { const f = v.fabrik as any; return aterskapa(v, f, d, u); }); v.nere = false;
     },
   };
-  const namn = Object.keys(handelser); let nasta = v.klocka.nu() + 5000, varv = 0;
+  const namn = Object.keys(handelser); assert(kvar.every(x => namn.includes(x)), 'listan över händelser är gammal'); let nasta = v.klocka.nu() + 5000, varv = 0;
   while (alla.some(s => !s.slut)) {
     await ga(1000); assert(++varv < 40000, `partiet tog aldrig slut: ${lagetext(v, alla)}`); assert.deepEqual(v.fel, [], `frö ${fro}`);
+    // inget avbrott förrän legoknektarna är hyrda, högst två turer
     const P = v.parti; if (!P) { assert(alla.every(s => s.slut || s.steg === 'ansluter')); break; }
-    if (P.d.fas !== 'slut' && v.klocka.nu() >= nasta) { const h = r.ta(namn), s = r.ta(alla); prat(fro, v.klocka.nu() / 1000 | 0, P.d.l.S.turn, P.d.fas, h, s.p); rakna(h); await handelser[h](s); efter.clear(); /* händelsen kan ha tagit flera minuter, och då är det en ny eftersläpning */ nasta = v.klocka.nu() + r.hel(1, 90) * 1000; }
+    if (P.d.fas !== 'slut' && v.klocka.nu() >= nasta && !(alla[0].hyrForst && P.d.l.S.turn < 3)) { const h = kvar.length ? kvar.splice(r.hel(0, kvar.length - 1), 1)[0] : r.ta(namn), s = r.ta(alla); prat(fro, v.klocka.nu() / 1000 | 0, P.d.l.S.turn, P.d.fas, h, s.p); rakna(h); await handelser[h](s); efter.clear(); /* händelsen kan ha tagit flera minuter, och då är det en ny eftersläpning */ nasta = v.klocka.nu() + r.hel(1, 90) * 1000; }
     const { d } = v.parti ?? P; if (d.l.S.turn !== sistTur || d.paus) { sistTur = d.l.S.turn; gammal = v.klocka.nu(); } assert(v.klocka.nu() - gammal < 900_000, `partiet står still: ${lagetext(v, alla)}`);
     for (const s of alla) {
       const { K } = s.flik; if (K.nat.lage === 'stilla' || K.nat.lage === 'annanflik') { K.igen(true); continue; } if (K.nat.lage !== 'pa' || s.slut) { efter.delete(s); continue; }
@@ -179,6 +186,7 @@ async function spela(fro: number): Promise<void> {
       }
     }
   }
+  assert(!alla[0].hyrForst, 'den första spelaren kunde inte hyra legoknektar');
   assert.deepEqual(v.fel, []); for (const s of alla) { s.flik.stang(); } rakna('partier');
 }
 function aterskapa(v: Varld, f: any, d: any, u: any) { const { Partimotor: M } = partimodul; const g = v.lager, om = { klocka: v.klocka, tider: TIDER, granser: GRANSER, logg: (t: string) => { v.fel.push(t); }, lager: g, datum: () => 1_800_000_000_000 + v.klocka.nu() }; const p = new M(om as any, { ut: (q, m) => u.ut(q, m), klar: () => { f.partier.delete(d.id); u.klar(); } }, d, false); f.partier.set(d.id, p); return p; }

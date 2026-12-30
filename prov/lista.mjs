@@ -1,0 +1,139 @@
+// Alla prov, och vilka som berörs av en ändring. Läses av prova.mjs i repots rot. Beskrivningen står i prov/PROVA.md.
+//
+// Ett prov:
+//   namn     det som skrivs på kommandoraden och i svaret
+//   grupp    allman, motor, server, utlaggning, verktyg, webb eller lika
+//   kor      kommandot, utan skal. 'node' och 'python' byts mot de program som prova.mjs har hittat
+//   miljo    egna miljövariabler. PORT, BAS och SPEL sätts alltid av prova.mjs
+//   sek      ungefär hur länge det tar ensamt. Bestämmer ordningen, och tidsgränsen är åtta gånger så lång
+//   kvitto   text som måste finnas i utskriften för att provet ska räknas som rätt, utöver koden 0
+//   kraver   python, playwright, chromium, firefox, webkit, cv2, tsc, openssl eller .kolla-privat. Saknas något körs provet inte, och det syns
+//   karnor   hur många processer det använder (förvalt 1, webbprov 2)    minne  MB (förvalt 300, webbprov 900)
+//   snabb    med i "node prova.mjs snabbt"
+import { readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const TEST = ['node', '--test-reporter=tap'];
+
+// ---- serverns prov: varje prov/*.prov.ts är med av sig själv, även en ny fil som inte står här
+const SERVERSEK = { angrepp: 46, drift: 11, falska: 3, foremal: 200, fusk: 90, granskning: 65, kaos: 9, klientform: 13, klientlas: 8, klocka: 4, kop: 26, krasch: 12, lacka: 120, lackfel: 200, lager: 35, langd: 18, miljo: 30, natet: 28, order: 50, par: 1, parti: 26, protokoll: 1, rum: 1, segerrapport: 12, server: 3 };
+const SNABBA = ['drift', 'falska', 'kaos', 'klientform', 'klientlas', 'klocka', 'krasch', 'par', 'protokoll', 'rum', 'segerrapport', 'server'];
+// de långsamma delas i oberoende delar. Tillsammans provar delarna allt som filen provar när den körs hel
+const DELAR = {
+  foremal: [['varldar', { PARTIER: '0' }, 100], ['avbrott', { LAGEN: '0' }, 110]],
+  lackfel: [1, 2, 3].map(k => [`${k}`, { DEL: `${k}/3` }, 110]),
+};
+const server = readdirSync(join(ROT, 'prov')).filter(f => f.endsWith('.prov.ts')).sort().flatMap(f => {
+  const n = f.replace('.prov.ts', ''), ett = { grupp: 'server', kor: [...TEST, `prov/${f}`], sek: SERVERSEK[n] ?? 60, snabb: SNABBA.includes(n) };
+  return DELAR[n] ? DELAR[n].map(([d, miljo, sek]) => ({ ...ett, namn: `server-${n}-${d}`, miljo, sek })) : [{ ...ett, namn: `server-${n}` }];
+});
+
+// ---- webbläsarproven. w(skript, prov, storlek, språk, sekunder, mer)
+const w = (skript, prov, storlek, sprak, sek, { wl = 'chromium', miljo = {}, ...mer } = {}) => ({
+  namn: ['webb', skript, prov, storlek, wl === 'chromium' ? '' : wl, mer.del ?? ''].filter(Boolean).join('-'), grupp: 'webb', sek, karnor: 2, minne: 900, webb: true,
+  kor: ['python', `prov/webb/${skript}.py`, ...(prov ? [prov] : []), ...(storlek ? [storlek, sprak] : [])], miljo: { WL: wl, ...miljo }, kvitto: /ALLT RÄTT/, kraver: ['playwright', wl], ...mer,
+});
+const D = '1440x900', I = '1024x768', T = '390x844', L = '844x390';
+// natet strider provar sex lägen efter varandra och tar fem minuter. Varje del får två lägen
+const STRIDER = [['fråga,val', 'fragor'], ['strid,rundan', 'rundor'], ['stridslut,andras strider', 'slutet']];
+const RUTOR = 'hjälp,lämna,ljud,klar+hjälp,klar+lämna,seger';
+const webb = [
+  ...STRIDER.map(([VILL, del], k) => w('natet', 'strider', [D, T, L][k], ['sv', 'en', 'sv'][k], 120, { miljo: { VILL }, del })),
+  w('natet', 'faser', I, 'en', 90), w('natet', 'mot', T, 'sv', 45), w('natet', 'paus', D, 'en', 15), w('natet', 'oppet', L, 'sv', 60), w('natet', 'meny', T, 'en', 50),
+  w('natet', 'omstart', D, 'en', 95), w('natet', 'tider', I, 'sv', 70), w('natet', 'hejda', T, 'en', 20), w('natet', 'slut', L, 'sv', 20),
+  w('skarmar', 'nere', L, 'sv', 8), w('skarmar', 'lista', T, 'en', 9, { snabb: true }), w('skarmar', 'rum', L, 'sv', 12), w('skarmar', 'parti', T, 'sv', 30), w('skarmar', 'strid', D, 'en', 56), w('skarmar', 'tangent', D, 'sv', 6, { snabb: true }), w('skarmar', 'slut', I, 'en', 12),
+  w('tillagg', 'langd', T, 'sv', 11, { snabb: true }), w('tillagg', 'miljo', D, 'en', 12), w('tillagg', 'seger', L, 'en', 75), w('tillagg', 'segertid', T, 'sv', 117), w('tillagg', 'gammal', D, 'sv', 6),
+  ...['kopa', 'nekat', 'bruten', 'lott', 'vidare', 'slut', 'strid'].map((p, k) => w('kop', p, [D, T, L, I][k % 4], k % 2 ? 'en' : 'sv', 25)),
+  ...['paneler', 'fragor', 'bruten', 'lamna', 'strid', 'stad', 'regler', 'valt'].map((p, k) => w('foremal', p, [T, L, D, I][k % 4], k % 2 ? 'sv' : 'en', 30)),
+  w('skylt', 'skylt', L, 'sv', 55), w('stridrad', 'rad', L, 'sv', 20, { snabb: true }), w('stridrad', 'rad', T, 'en', 20), w('stridrad', 'rad', D, 'en', 20), w('stridrad', 'rad', I, 'sv', 20),
+  w('rutor', 'strid', L, 'sv', 110, { miljo: { OPPNARE: RUTOR, LUGN: '1' } }), w('rutor', 'val2', T, 'en', 110, { miljo: { OPPNARE: 'hjälp,ljud,klar+lämna,stad', LUGN: '1' } }), w('rutor', 'kista', D, 'sv', 110, { miljo: { OPPNARE: 'hjälp,ljud,klar+lämna,stad', LUGN: '1' } }), w('rutor', 'tur', I, 'en', 110, { miljo: { OPPNARE: 'hjälp,klar+lämna,stadlista,ljud,seger', LUGN: '1' } }),
+  // hela partier från skapat spel till slutskärm, med avbrott, omstart och krasch. Kort parti för att det ska gå på några minuter
+  w('hela', 'tva', '', '', 420, { miljo: { KORT: '1' }, karnor: 3, minne: 1500 }), w('hela', 'tvadator', '', '', 300, { miljo: { TILL: '9' }, karnor: 3, minne: 1500 }), w('hela', 'tre', '', '', 300, { miljo: { TILL: '8' }, karnor: 3, minne: 1800 }),
+  { ...w('jag', 'spel', '', '', 90), namn: 'webb-jag-dator', kor: ['python', 'prov/webb/jag.py', 'spel', 'dator', 'sv'], kvitto: /RÄTT SPELARE/ },
+  { ...w('jag', 'spel', '', '', 90), namn: 'webb-jag-telefon', kor: ['python', 'prov/webb/jag.py', 'spel', 'telefon', 'en'], kvitto: /RÄTT SPELARE/ },
+  // det som läggs ut: sidan byggd som i flödet, mot den packade servern. I alla tre webbläsarna
+  ...['chromium', 'firefox', 'webkit'].map(wl => w('sidan', '', '', '', 60, { wl, namn: `webb-sidan-${wl}`, kraver: ['playwright', wl, 'openssl'] })),
+  // det viktigaste även i Firefox och WebKit
+  ...['firefox', 'webkit'].flatMap((wl, k) => [w('natet', 'oppet', [D, T][k], 'en', 70, { wl }), w('natet', 'mot', [T, D][k], 'sv', 50, { wl }), w('natet', 'omstart', [I, L][k], 'en', 110, { wl }), w('stridrad', 'rad', L, 'en', 25, { wl }), w('kop', 'vidare', [L, T][k], 'sv', 30, { wl }), w('foremal', 'fragor', [D, I][k], 'sv', 35, { wl })]),
+];
+
+// ---- jämförelsen med spelet före ändringen: bara med --lika, för en ändring som inte ska märkas. 'fore/' är den angivna commitens spel/
+const F = { motor: 'fore/engine.js', sida: 'fore' };
+const m = (namn, skript, antal, fro, miljo = {}) => ({ namn: `lika-${namn}`, grupp: 'lika', sek: 40, miljo, kor: ['node', `motor/prov/${skript}.js`, F.motor, 'spel/engine.js', `${antal}`, `${fro}`], kvitto: /^\s*lika\b/im });
+const s = (namn, miljo, ...a) => ({ namn: `lika-spel-${namn}`, grupp: 'lika', sek: 120, karnor: 2, minne: 900, webb: true, miljo, kor: ['python', 'prov/webb/lika.py', F.sida, 'spel', ...a.map(String)], kvitto: /^LIKA$/m, kraver: ['playwright', 'chromium', 'cv2'] });
+const lika = [
+  ...[0, 1, 2, 3].map(k => m(`ai-${k + 1}`, 'jamfor', 25, 3000001 + k * 1000003)), ...[0, 1, 2, 3].map(k => m(`order-${k + 1}`, 'slumpprov', 40, 500001 + k * 5000011)),
+  m('ai-kort', 'jamfor', 25, 900001, { LANGD: 'kort' }), m('order-kort', 'slumpprov', 40, 700001, { LANGD: 'kort' }),
+  ...['2', '3', '4'].flatMap(n => [m(`ai-${n}-furstar`, 'jamfor', 25, 820000 + +n, { FURSTAR: n }), m(`order-${n}-furstar`, 'slumpprov', 30, 810000 + +n, { FURSTAR: n })]),
+  s('dator', {}, 'dator', 'sv', 'lugn', 7), s('telefon', {}, 'telefon', 'en', 'lugn', 5), s('kort', { KORT: '1' }, 'dator', 'en', 'lugn', 7), s('laget', {}, 'telefon', 'sv', 'laget', 3), s('foremal', {}, 'dator', 'sv', 'foremal', 3), s('slut', {}, 'dator', 'sv', 'slut', 2),
+  ...[['dator', 'sv'], ['telefon', 'en']].map(a => ({ ...s(`kop-${a[0]}`, {}), kor: ['python', 'prov/webb/likakop.py', F.sida, 'spel', ...a], kraver: ['playwright', 'chromium'] })),
+];
+
+export const PROV = [
+  { namn: 'bygge', grupp: 'allman', sek: 1, snabb: true, kor: ['node', 'bygg.mjs', 'kolla'], kvitto: /stämmer: spel\/engine\.js/ },
+  { namn: 'publikt', grupp: 'allman', sek: 20, snabb: true, kor: ['bash', 'kolla-publikt.sh'], kvitto: /^OK \(/m, kraver: ['.kolla-privat'] },
+  { namn: 'texter', grupp: 'texter', sek: 2, snabb: true, kor: ['node', 'spel/kolla.js', 'spel'], kvitto: /^Rent/m },
+  { namn: 'typer', grupp: 'typer', sek: 10, snabb: true, kor: ['node', 'prov/verktyg/typer.mjs'], kvitto: /^Typerna stämmer/m, kraver: ['tsc'] },
+
+  { namn: 'motor-regler', grupp: 'motor', sek: 30, snabb: true, kor: ['node', 'spel/test.js'], kvitto: /regler ok/ },
+  { namn: 'motor-kort', grupp: 'motor', sek: 15, snabb: true, kor: ['node', 'motor/prov/prov-kort.js'], kvitto: /Alla \d+ prov gick igenom/ },
+  { namn: 'motor-kop', grupp: 'motor', sek: 60, kor: ['node', 'motor/prov/prov-kop.js'], kvitto: /Alla prov gick igenom/ },
+  { namn: 'motor-platser', grupp: 'motor', sek: 90, kor: ['node', 'motor/prov/prov-platser.js'], kvitto: /Alla \d+ prov gick igenom/ },
+  { namn: 'motor-granska', grupp: 'motor', sek: 60, kor: ['node', 'motor/prov/granska.js'], kvitto: /^Klart\./m },
+  { namn: 'motor-facit', grupp: 'motor', sek: 110, karnor: 3, minne: 900, kor: ['node', 'motor/prov/facit/facit.js', 'jamfor', 'spel/engine.js', '--tradar', '3'], kvitto: /^Lika/m },
+  // ändrar motorn på 98 ställen, ett i taget, och ser efter att facit fångar varje ändring
+  { namn: 'motor-felprov', grupp: 'motor', sek: 540, karnor: 4, minne: 1200, miljo: { TRADAR: '4' }, kor: ['node', 'motor/prov/facit/felprov.js'], kvitto: /(\d+) av \1 ändringar fångades/ },
+
+  ...server,
+  { namn: 'server-program', grupp: 'server', sek: 2, snabb: true, kor: ['bash', 'prov/kor.sh', 'program'], kvitto: /ALLT OK/ },
+
+  { namn: 'ut-halsa', grupp: 'utlaggning', sek: 2, snabb: true, kor: [...TEST, 'prov/verktyg/halsa.prov.mjs'] },
+  { namn: 'ut-sidflode', grupp: 'utlaggning', sek: 15, snabb: true, kor: ['sh', 'deploy/testa-sida.sh'], kvitto: /ALLT OK/ },
+  { namn: 'ut-installation', grupp: 'utlaggning', sek: 120, kor: ['sh', 'deploy/testa.sh'], kvitto: /ALLT OK/ },
+  { namn: 'ut-paket', grupp: 'utlaggning', sek: 420, karnor: 2, minne: 700, kor: ['sh', 'deploy/testa-paket.sh'], kvitto: /ALLT OK/ },
+
+  { namn: 'verktyg-prova', grupp: 'verktyg', sek: 15, snabb: true, kor: [...TEST, 'prov/verktyg/prova.prov.mjs'] },
+  { namn: 'verktyg-lagg-ut', grupp: 'verktyg', sek: 25, snabb: true, kor: [...TEST, 'prov/verktyg/lagg-ut.prov.mjs'] },
+
+  ...webb, ...lika,
+];
+
+// Körs aldrig av prova.mjs. Skrivs ut av "lista", så att ingen tror att de är med
+export const UTANFOR = [
+  ['deploy/testa-ubuntu.sh', 'kräver docker och hämtar Ubuntu och nodejs. Körs i Actions'],
+  ['prov/matning.ts', 'mäter belastningen, och ger ingen dom. Körs för hand'],
+  ['motor/prov/prov-kop.js <motorn före köpen>', 'partier som sparades före köpen. Den motorn finns inte i repot, och sådana partier har aldrig funnits på servern'],
+  ['riktig Safari, iPad och telefon', 'går inte att prova härifrån'],
+];
+
+// Vad en ändrad fil berör. Första raden som passar gäller. Till höger: grupper, eller början på provens namn. Gruppen allman körs alltid.
+// En fil som inte passar någon rad ger alla prov: hellre för mycket än för lite.
+export const REGLER = [
+  // [filer, prov, varför]
+  [/^(rapporter|artefakter|blender|koncept)\/|^LICENSE$|^\.gitignore$|\.md$/, [], 'text och bildverkstad: inget av det körs'],
+  [/^motor\/prov\//, ['motor'], 'motorns egna prov'],
+  [/^(motor\/|spel\/engine\.js$|delat\/par\.ts$)/, ['motor', 'server', 'typer', 'texter', 'utlaggning', 'webb'], 'reglerna: allt bygger på dem'],
+  [/^(server|delat)\//, ['server', 'typer', 'utlaggning', 'webb'], 'servern, och det den delar med klienten'],
+  [/^prov\/webb\//, ['webb', 'typer'], 'webbläsarproven. De tre som är gemensamma används av alla de andra'],
+  [/^(prov\/verktyg\/|prov\/lista\.mjs$|prova\.mjs$|lagg-ut\.mjs$|deploy\/lagg-ut\.mjs$)/, ['verktyg', 'ut-halsa'], 'de här kommandona'],
+  [/^prov\//, ['server', 'typer', 'ut-paket', 'webb-natet', 'webb-hela'], 'serverns prov. Några av filerna används också av webbproven'],
+  [/^(deploy|\.github|verktyg\/sida)\//, ['utlaggning', 'verktyg', 'webb-sidan'], 'utläggningen'],
+  [/^bygg\.mjs$/, ['utlaggning', 'motor-kort'], 'bygget'],
+  [/^spel\/.*\.(webp|jpg|png|m4a|woff2)$/, ['ut-sidflode', 'webb-sidan', 'webb-skarmar', 'webb-stridrad'], 'bilder, ljud och typsnitt'],
+  [/^spel\/(test|duel)\.js$/, ['motor-regler'], 'reglernas prov'],
+  [/^spel\/kolla\.js$/, ['texter'], 'textprovet'],
+  [/^spel\//, ['texter', 'server-klient', 'server-segerrapport', 'ut-sidflode', 'webb'], 'klienten. Några av serverns prov kör klientens filer'],
+];
+
+/** vilka prov en lista med ändrade filer berör. Svarar med proven och skälen */
+export function berorda(filer, prov = PROV, regler = REGLER) {
+  const valda = new Set(prov.filter(p => p.grupp === 'allman')), skal = new Map();
+  for (const f of filer) {
+    const r = regler.find(r => r[0].test(f)), vad = r ? r[1] : null, varfor = r ? r[2] : 'ingen regel för filen, så allt körs';
+    for (const p of prov) if (p.grupp !== 'lika' && (!vad || vad.some(v => p.grupp === v || p.namn.startsWith(v)))) valda.add(p);
+    const n = skal.get(varfor) ?? { filer: [], vad }; n.filer.push(f); skal.set(varfor, n);
+  }
+  return { valda: prov.filter(p => valda.has(p)), skal: [...skal].map(([varfor, x]) => ({ varfor, ...x })) };
+}

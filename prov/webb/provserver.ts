@@ -1,0 +1,118 @@
+// node prov/webb/provserver.ts [port]     Den riktiga servern på 127.0.0.1, med robotar som medspelare och en styrport (port + 1) för proven.
+//   POST /ny        {robotar, antal, tomma, tider, bot}   ny server, nya tider. bot: false när robotarna inte ska svara i strider eller order
+//   /skapa {antal, tomma}  den första roboten skapar ett rum    /in?id=   de andra går in    /robotskicka {r, m}
+//   /omstart?ms=0   stänger ordnat och startar igen från filerna        /ner  /upp
+//   /skicka         {p, m} till spelaren, för det som är svårt att få fram
+//   /lagg?p=&mot=   ställer spelarens hjältar intill två strider och en kista
+//   /foremal?p=&hjaltar=   hjältarna hemma med föremål, två fynd i full packning, en karavan på borgens ruta och, med tre hjältar, en skurk att värva intill
+//   /marschfynd?p=  en hjälte med full packning och ett obesvarat fynd går till en kista med ett föremål: tre frågor om samma hjälte
+//   /handel?p=&mot=   hjälte 1 hos köpmannen, hjälte 2 vid legoknektar och en hemma, 5 000 guld. mot: den spelarens första hjälte också hos köpmannen
+//   /andra {p, guld, lager, stad, salt, kopt, hyrd}   ändrar läget på servern utan att klienten får veta det, så att nästa köp nekas
+//   /regler?mal=&bitar=   andra krav för att vinna
+//   /tur?n=         hoppar fram till en tur       /klar?p=0   marschen kommer utan att klienten har bett om det
+//   /lage           facit: läget på servern och det spelaren borde ha   /robot?tyst=1   robotarna slutar svara
+import { createServer } from 'node:http';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { GRANSER, TIDER } from '../../delat/tal.ts';
+import type { FranKlient, FranServer } from '../../delat/protokoll.ts';
+import { Engine } from '../../delat/motor.ts';
+import { vyFor } from '../../delat/vy.ts';
+
+import { Natklient } from '../hjalp.ts';
+import { Robot } from '../robot.ts';
+import { starta } from '../../server/index.ts';
+import type { Server } from '../../server/index.ts';
+import { nyKlocka } from '../../server/klocka.ts';
+import { nyFabrik } from '../../server/parti.ts';
+import type { Partimotor } from '../../server/parti.ts';
+import type { Partifabrik } from '../../server/rum.ts';
+
+
+const PORT = Number(process.argv[2] ?? 8841), logg: string[] = [], skriv = (t: string) => { logg.push(t); };
+let mapp = mkdtempSync(`${tmpdir()}/furstbane-klient-`), tider = { ...TIDER }, server: Server | null = null, fabrik: ReturnType<typeof nyFabrik>, tyst = false, rob: { r: Robot; k: Natrobot | null; nyckel?: string; sist?: any }[] = [], partiId = '';
+class Natrobot extends Natklient { robot: Robot | null = null; hejat = false; lagg(m: FranServer): void { super.lagg(m); if (this.alla.length > 400) this.alla.splice(0, 200); this.robot?.ta(m); } }
+const parti = (): Partimotor | undefined => fabrik.partier.get(partiId) ?? [...fabrik.partier.values()][0];
+async function upp(): Promise<void> {
+  const granser = { ...GRANSER, skapadePerTimme: 1000, nyaPerMinut: 10_000, httpPerMinut: 10_000 };
+  fabrik = nyFabrik({ klocka: nyKlocka(skriv), tider, granser, logg: skriv, mapp });
+  const f: Partifabrik = { ver: fabrik.ver, skapa: s => { partiId = s.id; return fabrik.skapa(s); }, aterta: hall => fabrik.aterta!(hall) };
+  server = await starta({ fabrik: f, port: PORT, lokalt: true, origins: ['https://spelet.test'], tider, granser, logg: skriv });
+}
+async function ner(): Promise<void> { const s = server; server = null; if (s) await s.stang(); }
+async function robotIn(x: { r: Robot; k: Natrobot | null; nyckel?: string; sist?: any }, p: number): Promise<void> { const k = new Natrobot(PORT, { 'x-forwarded-for': `127.10.0.${p + 1}` }); x.k = k; k.robot = x.r; await k.hej(x.nyckel); k.hejat = true; const m = x.sist; if (x.nyckel && m && m.tur === x.r.tur && (m.t !== 'o' || m.nr === (x.r as any).vantarPa)) x.r.ko.unshift(m); }
+// det som låg kvar i kön före en omstart får inte gå iväg före hej: då stänger servern
+setInterval(() => { if (!tyst) for (const x of rob) if (x.k && x.k.hejat && x.k.stangd === null && x.r.ko.length) x.k.skicka(x.sist = x.r.ko.shift()!); }, 40);
+
+const vag: { [v: string]: (q: URLSearchParams, b: any) => unknown } = {
+  async '/ny'(_q, b) {
+    for (const x of rob) x.k?.ws.close(); rob = []; await ner(); rmSync(mapp, { recursive: true, force: true }); mapp = mkdtempSync(`${tmpdir()}/furstbane-klient-`); tider = { ...TIDER, ...b.tider }; tyst = b.tyst === true; logg.length = 0; await upp();
+    rob = Array.from({ length: b.robotar ?? 1 }, (_, p) => ({ r: new Robot((b.fro ?? 1) * 10 + p, b.val ?? {}), k: null })); for (const [p, x] of rob.entries()) await robotIn(x, p);
+    return { port: PORT };
+  },
+  async '/skapa'(_q, b) { rob[0].k!.skicka({ t: 'skapa', antal: b.antal ?? 4, tomma: b.tomma ?? 'ai', langd: b.langd ?? 'normal', rike: null }); const { id } = await rob[0].k!.vanta('rum'); return { id }; },
+  async '/in'(q) { for (const x of rob) if (!x.k!.alla.some(m => m.t === 'rum')) { x.k!.skicka({ t: 'ga-in', id: q.get('id')! }); await x.k!.vanta('rum'); } for (const x of rob) x.nyckel = x.k!.alla.flatMap(m => (m.t === 'valkommen' && m.nyckel ? [m.nyckel] : []))[0]; return {}; },
+  async '/omstart'(q) { await ner(); await new Promise(r => setTimeout(r, Number(q.get('ms') ?? 0))); await upp(); for (const [p, x] of rob.entries()) await robotIn(x, p); return {}; },
+  async '/ner'() { await ner(); return {}; }, async '/upp'() { await upp(); for (const [p, x] of rob.entries()) await robotIn(x, p); return {}; },
+  '/klar'(q) { const P = parti()!; P.ta(Number(q.get('p') ?? 0), { t: 'klar', tur: P.d.l.S.turn, pa: true }); return {}; }, // marschen kommer utan att klienten har bett om det
+  async '/tur'(q) { const P = parti()!; P.d.l.S.turn = Number(q.get('n')); P.d.l.bas = JSON.parse(JSON.stringify(P.d.l.S)); for (const [p, x] of rob.entries()) await robotIn(x, p); return {}; }, // hoppar fram till en viss tur
+  '/lagg'(q) { // ett läge där spelare p har två strider, en kista och, med bit=1, en kartbit och, med mot=1, en strid mot nästa människa. Klienten får det när den ansluter på nytt
+    const P = parti()!, S = P.d.l.S as any, E = Engine.motorFor(S) as any, p = Number(q.get('p') ?? 0), led = (i: number) => E.cost(S, i) && !E.at(S, i).length && !E.cityAt(S, i) && !E.siteAt(S, i);
+    if (q.get('bit') === '1' && !S.players[p].pieces.length) S.players[p].pieces.push(0);
+    while (E.heroes(S, p).length < 3) { S.players[p].gold = 5000; const hem = S.cities[p].i, n = E.heroes(S, p).length; E.hire(S, p, hem); if (E.heroes(S, p).length === n) break; }
+    const H = E.heroes(S, p) as any[], hem = S.cities[p].i, fria = [...S.map.keys()].filter((i: number) => led(i) && E.NB[i].filter((n: number) => led(n)).length > 3 && E.dist(i, hem) < 9 && E.dist(i, hem) > 2) as number[], mal: { [ruta: number]: number } = {}, tagna: number[] = [];
+    for (const [k, a] of H.entries()) {
+      const i = fria.find(i => led(i) && tagna.every(m => E.dist(i, m) > 3))!; tagna.push(i); a.i = i; a.path = []; a.units = [{ t: 'riddare', n: 12 }, { t: 'bage', n: 20 }]; const n = E.NB[i].find((n: number) => led(n))!; mal[i] = n;
+      if (k === 2) S.sites.push({ i: n, kind: 'chest', done: false, deep: true });
+      else if (k === 0 && q.get('mot') === '1') { const b = E.heroes(S, p + 1)[0] as any; b.i = n; b.path = []; b.units = [{ t: 'riddare', n: 12 }, { t: 'bage', n: 20 }];  const j = fria.find(i => led(i) && [...tagna, n].every(m => E.dist(i, m) > 3))!; tagna.push(j); while (E.heroes(S, p + 1).length < 2) { S.players[p + 1].gold = 5000; E.hire(S, p + 1, S.cities[p + 1].i); }
+        const c = E.heroes(S, p + 1)[1] as any, u = E.NB[j].find((n: number) => led(n))!; c.i = j; c.units = [{ t: 'riddare', n: 12 }]; S.armies.push({ id: S.nid++, owner: -1, i: u, units: [{ t: 'orch', n: 9 }], hero: 0, path: [] }); c.path = [u]; c.mot = -1; }
+      else S.armies.push({ id: S.nid++, owner: -1, i: n, units: [{ t: 'orch', n: 22 }, { t: 'goblin', n: 40 }], hero: 0, path: [] });
+    }
+    for (let k = 0; k < S.players.length; k++) E.vis(S, k).forEach((v: any, i: number) => { if (v) S.seen[k][i] = 1; }); P.d.l.bas = JSON.parse(JSON.stringify(S)); return { mal };
+  },
+  '/foremal'(q) {
+    const P = parti()!, S = P.d.l.S as any, E = Engine.motorFor(S) as any, p = Number(q.get('p') ?? 0), n = Number(q.get('hjaltar') ?? 2), Q = S.players[p], hem = S.cities[p].i, F = Object.keys(E.FOREMAL).filter(f => !E.FOREMAL[f].odjur && !E.FOREMAL[f].led);
+    Q.gold = 5000; while (E.heroes(S, p).length < n) E.hire(S, p, hem); const H = E.heroes(S, p) as any[], bar = (f: string) => { S.gomda = S.gomda.filter((x: string) => x !== f); return f; };
+    for (const a of H) { a.i = hem; a.path = []; } H[0].units = [{ t: 'riddare', n: 6 }]; Q.heroes[0].fm = F.slice(0, 3).map(bar); Q.heroes[1].fm = [bar(F[3])]; S.fynd = [bar(F[4]), bar(F[5])].map(f => ({ p, h: Q.heroes[0].id, f }));
+    const k = S.upp.find((x: any) => x.typ === 'karavan'); if (!k) throw new Error('ingen karavan i partiet'); k.i = hem; k.kand[p] = hem;
+    if (n > 2) { const fri = (r: number) => E.NB[r].find((i: number) => E.cost(S, i) && !E.at(S, i).length && !E.cityAt(S, i) && !E.siteAt(S, i)), u = S.upp.find((x: any) => x.typ === 'skurk' && !x.slut && S.armies.some((y: any) => y.i === x.i && y.vill) && fri(x.i) != null); if (!u) throw new Error('ingen skurk att värva'); H[2].i = fri(u.i); u.kand[p] = u.i; H[2].units = [{ t: 'riddare', n: 2 }]; }
+    for (let x = 0; x < S.players.length; x++) E.vis(S, x).forEach((v: any, i: number) => { if (v) S.seen[x][i] = 1; }); P.d.l.bas = JSON.parse(JSON.stringify(S)); return { fynd: S.fynd, hem, namn: Q.heroes.map((h: any) => h.name), tredje: H[2] && E.hero(S, H[2].hero).name };
+  },
+  '/handel'(q) {
+    const P = parti()!, S = P.d.l.S as any, E = Engine.motorFor(S) as any, p = Number(q.get('p') ?? 0), Q = S.players[p], hem = S.cities[p].i, k = S.kop;
+    const fri = (r: number) => E.NB[r].find((i: number) => E.cost(S, i) && !E.at(S, i).length && !E.cityAt(S, i) && !E.siteAt(S, i));
+    Q.gold = 5000; while (E.heroes(S, p).length < 3) E.hire(S, p, hem); const H = E.heroes(S, p) as any[], stad = S.cities.find((c: any) => c.wild && c.owner !== p && c.i !== k.i && fri(c.i) != null && !E.NB[k.i].includes(c.i)); if (!stad) throw new Error('ingen stad med legoknektar');
+    for (const a of H) a.path = []; H[0].i = fri(k.i); H[1].i = fri(stad.i); H[2].i = hem; for (const a of H.slice(0, 2)) a.units = [{ t: S.cities[p].can[0], n: 6 }]; k.sett[p] = [...k.varor]; Q.lego = { ...Q.lego, [S.cities.indexOf(stad)]: 0 };
+    const mot = q.get('mot'); let andra = null; if (mot != null) { const r = Number(mot); S.players[r].gold = 5000; const a = E.heroes(S, r)[0]; a.i = fri(k.i); a.path = []; k.sett[r] = [...k.varor]; andra = a.id; }
+    for (let x = 0; x < S.players.length; x++) E.vis(S, x).forEach((v: any, i: number) => { if (v) S.seen[x][i] = 1; }); P.d.l.bas = JSON.parse(JSON.stringify(S)); return { kop: k.i, varor: k.varor, lego: stad.i, vild: stad.wild, hem, a: H.map(a => a.id), rutor: H.map(a => a.i), andra };
+  },
+  '/andra'(_q, b) {
+    const S = parti()!.d.l.S as any, p = b.p ?? 0, Q = S.players[p]; if (b.guld != null) Q.gold = b.guld; if (b.lager != null) { const c = S.cities.find((c: any) => c.i === b.stad); for (const t in c.stock) c.stock[t] = b.lager; }
+    if (b.salt) S.kop.varor[S.kop.varor.indexOf(b.salt)] = null; if (b.vilda) for (const a of [...S.armies, ...parti()!.d.l.bas.armies]) if (a.owner === p && a.hero) a.units = [...a.units, { t: 'goblin', n: 5 }]; if (b.kopt != null) S.kop.kopt[p] = b.kopt; if (b.hyrd != null) Q.lego[S.cities.findIndex((c: any) => c.i === b.hyrd)] = S.turn; return {};
+  },
+  '/marschfynd'(q) {
+    const P = parti()!, S = P.d.l.S as any, E = Engine.motorFor(S) as any, p = Number(q.get('p') ?? 0), F = Object.keys(E.FOREMAL).filter(f => !E.FOREMAL[f].odjur && !E.FOREMAL[f].led), a = E.heroes(S, p)[0], h = E.hero(S, a.hero), led = (i: number) => E.cost(S, i) && !E.at(S, i).length && !E.cityAt(S, i) && !E.siteAt(S, i), bar = (f: string) => { S.gomda = S.gomda.filter((x: string) => x !== f); return f; };
+    const i = [...S.map.keys()].find((i: number) => led(i) && E.dist(i, S.cities[p].i) > 2 && E.dist(i, S.cities[p].i) < 7 && E.NB[i].some((n: number) => led(n)))!, m = E.NB[i].find((n: number) => led(n))!; a.i = i; a.path = []; h.upp = null; h.fm = F.slice(0, 3).map(bar); S.fynd = [{ p, h: h.id, f: bar(F[4]) }];
+    S.sites.push({ i: m, kind: 'chest', done: false, deep: true }); E.REGEL.fKista = 1; for (let x = 0; x < S.players.length; x++) E.vis(S, x).forEach((v: any, i: number) => { if (v) S.seen[x][i] = 1; }); P.d.l.bas = JSON.parse(JSON.stringify(S)); return { mal: { [i]: m }, a: a.id, h: h.id };
+  },
+  '/regler'(q) { const { l } = parti()!.d; for (const S of [l.S, l.bas] as any[]) { const K = (Engine.motorFor(S) as any).KARTA; S.karta = JSON.parse(JSON.stringify({ ...K, regler: { ...K.regler, mal: Number(q.get('mal')), bitar: Number(q.get('bitar')) } })); } return {}; },
+  '/bar'() { const P = parti()!, S = P.d.l.S as any; const ut = S.players.map((q: any, p: number) => { const f = ['klinga', 'krona', 'brynja', 'stovlar'][p]; for (const h of q.heroes) h.fm = [f]; S.gomda = S.gomda.filter((x: string) => x !== f); return f; }); P.d.l.bas = JSON.parse(JSON.stringify(S)); return { ut }; }, // alla hjältar bär något
+  '/robot'(q) { tyst = q.get('tyst') === '1'; return {}; },
+  '/robotut'() { for (const x of rob) x.k?.ws.close(); return {}; },
+  async '/robotin'() { for (const [p, x] of rob.entries()) await robotIn(x, p); return {}; },
+  '/tider'(_q, b) { Object.assign(tider, b); return tider; },
+  '/skicka'(_q, b) { const pa = [...(server!.hall as any).partier.values()][0]; pa.platser[b.p]?.klient?.send(b.m); return {}; },
+  '/robotskicka'(_q, b) { rob[b.r ?? 0].k!.skicka(b.m as FranKlient); return {}; },
+  '/lage'(q) {
+    const P = parti(); if (!P) return { finns: false }; const p = Number(q.get('p') ?? 0), { d } = P, vy = vyFor((P as any).h, d.l, p); return { finns: true, fas: d.fas, paus: d.paus, tur: d.l.S.turn, val: d.val, strider: d.strider.map(x => ({ i: x.b.i, ao: x.b.ao, dp: x.b.dp, runda: x.b.round, done: x.b.done, missade: x.missade, av: x.av })), platser: d.platser.map(({ nyckelhash: _, ...x }) => x), rapport: d.rapporter[p], vy, win: d.l.S.win, logg, robotar: rob.map(x => x.r.antal) };
+  },
+};
+await upp();
+createServer((req, res) => {
+  let t = ''; req.on('data', d => { t += d; }); req.on('end', () => { void (async () => {
+    const u = new URL(req.url!, 'http://x'), f = vag[u.pathname]; let svar: unknown, kod = 200;
+    try { svar = f ? await f(u.searchParams, t ? JSON.parse(t) : {}) : (kod = 404, { fel: 'finns inte' }); } catch (e) { kod = 500; svar = { fel: e instanceof Error ? e.stack : String(e) }; }
+    res.writeHead(kod, { 'content-type': 'application/json' }); res.end(JSON.stringify(svar));
+  })(); });
+}).listen(PORT + 1, '127.0.0.1', () => console.log(`provserver på ${PORT}, styrs på ${PORT + 1}`));
+const slut = () => { void ner().then(() => { rmSync(mapp, { recursive: true, force: true }); process.exit(0); }); }; process.on('SIGTERM', slut); process.on('SIGINT', slut);

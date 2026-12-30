@@ -5,10 +5,13 @@
 # Granskningens prov, större: PARTIER=300 FRO=2 node prov/kaos.prov.ts   LAGEN=60 FRO=2 node prov/granskning.prov.ts
 # Föremål, klasser och uppdrag, större: PARTIER=110 LAGEN=60 FRO=3 node prov/foremal.prov.ts
 # Belastningen (S6), körs för hand:  nice -n 10 node prov/matning.ts tio allt   Fallen och BROMS, HEAP, SEK förklaras i filen
+# Bara provet av servern som eget program:  bash prov/kor.sh program   (node prova.mjs kör det och varje provfil för sig)
 # Typkontrollen behöver TypeScript. Sätt TSC till filen tsc, annars hoppas den över.
 cd "$(dirname "$0")/.." || exit 1; FEL=0
+if [ "$1" != program ]; then
 if [ -n "$TSC" ]; then nice -n 10 "$TSC" -p . && echo "Typerna stämmer" || FEL=1; else echo "TSC är inte satt: typkontrollen hoppas över"; fi
 for f in prov/*.prov.ts; do echo "== $f"; nice -n 10 node "$f" || FEL=1; done
+fi
 echo "== servern som eget program"
 P=${PORT:-8791}; T=$(mktemp); D=$(mktemp -d); trap 'rm -rf "$T" "$D"' EXIT
 FURSTBANE_PORT=$P FURSTBANE_LOKALT=1 FURSTBANE_DATA=$D nice -n 10 node server/index.ts >"$T" 2>&1 & S=$!

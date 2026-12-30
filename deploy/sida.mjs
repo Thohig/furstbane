@@ -2,7 +2,8 @@
 // Namnet kommer ur en hemlighet i Actions. Loggen är publik, så adressen skrivs aldrig ut, inte heller när något är fel.
 // Urvalet av filer görs av verktyg/sida/pages.js, samma skript som förut.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,8 +15,9 @@ if (!namn) slut('hemligheten FURSTBANE_SERVER saknas. Sidan byggs inte');
 if (!/^(?=.{4,253}$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(namn)) slut('FURSTBANE_SERVER ska bara vara serverns namn, utan https:// och utan väg');
 const TOM = '<meta name="furstbane-server" content="">', FULL = `<meta name="furstbane-server" content="wss://${namn}/furstbane">`;
 
-try { console.log(execFileSync(process.execPath, [join(ROT, 'verktyg/sida/pages.js')], { encoding: 'utf8' }).trim()); } catch (e) { slut('urvalet av filer gick inte: ' + `${e.stdout ?? ''}`.trim()); }
-cpSync(join(ROT, 'verktyg/sida/pages'), ut, { recursive: true });
+const T = mkdtempSync(join(tmpdir(), 'furstbane-sida-')); process.on('exit', () => rmSync(T, { recursive: true, force: true }));
+try { console.log(execFileSync(process.execPath, [join(ROT, 'verktyg/sida/pages.js'), T], { encoding: 'utf8' }).trim()); } catch (e) { slut('urvalet av filer gick inte: ' + `${e.stdout ?? ''}`.trim()); }
+cpSync(join(T, 'pages'), ut, { recursive: true });
 const fil = join(ut, 'index.html'), html = readFileSync(fil, 'utf8');
 if (html.split(TOM).length !== 2) slut('sidans index.html ska ha exakt en tom plats för adressen');
 writeFileSync(fil, html.replace(TOM, () => FULL));
