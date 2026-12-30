@@ -10,6 +10,8 @@
 set -eu
 UT="${1:?ange filen, till exempel furstbane.tgz}"
 case "$UT" in /*) ;; *) UT="$PWD/$UT" ;; esac
+# misslyckas packningen ska inget äldre paket ligga kvar och kopieras till servern
+rm -f "${UT:?}"
 HAR=$(cd "$(dirname "$0")" && pwd)
 cd "$HAR/.."
 P=$(mktemp -d)

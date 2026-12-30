@@ -12,7 +12,7 @@ const IMPORT = /\b(from|import)(\s*\(?\s*)'(\.{1,2}\/[^'\n]+)\.ts'/g;
 /** Ger koden utan typer. Kastar om något i den fortfarande pekar på en .ts-fil */
 export function tillJs(text, namn = 'koden') {
   const kod = modul.stripTypeScriptTypes(text, { mode: 'strip' }).replace(IMPORT, "$1$2'$3.js'");
-  const rad = kod.split('\n').findIndex(r => /\.[cm]?ts['"`]/.test(r));
+  const rad = kod.split('\n').findIndex(r => /\.[cm]?ts['"`?#]|\.d\.js'/.test(r));
   if (rad >= 0) throw new Error(`${namn}:${rad + 1} pekar på en .ts-fil: ${kod.split('\n')[rad].trim()}`);
   return kod;
 }
