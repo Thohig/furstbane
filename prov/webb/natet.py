@@ -94,6 +94,7 @@ def ensamstrid(s): # en enda egen strid: bara den första hjälten går
     r = s.p.evaluate("async () => { const [a, i] = Object.entries(__mal)[0], x = spel.S.armies.find(q => q.i === +a && q.owner === spel.jag); return (await spel.K.order({o:'marsch', a:x.id, till:i})).ok; }"); return kolla(r, 'en hjälte är på väg till en strid')
 
 OPPNA = {'hjälpen':'#bHelp', 'lämna-frågan':'lamna', 'Furstar':'#bFurst', 'Skattkarta':'#bSkatt', 'staden':'stad', 'ljudet':'#ljud'}
+# stridens eget tips får ligga över fältet, hur långt det räcker beror på språket
 def oppet(w): # en ruta är öppen när den egna striden börjar: striden ska synas och gå att spela direkt, med klockan framme
     for namn, o in OPPNA.items():
         s = Sida(w); s.nytt(tider={'marsch':1500, 'val':60000, 'rundaForsta':60000, 'runda':60000}); s.p.wait_for_timeout(300); lagg(s, 0, '&bit=1')
@@ -103,7 +104,7 @@ def oppet(w): # en ruta är öppen när den egna striden börjar: striden ska sy
         if o == 'lamna': gick = gick and s.p.evaluate("() => !!document.querySelector('#dlg:not([hidden]) #lamnaRub')")
         if not kolla(gick, f'{namn} är öppen'): s.c.close(); continue
         s.bild('oppet-' + o.strip('#')); styr('/klar?p=0'); n = s.vanta(lambda n: s.p.evaluate('() => !!spel.F && !spel.F.busy'), 40, 'striden'); s.p.wait_for_timeout(400)
-        x = s.p.evaluate("""() => { const b = document.getElementById('btw'), W = innerWidth, H = innerHeight, fri = [[.5, .5], [.5, .3], [.25, .5], [.75, .5], [.5, .7]].filter(([x, y]) => { const e = document.elementFromPoint(W * x, H * y); return e && b.contains(e); }).length, k = document.getElementById('fTid'), r = document.getElementById('bRound').getBoundingClientRect(), o = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        x = s.p.evaluate("""() => { const b = document.getElementById('btw'), W = innerWidth, H = innerHeight, fri = [[.5, .5], [.5, .3], [.25, .5], [.75, .5], [.5, .7]].filter(([x, y]) => { const e = document.elementFromPoint(W * x, H * y); return e && (b.contains(e) || e.closest('#nyTips')); }).length, k = document.getElementById('fTid'), r = document.getElementById('bRound').getBoundingClientRect(), o = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
           return {ruta:!document.getElementById('dlg').hidden, ljud:!!document.querySelector('#ljudpanel:not([hidden])'), fri, tid:k && !k.hidden ? k.innerText.replace(/\\s+/g, ' ') : '', knapp:!!o && !!o.closest('#bRound')}; }"""); s.bild('oppet-' + o.strip('#') + '-strid')
         kolla(not x['ruta'] and not x['ljud'] and x['fri'] == 5 and x['knapp'] and x['tid'] != '', f'{namn}: striden ligger överst, med klocka och knapp {x}'); s.auto(True); n = s.vanta(lambda n: n['tur'] == 2 and n['fas'] == 'plan', 60, 'tur 2'); s.auto(False); n and s.lika(f'efter striden, {namn}'); s.c.close()
 

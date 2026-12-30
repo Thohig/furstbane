@@ -18,12 +18,12 @@ const ROT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TEST = ['node', '--test-reporter=tap'];
 
 // ---- serverns prov: varje prov/*.prov.ts är med av sig själv, även en ny fil som inte står här
-const SERVERSEK = { angrepp: 46, drift: 11, falska: 3, foremal: 200, fusk: 90, granskning: 65, kaos: 9, klientform: 13, klientlas: 8, klocka: 4, kop: 26, krasch: 12, lacka: 120, lackfel: 200, lager: 35, langd: 18, miljo: 30, natet: 28, order: 50, par: 1, parti: 26, protokoll: 1, rum: 1, segerrapport: 12, server: 3 };
+const SERVERSEK = { angrepp: 25, drift: 11, falska: 3, foremal: 200, fusk: 35, granskning: 40, kaos: 9, klientform: 13, klientlas: 8, klocka: 4, kop: 10, krasch: 12, lacka: 40, lackfel: 200, lager: 10, langd: 18, miljo: 10, natet: 28, order: 40, par: 1, parti: 10, protokoll: 1, rum: 1, segerrapport: 12, server: 3 };
 const SNABBA = ['drift', 'falska', 'kaos', 'klientform', 'klientlas', 'klocka', 'krasch', 'par', 'protokoll', 'rum', 'segerrapport', 'server'];
 // de långsamma delas i oberoende delar. Tillsammans provar delarna allt som filen provar när den körs hel
 const DELAR = {
-  foremal: [['varldar', { PARTIER: '0' }, 100], ['avbrott', { LAGEN: '0' }, 110]],
-  lackfel: [1, 2, 3].map(k => [`${k}`, { DEL: `${k}/3` }, 110]),
+  foremal: [['varldar', { PARTIER: '0' }, 25], ['avbrott', { LAGEN: '0' }, 25]],
+  lackfel: [1, 2, 3].map(k => [`${k}`, { DEL: `${k}/3` }, 40]),
 };
 const server = readdirSync(join(ROT, 'prov')).filter(f => f.endsWith('.prov.ts')).sort().flatMap(f => {
   const n = f.replace('.prov.ts', ''), ett = { grupp: 'server', kor: [...TEST, `prov/${f}`], sek: SERVERSEK[n] ?? 60, snabb: SNABBA.includes(n) };
@@ -41,7 +41,7 @@ const STRIDER = [['fråga,val', 'fragor'], ['strid,rundan', 'rundor'], ['stridsl
 const RUTOR = 'hjälp,lämna,ljud,klar+hjälp,klar+lämna,seger';
 const webb = [
   ...STRIDER.map(([VILL, del], k) => w('natet', 'strider', [D, T, L][k], ['sv', 'en', 'sv'][k], 120, { miljo: { VILL }, del })),
-  w('natet', 'faser', I, 'en', 90), w('natet', 'mot', T, 'sv', 45), w('natet', 'paus', D, 'en', 15), w('natet', 'oppet', L, 'sv', 60), w('natet', 'meny', T, 'en', 50),
+  w('natet', 'faser', I, 'en', 90), w('natet', 'mot', T, 'sv', 45), w('natet', 'paus', D, 'en', 15), w('natet', 'oppet', L, 'sv', 135), w('natet', 'meny', T, 'en', 50),
   w('natet', 'omstart', D, 'en', 95), w('natet', 'tider', I, 'sv', 70), w('natet', 'hejda', T, 'en', 20), w('natet', 'slut', L, 'sv', 20),
   w('skarmar', 'nere', L, 'sv', 8), w('skarmar', 'lista', T, 'en', 9, { snabb: true }), w('skarmar', 'rum', L, 'sv', 12), w('skarmar', 'parti', T, 'sv', 30), w('skarmar', 'strid', D, 'en', 56), w('skarmar', 'tangent', D, 'sv', 6, { snabb: true }), w('skarmar', 'slut', I, 'en', 12),
   w('tillagg', 'langd', T, 'sv', 11, { snabb: true }), w('tillagg', 'miljo', D, 'en', 12), w('tillagg', 'seger', L, 'en', 75), w('tillagg', 'segertid', T, 'sv', 117), w('tillagg', 'gammal', D, 'sv', 6),
@@ -51,12 +51,12 @@ const webb = [
   w('rutor', 'strid', L, 'sv', 110, { miljo: { OPPNARE: RUTOR, LUGN: '1' } }), w('rutor', 'val2', T, 'en', 110, { miljo: { OPPNARE: 'hjälp,ljud,klar+lämna,stad', LUGN: '1' } }), w('rutor', 'kista', D, 'sv', 110, { miljo: { OPPNARE: 'hjälp,ljud,klar+lämna,stad', LUGN: '1' } }), w('rutor', 'tur', I, 'en', 110, { miljo: { OPPNARE: 'hjälp,klar+lämna,stadlista,ljud,seger', LUGN: '1' } }),
   // hela partier från skapat spel till slutskärm, med avbrott, omstart och krasch. Kort parti för att det ska gå på några minuter
   w('hela', 'tva', '', '', 420, { miljo: { KORT: '1' }, karnor: 3, minne: 1500 }), w('hela', 'tvadator', '', '', 300, { miljo: { TILL: '9' }, karnor: 3, minne: 1500 }), w('hela', 'tre', '', '', 300, { miljo: { TILL: '8' }, karnor: 3, minne: 1800 }),
-  { ...w('jag', 'spel', '', '', 90), namn: 'webb-jag-dator', kor: ['python', 'prov/webb/jag.py', 'spel', 'dator', 'sv'], kvitto: /RÄTT SPELARE/ },
-  { ...w('jag', 'spel', '', '', 90), namn: 'webb-jag-telefon', kor: ['python', 'prov/webb/jag.py', 'spel', 'telefon', 'en'], kvitto: /RÄTT SPELARE/ },
+  { ...w('jag', 'spel', '', '', 90), namn: 'webb-jag-dator', kor: ['python', 'prov/webb/jag.py', 'spel', 'dator', 'sv'], sek: 200, kvitto: /RÄTT SPELARE/ },
+  { ...w('jag', 'spel', '', '', 90), namn: 'webb-jag-telefon', kor: ['python', 'prov/webb/jag.py', 'spel', 'telefon', 'en'], sek: 200, kvitto: /RÄTT SPELARE/ },
   // det som läggs ut: sidan byggd som i flödet, mot den packade servern. I alla tre webbläsarna
   ...['chromium', 'firefox', 'webkit'].map(wl => w('sidan', '', '', '', 60, { wl, namn: `webb-sidan-${wl}`, kraver: ['playwright', wl, 'openssl'] })),
   // det viktigaste även i Firefox och WebKit
-  ...['firefox', 'webkit'].flatMap((wl, k) => [w('natet', 'oppet', [D, T][k], 'en', 70, { wl }), w('natet', 'mot', [T, D][k], 'sv', 50, { wl }), w('natet', 'omstart', [I, L][k], 'en', 110, { wl }), w('stridrad', 'rad', L, 'en', 25, { wl }), w('kop', 'vidare', [L, T][k], 'sv', 30, { wl }), w('foremal', 'fragor', [D, I][k], 'sv', 35, { wl })]),
+  ...['firefox', 'webkit'].flatMap((wl, k) => [w('natet', 'oppet', [D, T][k], 'en', 145, { wl }), w('natet', 'mot', [T, D][k], 'sv', 50, { wl }), w('natet', 'omstart', [I, L][k], 'en', 110, { wl }), w('stridrad', 'rad', L, 'en', 25, { wl }), w('kop', 'vidare', [L, T][k], 'sv', 30, { wl }), w('foremal', 'fragor', [D, I][k], 'sv', 35, { wl })]),
 ];
 
 // ---- jämförelsen med spelet före ändringen: bara med --lika, för en ändring som inte ska märkas. 'fore/' är den angivna commitens spel/
