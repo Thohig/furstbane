@@ -6,6 +6,7 @@ import type { Granser, Tider } from '../delat/tal.ts';
 import type { Handelse, In, Langd, Tomma, Ut, Seger } from '../delat/protokoll.ts';
 import type { Strid } from '../delat/motor.ts';
 import type { Partilage, Svar } from '../delat/vy.ts';
+import { arEnsam } from './rum.ts';
 import type { Partiplats } from './rum.ts';
 
 /** Höjs när filen ändras. En fil med ett annat nummer går inte att läsa */
@@ -63,10 +64,10 @@ export interface Sparat {
 export interface Lager {
   las(id: string): string | null;
   /** vilar: partiet är pausat eller slut, och får tas bort när det blir fullt */
-  skriv(id: string, text: string, vilar: boolean): void;
+  skriv(id: string, text: string, vilar: boolean, ensam: boolean): void;
   bort(id: string): void;
-  /** inget mer får plats, inte ens om de vilande tas bort */
-  fullt(): boolean;
+  /** inget mer får plats, inte ens om de vilande tas bort. Partier mot datorn (ensam) har egna tak */
+  fullt(ensam: boolean): boolean;
   /** anropas i stället för bort() när ett vilande parti måste bort för att göra plats */
   kasta: (id: string) => void;
 }
@@ -86,14 +87,13 @@ export interface Inlast { partier: Sparat[]; /** nycklarna till partier från en
 
 export class Fillager implements Lager {
   private val: Lagerval;
-  private poster = new Map<string, { byte: number; andrad: number; vilar: boolean }>();
-  private byte = 0;
+  private poster = new Map<string, { byte: number; andrad: number; vilar: boolean; ensam: boolean }>();
   kasta = (id: string): void => this.bort(id);
   constructor(val: Lagerval) { this.val = val; mkdirSync(val.mapp, { recursive: true, mode: 0o700 }); }
   private fil(id: string, slut = 'json'): string { return `${this.val.mapp}/${id}.${slut}`; }
 
   las(id: string): string | null { try { return readFileSync(this.fil(id), 'utf8'); } catch { return null; } }
-  skriv(id: string, text: string, vilar: boolean): void {
+  skriv(id: string, text: string, vilar: boolean, ensam: boolean): void {
     const tmp = this.fil(id, 'tmp');
     try { writeFileSync(tmp, text, { mode: 0o600 }); renameSync(tmp, this.fil(id)); } catch (e) {
       // en halv fil får inte ta plats på en disk som redan är full
@@ -102,19 +102,22 @@ export class Fillager implements Lager {
       const post = this.poster.get(id); if (post && !vilar) post.vilar = false;
       throw e;
     }
-    this.minns(id, Buffer.byteLength(text), this.val.datum(), vilar);
-    this.stada(id);
+    this.poster.set(id, { byte: Buffer.byteLength(text), andrad: this.val.datum(), vilar, ensam });
+    this.stada(ensam, id);
   }
-  bort(id: string): void { this.glom(id); rmSync(this.fil(id), { force: true }); rmSync(this.fil(id, 'tmp'), { force: true }); }
-  fullt(): boolean { return this.over(1) && ![...this.poster.values()].some(x => x.vilar); }
+  bort(id: string): void { this.poster.delete(id); rmSync(this.fil(id), { force: true }); rmSync(this.fil(id, 'tmp'), { force: true }); }
+  fullt(ensam: boolean): boolean { return this.over(ensam, 1) && ![...this.poster.values()].some(x => x.ensam === ensam && x.vilar); }
 
-  private over(till = 0): boolean { return this.poster.size + till > this.val.granser.filer || this.byte > this.val.granser.filerByte; }
-  private glom(id: string): void { this.byte -= this.poster.get(id)?.byte ?? 0; this.poster.delete(id); }
-  private minns(id: string, byte: number, andrad: number, vilar: boolean): void { this.glom(id); this.poster.set(id, { byte, andrad, vilar }); this.byte += byte; }
-  /** över taken: de som har vilat längst tas bort först, aldrig ett parti som pågår */
-  private stada(utom?: string): void {
-    while (this.over()) {
-      const aldst = [...this.poster].filter(([id, x]) => x.vilar && id !== utom).sort((a, b) => a[1].andrad - b[1].andrad)[0];
+  private over(ensam: boolean, till = 0): boolean {
+    const { filer, filerByte, ensamFiler, ensamFilerByte } = this.val.granser;
+    let antal = till, byte = 0;
+    for (const x of this.poster.values()) if (x.ensam === ensam) { antal++; byte += x.byte; }
+    return antal > (ensam ? ensamFiler : filer) || byte > (ensam ? ensamFilerByte : filerByte);
+  }
+  /** över taken: de av samma slag som har vilat längst tas bort först, aldrig ett parti som pågår */
+  private stada(ensam: boolean, utom?: string): void {
+    while (this.over(ensam)) {
+      const aldst = [...this.poster].filter(([id, x]) => x.ensam === ensam && x.vilar && id !== utom).sort((a, b) => a[1].andrad - b[1].andrad)[0];
       if (!aldst) return;
       this.kasta(aldst[0]);
       if (this.poster.has(aldst[0])) this.bort(aldst[0]);
@@ -142,17 +145,17 @@ export class Fillager implements Lager {
         // går inte att fortsätta, men får ligga kvar tills den är för gammal: då får spelaren veta varför, och versionen går att backa
         const gammal = d.format !== FORMAT || d.ver !== ver || d.l.S.v !== ver;
         if (gammal) ut.gamla.push(...hashar); else ut.partier.push(d);
-        this.minns(id, Buffer.byteLength(text), d.andrad, gammal || d.paus || d.fas === 'slut');
+        this.poster.set(id, { byte: Buffer.byteLength(text), andrad: d.andrad, vilar: gammal || d.paus || d.fas === 'slut', ensam: arEnsam(d.platser) });
       } catch { this.trasig(id); }
     }
-    this.stada();
+    this.stada(false); this.stada(true);
     ut.partier = ut.partier.filter(d => this.poster.has(d.id));
     logg(`Sparade partier: ${ut.partier.length}`);
     return ut;
   }
   /** Läggs undan i sju dygn */
   trasig(id: string): void {
-    this.glom(id);
+    this.poster.delete(id);
     const nu = this.val.datum() / 1000;
     // tiden räknas från nu: annars försvinner ett parti som var pausat länge redan vid nästa start
     try { renameSync(this.fil(id), this.fil(id, 'trasig')); utimesSync(this.fil(id, 'trasig'), nu, nu); } catch { /* den ligger kvar till nästa start */ }

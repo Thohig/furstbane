@@ -28,7 +28,7 @@ export interface Klient {
   send(m: FranServer): void;
 }
 
-export type TillParti = Exclude<FranKlient, { t: 'hej' | 'skapa' | 'ga-in' | 'rike' | 'val' | 'starta' }>;
+export type TillParti = Exclude<FranKlient, { t: 'hej' | 'skapa' | 'mot-datorn' | 'ga-in' | 'rike' | 'val' | 'starta' }>;
 export interface Partiplats { typ: 'manniska' | 'ai'; rike: number; namn: Namn | null; nyckelhash: string | null }
 export interface Utgang { ut(p: number, m: FranServer): void; klar(): void }
 export interface Partistart extends Utgang {
@@ -37,13 +37,19 @@ export interface Partistart extends Utgang {
   /** i spelarordning: platser[p] */
   platser: Partiplats[];
 }
+/** Bara en människa från början. Ett parti där de andra har lämnat räknas inte hit */
+export const arEnsam = (platser: readonly { typ: 'manniska' | 'ai' }[]): boolean => platser.filter(x => x.typ === 'manniska').length === 1;
 export interface Parti {
+  /** pausat eller slut */
   readonly pausad: boolean;
+  readonly avgjort: boolean;
   anslut(p: number): void;
   bruten(p: number): void;
   ta(p: number, m: TillParti): void;
   /** servern stänger: spara och stanna klockorna */
   stang(): void | Promise<void>;
+  /** glöm partiet och ta bort det som är sparat */
+  kasta(): void;
 }
 export interface Partifabrik {
   /** motorns VER */
@@ -89,7 +95,7 @@ interface Rum {
   start: { nar: number; avbryt: () => void } | null;
   avbrytStilla: () => void;
 }
-interface Pagaende { slag: 'parti'; id: string; platser: (Plats | null)[]; parti: Parti }
+interface Pagaende { slag: 'parti'; id: string; ensam: boolean; platser: (Plats | null)[]; parti: Parti }
 
 export interface Hallval { fabrik: Partifabrik; klocka: Klocka; tider: Tider; granser: Granser; logg(text: string): void }
 
@@ -107,18 +113,22 @@ export class Hall {
   /** alla som har sagt hej, och platsen de sitter på */
   private klienter = new Map<Klient, { plats: Plats | null; avbryt: (() => void) | null }>();
   private skapade: Takt;
+  private ensamStartade: Takt;
   private stanger = false;
 
   constructor(val: Hallval) {
     this.val = val;
     this.skapade = new Takt(val.granser.skapadePerTimme, 60 * 60_000, val.klocka.nu);
+    this.ensamStartade = new Takt(val.granser.ensamStartadePerTimme, 60 * 60_000, val.klocka.nu);
   }
 
   // ---- utåt
   get antalKlienter(): number { return this.klienter.size; }
-  rakna(): { partier: number; rum: number; pausade: number } {
-    const pausade = [...this.partier.values()].filter(p => p.parti.pausad).length;
-    return { partier: this.partier.size - pausade, rum: this.rum.size, pausade };
+  /** partier: de med flera människor som pågår. ensamma: de mot datorn som pågår. pausade: alla som vilar eller är slut */
+  rakna(): { partier: number; ensamma: number; rum: number; pausade: number } {
+    let partier = 0, ensamma = 0, pausade = 0;
+    for (const p of this.partier.values()) if (p.parti.pausad) pausade++; else if (p.ensam) ensamma++; else partier++;
+    return { partier, ensamma, rum: this.rum.size, pausade };
   }
   /** De öppna spelen, det senaste först. Fulla rum, och rum där ingen är ansluten, står inte med. */
   lista(): Listrad[] {
@@ -131,6 +141,9 @@ export class Hall {
     if (this.stanger) { k.send({ t: 'hejda', kod: 'omstart' }); return; }
     const plats = nyckel === undefined ? undefined : this.nycklar.get(sha(nyckel));
     if (nyckel !== undefined && !plats && this.uppdaterade.has(sha(nyckel))) { k.send({ t: 'hejda', kod: 'uppdaterad' }); return; }
+    // den som fortsätter ett pausat parti mot datorn behöver en ledig plats. Nyckeln gäller fortfarande, så det går att försöka igen
+    const hem = plats?.hem;
+    if (hem?.slag === 'parti' && hem.ensam && hem.parti.pausad && !hem.parti.avgjort && this.rakna().ensamma >= this.val.granser.ensammaIgen) { k.send({ t: 'hejda', kod: 'fullt' }); return; }
     this.klienter.set(k, { plats: null, avbryt: null });
     if (nyckel !== undefined && !plats) k.send({ t: 'nej', kod: 'nyckel' });
     if (!plats) {
@@ -170,7 +183,7 @@ export class Hall {
     if (!this.klienter.has(k)) return;
     if (!plats) {
       this.utanPlats(k);
-      const kod = m.t === 'skapa' ? this.skapa(k, m) : m.t === 'ga-in' ? this.gaIn(k, m.id) : 'fas';
+      const kod = m.t === 'skapa' ? this.skapa(k, m) : m.t === 'mot-datorn' ? this.motDatorn(k, m) : m.t === 'ga-in' ? this.gaIn(k, m.id) : 'fas';
       if (kod) nej(kod);
       return;
     }
@@ -178,7 +191,7 @@ export class Hall {
     if (hem.slag === 'parti') {
       const p = hem.platser.indexOf(plats);
       switch (m.t) {
-        case 'skapa': case 'ga-in': case 'rike': case 'val': case 'starta': nej('fas'); return;
+        case 'skapa': case 'mot-datorn': case 'ga-in': case 'rike': case 'val': case 'starta': nej('fas'); return;
         case 'lamna': plats.klient = null; this.utanPlats(k); break;
       }
       hem.parti.ta(p, m);
@@ -214,7 +227,7 @@ export class Hall {
 
   /** Lägg in ett sparat parti. Alla är frånkopplade tills de kommer med sin nyckel. */
   aterta(id: string, platser: Partiplats[], skapa: (u: Utgang) => Parti): void {
-    this.laggIn(id, hem => platser.map(x => (x.namn && x.nyckelhash
+    this.laggIn(id, arEnsam(platser), hem => platser.map(x => (x.namn && x.nyckelhash
       ? { hem, namn: x.namn, hash: x.nyckelhash, ip: '', klient: null, rike: x.rike, avbrytBort: null } : null)), skapa);
   }
 
@@ -252,8 +265,32 @@ export class Hall {
     return null;
   }
 
+  /** Ett parti mot datorn börjar direkt. De andra rikena lottas */
+  private motDatorn(k: Klient, m: In<'mot-datorn'>): Kod | null {
+    const g = this.val.granser, egna = [...this.partier.values()].filter(p => p.ensam && p.platser.some(x => x?.ip === k.ip));
+    if (this.rakna().ensamma >= g.ensamma) return 'server-full';
+    // samma adress får inte fylla lagret med partier som ingen fortsätter: då försvinner dess egna äldsta, aldrig någon annans
+    const over = egna.length + 1 - g.ensammaPerAdress, vilar = egna.filter(p => p.parti.pausad).slice(0, Math.max(0, over));
+    if (vilar.length < over) return 'manga';
+    if (!this.ensamStartade.ta(k.ip)) return 'manga';
+    for (const p of vilar) p.parti.kasta();
+    const riken = blanda([0, 1, 2, 3].filter(f => f !== m.rike)), nyckel = randomBytes(16).toString('hex'), hash = sha(nyckel);
+    if (m.rike !== null) riken.unshift(m.rike);
+    const platser = riken.slice(0, m.antal).map((rike, i): Partiplats => (i ? { typ: 'ai', rike, namn: null, nyckelhash: null } : { typ: 'manniska', rike, namn: k.namn, nyckelhash: hash }));
+    let p: Pagaende;
+    try { p = this.nyttParti(this.nyttId(), { antal: m.antal, tomma: 'ai', langd: m.langd }, platser, hem => platser.map(x => (x.typ === 'manniska' ? { hem, namn: k.namn, hash, ip: k.ip, klient: null, rike: x.rike, avbrytBort: null } : null))); } catch (e) {
+      this.val.logg(`Partiet gick inte att skapa: ${felText(e)}`);
+      return 'server-full';
+    }
+    this.satt(k, p.platser[0]!);
+    k.send({ t: 'valkommen', namn: k.namn, nyckel, parti: p.id });
+    p.parti.anslut(0);
+    return null;
+  }
+
   private gaIn(k: Klient, id: string): Kod | null {
-    if (this.partier.has(id)) return 'startat';
+    const p = this.partier.get(id);
+    if (p) return p.ensam ? 'borta' : 'startat'; // ett parti mot datorn finns inte för någon annan
     const r = this.rum.get(id);
     if (!r) return 'borta';
     const ledig = r.platser.indexOf(null);
@@ -336,9 +373,7 @@ export class Hall {
     }));
     let p: Pagaende;
     try {
-      p = this.laggIn(r.id, () => med, u => this.val.fabrik.skapa({
-        ...u, id: r.id, installning: { antal: r.antal, tomma: r.tomma, langd: r.langd }, platser,
-      }));
+      p = this.nyttParti(r.id, { antal: r.antal, tomma: r.tomma, langd: r.langd }, platser, () => med);
     } catch (e) {
       this.val.logg(`Partiet gick inte att skapa: ${felText(e)}`);
       return 'server-full';
@@ -353,8 +388,11 @@ export class Hall {
     return null;
   }
 
-  private laggIn(id: string, platser: (hem: Pagaende) => (Plats | null)[], skapa: (u: Utgang) => Parti): Pagaende {
-    const p = { slag: 'parti', id, platser: [] as (Plats | null)[] } as Omit<Pagaende, 'parti'> as Pagaende;
+  private nyttParti(id: string, installning: Partistart['installning'], platser: Partiplats[], sitter: (hem: Pagaende) => (Plats | null)[]): Pagaende {
+    return this.laggIn(id, arEnsam(platser), sitter, u => this.val.fabrik.skapa({ ...u, id, installning, platser }));
+  }
+  private laggIn(id: string, ensam: boolean, platser: (hem: Pagaende) => (Plats | null)[], skapa: (u: Utgang) => Parti): Pagaende {
+    const p = { slag: 'parti', id, ensam, platser: [] as (Plats | null)[] } as Omit<Pagaende, 'parti'> as Pagaende;
     p.platser = platser(p);
     p.parti = skapa({
       ut: (i, m) => p.platser[i]?.klient?.send(m),

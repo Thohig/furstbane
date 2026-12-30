@@ -10,6 +10,7 @@ import { arFranKlient } from '../delat/protokoll.ts';
 import type { FranServer } from '../delat/protokoll.ts';
 import { GRANSER, TIDER } from '../delat/tal.ts';
 import { vyFor } from '../delat/vy.ts';
+import { Tankeko } from '../server/klocka.ts';
 import { Minneslager } from '../server/lager.ts';
 import { nyFabrik } from '../server/parti.ts';
 import type { Partimotor } from '../server/parti.ts';
@@ -134,12 +135,14 @@ class Spelare {
   }
 }
 
-async function spela(fro: number): Promise<void> {
-  const r = tarning(fro), v = new Varld(fro), n = r.ta([2, 2, 3]), dator = r() < .25 ? 1 : 0, ms = () => r.ta([5, 40, 300]), alla: Spelare[] = [];
+/** ensam: ett parti mot datorn. Då går aldrig någon klocka, och datorn tar aldrig över */
+async function spela(fro: number, ensam = false): Promise<void> {
+  const r = tarning(fro), v = new Varld(fro), n = ensam ? 1 : r.ta([2, 2, 3]), dator = r() < .25 ? 1 : 0, ms = () => r.ta([5, 40, 300]), alla: Spelare[] = [];
   const ga = (t: number) => v.klocka.ga(t);
   for (let k = 0; k < n; k++) alla.push(new Spelare(v, fro * 100 + k, ms())); for (const s of alla) s.slinga(); await ga(2000);
-  alla[0].flik.K.sag({ t: 'skapa', antal: n + dator, tomma: 'ai', langd: 'normal', rike: null }); await ga(1500); const { id } = v.hall.lista()[0];
-  for (const s of alla.slice(1)) { s.flik.K.sag({ t: 'ga-in', id }); await ga(700); } if (dator) alla[0].flik.K.sag({ t: 'starta' }); await ga(17000); assert(v.parti, 'partiet startade');
+  if (ensam) { alla[0].flik.K.sag({ t: 'mot-datorn', antal: 2 + fro % 3, langd: r.ta(['normal', 'kort']), rike: fro % 4 }); await ga(1500); assert.deepEqual(v.hall.lista(), []); }
+  else { alla[0].flik.K.sag({ t: 'skapa', antal: n + dator, tomma: 'ai', langd: 'normal', rike: null }); await ga(1500); const { id } = v.hall.lista()[0];
+  for (const s of alla.slice(1)) { s.flik.K.sag({ t: 'ga-in', id }); await ga(700); } if (dator) alla[0].flik.K.sag({ t: 'starta' }); await ga(17000); } assert(v.parti, 'partiet startade');
   if (fro % 2) { const { l, fas } = v.parti.d; if (l.S.turn === 1 && fas === 'order') { vidKopen(l.S, [...Array(n).keys()], r.ta(['kopman', 'lego'] as const)); borjaTur(l); for (const s of alla) s.flik.trad.bryt(); await ga(3000); } } // hjältarna börjar vid köpen, och klienterna läser om vyn
   const efter = new Map<Spelare, number>(); let gammal = 0, sistTur = 0;
   const handelser: { [namn: string]: (s: Spelare) => Promise<void> | void } = {
@@ -159,6 +162,7 @@ async function spela(fro: number): Promise<void> {
   const namn = Object.keys(handelser); let nasta = v.klocka.nu() + 5000, varv = 0;
   while (alla.some(s => !s.slut)) {
     await ga(1000); assert(++varv < 40000, `partiet tog aldrig slut: ${lagetext(v, alla)}`); assert.deepEqual(v.fel, [], `frö ${fro}`);
+    if (ensam && v.parti) { const { d } = v.parti; assert(!d.platser[0].taget && !d.tidUte && !d.tak && d.platser[0].missade === 0 && d.strider.every(x => x.missade.every(m => m === 0)), 'datorn tog över i ett parti mot datorn'); assert(alla[0].flik.K.lage.frist === null, 'en klocka går i ett parti mot datorn'); }
     const P = v.parti; if (!P) { assert(alla.every(s => s.slut || s.steg === 'ansluter')); break; }
     if (P.d.fas !== 'slut' && v.klocka.nu() >= nasta) { const h = r.ta(namn), s = r.ta(alla); prat(fro, v.klocka.nu() / 1000 | 0, P.d.l.S.turn, P.d.fas, h, s.p); rakna(h); await handelser[h](s); efter.clear(); /* händelsen kan ha tagit flera minuter, och då är det en ny eftersläpning */ nasta = v.klocka.nu() + r.hel(1, 90) * 1000; }
     const { d } = v.parti ?? P; if (d.l.S.turn !== sistTur || d.paus) { sistTur = d.l.S.turn; gammal = v.klocka.nu(); } assert(v.klocka.nu() - gammal < 900_000, `partiet står still: ${lagetext(v, alla)}`);
@@ -181,9 +185,10 @@ async function spela(fro: number): Promise<void> {
   }
   assert.deepEqual(v.fel, []); for (const s of alla) { s.flik.stang(); } rakna('partier');
 }
-function aterskapa(v: Varld, f: any, d: any, u: any) { const { Partimotor: M } = partimodul; const g = v.lager, om = { klocka: v.klocka, tider: TIDER, granser: GRANSER, logg: (t: string) => { v.fel.push(t); }, lager: g, datum: () => 1_800_000_000_000 + v.klocka.nu() }; const p = new M(om as any, { ut: (q, m) => u.ut(q, m), klar: () => { f.partier.delete(d.id); u.klar(); } }, d, false); f.partier.set(d.id, p); return p; }
+function aterskapa(v: Varld, f: any, d: any, u: any) { const { Partimotor: M } = partimodul; const g = v.lager, om = { klocka: v.klocka, tider: TIDER, granser: GRANSER, logg: (t: string) => { v.fel.push(t); }, lager: g, ko: new Tankeko(v.klocka), datum: () => 1_800_000_000_000 + v.klocka.nu() }; const p = new M(om as any, { ut: (q, m) => u.ut(q, m), klar: () => { f.partier.delete(d.id); u.klar(); } }, d, false); f.partier.set(d.id, p); return p; }
 const lagetext = (v: Varld, alla: Spelare[]) => { const d = v.parti?.d; return JSON.stringify({ tur: d?.l.S.turn, fas: d?.fas, paus: d?.paus, val: d?.val, platser: d?.platser.map(x => [x.taget, x.klar, x.missade]), strider: d?.strider.map(x => [x.b.i, x.b.round, x.b.done, x.kan, x.av, x.givet]), alla: alla.map(s => [s.p, s.steg, s.flik.K.S.turn, s.flik.K.nat.lage, s.flik.K.lage?.fas]) }); };
 const partimodul = await import('../server/parti.ts');
 
 for (let k = 0; k < PARTIER; k++) test(`parti med frö ${FRO * 1000 + k}`, () => spela(FRO * 1000 + k));
+for (let k = 0; k < PARTIER; k++) test(`parti mot datorn med frö ${FRO * 1000 + 500 + k}`, () => spela(FRO * 1000 + 500 + k, true));
 test('proven nådde det de skulle', () => { console.log(JSON.stringify(antal)); if (PARTIER >= 6) for (const x of ['strider', 'turer i klienten', 'jämförda lägen', 'marscher', 'köp', 'vakt', 'vara', 'hyra', 'omladdning', 'omstart']) assert(antal[x], `${x} kom aldrig`); });

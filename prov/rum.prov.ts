@@ -50,7 +50,7 @@ test('skapa, gå in, välj rike, starta', () => {
   assert([1, 3].includes(p.start.platser[2].rike));
   assert.deepEqual(p.start.installning, { antal: 3, tomma: 'ai', langd: 'normal' });
   assert.deepEqual(p.handelser, ['anslut 0', 'anslut 1']);
-  assert.deepEqual([hall.lista(), hall.rakna()], [[], { partier: 1, rum: 0, pausade: 0 }]);
+  assert.deepEqual([hall.lista(), hall.rakna()], [[], { partier: 1, ensamma: 0, rum: 0, pausade: 0 }]);
   const c = in_();
   hall.ta(c, { t: 'ga-in', id });
   hall.ta(c, { t: 'ga-in', id: 'aaaaaa' });
@@ -195,7 +195,7 @@ test('sparade partier läggs in igen och hittas med nyckeln', () => {
   assert.deepEqual([b2.namn, b2.sista('valkommen').parti], [b.namn, id]);
   assert.deepEqual(tva.fabrik.skapade[0].handelser, ['anslut 1']);
   tva.fabrik.skapade[0].pausad = true;
-  assert.deepEqual(tva.hall.rakna(), { partier: 0, rum: 0, pausade: 1 });
+  assert.deepEqual(tva.hall.rakna(), { partier: 0, ensamma: 0, rum: 0, pausade: 1 });
 });
 
 test('det som blir stående städas', () => {

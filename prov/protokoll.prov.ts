@@ -21,7 +21,7 @@ const STRID = ['broke', 'vill', 'klass', 'bon', ...['bless', 'curse', 'stone', '
 const under = (vag: string, l: string[]) => l.map(f => `${vag}.${f}`);
 const SEGER = ['vy', 'slut'].flatMap(t => [`${t}.seger.beloning.odjur`, `${t}.seger.rader[].i`, `${t}.seger.trupper[][].ater`, ...['verkan', 'fran', 'odjur', 'till'].map(f => `${t}.seger.foremal[].${f}`)]);
 const VALFRIA = new Set(['strid.strid.odjur', 'vy.vy.karta.langd', 'slut.S.karta.langd', ...SEGER,
-  'hej.nyckel', 'o.namn', 'strid.magi', 'strid.magi.t', 'valkommen.nyckel', 'nej.nr',
+  'hej.nyckel', 'lamna.kasta', 'o.namn', 'strid.magi', 'strid.magi.t', 'valkommen.nyckel', 'nej.nr',
   ...under('vy.vy.players[].heroes[]', HJALTE), ...under('eget.eget.heroes[]', HJALTE), 'marsch.hjaltar[].klass',
   ...under('vy.vy.upp[]', UPPDRAG), ...under('eget.eget.upp[]', UPPDRAG),
   ...under('vy.vy.armies[]', ['vill', 'odjur', 'val', 'kop']), ...under('eget.eget.armies[]', ['vill', 'odjur', 'val', 'kop']), ...under('marsch.armeer[]', ['vill', 'odjur', 'dig']),

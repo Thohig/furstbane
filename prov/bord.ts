@@ -60,7 +60,7 @@ export class Bord {
     if (val.andra) {
       const { l } = this.parti.d;
       for (const S of [l.S]) val.andra(S, Engine.motorFor(S));
-      borjaTur(l); this.lagret().skriv(this.id, text(this.parti.d), false);
+      borjaTur(l); this.lagret().skriv(this.id, text(this.parti.d), false, this.manniskor().length === 1);
     }
   }
   private lagret(): Lager { return (this.parti as unknown as { u: { lager: Lager } }).u.lager; }

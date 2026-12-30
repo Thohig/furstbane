@@ -6,6 +6,7 @@ import type { Parti, Partifabrik, Partistart, TillParti } from '../server/rum.ts
 
 export class Latsasparti implements Parti {
   pausad = false;
+  avgjort = false;
   stangt = false;
   tur = 1;
   /** allt hallen har sagt, för proven */
@@ -33,6 +34,7 @@ export class Latsasparti implements Parti {
     this.alla();
   }
   stang(): void { this.stangt = true; }
+  kasta(): void { this.stangt = true; this.start.klar(); }
   lage(): Lage {
     return {
       fas: 'order', tur: this.tur, kvar: null,

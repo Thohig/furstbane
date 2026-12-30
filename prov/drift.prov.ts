@@ -18,9 +18,9 @@ const med = (f: (mapp: string) => void | Promise<void>) => async () => { const m
 const lagret = (mapp: string, logg: string[] = []) => new Fillager({ mapp, granser: GRANSER, tider: TIDER, logg: x => { logg.push(x); }, datum: Date.now });
 
 test('misslyckas en sparning blir ingen halv fil kvar: på en full disk tar den plats från nästa', med(mapp => {
-  const l = lagret(mapp); l.skriv('hel001', 'x', false);
+  const l = lagret(mapp); l.skriv('hel001', 'x', false, false);
   mkdirSync(`${mapp}/fel001.json`, { recursive: true, mode: 0o700 }); // en mapp i vägen: bytet av namn går inte
-  assert.throws(() => l.skriv('fel001', 'x'.repeat(1000), false));
+  assert.throws(() => l.skriv('fel001', 'x'.repeat(1000), false, false));
   assert.deepEqual(readdirSync(mapp).sort(), ['fel001.json', 'hel001.json']);
 }));
 
@@ -70,7 +70,7 @@ test('ett parti som väcks medan disken är full tas inte bort för att göra pl
   const b = new Bord('MM', { k: 7, mapp, granser: { filer: 2 } }).in(0, 1).ut(0, 1).ga(61); assert.equal(b.parti.pausad, true);
   renameSync(mapp, `${mapp}-x`); b.in(0, 1); assert.equal(b.parti.pausad, false); renameSync(`${mapp}-x`, mapp);
   const l = (b.parti as unknown as { u: { lager: Fillager } }).u.lager; // samma lager som partiet
-  l.skriv('annat1', 'x', false); l.skriv('annat2', 'x', false);
+  l.skriv('annat1', 'x', false, false); l.skriv('annat2', 'x', false, false);
   assert.equal(b.glomt, false); assert(readdirSync(mapp).includes('prov01.json'));
 }));
 

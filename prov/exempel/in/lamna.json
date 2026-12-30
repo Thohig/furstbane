@@ -1,3 +1,4 @@
 [
-  {"t":"lamna"}
+  {"t":"lamna"},
+  {"t":"lamna","kasta":true}
 ]

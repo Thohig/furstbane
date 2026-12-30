@@ -312,6 +312,6 @@ test('slumpade följder: inget låser sig, inget läcker, ingen får se en annan
     // ett fullt rum kan starta medan klockan går, så partierna avslutas efteråt
     for (let i = 0; i < 2; i++) { klocka.ga(TIDER.rumStilla * 2); for (const p of fabrik.skapade) p.start.klar(); }
     const h = hall as unknown as { nycklar: Map<string, unknown> };
-    assert.deepEqual([hall.antalKlienter, hall.rakna(), h.nycklar.size, klocka.antal], [0, { partier: 0, rum: 0, pausade: 0 }, 0, 0]);
+    assert.deepEqual([hall.antalKlienter, hall.rakna(), h.nycklar.size, klocka.antal], [0, { partier: 0, ensamma: 0, rum: 0, pausade: 0 }, 0, 0]);
   }
 });
