@@ -9,7 +9,7 @@ function sammanstall(har, svar) {
   const lagg = (m, id, namn, G, finns) => {
     const v = G.map((g, k) => finns[k] ? st.ett(g, m.sort === 'andel') : null); if (!v.some(Boolean)) return;
     const d = V === 2 && v[0] && v[1] ? st.skillnad(G[0], G[1]) : null;
-    rader.push({id, grupp:m.grupp, namn, sort:m.sort || 'tal', dec:m.dec == null ? 1 : m.dec, djup:!!m.djup, finns, v, d, grans:m.grans != null ? m.grans : m.sort === 'andel' ? .01 : v[0] ? Math.abs(v[0].v) * .02 : 0});
+    rader.push({id, grupp:m.grupp, namn, sort:m.sort || 'tal', dec:m.dec == null ? 1 : m.dec, djup:!!m.djup, finns, v, d, grans:m.grans != null ? m.grans : m.sort === 'andel' ? .01 : v[0] ? Math.max(.05, Math.abs(v[0].v) * .02) : 0});
   };
   MATT.forEach((m, i) => {
     let finns = har.map(h => !m.finns || !!m.finns(h)); const ra = svar.map(s => hela.map(k => s[k][i]));
@@ -65,7 +65,7 @@ function markdown(k, res) {
   };
   ut.push('## Mått', ''); tabell(H);
   if (V === 2) ut.push('**Så läses omdömet.**', '',
-    `- ${TEXT.skillnad}: säker, även med hänsyn till att många mått jämförs samtidigt, och stor nog att märkas (minst 1 procentenhet, eller 2 % av värdet i A).`, '- *säker men liten*: skillnaden finns, men är mindre än så.',
+    `- ${TEXT.skillnad}: säker, även med hänsyn till att många mått jämförs samtidigt, och stor nog att märkas (minst 1 procentenhet för andelar, annars minst 2 % av värdet i A och minst 0,05).`, '- *säker men liten*: skillnaden finns, men är mindre än så.',
     '- *osäker, kan vara slump*: utanför sin egen felmarginal, men med så här många mått är det väntat att något hamnar där. Mät igen med nya frön.', '- *för liten för att betyda något*: mindre än felmarginalen.', '- Skillnader för andelar är i procentenheter.', '');
   ut.push('## Vad versionerna har', '', rad(['', ...P]), rad(Array(V + 1).fill('---')), rad(['Antal furstar', ...k.har.map(h => h.furstar.join(', '))]), rad(['Sista turen', ...k.har.map(h => h.sistaTur)]));
   for (const n in NAMN) ut.push(rad([NAMN[n][0].toUpperCase() + NAMN[n].slice(1), ...k.har.map(h => h[n] ? 'ja' : 'nej')]));

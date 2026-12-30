@@ -7,7 +7,7 @@
 //   gissad            finns kan inte avgöras säkert. Måttet visas ändå om något parti gav annat än noll
 //   lista             varde ger {namn: tal}, och varje namn blir en egen rad. rad(namn) ger texten
 //   djup              visas under Fördjupning och bedöms för sig
-//   grans             så stor ska en skillnad vara för att betyda något. Utan grans: 1 procentenhet för andelar, annars 2 % av värdet i A
+//   grans             så stor ska en skillnad vara för att betyda något. Utan grans: 1 procentenhet för andelar, annars 2 % av värdet i A och minst 0,05
 'use strict';
 const RIKEN = ['Kungariket', 'Bergariket', 'Dödsriket', 'Skogsriket'], PLATSER = ['uppe till vänster', 'uppe till höger', 'nere till vänster', 'nere till höger', 'mitten uppe', 'mitten nere', 'vänster', 'höger'];
 const MATT = [], nytt = (...m) => MATT.push(...m);

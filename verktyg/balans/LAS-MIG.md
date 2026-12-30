@@ -27,11 +27,11 @@ Avbryts körningen: kör samma kommando igen, så fortsätter den. Färdiga part
 ## Så läses tabellen
 
 - **±** är 95 % felmarginal. För skillnaden räknas den inom varje par av partier med samma frö, inte från de två marginalerna var för sig.
-- **SKILLNAD** är säker och stor nog att märkas. *Säker men liten* finns, men är under 1 procentenhet eller 2 % av värdet.
+- **SKILLNAD** är säker och stor nog att märkas. *Säker men liten* finns, men är under 1 procentenhet, eller för annat än andelar under 2 % av värdet eller 0,05.
 - *Osäker* betyder utanför sin egen marginal. Tabellen har ett femtiotal mått, så ett par sådana väntas av ren slump. Mät igen med nya frön (`--fro 100001`) innan du tror på dem.
 - *För liten för att betyda något* bevisar inte att versionerna är lika. Marginalen visar hur stor en skillnad fortfarande kan vara.
 - Bestäm antalet partier i förväg. Den som spelar vidare tills något blir säkert får falska larm.
-- Med 4 000 partier är marginalen ungefär ±1,3 procentenheter för ett rike och ±1,8 för skillnaden mellan två versioner.
+- Med 4 000 partier är marginalen ungefär ±1,4 procentenheter för ett rike och ±1,9 för skillnaden mellan två versioner.
 
 ## En furste som spelar annorlunda
 
