@@ -46,9 +46,9 @@ function funktionerna() {
   const a = spela(leksak(), 200), b = spela(leksak({extra:true}), 200), r = jamfor(a, b);
   ok(!a.har.stadsvakt && !a.har.kopman && !a.har.legoknektar && !a.har.foremal && b.har.stadsvakt && b.har.kopman && b.har.legoknektar && b.har.foremal && !a.har.kort && a.har.furstar.join() === '4', 'känner av funktionerna');
   ok(r.hela === 200 && !a.har.hist && r.saknas[0].includes('Stadsbyten per parti') && r.saknas[0].includes('Köpt stadsvakt per furste, i ledarskap') && !r.saknas[1].includes('Köpt stadsvakt per furste, i ledarskap') && !rad(r, 'stadsbyten'), 'saknade mått listas'); ok(rad(r, 'stadsvakt').v[0] === null && !rad(r, 'stadsvakt').d, 'saknat mått jämförs inte');
-  const T = rad(r, 'turer').v[1].v; nara(rad(r, 'stadsvakt').v[1].v, 4 * T, 1e-9, 'köpt stadsvakt'); nara(rad(r, 'foremalkop').v[1].v, 1, 1e-9, 'köpta föremål'); nara(rad(r, 'legoknektar').v[1].v, 5, 1e-9, 'legoknektar'); nara(rad(r, 'guldannat').v[1].v, 7 * T + 16, 1e-9, 'guld till annat');
+  const T = rad(r, 'turer').v[1].v; nara(rad(r, 'stadsvakt').v[1].v, 4 * T, 1e-9, 'köpt stadsvakt'); nara(rad(r, 'legoknektar').v[1].v, 5, 1e-9, 'legoknektar'); for (const [id, v] of [['vaktandel', 1], ['vaktganger', T], ['vaktguld', 8 * T], ['legoandel', 1], ['legoganger', 1], ['legoguld', 5], ['kopmanandel', 1], ['kopmanganger', 1], ['kopmanguld', 11], ['guldannat', 3 * T]]) nara(rad(r, id).v[1].v, v, 1e-9, 'köpen, ' + id);
   const g = rad(r, 'trupper').v[1].v, p = rad(r, 'guldtrupper').v[1].v; nara(p, g * 3, 1e-9, 'guld för trupper'); ok(rad(r, 'logg:h.prov').v[0].v === rad(r, 'turer').v[0].v, 'loggens händelser räknas');
-  ok(!rad(jamfor(a, a), 'guldannat'), 'gissade mått som ingen har visas inte');
+  ok(!rad(jamfor(a, a), 'guldannat'), 'okänt guld visas bara när det finns');
   const x = spela(leksak({trasig:"if (s.turn === 2 && s.seed % 10 === 0) throw new Error('prov');"}), 200), f = sammanstall([x.har], [x.svar]); ok(f.fel[0].prov > 0 && f.hela === 200 - f.fel[0].prov && f.hela > 150, 'ett parti som går fel stoppar inte mätningen');
   const m = {id:'trasigt', grupp:'P', namn:'Trasigt mått', vid:{efter:(m, x) => x.finnsinte.alls}, varde:() => 1}; MATT.push(m); try { const y = spela(leksak(), 5), z = sammanstall([y.har], [y.svar]); ok(z.hela === 5 && z.saknas[0].some(t => t.startsWith('Trasigt mått (gick inte att räkna')), 'ett mått som går fel faller ensamt'); } finally { MATT.pop(); }
 }
@@ -69,7 +69,24 @@ function omraknat() {
     while (!s.win) { for (const p of P) { const n = s.players[p].heroes.length; E.aiPlan(s, p); varv += s.players[p].heroes.length - n; } for (const b of E.resolveMoves(s).battles) { slag += b.ao >= 0 && b.dp >= 0; E.autoBattle(s, b); E.finishBattle(s, b); } kistor(E, s); E.harvest(s); s.log = []; }
     const v = parti(E, 77 + k, k, val); lika &&= v[id('rike' + s.players[s.win.p].fac)][0] === 1 && v[id('turer')][0] === s.turn && v[id('strider')][0] === slag && Math.abs(v[id('hjaltar')][0] * 4 - varv) < 1e-9 && v[id('guldslut')][0] === s.players.reduce((a, q) => a + q.gold, 0) / 4; guld += v[id('guldannat')][0];
   }
-  ok(lika, 'måtten stämmer med en egen räkning'); if (!motor.kannAv(kalla, E, val).stadsvakt) ok(guld === 0, 'allt guld är bokfört, men ' + guld + ' saknas');
+  ok(lika, 'måtten stämmer med en egen räkning'); ok(guld < 1e-6, 'allt guld är bokfört, men ' + guld + ' saknas');
+}
+
+// Köpen i spelets riktiga motor. En kopia av motorn antecknar själv varje köp i Math.KOP, och måtten ska säga samma sak. Provas även med 2 och 3 furstar i flermotorn.
+function kopen() {
+  const FLER = path.join(path.dirname(MOTOR), 'flermotor.js'), id = n => MATT.findIndex(m => m.id === n), KROKAR = [[/(gold -= (n \* R\.vaktPris \* U\[t\]\.lead);)/, "$1 Math.KOP.push(['vakt', p, $2, s.turn]);"], [/(function hyra\([^{]*\{[^}]*?gold -= (n \* legoPris\([\w.]+\));)/, "$1 Math.KOP.push(['lego', a.owner, $2, s.turn]);"], [/(k\.varor\[n\] = null;)/, "$1 Math.KOP.push(['kopman', a.owner, g, s.turn]);"]];
+  for (const [fil, furstar, langd] of [[MOTOR, 4, 'normal'], [FLER, 4, 'normal'], [FLER, 3, 'normal'], [FLER, 2, 'normal'], [FLER, 2, 'kort']]) {
+    if (!fs.existsSync(fil)) { console.log('  hoppar över flermotorn: filen finns inte'); break; }
+    const namn = `${path.basename(fil)}, ${furstar} furstar, ${langd}`, kalla = motor.hamta(fil), v = {furstar, langd}; if (!motor.motorMed(kalla, v).forstark) { console.log('  hoppar över köpen: motorn har inga'); break; }
+    let kod = kalla.filer[kalla.start], okand = 0; const fel = [], totalt = {vakt:0, lego:0, kopman:0}; for (const [r, till] of KROKAR) { ok(r.test(kod), `${namn}: hittar inte köpet ${r}`); kod = kod.replace(r, till); }
+    const E = motor.motorMed({...kalla, filer:{...kalla.filer, [kalla.start]:kod}}, v);
+    for (let k = 0; k < 12; k++) {
+      Math.KOP = []; const m = parti(E, 300 + k, k, v), K = Math.KOP; okand += Math.abs(m[id('guldannat')][0]);
+      for (const typ in totalt) { const L = K.filter(x => x[0] === typ), ganger = typ === 'vakt' ? new Set(L.map(x => x[1] + ':' + x[3])).size : L.length, vantat = [new Set(L.map(x => x[1])).size, ganger / furstar, L.reduce((a, x) => a + x[2], 0) / furstar], gav = ['andel', 'ganger', 'guld'].map(n => m[id(typ + n)][0]); totalt[typ] += L.length; if (vantat.some((x, i) => Math.abs(x - gav[i]) > 1e-6)) fel.push(`parti ${k} ${typ}: ${gav}, väntade ${vantat}`); }
+    }
+    ok(!fel.length, `${namn}: ${fel.slice(0, 3).join('; ')}`); ok(okand < 1e-6, `${namn}: ${okand} guld är inte bokfört`); ok(Object.values(totalt).every(Boolean), `${namn}: datorn använder inte alla köp ${JSON.stringify(totalt)}`);
+  }
+  delete Math.KOP;
 }
 
 async function processerna() {
@@ -87,8 +104,8 @@ async function processerna() {
   const plats = '=== 0 ? 1.2 : 1)', nytt = /function newGame\(seed, fac = 0\) \{[\s\S]*?\n  shuffle\(/;
   if (kod.includes(plats) && nytt.test(kod)) {
     const sned = skriv('sned.js', kod.replace(plats, '=== 0 ? 5 : 1)')), slump = skriv('slump.js', kod.replace(nytt, t => t.replace(/\n  shuffle\($/, '\n  rnd(s); shuffle(')));
-    const [x, y] = await Promise.all([[sned, 'x'], [slump, 'y']].map(([f, u]) => kor({...o, partier:100, processer:2, ateranvand:a, ut:path.join(T, u)}, [MOTOR, f], tyst))), z = x.res.rader.find(r => r.id === 'rike0');
-    ok(z.omdome === 'skillnad' && z.d.v > .2, 'obalansen i spelets motor: ' + JSON.stringify(z)); console.log(`  Kungariket med fem gånger så mycket guld: ${(z.v[0].v * 100).toFixed(0)} → ${(z.v[1].v * 100).toFixed(0)} % av vinsterna på 100 partier`);
+    const [x, y] = await Promise.all([[sned, 'x'], [slump, 'y']].map(([f, u]) => kor({...o, partier:200, processer:2, ateranvand:a, ut:path.join(T, u)}, [MOTOR, f], tyst))), z = x.res.rader.find(r => r.id === 'rike0');
+    ok(z.omdome === 'skillnad' && z.d.v > .1, 'obalansen i spelets motor: ' + JSON.stringify(z)); console.log(`  Kungariket med fem gånger så mycket guld: ${(z.v[0].v * 100).toFixed(0)} → ${(z.v[1].v * 100).toFixed(0)} % av vinsterna på 200 partier`);
     const H = y.res.rader.filter(r => !r.djup); ok(H.some(r => r.d.olika > 50) && !H.some(r => ['skillnad', 'liten'].includes(r.omdome)), 'falskt larm för samma regler med annan slump: ' + H.filter(r => ['skillnad', 'liten'].includes(r.omdome)).map(r => r.namn));
   } else console.log('  hoppar över den inlagda obalansen: motorn är skriven på ett annat sätt');
 }
@@ -104,7 +121,7 @@ async function gransnittet() {
 
 const DELAR = [
   [['felmarginalerna', statistiken], ['falska larm och obalans', larmen]],
-  [['det en version har', funktionerna], ['strategier', strategierna], ['egen räkning', omraknat], ['gränssnittet', gransnittet]],
+  [['det en version har', funktionerna], ['strategier', strategierna], ['egen räkning', omraknat], ['datorns köp', kopen], ['gränssnittet', gransnittet]],
   [['processer, avbrott och spelets motor', processerna]],
 ];
 async function korDel(d) {

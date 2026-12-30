@@ -13,18 +13,22 @@ function plats(E, i, n) {
 
 // Det en furste har, för att se vad datorn köpte under sina order
 function bild(E, s, p) {
-  const q = s.players[p], falt = {}; let vakt = 0;
-  for (const a of s.armies) if (a.owner === p) { if (a.hero) for (const u of a.units) falt[u.t] = (falt[u.t] || 0) + u.n; else vakt += E.lead(a.units); }
-  return {guld:s.players.reduce((a, x) => a + x.gold, 0), falt, vakt, hjaltar:q.heroes.map(h => h.id), fast:q.heroes.filter(h => h.by != null && h.back > 0).map(h => h.id), foremal:q.heroes.reduce((a, h) => a + (h.fm || []).length, 0) + (s.fynd || []).filter(x => x.p === p).length};
+  const q = s.players[p], falt = {}, vakt = {}, lager = {};
+  for (const a of s.armies) if (a.owner === p) { const o = a.hero ? falt : vakt; for (const u of a.units) o[u.t] = (o[u.t] || 0) + u.n; }
+  for (const c of s.cities) if (c.owner === p) for (const t in c.stock) lager[t] = (lager[t] || 0) + c.stock[t];
+  return {guld:s.players.reduce((a, x) => a + x.gold, 0), falt, vakt, lager, lego:{...q.lego}, bestallt:s.armies.reduce((a, x) => a + (x.owner === p && x.kop ? x.kop.g : 0), 0), hjaltar:q.heroes.map(h => h.id), fast:q.heroes.filter(h => h.by != null && h.back > 0).map(h => h.id)};
 }
 // Köpen är skillnaden före och efter order. Byte av trupper och föremål mellan egna hjältar tar ut sig, och lösen byter bara ägare.
-// annat är det guld som försvann utan att gå till stadens trupper eller hjältar.
+// Städernas lager säger vad som är köpt där: det som inte kom till stadsvakten gick till hjältarna, och trupper som inte kom ur något lager är legoknektar.
+// Varan hos köpmannen är beställd och betald men delas ut först när turen går, se kopman i parti(). annat är guld som inte går att förklara, alltså något nytt i spelet.
 function kopen(E, s, p, a, b) {
-  const q = s.players[p], nya = q.heroes.filter(h => !a.hjaltar.includes(h.id)), k = {slag:{}, ledarskap:0, lego:0, truppguld:0, hjalteguld:0, vakt:Math.max(0, b.vakt - a.vakt), hjaltar:nya, losta:a.fast.filter(id => q.heroes.some(h => h.id === id && h.by == null)).length, foremal:Math.max(0, b.foremal - a.foremal)};
-  const salda = new Set(); for (const x of s.armies) if (x.owner === p && x.hero) { const c = s.cities.find(c => c.i === x.i && c.owner === p); if (c) c.can.forEach(t => salda.add(t)); }
-  for (const t in b.falt) { const n = b.falt[t] - (a.falt[t] || 0); if (n <= 0) continue; const L = E.lead([{t, n}]); if (salda.has(t)) { k.slag[t] = n; k.ledarskap += L; k.truppguld += n * E.price(t); } else k.lego += L; }
+  const q = s.players[p], nya = q.heroes.filter(h => !a.hjaltar.includes(h.id)), R = E.REGEL || {}, k = {slag:{}, ledarskap:0, truppguld:0, hjalteguld:0, vakt:0, vaktguld:0, lego:0, legoguld:0, legoganger:Object.keys(b.lego).filter(n => b.lego[n] === s.turn && a.lego[n] !== s.turn).length, varuguld:Math.max(0, b.bestallt - a.bestallt), hjaltar:nya, losta:a.fast.filter(id => q.heroes.some(h => h.id === id && h.by == null)).length};
+  for (const t of new Set([...Object.keys(a.lager), ...Object.keys(b.falt)])) {
+    const led = E.lead([{t, n:1}]), v = Math.max(0, (b.vakt[t] || 0) - (a.vakt[t] || 0)), kopt = Math.max(0, Math.round((a.lager[t] || 0) - (b.lager[t] || 0)) - v), lego = Math.max(0, (b.falt[t] || 0) - (a.falt[t] || 0) - kopt);
+    if (v) { k.vakt += v * led; k.vaktguld += v * led * (R.vaktPris || 0); } if (kopt) { k.slag[t] = kopt; k.ledarskap += kopt * led; k.truppguld += kopt * E.price(t); } if (lego) { k.lego += lego * led; k.legoguld += lego * (E.legoPris ? E.legoPris(t) : 0); }
+  }
   if (nya.length && E.hireCost) { const alla = q.heroes, gamla = alla.length - nya.length; nya.forEach((_, j) => { q.heroes = alla.slice(0, gamla + j); k.hjalteguld += E.hireCost(s, p); }); q.heroes = alla; }
-  k.annat = Math.max(0, a.guld - b.guld - k.truppguld - k.hjalteguld); if (k.annat < 1e-6) k.annat = 0; return k;
+  k.annat = Math.max(0, a.guld - b.guld - k.truppguld - k.hjalteguld - k.vaktguld - k.legoguld - k.varuguld); if (k.annat < 1e-6) k.annat = 0; return k;
 }
 
 // Motorn frågar en människa vad en kista ska ge. Plats 0 räknas som människa i partier utan platser. Den får samma lott som datorns furstar: guld eller ledarskap.
@@ -40,11 +44,11 @@ function kistor(E, s) {
 // Svaret är en lista med ett svar per mått i MATT: [täljare, nämnare], null, {namn: tal} för listor, eller {fel} om måttet inte gick att räkna.
 function parti(E, fro, k, val, strat) {
   const s = nytt(E, fro, val, k), n = s.players.length, M = MATT.map(() => ({}));
-  const x = {E, s, n, k, riken:s.players.map(q => q.fac), start:s.players.map((_, p) => plats(E, s.cities[p].i, n)), avvikare:Math.floor(k / (n === 4 ? 4 : n === 3 ? 24 : 12)) % n, logg:{}, sedda:new Set(), vinnare:-1};
+  const x = {E, s, n, k, riken:s.players.map(q => q.fac), start:s.players.map((_, p) => plats(E, s.cities[p].i, n)), avvikare:Math.floor(k / (n === 4 ? 4 : n === 3 ? 24 : 12)) % n, logg:{}, kopman:[], sedda:new Set(), vinnare:-1};
   // Går ett mått inte att räkna i den här versionen faller bara det måttet, inte partiet.
   const forsok = (i, f) => { if (!M[i].fel) try { return f(); } catch (e) { M[i] = {fel:String(e && e.message || e)}; } return null; };
   const nu = nar => MATT.forEach((m, i) => { if (m.vid && m.vid[nar]) forsok(i, () => m.vid[nar](M[i], x)); });
-  const spara = () => { for (const l of s.log) x.logg[l.k] = (x.logg[l.k] || 0) + 1; s.log = []; for (const q of s.players) for (const h of q.heroes) for (const f of h.fm || []) x.sedda.add(f); };
+  const spara = () => { for (const l of s.log) { x.logg[l.k] = (x.logg[l.k] || 0) + 1; if (l.k === 'h.kopman.kop') x.kopman.push({p:l.p, g:l.d.g}); } s.log = []; for (const q of s.players) for (const h of q.heroes) for (const f of h.fm || []) x.sedda.add(f); };
   const S = strat ? strat.ny ? strat.ny({E, p:x.avvikare}) : {} : null; nu('start');
   while (!s.win) {
     if (s.turn > 200) throw new Error('partiet tar aldrig slut');

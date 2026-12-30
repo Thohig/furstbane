@@ -12,7 +12,7 @@ En motor är en fil (spel/engine.js) eller en git-referens (main:spel/engine.js)
 
   --partier 2000       antal partier per version
   --langd normal       normal eller kort
-  --furstar 4          2, 3 eller 4, om motorn kan
+  --furstar 4          2, 3 eller 4. För 2 och 3: spel/flermotor.js
   --fro 1              första fröet. Partierna får fro, fro + 1, fro + 2 ...
   --processer ${String(os.availableParallelism()).padEnd(9)}hur många partier som spelas samtidigt
   --ut <mapp>          var svaren sparas. Samma kommando igen fortsätter där det slutade
@@ -33,7 +33,7 @@ function lasVal(argv) {
   for (const [n, min, max] of [['partier', 1, 1e7], ['furstar', 2, 4], ['fro', 0, 2 ** 31 - 1], ['processer', 1, 256]]) { o[n] = +o[n]; if (!Number.isInteger(o[n]) || o[n] < min || o[n] > max) throw new Error(`--${n} ska vara ett heltal från ${min} till ${max}`); }
   if (!['normal', 'kort'].includes(o.langd)) throw new Error('--langd ska vara normal eller kort');
   for (const n of ['regler-a', 'regler-b', 'karta-a', 'karta-b']) if (o[n]) { try { o[n] = JSON.parse(o[n]); } catch { throw new Error(`--${n} ska vara JSON, till exempel '{"bitar":7}'`); } }
-  if (o.mal) { const m = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(o.mal); if (!m || +m[1] >= +m[2]) throw new Error('--mal skrivs som 23-27'); o.mal = [+m[1], +m[2]]; } else o.mal = {4:[23, 27], 3:[31, 36]}[o.furstar] || null;
+  if (o.mal) { const m = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(o.mal); if (!m || +m[1] >= +m[2]) throw new Error('--mal skrivs som 23-27'); o.mal = [+m[1], +m[2]]; } else o.mal = {4:[23, 27], 3:[31, 36], 2:[45, 55]}[o.furstar];
   return {o, fria};
 }
 
@@ -55,7 +55,7 @@ function forbered(o, fria) {
   const val = {furstar:o.furstar, langd:o.langd}, tva = fria.length === 2 || ['strategi', 'strategi-b', 'regler-b', 'karta-b'].some(n => o[n]), V = [];
   for (const [i, b] of (tva ? ['a', 'b'] : ['a']).entries()) {
     const kalla = i && fria.length < 2 ? V[0].kalla : motor.hamta(fria[i], o.repo), v = {kalla, namn:kalla.namn, summa:kalla.summa, regler:o['regler-' + b], karta:o['karta-' + b], strategi:o['strategi-' + b] || (i ? o.strategi : undefined)};
-    const E = motor.motorMed(kalla, {...val, regler:v.regler, karta:v.karta}); if (!E) throw new Error(`${kalla.namn} har inte ${o.langd === 'kort' ? 'kort parti' : 'normalt parti'} med ${o.furstar} furstar, så det går inte att mäta`);
+    const E = motor.motorMed(kalla, {...val, regler:v.regler, karta:v.karta}); if (!E) throw new Error(`${kalla.namn} har inte ${o.langd === 'kort' ? 'kort parti' : 'normalt parti'} med ${o.furstar} furstar, så det går inte att mäta${o.furstar === 4 ? '' : '. Motorn för 2–4 furstar är spel/flermotor.js'}`);
     if (v.strategi) { strategi.kolla(v.strategi, E); v.strategisumma = motor.summa(fs.readFileSync(strategi.fil(v.strategi), 'utf8')); }
     v.har = motor.kannAv(kalla, E, val); V.push(v);
   }

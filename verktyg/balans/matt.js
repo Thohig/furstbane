@@ -42,7 +42,23 @@ nytt(
   {id:'inkomst', grupp:'Guld', namn:'Inkomst per furste och tur', dec:0, finns:h => h.inkomst, vid:{forflyttat:(m, x) => { m.g = (m.g || 0) + sum(x.s.players.map((_, p) => x.E.income(x.s, p))); m.t = (m.t || 0) + x.n; }}, varde:m => [m.g || 0, m.t || 0]},
   {id:'guldtrupper', grupp:'Guld', namn:'Guld för trupper, per furste', dec:0, vid:raknare('efter', x => x.kop.truppguld, x => x.kop.truppguld), varde:(m, x) => antal(m) / x.n},
   {id:'guldhjaltar', grupp:'Guld', namn:'Guld för hjältar, per furste', dec:0, vid:raknare('efter', x => x.kop.hjalteguld, x => x.kop.hjalteguld), varde:(m, x) => antal(m) / x.n},
-  {id:'guldannat', grupp:'Guld', namn:'Guld till annat (stadsvakt, köpman, legoknektar), per furste', dec:1, gissad:true, finns:h => h.stadsvakt || h.kopman || h.legoknektar, vid:raknare('efter', x => x.kop.annat, x => x.kop.annat), varde:(m, x) => antal(m) / x.n},
+);
+
+// ---- datorns köp: hur många furstar som använder dem, hur ofta och för hur mycket. En vara räknas när den delas ut, så den som förlorar lotten om den syns inte
+const kopt = (id, namn, har, ganger, guld) => nytt(
+  {id:id + 'andel', grupp:'Datorns köp', namn:namn + ', furstar som gör det någon gång', sort:'andel', finns:har, vid:{efter:(m, x) => { if (ganger(x)) (m.p ||= new Set()).add(x.p); }}, varde:(m, x) => [m.p ? m.p.size : 0, x.n]},
+  {id:id + 'ganger', grupp:'Datorns köp', namn:namn + ', gånger per furste', dec:2, finns:har, vid:raknare('efter', ganger, ganger), varde:(m, x) => antal(m) / x.n},
+  {id:id + 'guld', grupp:'Datorns köp', namn:namn + ', guld per furste', dec:0, finns:har, vid:raknare('efter', guld, guld), varde:(m, x) => antal(m) / x.n});
+kopt('vakt', 'Stärker stadsvakten', h => h.stadsvakt, x => +(x.kop.vakt > 0), x => x.kop.vaktguld);
+kopt('lego', 'Hyr legoknektar', h => h.legoknektar, x => x.kop.legoganger, x => x.kop.legoguld);
+nytt(
+  {id:'kopmanandel', grupp:'Datorns köp', namn:'Köper av köpmannen, furstar som gör det någon gång', sort:'andel', finns:h => h.kopman, varde:(m, x) => [new Set(x.kopman.map(k => k.p)).size, x.n]},
+  {id:'kopmanganger', grupp:'Datorns köp', namn:'Köper av köpmannen, gånger per furste', dec:2, finns:h => h.kopman, varde:(m, x) => x.kopman.length / x.n},
+  {id:'kopmanguld', grupp:'Datorns köp', namn:'Köper av köpmannen, guld per furste', dec:0, finns:h => h.kopman, varde:(m, x) => sum(x.kopman.map(k => k.g)) / x.n},
+  {id:'stadsvakt', grupp:'Datorns köp', namn:'Köpt stadsvakt per furste, i ledarskap', dec:1, finns:h => h.stadsvakt, vid:raknare('efter', x => x.kop.vakt, x => x.kop.vakt), varde:(m, x) => antal(m) / x.n},
+  {id:'legoknektar', grupp:'Datorns köp', namn:'Legoknektar per furste, i ledarskap', dec:1, finns:h => h.legoknektar, vid:raknare('efter', x => x.kop.lego, x => x.kop.lego), varde:(m, x) => antal(m) / x.n},
+  // visas bara när det finns sådant guld: då har spelet fått något nytt att köpa, som ska få egna mått
+  {id:'guldannat', grupp:'Datorns köp', namn:'Guld till något som verktyget inte känner till, per furste', dec:1, gissad:true, finns:() => false, vid:raknare('efter', x => x.kop.annat, x => x.kop.annat), varde:(m, x) => antal(m) / x.n},
 );
 
 // ---- strider mellan furstar
@@ -69,8 +85,6 @@ nytt(
 // ---- trupper och hjältar
 nytt(
   {id:'trupper', grupp:'Trupper och hjältar', namn:'Köpta trupper per furste, i ledarskap', dec:0, vid:raknare('efter', x => 1, x => x.kop.ledarskap), varde:(m, x) => antal(m) / x.n},
-  {id:'stadsvakt', grupp:'Trupper och hjältar', namn:'Köpt stadsvakt per furste, i ledarskap', dec:1, gissad:true, finns:h => h.stadsvakt, vid:raknare('efter', x => x.kop.vakt, x => x.kop.vakt), varde:(m, x) => antal(m) / x.n},
-  {id:'legoknektar', grupp:'Trupper och hjältar', namn:'Legoknektar per furste, i ledarskap', dec:1, gissad:true, finns:h => h.legoknektar, vid:raknare('efter', x => x.kop.lego, x => x.kop.lego), varde:(m, x) => antal(m) / x.n},
   {id:'hjaltar', grupp:'Trupper och hjältar', namn:'Värvade hjältar per furste', dec:2, vid:raknare('efter', x => x.kop.hjaltar.length, x => x.kop.hjaltar.length), varde:(m, x) => antal(m) / x.n},
   {id:'fallna', grupp:'Trupper och hjältar', namn:'Besegrade hjältar per furste', dec:2, vid:raknare('strid', x => x.fallna, x => x.fallna), varde:(m, x) => antal(m) / x.n},
   {id:'losen', grupp:'Trupper och hjältar', namn:'Utlösta hjältar per furste', dec:2, vid:raknare('efter', x => x.kop.losta, x => x.kop.losta), varde:(m, x) => antal(m) / x.n},
@@ -82,7 +96,6 @@ const logg = (...k) => ({slut:(m, x) => { m.n = sum(k.map(q => x.logg[q] || 0));
 nytt(
   {id:'foremal', grupp:'Föremål och uppdrag', namn:'Föremål som kommit i spel per parti', dec:2, finns:h => h.foremal, varde:(m, x) => x.sedda.size},
   {id:'foremalvinnare', grupp:'Föremål och uppdrag', namn:'Föremål hos vinnaren vid slutet', dec:2, finns:h => h.foremal, varde:(m, x) => sum(x.s.players[x.vinnare].heroes.map(h => (h.fm || []).length))},
-  {id:'foremalkop', grupp:'Föremål och uppdrag', namn:'Köpta föremål per furste', dec:2, gissad:true, finns:h => h.kopman, vid:raknare('efter', x => x.kop.foremal, x => x.kop.foremal), varde:(m, x) => antal(m) / x.n},
   {id:'bitar', grupp:'Föremål och uppdrag', namn:'Kartbitar hos den som har flest', dec:2, finns:h => h.relik, varde:(m, x) => Math.max(...x.s.players.map(q => (q.pieces || []).length))},
   {id:'karavan', grupp:'Föremål och uppdrag', namn:'Karavaner framme per parti', dec:2, finns:harLogg('h.karavan.framme'), vid:logg('h.karavan.framme', 'h.karavan.framme.folk'), varde:antal},
   {id:'plundrad', grupp:'Föremål och uppdrag', namn:'Plundrade karavaner per parti', dec:2, finns:harLogg('h.karavan.plundrad'), vid:logg('h.karavan.plundrad'), varde:antal},
@@ -97,6 +110,7 @@ const perFurste = f => ({efter:(m, x) => { m[x.p] = (m[x.p] || 0) + f(x); m.t = 
 per('guldrike', 'Guld kvar efter order per tur', 0, perFurste(x => x.s.players[x.p].gold), (m, x, p) => [m[p], m.t]);
 per('trupprike', 'Köpta trupper i ledarskap', 0, perFurste(x => x.kop.ledarskap), (m, x, p) => m[p]);
 per('hjalterike', 'Värvade hjältar', 2, perFurste(x => x.kop.hjaltar.length), (m, x, p) => m[p]);
+per('koprike', 'Guld till stadsvakt, legoknektar och köpman', 0, {efter:(m, x) => { m[x.p] = (m[x.p] || 0) + x.kop.vaktguld + x.kop.legoguld; }}, (m, x, p) => (m[p] || 0) + sum(x.kopman.filter(k => k.p === p).map(k => k.g)), h => h.stadsvakt || h.kopman || h.legoknektar);
 per('stadrike', 'Städer vid slutet', 2, undefined, (m, x, p) => stader(x, p));
 nytt(
   {id:'slag', grupp:'Köpta trupper per slag, antal per parti', lista:true, djup:true, dec:1, rad:t => t, vid:{efter:(m, x) => { for (const t in x.kop.slag) lagg(m, t, x.kop.slag[t]); }}, varde:m => m},

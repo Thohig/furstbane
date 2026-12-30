@@ -79,14 +79,14 @@ function nytt(E, fro, {furstar, langd}, k) {
 }
 
 // Vad versionen har. Nya saker i spelet läggs till här, och måtten i matt.js frågar efter dem.
-// Namnen på det som ännu inte finns i den publika motorn är gissade. Måtten för dem räknas ändå och visas så fort de inte är noll.
+// Köpen finns när motorn har funktionen och priset i REGEL inte är noll. Med --regler-b '{"vaktPris":0}' stängs köpet av, och då räknas det inte som en del av versionen.
 function kannAv(kalla, E, val) {
-  const s = nytt(E, 1, val, 0), B = ladda(kalla), kod = Object.values(kalla.filer).join('\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1'), finns = r => r.test(kod);
+  const s = nytt(E, 1, val, 0), B = ladda(kalla), kod = Object.values(kalla.filer).join('\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1'), R = E.REGEL || {}, med = (f, regel) => typeof E[f] === 'function' && !!R[regel];
   return {
     furstar:[2, 3, 4].filter(n => motorn(B, n, 'normal')), kort:!!motorn(B, 4, 'kort'), platser:typeof E.kollaPlatser === 'function',
     inkomst:typeof E.income === 'function', hist:Array.isArray(s.hist), relik:s.relic != null, fred:Array.isArray(s.brott), klasser:!!E.KLASS && !!(s.players[0].heroes[0] || {}).klass,
     foremal:!!E.FOREMAL && Array.isArray((s.players[0].heroes[0] || {}).fm), uppdrag:Array.isArray(s.upp) && !(E.REGEL && E.REGEL.uppOppna === 0),
-    stadsvakt:finns(/(kop|köp|buy|hyr)\w*(vakt|garnison|guard|watch)|(vakt|guard|garnison)\w*(kop|köp|pris|cost|price)/i), kopman:finns(/k[oö]pman|merchant/i), legoknektar:finns(/lego(knekt|trupp|soldat)|mercenar/i),
+    stadsvakt:med('forstark', 'vaktPris'), kopman:med('kopa', 'kopByte'), legoknektar:med('hyra', 'legoPris'),
     nycklar:[...new Set(kod.match(/(?<=['"`])h\.[a-z.]+(?=['"`])/g) || [])].sort(), sistaTur:E.MAXT, regel:JSON.parse(JSON.stringify(E.REGEL || {})),
   };
 }
