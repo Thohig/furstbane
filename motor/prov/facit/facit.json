@@ -1,5 +1,5 @@
 {
- "om": "Facit för regelmotorn. Görs med: node facit/facit.js gor. Ändra inte för hand.",
+ "om": "Facit för regelmotorn. Görs med: node motor/prov/facit/facit.js gor. Ändra inte för hand.",
  "version": 5,
  "motor": {
   "git": "0312da4455801eac72ccf25ff700fb0476a229b5"

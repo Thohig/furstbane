@@ -1,6 +1,6 @@
 // Bygger allt som är härlett ur motorns enda källa, motor/engine.ts.
-//   node bygg.mjs                  bygger filerna i listan nedan. Kör efter varje ändring i motorn eller i PROTOKOLL
-//   node bygg.mjs kolla            skriver inget. Säger ifrån om en byggd fil inte stämmer med källan eller har ändrats för hand
+//   node bygg.mjs                  bygger filerna i listan nedan. Kör efter varje ändring i motorn eller i PROTOKOLL. Stannar hellre än att skriva över en byggd fil som har ändrats för hand
+//   node bygg.mjs kolla            skriver inget. Säger ifrån om en byggd fil inte stämmer med källan eller har ändrats för hand, eller om flödena i .github/workflows och deploy/actions skiljer sig
 //   node bygg.mjs sida <ny mapp>   bygger och kontrollerar, och gör sedan sidan (deploy/sida.mjs, kräver FURSTBANE_SERVER)
 //   node bygg.mjs paket <fil.tgz>  bygger och kontrollerar, och packar sedan servern (deploy/packa.sh)
 // Byggda filer, som ligger i git och aldrig ändras för hand:
@@ -10,7 +10,8 @@
 // Typerna stryks och resten är oförändrat, så radnumren är desamma i alla tre motorfilerna. Kräver Node 22.13, 23.2 eller nyare.
 import * as modul from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
@@ -51,13 +52,24 @@ function kolla() {
     console.error(nu === null ? `FEL: ${fil} saknas` : `FEL: ${fil} stämmer inte med motor/engine.ts, första gången på rad ${i + 1}:\n  filen:  ${(a[i] ?? '').slice(0, 200)}\n  källan: ${(b[i] ?? '').slice(0, 200)}`);
   }
   if (!par('kolla', 'spel', '.')) fel++;
+  // GitHub kör .github/workflows, och deploy/actions är källan
+  const A = 'deploy/actions', B = '.github/workflows', las = (d, f) => existsSync(join(ROT, d, f)) ? readFileSync(join(ROT, d, f), 'utf8') : null;
+  for (const f of new Set([A, B].flatMap(d => existsSync(join(ROT, d)) ? readdirSync(join(ROT, d)) : []))) if (las(A, f) !== las(B, f)) { fel++; console.error(`FEL: ${f} är inte densamma i ${A} och ${B}`); }
   return fel;
 }
 
+/** Byggda filer som varken är det förra bygget, enligt summorna i delat/par.ts, eller det nya: någon har ändrat dem, och ändringen skulle försvinna */
+function handandrade(filer) {
+  const p = join(ROT, 'delat/par.ts'), par = existsSync(p) ? readFileSync(p, 'utf8') : '';
+  return filer.filter(([fil, text]) => { const nu = existsSync(join(ROT, fil)) ? readFileSync(join(ROT, fil), 'utf8') : text; return nu !== text && !par.includes(`'${createHash('sha256').update(nu).digest('hex').slice(0, 16)}'`); }).map(x => x[0]);
+}
+
 if (vad !== 'kolla') {
-  for (const [fil, text] of motorn()) { writeFileSync(join(ROT, fil), text); console.log(`byggd: ${fil}, ${Math.round(Buffer.byteLength(text) / 1024)} kB`); }
+  const filer = motorn(), andrade = handandrade(filer);
+  if (andrade.length) slut(`${andrade.join(' och ')} är inte gjord av bygg.mjs, eller är ändrad efteråt. Inget är skrivet.\nFör över ändringen till motor/engine.ts. Ta sedan bort filen och kör om`);
+  for (const [fil, text] of filer) { writeFileSync(join(ROT, fil), text); console.log(`byggd: ${fil}, ${Math.round(Buffer.byteLength(text) / 1024)} kB`); }
   if (!par('skriv', 'spel')) process.exit(1);
 }
-if (vad !== 'bygg' && kolla()) slut('en byggd fil är inte gjord av dagens källa, eller är ändrad för hand. Ändra i motor/engine.ts och kör: node bygg.mjs');
+if (vad !== 'bygg' && kolla()) slut('en kontroll stämmer inte, se FEL ovan');
 if (vad === 'sida') kor(process.execPath, ['deploy/sida.mjs', resolve(ut)]);
 if (vad === 'paket') kor('sh', ['deploy/packa.sh', resolve(ut)]);

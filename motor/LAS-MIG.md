@@ -23,7 +23,7 @@ node bygg.mjs paket <fil.tgz>  # bygger, kontrollerar och packar servern (deploy
 node bygg.mjs sida <ny mapp>   # bygger, kontrollerar och gör sidan (deploy/sida.mjs, kräver FURSTBANE_SERVER)
 ```
 
-De byggda filerna ligger i git, så att sidan går att öppna direkt efter en kloning. Bygget stryker bara typerna: radnumren är desamma som i `engine.ts`. Node 22 och 26 ger samma filer. Bygget kräver Node 22.13, 23.2 eller nyare. De byggda filerna behöver inget TypeScript-stöd.
+De byggda filerna ligger i git, så att sidan går att öppna direkt efter en kloning. Är en av dem ändrad för hand sedan förra bygget, enligt summorna i `delat/par.ts`, stannar bygget utan att skriva något: för över ändringen till `engine.ts`, ta bort filen och kör om. `kolla` säger också ifrån om flödena i `.github/workflows` och `deploy/actions` skiljer sig. Bygget stryker bara typerna: radnumren är desamma som i `engine.ts`. Node 22 och 26 ger samma filer. Bygget kräver Node 22.13, 23.2 eller nyare. De byggda filerna behöver inget TypeScript-stöd.
 
 ## Ändra en regel
 

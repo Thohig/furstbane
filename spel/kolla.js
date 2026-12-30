@@ -103,7 +103,7 @@ const FELORD = {sv:/(^|[^\wåäö])(the|of|and|your|you|is|or|with|has|gold)(?![
 for (const [n, T] of [['sv', sv], ['en', en]]) { for (const k in T) { if (!T[k].trim()) not('Mallfel', n, 0, `${k} är tom`); const o = FELORD[n].exec(T[k].replace(FALT, m => m.includes('?') ? m.split('?')[1].replace('|', ' ') : ' ')); if (o) not('Mallfel', n, 0, `fel språk i ${k}, "${o[2]}": ${T[k]}`); }
   const sett = new Set(); for (const m of las(`texter-${n}.js`).matchAll(/^\s*'([^']+)':/gm)) { if (sett.has(m[1])) not('Mallfel', n, 0, `${m[1]} står två gånger, den sista gäller`); sett.add(m[1]); } }
 
-// motorns tilldela ger fälten om ett föremål som x, och de läggs in med {...x, …}
+// motorns tilldela ger fälten om ett föremål som x, och de läggs in med {...x, …}. Gäller bara engine.js
 const SPRID = {x:['namn', 'foremal', 'verkan']};
 // anropen: får varje nyckel som står utskriven de fält som mallen behöver?
 function argument(src, i) { // delar upp argumenten i anropet vars första tecken efter parentesen är i
@@ -114,7 +114,7 @@ function argument(src, i) { // delar upp argumenten i anropet vars första tecke
 const falt = k => new Set([sv[k], en[k]].flatMap(m => m ? [...m.matchAll(FALT)].map(x => x[1]) : []));
 let anrop = 0; for (const [f, r0, src] of bitar) for (const m of src.matchAll(/\b(txt|ord|say)\(/g)) { const a = argument(src, m.index + m[0].length), n = m[1] === 'say' ? 2 : 0, d = (a[n + 1] || '').trim(); if (!a[n]) continue;
   const K = [...a[n].matchAll(/'([a-z]+(?:\.\w+)+)'/g)].map(x => x[1]).filter(k => alla.has(k)); if (d && !d.startsWith('{')) continue;
-  const har = new Set(argument(d.slice(1, -1) + ')', 0).flatMap(x => SPRID[/^\s*\.\.\.(\w+)\s*$/.exec(x)?.[1]] || [/^\s*(\w+)/.exec(x)?.[1]]).filter(Boolean)); for (const k of K) { anrop++; for (const x of falt(k)) if (!har.has(x)) not('Fält som skiljer sig', f, r0 + src.slice(0, m.index).split('\n').length, `${k} behöver ${x}, anropet ger ${[...har].join(' ') || 'inget'}`); } }
+  const har = new Set(argument(d.slice(1, -1) + ')', 0).flatMap(x => f === 'engine.js' && SPRID[/^\s*\.\.\.(\w+)\s*$/.exec(x)?.[1]] || [/^\s*(\w+)/.exec(x)?.[1]]).filter(Boolean)); for (const k of K) { anrop++; for (const x of falt(k)) if (!har.has(x)) not('Fält som skiljer sig', f, r0 + src.slice(0, m.index).split('\n').length, `${k} behöver ${x}, anropet ger ${[...har].join(' ') || 'inget'}`); } }
 
 if (arg.includes('--stada')) { const bort = [...alla].filter(k => !anvand.has(k)); for (const f of SPRAKFILER.slice(1)) fs.writeFileSync(path.join(mapp, f), las(f).split('\n').filter(r => !bort.some(k => r.startsWith(`  '${k}':`))).join('\n')); bort.forEach(k => alla.delete(k)); console.log(`Tog bort ${bort.length} oanvända nycklar.`); fynd['Oanvända nycklar'] = []; }
 let n = 0; for (const k in fynd) { const L = [...new Set(fynd[k])]; if (!L.length) continue; n += L.length; console.log(`\n${k} (${L.length})`); for (const x of L) console.log('  ' + x); }

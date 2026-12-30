@@ -175,6 +175,8 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
     timer = setTimeout(anslut, VANTA[Math.min(forsok++, VANTA.length - 1)] * (.8 + .4 * Math.random()));
   }
   // servern vill inte ha oss: försök inte igen av oss själva
+  // en gammal sida laddas om en gång. Hjälper det inte ligger den nya inte ute än
+  function laddaOm() { let gjort = true; try { gjort = !!sessionStorage.getItem(LADDAT); sessionStorage.setItem(LADDAT, '1'); } catch (e) {} hejdad('laddaom'); if (!gjort) location.reload(); }
   function hejdad(kod) { slutat = true; clearTimeout(timer); slapp(); natlage(kod); }
   const klocka = setInterval(() => {
     if (ws && nu_() - senast > (ws.readyState === 1 && K.nat.lage === 'pa' ? TYST : OPPNA)) brutet();
@@ -224,9 +226,7 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
       if (sen && !m.parti) { K.glom(); return hejdad('gammalt'); }
       brutenNar = null; forsok = 0; try { sessionStorage.removeItem(LADDAT); } catch (e) {} natlage('pa'); if (villHar && m.parti) K.har(true); villHar = false;
     },
-    'ladda-om'() { // en gammal sida laddas om en gång. Hjälper det inte ligger den nya inte ute än
-      let gjort = true; try { gjort = !!sessionStorage.getItem(LADDAT); sessionStorage.setItem(LADDAT, '1'); } catch (e) {} hejdad('laddaom'); if (!gjort) location.reload();
-    },
+    'ladda-om': laddaOm,
     hejda({kod}) {
       if (kod === 'omstart') { K.nat = {lage:'omstart', lange:false}; brutenNar ??= nu_(); sand('anslutning', K.nat); return; } // förbindelsen stängs strax, och då försöker vi igen
       if (kod === 'gammalt' || kod === 'uppdaterad') K.glom(); if (sen && sen.slut) { slutat = true; return slapp(); } hejdad(kod === 'annan-flik' ? 'annanflik' : kod);
@@ -364,7 +364,9 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
     glom() { const p = plats(); if (p && p.nyckel === nyckel) glomPlats(); }, // bara den egna platsen: en annan flik kan ha en ny
     stang() { if (stangd) return; stangd = true; clearInterval(klocka); clearTimeout(timer); clearTimeout(osaker); slapp(); vantare = []; },
   };
-  motor().then(m => { M = m; anslut(); }, e => { console.warn(e.message); hejdad('nere'); });
+  motor().then(m => { M = m; anslut(); }, async e => { // en äldre engine.js ur webbläsarens cache: hämta den nya förbi cachen, annars kan omladdningen ge den gamla igen
+    console.warn(e.message); try { await fetch('engine.js', {cache:'reload'}); } catch (e) {} if (!stangd) laddaOm();
+  });
   return K;
 }
 

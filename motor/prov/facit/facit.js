@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Facit för regelmotorn. Se LAS-MIG.md.
-//   node facit/facit.js gor [motor]        gör om facit.json
-//   node facit/facit.js jamfor <motor>     jämför en motor mot facit. --snabbt slutar vid första felet, --en-gang hoppar över provet med sparat läge, --mot <motor> är facitmotorn att förklara felet med
-//   node facit/facit.js tackning [motor]   mäter hur stor del av motorn som facit når. --visa skriver ut koden som missas
+//   node motor/prov/facit/facit.js gor [motor]        gör om facit.json
+//   node motor/prov/facit/facit.js jamfor <motor>     jämför en motor mot facit. --snabbt slutar vid första felet, --en-gang hoppar över provet med sparat läge, --mot <motor> är facitmotorn att förklara felet med
+//   node motor/prov/facit/facit.js tackning [motor]   mäter hur stor del av motorn som facit når. --visa skriver ut koden som missas
 'use strict';
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), {Worker} = require('node:worker_threads'), {execFileSync, spawnSync} = require('node:child_process'), {createHash} = require('node:crypto');
 const {skillnader} = require('./bok.js'), FIL = path.join(__dirname, 'facit.json'), MOTOR = path.join(__dirname, '../../../spel/engine.js');
@@ -40,7 +40,7 @@ async function gor(motor) {
   }
   const E = require(motor.endsWith('.js') ? motor : MOTOR); for (const d of partier) if (d.sort === 'parti' && !d.slump) E.newGame(d.fro, d.rike).players.forEach((q, p) => riken.add(q.fac + ' på plats ' + p));
   const falt = [...new Set(partier.flatMap(d => svar[d.id].false.turer.flatMap(t => Object.keys(t.falt))))].sort();
-  const huvud = {om:'Facit för regelmotorn. Görs med: node facit/facit.js gor. Ändra inte för hand.', version:E.VER, motor:{git:gitid(fs.readFileSync(motor))}, falt};
+  const huvud = {om:'Facit för regelmotorn. Görs med: node motor/prov/facit/facit.js gor. Ändra inte för hand.', version:E.VER, motor:{git:gitid(fs.readFileSync(motor))}, falt};
   fs.writeFileSync(FIL, JSON.stringify(huvud, null, 1).replace(/\n\}$/, '') + ',\n "partier": [\n' + partier.map(d => '  ' + JSON.stringify({...d, turer:svar[d.id].false.turer.map(t => rad(t, falt))})).join(',\n') + '\n ]\n}\n');
   console.log(`Facit gjort: ${partier.length} partier och fall, ${partier.reduce((a, d) => a + svar[d.id].false.turer.length, 0)} turer, ${Math.round(fs.statSync(FIL).size / 1024)} kB, ${((Date.now() - t0) / 1000).toFixed(1)} s.`);
   if (riken.size < 16) console.log(`OBS: bara ${riken.size} av 16 par av rike och plats förekommer när datorn spelar. Lägg till frön i partier.js.`);
@@ -99,6 +99,6 @@ function tackning(motor) {
 }
 
 const [kommando, fil] = namn, motor = path.resolve(fil || MOTOR);
-if (!['gor', 'jamfor', 'tackning'].includes(kommando) || kommando === 'jamfor' && !fil) slut('Användning: node facit/facit.js gor [motor] | jamfor <motor> [--snabbt] [--mot <motor>] | tackning [motor] [--visa]', 2);
+if (!['gor', 'jamfor', 'tackning'].includes(kommando) || kommando === 'jamfor' && !fil) slut('Användning: node motor/prov/facit/facit.js gor [motor] | jamfor <motor> [--snabbt] [--mot <motor>] | tackning [motor] [--visa]', 2);
 if (!fs.existsSync(motor)) slut('Hittar inte motorn: ' + motor, 2);
 Promise.resolve({gor, jamfor, tackning}[kommando](motor)).catch(e => slut('Avbrutet: ' + (e && e.stack || e)));
