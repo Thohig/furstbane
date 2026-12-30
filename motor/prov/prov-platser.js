@@ -1,8 +1,9 @@
-// Prov för det som engine.ts har utöver spel/engine.js: partier med platser och 2-4 furstar, slump ur en ström, okänd mark, orderlistan och march med mot.
-//   node prov-platser.js [motor] [antal]     förvalt bygge/engine.js och 24. Tar ungefär en halv minut
+// Prov för partier med platser och 2-4 furstar, slump ur en ström, okänd mark, orderlistan och march med mot.
+//   node motor/prov/prov-platser.js [motor] [antal]     förvalt spel/engine.js och 24. Tar ungefär en halv minut
+//   FORE=<motorn före ändringen> jämför ensamspelet och sparade partier mot den, annars mot motorn själv
 'use strict';
 const {pathToFileURL} = require('node:url'), {resolve, join} = require('node:path'), {createHmac} = require('node:crypto'), assert = require('node:assert/strict');
-const [fil = join(__dirname, 'bygge/engine.js'), antal = '24'] = process.argv.slice(2), M = +antal, G = require('./spel/engine.js');
+const [fil = join(__dirname, '../../spel/engine.js'), antal = '24'] = process.argv.slice(2), M = +antal, G = require(process.env.FORE ? resolve(process.env.FORE) : '../../spel/engine.js');
 const J = x => JSON.parse(JSON.stringify(x)), text = x => JSON.stringify(x), P = s => s.players.map((_, p) => p), ai = r => r.map(rike => ({typ:'ai', rike}));
 const SATS = {2:[[0, 1], [2, 3], [3, 0], [1, 2]], 3:[[0, 1, 2], [3, 2, 1], [2, 0, 3], [1, 3, 0]], 4:[[3, 1, 0, 2], [0, 1, 2, 3]]};
 // de fält som bara partier med platser har
@@ -20,7 +21,7 @@ function tur(s, {E = B.motorFor(s), spara, svar} = {}) {
 }
 const guld = (E, s) => { for (const q of s.ask || []) s.players[q.p || 0].gold += q.gold; s.ask = null; };
 
-prov('fyra furstar med platser är samma parti som spel/engine.js', () => {
+prov('fyra furstar med platser är samma parti som ensamspelet', () => {
   let n = 0; for (let k = 0; k < M; k++) {
     let a = G.newGame(900 + k * 37, k % 4), b = B.newGame(900 + k * 37, 0, [{typ:'manniska', rike:k % 4}, {typ:'ai'}, {typ:'ai'}, {typ:'ai'}]);
     assert.equal(text(utanPlatser(b)), text(a)); assert.deepEqual(b.players.map(q => [q.typ, q.plats]), [['manniska', 0], ['ai', 1], ['ai', 2], ['ai', 3]]);
@@ -28,7 +29,7 @@ prov('fyra furstar med platser är samma parti som spel/engine.js', () => {
   } return `${M} partier, ${n} turer`;
 });
 
-prov('ett parti sparat i dagens spel går att öppna och fortsätter likadant', () => {
+prov('ett parti sparat i ensamspelet går att öppna och fortsätter likadant', () => {
   let fragor = 0; for (let k = 0; k < M; k++) {
     let a = G.newGame(4000 + k * 11, k % 4); for (let t = 0; t < 1 + k % 17 && !a.win; t++) a = tur(a, {E:G, svar:guld});
     let b = J(a); assert.equal(B.motorFor(b), B); while (!a.win) { a = tur(a, {E:G, svar:(E, s) => { fragor += (s.ask || []).length; guld(E, s); }}); b = tur(b, {svar:guld, spara:true}); assert.equal(text(b), text(a)); }

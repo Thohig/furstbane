@@ -1,5 +1,5 @@
-// Slumpade giltiga och ogiltiga order på alla platser i två motorer. Jämför svar, undantag och hela läget (nyckelordning och undefined) efter varje steg, även med läget sparat och inläst mitt i turen.
-//   node slumpprov.js <motor A> <motor B> <antal> <första frö> ['{"W":24,"H":16}' eller null] ['{"bitar":3}']   de två sista är KARTA och SKATT
+// Slumpade giltiga och ogiltiga order på alla platser i två motorer. Jämför svar, undantag och hela läget (nyckelordning och undefined) efter varje steg, även med läget sparat mitt i turen eller striden och inläst i den andra motorn, åt båda håll.
+//   node motor/prov/slumpprov.js <motor A> <motor B> <antal> <första frö> ['{"W":24,"H":16}' eller null] ['{"bitar":3}']   de två sista är KARTA och SKATT
 //   LANGD=kort ger korta partier. FURSTAR=2, 3 eller 4 ger partier med platser i motorn för så många, annars ensamspelet.
 const [,,fa,fb,antal,fro0,k,sk]=process.argv;
 if(k&&k!=='null')globalThis.KARTA=JSON.parse(k); if(sk&&sk!=='null')globalThis.SKATT=JSON.parse(sk);
@@ -55,13 +55,13 @@ for(let g=0;g<+antal;g++){const f=+fro0+g*104729,rike=ur([0,1,2,3]);seed=f*7+1;c
  info=`frö ${f} `;SA=SB=BA=BB=null;const r=kor('newGame',(E)=>nytt(E,f,rike),false);if(r.kast){rakna('parti gick inte att skapa');continue}
  SA=nytt(A,f,rike);SB=nytt(B,f,rike);const egna=typ==0?[0,1,2,3]:typ==1?[I(ANT),I(ANT)]:[I(ANT)];
  for(let v=0;!SA.win&&v<60;v++){info=`frö ${f} tur ${SA.turn}`;I0=I(4);I1=I(4);turer++;
-  for(let p=0;p<ANT;p++){if(!egna.includes(p)||P(.35))kor('aiPlan',(E,s)=>E.aiPlan(s,p));if(egna.includes(p))order(p);if(P(.25)){SA=om(SA);SB=om(SB);rakna('omladdat i order');lika(SA,SB,'omladdat')}}
+  for(let p=0;p<ANT;p++){if(!egna.includes(p)||P(.35))kor('aiPlan',(E,s)=>E.aiPlan(s,p));if(egna.includes(p))order(p);if(P(.25)){[SA,SB]=[om(SB),om(SA)];rakna('omladdat i order');lika(SA,SB,'omladdat')}}
   let ms=[];for(const [E,s] of [[A,SA],[B,SB]]){try{ms.push(E.resolveMoves(s))}catch(e){ms.push({kast:e.constructor.name})}}
   lika(ms[0],ms[1],'resolveMoves');lika(SA,SB,'efter resolveMoves');if(ms[0].kast){rakna('resolveMoves KAST');break}
-  let ba=ms[0].battles,bb=ms[1].battles;if(P(.3)){SA=om(SA);SB=om(SB);ba=om(ba);bb=om(bb);rakna('omladdat före strid')}
+  let ba=ms[0].battles,bb=ms[1].battles;if(P(.3)){[SA,SB]=[om(SB),om(SA)];[ba,bb]=[om(bb),om(ba)];rakna('omladdat före strid')}
   let brutet=false;
   while(ba.some(b=>!b.closed)&&!brutet){const i=ur(ba.map((b,i)=>i).filter(i=>!ba[i].closed));
-   if(!ba[i].done){if(P(.1)){ba=om(ba);bb=om(bb);SA=om(SA);SB=om(SB);rakna('omladdat i strid')}
+   if(!ba[i].done){if(P(.1)){[ba,bb]=[om(bb),om(ba)];[SA,SB]=[om(SB),om(SA)];rakna('omladdat i strid')}
     BA=ba[i];BB=bb[i];const o=[0,1].map(z=>{const w=z?BA.dp:BA.ao;return egna.includes(w)&&P(.85)?stridsorder(BA,z):null});
     kor('aiBattle/reach',(E,s,b)=>[E.aiBattle(b,0),E.aiBattle(b,1),b.st.map(x=>E.reach(b,x)),E.alive(b),E.alive(b,1)],false);
     if(kor('battleRound',(E,s,b)=>E.battleRound(s,b,o[0]||E.aiBattle(b,0),o[1]||E.aiBattle(b,1))).kast)brutet=true}
@@ -70,7 +70,7 @@ for(let g=0;g<+antal;g++){const f=+fro0+g*104729,rike=ur([0,1,2,3]);seed=f*7+1;c
   if(brutet)break;
   if(FURSTAR&&P(.5))kor('svara',(E,s)=>s.players.map((_,p)=>E.fragor(s,p).map(q=>E.svara(s,p,q.h,'folk'))));
   const kv=P(.5);kor('kistor',(E,s)=>{for(const a of s.ask||[]){const h=E.hero(s,a.h);if(kv&&h)h.bonus+=a.lead;else s.players[0].gold+=a.gold}s.ask=null});
-  if(P(.2)){SA=om(SA);SB=om(SB)}
+  if(P(.2)){[SA,SB]=[om(SB),om(SA)]}
   if(kor('harvest',(E,s)=>E.harvest(s)).kast)break;
   for(const l of SA.log)rakna('h '+l.k);if(P(.8)){SA.log=[];SB.log=[]}}
  if(SA.win)rakna('vinst '+SA.win.how)}

@@ -8,7 +8,7 @@ Spelet är under utveckling. Du spelar ensam mot tre datorstyrda furstar, eller 
 
 ## Spela på din egen dator
 
-Spelet har inget byggsteg, men sidan måste öppnas genom en webbserver:
+Allt som behövs ligger färdigt i `spel/`, men sidan måste öppnas genom en webbserver:
 
 ```sh
 cd spel
@@ -21,9 +21,9 @@ python3 -m http.server 8000
 
 | Mapp | Innehåll |
 | --- | --- |
-| `spel/` | Spelet. `engine.js` är reglerna, utan koppling till sidan. `index.html` är klienten |
+| `spel/` | Spelet. `engine.js` är reglerna, utan koppling till sidan, och byggs ur `motor/`. `index.html` är klienten |
 | `server/`, `delat/` | Flerspelets server och det den delar med klienten. Node 22 kör TypeScript som det är, utan byggsteg och utan paket |
-| `ts-foremal/` | Regelmotorn i TypeScript, samma regler som `spel/engine.js`. `node ts-foremal/bygg.mjs` bygger den |
+| `motor/` | Regelmotorn i TypeScript, den enda källan för reglerna. `node bygg.mjs` bygger `spel/engine.js` och serverns motor ur den |
 | `prov/` | Serverns prov |
 | `deploy/` | Utläggningen av servern och sidan, se `deploy/STEG.md` |
 | `verktyg/sida/` | Vilka filer i `spel/` som läggs ut |
@@ -34,6 +34,8 @@ python3 -m http.server 8000
 Regler och texter provas med Node:
 
 ```sh
+node bygg.mjs              # efter en ändring i motor/engine.ts
+node bygg.mjs kolla        # är de byggda filerna gjorda av dagens källa?
 node spel/test.js          # spelar många partier utan människa och kontrollerar reglerna
 node spel/kolla.js spel    # kontrollerar språktabellerna
 bash prov/kor.sh           # serverns prov, Node 22.18 eller senare

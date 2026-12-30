@@ -133,15 +133,9 @@ const PROTOKOLL = 4, PLATS = 'furstbane-plats', LADDAT = 'furstbane-laddat', VAN
 let adress = '';
 const plats = () => { try { return JSON.parse(localStorage.getItem(PLATS)); } catch (e) { return null; } };
 const glomPlats = () => { try { localStorage.removeItem(PLATS); } catch (e) {} };
-// Motorn för flera kartstorlekar och osedd mark hämtas först här, så att ensamspelet varken laddar den eller byter motor
-let laddar = null;
-// spelets egen motor har motorFor för partiets längd men bara fyra furstar, så den duger inte
+// Motorn för 2–4 furstar är samma engine.js som ensamspelet. Prövas ändå: webbläsaren kan ha kvar en äldre engine.js bredvid den här filen
 const flera = M => { try { return !!M.motorForAntal(2); } catch (e) { return false; } };
-const flermotor = () => flera(root.Engine) ? Promise.resolve(root.Engine) : laddar ||= new Promise((ok, fel) => {
-  const s = document.createElement('script'), fore = root.Engine; s.src = 'flermotor.js';
-  s.onload = () => { const M = root.Engine; root.Engine = fore; flera(M) ? ok(M) : fel(new Error('flermotorn är trasig')); };
-  s.onerror = () => { laddar = null; s.remove(); fel(new Error('flermotorn gick inte att hämta')); }; document.head.append(s);
-});
+const flermotor = () => flera(root.Engine) ? Promise.resolve(root.Engine) : Promise.reject(new Error('motorn är för gammal för flerspel'));
 
 // Vad som krävs för att vinna, partiets längd och freden står i partiet: servern kan ha andra regler än motorfilen här. Resten är motorns egna funktioner
 const malmotorer = new Map();

@@ -1,6 +1,6 @@
 /* Byggd av bygg.mjs från motor/engine.ts. Ändra inte här. */ // Spelmotor för Furstarnas bane. Ingen DOM: samma fil ska kunna köras i webbläsaren och på servern.
 // All slump går genom rnd(s), så samma frö + samma order ger samma parti. Servern lägger i stället en hemlig ström på s[SLUMP].
-// Webbläsarens engine.js byggs av den här filen med bygg.mjs. Använd bara typer som kan strykas: inga enum, namespace eller parameteregenskaper.
+// Den enda källan för reglerna: node bygg.mjs gör spel/engine.js (sidan) och motor/bygge/engine.mjs (servern) av den. Använd bara typer som kan strykas: inga enum, namespace eller parameteregenskaper.
 
 
 
@@ -1070,7 +1070,7 @@ function aiUppdrag(s       , p       , a      , L        , res       , bl       
 }
 
 // >>> guldet: stärk stadsvakten, köpmannen och legoknektar
-// Samma regler som i spel/engine.js, där de står i samma ordning. Alla köp är order från spelaren p under planeringen.
+// Alla köp är order från spelaren p under planeringen.
 // ...Hinder ger null när köpet går, annars ett av orden i Kophinder. s.gar är satt från det att turen börjar gå tills den är skördad. Då går inget att köpa.
 const helt = (n         )              => Number.isInteger(n) && (n          ) >= 1, granne = (i      , j      )          => i === j || NB[i].includes(j);
 const blandad = (us         )          => us.some(u => WILD.includes(u.t)) && us.some(u => !WILD.includes(u.t));
@@ -1164,7 +1164,7 @@ function hyra(s       , a      , i      , n        )          {
 }
 
 // Flerspelet: det enda om köpen som får skickas till spelaren p, utöver de egna arméernas kop. guldlas lägger in det i ett läge som är gjort av en vy,
-// på servern och i klienten, så att funktionerna ovan svarar som i det riktiga läget. Dessa två finns inte i spel/engine.js.
+// på servern och i klienten, så att funktionerna ovan svarar som i det riktiga läget.
 function guldvy(s       , p       )         {
   const k = s.kop, q = s.players[p], l = q.lego || {}, sett = k && k.sett[p];
   return {kopman:k ? {i:k.i, byt:k.byt, kopt:!!k.kopt[p], varor:sett ? [...sett] : null} : null,
@@ -1322,11 +1322,11 @@ return {
 // ---- en motor per kartstorlek
 /** En motor för en storlek, och vägarna till de andra. */
 
-               
 
-               
 
-                               
+
+
+
 
 
 const MOTORER = new Map               ();

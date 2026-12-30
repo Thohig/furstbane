@@ -1,6 +1,6 @@
 // Prov av korta partier i TypeScript-motorn: node prov-kort.js
 'use strict';
-const assert = require('node:assert'), B = require('./bygge/engine.js'), J = x => JSON.parse(JSON.stringify(x));
+const assert = require('node:assert'), B = require('../../spel/engine.js'), J = x => JSON.parse(JSON.stringify(x));
 let n = 0; const prov = (namn, f) => { f(); n++; console.log('ok  ' + namn); };
 const plats = k => [0, 1, 2, 3].slice(0, k).map(rike => ({typ:'ai', rike}));
 const tur = (E, s) => { s.players.forEach((_, p) => E.aiPlan(s, p)); for (const b of E.resolveMoves(s).battles) { E.autoBattle(s, b); E.finishBattle(s, b); } E.harvest(s); s.log = []; };

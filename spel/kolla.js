@@ -62,6 +62,8 @@ const E = require(path.join(mapp, 'engine.js')), {sv, en} = Sprak.TEXT, alla = n
 const EN_ORD = new Set(Object.values(en).join(' ').toLowerCase().split(/[^\w]+/)), IDN = new Set([...Object.keys(E.U), ...Object.keys(E.SPELL), ...[...alla].flatMap(k => k.split('.')), 'lila', 'vila', 'lugn', 'dig', 'grav', 'g', 'att', 'hit', 'upp', 'pil']);
 const SMAORD = new Set(Object.values(sv).join(' ').replace(/[{<][^{}<>]*[}>]/g, m => /\?/.test(m) ? m.split('?')[1] : ' ').toLowerCase().split(/[^a-zåäö]+/).filter(w => w.length > 2 && !EN_ORD.has(w) && !IDN.has(w)));
 const IDORD = new Set(Object.values(sv).join(' ').replace(/[{<][^{}<>]*[}>]/g, ' ').toLowerCase().split(/[^a-zåäö]+/).filter(w => w.length > 2 && !EN_ORD.has(w) && IDN.has(w))); // ord som även är id:n, till exempel 'skada'. De räknas som text bredvid ett värde: `${n} skada`
+// id:n i motorn som råkar vara vanliga ord: kartans start, slumpens symbol och orderlistans namn
+const MOTORID = new Set(['tre', 'slump', 'vara', 'hyra']);
 const prosa = t => /[åäöÅÄÖ]/.test(t) || /(^|[\s(])[A-ZÅÄÖ][a-zåäö]{2,}/.test(t) || /[a-zåäö]{2,}[.,:]? [a-zåäö]{2,}/.test(t);
 const utanTaggar = t => t.replace(/<[^>]*>/g, '\n').replace(/^[^<>]*"[^<>]*>|<[^>]*$/g, '\n').replace(/&\w+;/g, '');
 for (const [f, r0, src] of bitar) for (const x of tokens(src)) {
@@ -70,7 +72,7 @@ for (const [f, r0, src] of bitar) for (const x of tokens(src)) {
   const delar = x.typ === 'text' ? [x.t] : x.delar;
   if (x.typ === 'text' && /^[a-z]+(\.\w+)+$/.test(x.t) && grupper.has(x.t.split('.')[0])) { nyttjade.add(x.t + '\0' + f + ':' + rad); continue; }
   const p = /^([a-z]+\.(?:\w+\.)*)$/.exec(delar[0]); if (p && grupper.has(p[1].split('.')[0]) && (x.typ === 'mall' ? x.delar.length > 1 : true)) { const s = x.typ === 'mall' ? x.delar.slice(1).join('*') : ''; prefix.set(p[1] + '*' + s, f + ':' + rad); if (x.typ === 'text' || x.delar.length > 1) continue; }
-  if (utvecklare(x.kod)) continue;
+  if (utvecklare(x.kod) || f === 'engine.js' && x.typ === 'text' && MOTORID.has(x.t)) continue;
   for (const m of delar.join('\u0001').matchAll(/\b(aria-label|title|alt|placeholder)="([^"]*)"/g)) if (/[A-Za-zåäöÅÄÖ]{3}/.test(m[2])) not('Text kvar i koden', f, rad, `${m[1]}="${m[2].replace(/\u0001/g, '…')}"`);
   for (const d of delar) for (const bit of (x.typ === 'mall' || /[<>]/.test(d) ? utanTaggar(d) : d).split('\n')) { const t = bit.trim(); if (!t || /^[.#][a-z][\w-]*([ ,.>#]|$)/.test(t) || NAMN.test(t) || TEKNIK.test(t) || TYPSNITT.test(t)) continue;
     const html = /[<>]/.test(delar.join('')); if (prosa(t) || (x.typ === 'mall' && /\s/.test(bit) && IDORD.has(t.replace(/[ ,.:]/g, ''))) || SMAORD.has(t.replace(/[ ,.:]/g, '')) || (html && /(^|[^\w#.=&-])[a-zåäö]{3,}($|[^\w=(-])/i.test(t) && !/[=;{}]|^\w+-|px|var\(/.test(t) && !/^(disabled|checked|ledig|byt|mut|go)$/.test(t))) not('Text kvar i koden', f, rad, t); }
@@ -80,7 +82,7 @@ for (const [f, r0, src] of bitar) for (const m of src.matchAll(/\b(?:U|T|FAC)\[(
 
 // ---- nycklar: skrivna rakt ut, eller ihopsatta av en början och ett id ur motorn
 const skurkar = new Set(); for (let k = 1; k < 12; k++) for (const x of E.newGame(k).sites) if (x.name) skurkar.add(x.name);
-const ID = {trupp:Object.keys(E.U), magi:Object.keys(E.SPELL), formaga:Object.keys(E.INFO), rike:[0, 1, 2, 3], furste:[0, 1, 2, 3], skurk:[...skurkar], mark:Object.keys(E.T), lage:['bless', 'stone', 'curse', 'hold', 'root'], fynd:['ruin', 'chest'], vinst:['relic', 'cities', 'time']};
+const ID = {trupp:Object.keys(E.U), magi:Object.keys(E.SPELL), formaga:Object.keys(E.INFO), rike:[0, 1, 2, 3], furste:[0, 1, 2, 3], skurk:[...skurkar], mark:Object.keys(E.T).filter(k => k !== '?'), lage:['bless', 'stone', 'curse', 'hold', 'root'], fynd:['ruin', 'chest'], vinst:['relic', 'cities', 'time']};
 const anvand = new Set(), krav = (k, var_) => { anvand.add(k); for (const [n, T] of [['sv', sv], ['en', en]]) if (!(k in T)) not('Nycklar som saknas', var_, 0, `${k} saknas i ${n}`); };
 for (const n of nyttjade) { const [k, v] = n.split('\0'); krav(k, v); }
 for (const [p, v] of prefix) { const i = p.indexOf('*'), g = p.slice(0, i), s = p.slice(i + 1), ids = ID[g.slice(0, -1)];
@@ -101,6 +103,8 @@ const FELORD = {sv:/(^|[^\wåäö])(the|of|and|your|you|is|or|with|has|gold)(?![
 for (const [n, T] of [['sv', sv], ['en', en]]) { for (const k in T) { if (!T[k].trim()) not('Mallfel', n, 0, `${k} är tom`); const o = FELORD[n].exec(T[k].replace(FALT, m => m.includes('?') ? m.split('?')[1].replace('|', ' ') : ' ')); if (o) not('Mallfel', n, 0, `fel språk i ${k}, "${o[2]}": ${T[k]}`); }
   const sett = new Set(); for (const m of las(`texter-${n}.js`).matchAll(/^\s*'([^']+)':/gm)) { if (sett.has(m[1])) not('Mallfel', n, 0, `${m[1]} står två gånger, den sista gäller`); sett.add(m[1]); } }
 
+// motorns tilldela ger fälten om ett föremål som x, och de läggs in med {...x, …}
+const SPRID = {x:['namn', 'foremal', 'verkan']};
 // anropen: får varje nyckel som står utskriven de fält som mallen behöver?
 function argument(src, i) { // delar upp argumenten i anropet vars första tecken efter parentesen är i
   const ut = []; let djup = 0, t = '', q = []; for (; i < src.length; i++) { const c = src[i], mall = q[q.length - 1];
@@ -110,7 +114,7 @@ function argument(src, i) { // delar upp argumenten i anropet vars första tecke
 const falt = k => new Set([sv[k], en[k]].flatMap(m => m ? [...m.matchAll(FALT)].map(x => x[1]) : []));
 let anrop = 0; for (const [f, r0, src] of bitar) for (const m of src.matchAll(/\b(txt|ord|say)\(/g)) { const a = argument(src, m.index + m[0].length), n = m[1] === 'say' ? 2 : 0, d = (a[n + 1] || '').trim(); if (!a[n]) continue;
   const K = [...a[n].matchAll(/'([a-z]+(?:\.\w+)+)'/g)].map(x => x[1]).filter(k => alla.has(k)); if (d && !d.startsWith('{')) continue;
-  const har = new Set(argument(d.slice(1, -1) + ')', 0).map(x => /^\s*(\w+)/.exec(x)).filter(Boolean).map(x => x[1])); for (const k of K) { anrop++; for (const x of falt(k)) if (!har.has(x)) not('Fält som skiljer sig', f, r0 + src.slice(0, m.index).split('\n').length, `${k} behöver ${x}, anropet ger ${[...har].join(' ') || 'inget'}`); } }
+  const har = new Set(argument(d.slice(1, -1) + ')', 0).flatMap(x => SPRID[/^\s*\.\.\.(\w+)\s*$/.exec(x)?.[1]] || [/^\s*(\w+)/.exec(x)?.[1]]).filter(Boolean)); for (const k of K) { anrop++; for (const x of falt(k)) if (!har.has(x)) not('Fält som skiljer sig', f, r0 + src.slice(0, m.index).split('\n').length, `${k} behöver ${x}, anropet ger ${[...har].join(' ') || 'inget'}`); } }
 
 if (arg.includes('--stada')) { const bort = [...alla].filter(k => !anvand.has(k)); for (const f of SPRAKFILER.slice(1)) fs.writeFileSync(path.join(mapp, f), las(f).split('\n').filter(r => !bort.some(k => r.startsWith(`  '${k}':`))).join('\n')); bort.forEach(k => alla.delete(k)); console.log(`Tog bort ${bort.length} oanvända nycklar.`); fynd['Oanvända nycklar'] = []; }
 let n = 0; for (const k in fynd) { const L = [...new Set(fynd[k])]; if (!L.length) continue; n += L.length; console.log(`\n${k} (${L.length})`); for (const x of L) console.log('  ' + x); }

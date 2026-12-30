@@ -1,4 +1,4 @@
-// Det enda som engine.ts har utöver spel/engine.js. jamfor.js och slumpprov.js räknar bort just detta i motorns innehåll.
+// Det som motorn har utöver den handskrivna JavaScript-motor som facit gjordes med. Facit, jamfor.js och slumpprov.js räknar bort just detta i motorns innehåll.
 // I LÄGET finns inget nytt för ett parti från newGame(frö, rike), så där räknas ingenting bort.
 // Partier med platser har dessutom: s.karta, players[p].typ, players[p].plats, p i varje fråga i s.ask. s.logg finns bara om den som kör motorn lägger dit den.
 'use strict';

@@ -13,10 +13,11 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 
 ## Regler för koden
 
-- **Motorn är ren.** `spel/engine.js` känner inte till sidan. Samma frö och samma order ska alltid ge samma parti. Använd aldrig `Math.random` eller klockan i den.
+- **Motorn finns på ett ställe,** `motor/engine.ts`. `spel/engine.js`, `motor/bygge/engine.mjs` och `delat/par.ts` byggs ur den: kör `node bygg.mjs` efter varje ändring och ändra aldrig de tre för hand. `node bygg.mjs kolla` säger ifrån om något inte stämmer, och körs även i utläggningen.
+- **Motorn är ren.** Den känner inte till sidan. Samma frö och samma order ska alltid ge samma parti. Använd aldrig `Math.random` eller klockan i den.
 - **Flera spelare.** Ny kod får inte utgå från att människan är spelare 0. Motorn skickar händelser med data, aldrig färdiga texter. En spelare får aldrig se dold information, till exempel frö, relikens plats eller motståndarens mana.
 - **Två språk.** Skriv aldrig text direkt i koden. Lägg den i `spel/texter-sv.js` och `spel/texter-en.js` och kör `node spel/kolla.js spel`, som ska svara "Rent". Språket följer webbläsaren. Bilder får inte innehålla text.
-- **Server och sida hör ihop.** Ändras motorn eller protokollet: kör `node deploy/par.mjs skriv spel` och sedan `bash prov/kor.sh`. Lägg alltid ut servern före sidan.
+- **Server och sida hör ihop.** Ändras motorn eller protokollet: kör `node bygg.mjs` och sedan `bash prov/kor.sh`. Lägg alltid ut servern före sidan.
 - **Prova reglerna** med `node spel/test.js`, som ska sluta med "regler ok".
 - **Enheter i ordning:** dator, iPad, telefon. Telefonens prestanda får inte hindra grafiken på dator. Den målade kartan kräver WebGL 2.
 - Skriv aldrig `//`-kommentarer mitt i långa rader.
@@ -27,9 +28,10 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 
 | Mapp | Innehåll |
 | --- | --- |
-| `spel/` | Spelet. `engine.js` är reglerna, `index.html` klienten, `stridsvy.js` striden, `kartvy.js` och `varldskarta.js` kartan, `startvy.js` och `slutvy.js` start och slut, `ljud.js` ljudet |
+| `spel/` | Spelet. `engine.js` är reglerna, byggd ur `motor/`, `index.html` klienten, `stridsvy.js` striden, `kartvy.js` och `varldskarta.js` kartan, `startvy.js` och `slutvy.js` start och slut, `ljud.js` ljudet |
 | `server/`, `delat/`, `prov/` | Flerspelets server, det den delar med klienten och proven. Servern bestämmer allt, klienten får bara sin egen vy |
-| `ts-foremal/` | Motorn i TypeScript. Den används av servern och av `spel/flermotor.js`, och ska ha samma regler som `spel/engine.js`: ändra båda |
+| `motor/` | Motorn i TypeScript, den enda källan för reglerna i ensamspelet, flerspelet och på servern. Så ändras och provas den: `motor/LAS-MIG.md` |
+| `bygg.mjs` | Bygger allt som är härlett ur motorn, och med `sida` och `paket` även det som läggs ut |
 | `deploy/`, `verktyg/sida/` | Utläggningen, se `deploy/STEG.md` |
 | `koncept/` | Skript som målar och tecknar bilderna, med prov och granskningsbilder |
 | `blender/` | Blender-skript. Kör dem genom `rendera.py`, se överst i filen |

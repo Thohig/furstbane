@@ -234,7 +234,7 @@ test('valet vid en skurk och en marsch dit ingen väg finns: svaret säger inget
 });
 
 test('motorns händelser är de i protokollet', () => {
-  const kod = readFileSync(new URL('../ts-foremal/motor/engine.ts', import.meta.url), 'utf8'), motorn = new Set([...kod.matchAll(/'(h\.[a-z.]+)'/g)].map(x => x[1]));
+  const kod = readFileSync(new URL('../motor/engine.ts', import.meta.url), 'utf8'), motorn = new Set([...kod.matchAll(/'(h\.[a-z.]+)'/g)].map(x => x[1]));
   if (motorn.size < 25) throw new Error('hittar inte händelserna i motorn');
   for (const k of motorn) if (!Object.hasOwn(HANDELSER, k)) lacka(`händelsen ${k} saknas i protokollet`);
   const vantar = Object.keys(HANDELSER).filter(k => !motorn.has(k));

@@ -1,7 +1,8 @@
 // Granskarens egna prov, skrivna utan att använda prov-platser.js eller slumpprov.js. Människornas order är slumpade, giltiga och ogiltiga.
-//   node granska.js [partier] [första frö] [kartor per storlek]     förvalt 12, 50000 och 300. Tar ungefär en minut
+//   node motor/prov/granska.js [partier] [första frö] [kartor per storlek]     förvalt 12, 50000 och 300. Tar ungefär en minut
+//   FORE=<motorn före ändringen> jämför ensamspelet mot den. Utan FORE jämförs motorn med sig själv, med och utan sparat läge
 'use strict';
-const assert = require('node:assert/strict'), G = require('./spel/engine.js'), B = require('./bygge/engine.js');
+const assert = require('node:assert/strict'), B = require('../../spel/engine.js'), G = process.env.FORE ? require(require('node:path').resolve(process.env.FORE)) : B;
 const [M = 12, FRO = 50000, KARTOR = 300] = process.argv.slice(2).map(Number), J = x => JSON.parse(JSON.stringify(x)), rakna = {}, plus = (k, n = 1) => { rakna[k] = (rakna[k] || 0) + n; };
 // Text med ordning på nycklar och odefinierade fält kvar
 const text = v => JSON.stringify(v, (k, x) => x === undefined ? '(u)' : x);

@@ -1,38 +1,38 @@
 # Facit för regelmotorn
 
-Facit visar att en motor följer exakt samma regler som den motor facit gjordes med. Det är tänkt för flytten av `spel/engine.js` till TypeScript. Bara Node behövs, version 22 eller nyare.
+Facit visar att en motor följer exakt samma regler som den motor facit gjordes med. Det gjordes före flytten till TypeScript, av den handskrivna `spel/engine.js`, och gäller nu den som byggs ur `motor/engine.ts`. Bara Node behövs, version 22 eller nyare.
 
 ## Kommandon
 
 Jämför en motor med facit. Tar ungefär 20 sekunder på fyra kärnor och slutar med "Lika" eller med första parti, tur och fält som skiljer:
 
 ```sh
-node facit/facit.js jamfor spel/engine.js
+node motor/prov/facit/facit.js jamfor spel/engine.js
 ```
 
 Gör om facit, efter en regeländring som är **avsedd**:
 
 ```sh
-node facit/facit.js gor
+node motor/prov/facit/facit.js gor
 ```
 
 Mät hur stor del av motorn som facit når, och visa det som missas:
 
 ```sh
-node facit/facit.js tackning --visa
+node motor/prov/facit/facit.js tackning --visa
 ```
 
 Visa att facit fångar fel. 45 små regeländringar provas en i taget i tillfälliga kopior:
 
 ```sh
-node facit/felprov.js
+node motor/prov/facit/felprov.js
 ```
 
-`node facit/felprov.js svep 25` ändrar i stället vart 25:e tal och jämförelse i koden. Det tar en dryg minut och hittar luckor som ingen har tänkt på. Alla missade är inte luckor: många ändringar kan inte påverka spelet.
+`node motor/prov/facit/felprov.js svep 25` ändrar i stället vart 25:e tal och jämförelse i koden. Det tar en dryg minut och hittar luckor som ingen har tänkt på. Alla missade är inte luckor: många ändringar kan inte påverka spelet.
 
 ## När reglerna ändras
 
-1. Ändra motorn och kör `jamfor`. Kontrollera att skillnaden är den du väntade dig.
+1. Ändra `motor/engine.ts`, kör `node bygg.mjs` och sedan `jamfor`. Kontrollera att skillnaden är den du väntade dig.
 2. Kör `gor`. Den vägrar spara om ett parti kraschar, eller om det blir annorlunda när läget sparas och läses in. Den varnar för händelser (`h.…`) som inget parti når och för riken som saknas på någon plats.
 3. Kör `tackning --visa` och lägg till fall i `fall.js` för nya regler som missas. Nya fält i läget kommer med av sig själva.
 4. Kör `felprov.js`. "PASSAR INTE" betyder att texten i listan måste rättas efter ändringen.
@@ -52,7 +52,7 @@ Motorn som provas får vara CommonJS, en ES-modul eller en `.ts`-fil som Node ka
 
 ## Risker vid flytten
 
-Motorn använder varken `Math.random`, klockan, språkberoende sortering eller flyttalsfunktioner som får ge olika svar (`sin`, `pow`, `exp`, `log`). Räknesätten och `Math.sqrt` är exakt bestämda i JavaScript. Det här måste ändå bevaras. Radnumren gäller `spel/engine.js` när facit gjordes.
+Motorn använder varken `Math.random`, klockan, språkberoende sortering eller flyttalsfunktioner som får ge olika svar (`sin`, `pow`, `exp`, `log`). Räknesätten och `Math.sqrt` är exakt bestämda i JavaScript. Det här måste ändå bevaras. Radnumren gäller den handskrivna `spel/engine.js` när facit först gjordes.
 
 - **Ordningen på nycklar i `reach`** (rad 301–306, används på rad 355 och 372–374). Rutorna är heltalsnycklar i ett objekt och kommer därför alltid i stigande ordning. En `Map` ger i stället den ordning de hittades, och då går trupperna till andra rutor.
 - **Ordningen i `SPELL`** (rad 77 och 91). Datorn tar den första av två lika bra besvärjelser.

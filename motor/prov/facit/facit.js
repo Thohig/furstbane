@@ -5,7 +5,7 @@
 //   node facit/facit.js tackning [motor]   mäter hur stor del av motorn som facit når. --visa skriver ut koden som missas
 'use strict';
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), {Worker} = require('node:worker_threads'), {execFileSync, spawnSync} = require('node:child_process'), {createHash} = require('node:crypto');
-const {skillnader} = require('./bok.js'), FIL = path.join(__dirname, 'facit.json'), MOTOR = path.join(__dirname, '../spel/engine.js');
+const {skillnader} = require('./bok.js'), FIL = path.join(__dirname, 'facit.json'), MOTOR = path.join(__dirname, '../../../spel/engine.js');
 
 const arg = process.argv.slice(2), flagga = n => arg.includes('--' + n), varde = n => flagga(n) ? arg[arg.indexOf('--' + n) + 1] : null;
 const namn = arg.filter((a, k) => !a.startsWith('--') && !['--mot', '--tradar'].includes(arg[k - 1])), TRADAR = +varde('tradar') || Math.max(2, Math.min(8, os.availableParallelism()));

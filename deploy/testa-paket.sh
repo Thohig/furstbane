@@ -17,8 +17,8 @@ mkdir "$T/prov"
 for f in prov/*.ts; do [ "$f" = prov/lackfel.prov.ts ] || sed "s/\\.ts\\(['\"\`]\\)/.js\\1/g" "$f" > "$T/$f"; done
 node deploy/till-js.mjs "$T/prov" "$M/prov"
 # några prov läser klienten, motorns källa och exemplen
-cp -R prov/exempel "$M/prov/"; mkdir -p "$M/ts-foremal/motor" "$M/spel"
-cp ts-foremal/motor/engine.ts "$M/ts-foremal/motor/engine.js"; cp spel/*.js "$M/spel/"
+cp -R prov/exempel "$M/prov/"; mkdir -p "$M/spel"
+cp motor/engine.ts "$M/motor/engine.js"; cp spel/*.js "$M/spel/"
 [ -z "${KLART:-}" ] || exit 0
 [ -z "$(find "$M" -name '*.ts')" ] || { echo "FEL: det finns TypeScript i paketet" >&2; exit 1; }
 FEL=0

@@ -44,6 +44,8 @@ jobs:
         with:
           # samma nummer i båda flödena: en annan Node kan ta bort typerna på ett annat sätt, och då blir versionssumman en annan
           node-version: 22.22.1
+      - name: Byggda filer stämmer med källan
+        run: node bygg.mjs kolla
       - name: Serverns prov
         run: bash prov/kor.sh
       - name: Utläggningens prov

@@ -35,6 +35,8 @@ jobs:
         with:
           # samma nummer som i furstbane-server.yml, annars kan versionssumman bli en annan
           node-version: 22.22.1
+      - name: Byggda filer stämmer med källan
+        run: node bygg.mjs kolla
       - name: Texterna
         run: node spel/kolla.js spel
       - name: Bygg sidan med serverns adress

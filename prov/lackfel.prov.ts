@@ -86,13 +86,13 @@ const LACKOR: [string, Fil, string, string][] = [
   ['segerrapporten till fel spelare', G, "const E = Engine.motorFor(S), z = b.ao === p ? 0 : 1, rike", "const E = Engine.motorFor(S), z = b.ao === p ? 1 : 0, rike"],
 ];
 
-const HAR = fileURLToPath(new URL('..', import.meta.url).href), TS = new URL('../ts-foremal/', import.meta.url).href, rot = mkdtempSync(`${tmpdir()}/lackfel-`);
+const HAR = fileURLToPath(new URL('..', import.meta.url).href), TS = new URL('../motor/', import.meta.url).href, rot = mkdtempSync(`${tmpdir()}/lackfel-`);
 /** kör läckprovet i en egen kopia. Svarar med kod och utskrift */
 function kor(nr: number, fil?: Fil, fran = '', till = ''): Promise<{ kod: number | null; text: string }> {
   const mapp = `${rot}/${nr}`;
   for (const m of ['delat', 'server', 'prov', 'package.json']) cpSync(`${HAR}/${m}`, `${mapp}/${m}`, { recursive: true });
   // motorn ligger kvar på sin plats
-  for (const f of ['delat/motor.ts', 'prov/lacka.prov.ts']) writeFileSync(`${mapp}/${f}`, readFileSync(`${mapp}/${f}`, 'utf8').replaceAll('../ts-foremal/', TS));
+  for (const f of ['delat/motor.ts', 'prov/lacka.prov.ts']) writeFileSync(`${mapp}/${f}`, readFileSync(`${mapp}/${f}`, 'utf8').replaceAll('../motor/', TS));
   if (fil) {
     const kod = readFileSync(`${mapp}/${fil}`, 'utf8');
     if (kod.split(fran).length !== 2) return Promise.resolve({ kod: -1, text: 'PASSAR INTE: texten ska finnas en gång i filen' });

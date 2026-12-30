@@ -83,7 +83,7 @@ sh deploy/packa.sh furstbane.tgz
 node deploy/par.mjs kolla spel furstbane.tgz
 ```
 
-Den ska svara `sidan och servern hör ihop`. Servern startar inte med ett annat protokoll eller en annan motor än den är byggd ihop med (`delat/par.ts`). Ändras motorn eller protokollet: kör `node deploy/par.mjs skriv spel` före `packa.sh`.
+Den ska svara `sidan och servern hör ihop`. Servern startar inte med ett annat protokoll eller en annan motor än den är byggd ihop med (`delat/par.ts`). Ändras motorn eller protokollet: kör `node bygg.mjs` före `packa.sh`. Båda flödena börjar med `node bygg.mjs kolla`, som stoppar om en byggd fil inte är gjord av dagens `motor/engine.ts`.
 
 ## 2. Vägen och trafikvakten (JA)
 
@@ -201,7 +201,7 @@ Den gör en användare som bara får lägga ut Furstbane, och lägger in filerna
 
 ## 6. Koden, flödena och hemligheterna (JA)
 
-1. Filerna ligger redan rätt i det förberedda repot: `delat/`, `server/`, `prov/`, `deploy/`, `package.json`, `tsconfig.json` och `ts-foremal/` (motorn) i roten, flödena i `.github/workflows/`, urvalet av sidans filer i `verktyg/sida/` och klienten i `spel/`. `deploy/actions/` är källan till flödena: ändra där och kopiera. Kör `./kolla-publikt.sh`, som ska svara `OK`, och pusha sedan till `main`. En push lägger inte ut något: båda flödena startar bara för hand.
+1. Filerna ligger redan rätt i det förberedda repot: `delat/`, `server/`, `prov/`, `deploy/`, `package.json`, `tsconfig.json`, `bygg.mjs` och `motor/` (motorn) i roten, flödena i `.github/workflows/`, urvalet av sidans filer i `verktyg/sida/` och klienten i `spel/`. `deploy/actions/` är källan till flödena: ändra där och kopiera. Kör `./kolla-publikt.sh`, som ska svara `OK`, och pusha sedan till `main`. En push lägger inte ut något: båda flödena startar bara för hand.
 2. Gör miljön `furstbane-server` på GitHub: Settings, Environments, New environment. Kryssa i "Required reviewers" och välj ägaren. Välj "Selected branches and tags" under "Deployment branches and tags" och lägg till `main`.
 3. Lägg in hemligheterna i den miljön, "Add environment secret". Ägaren skriver in dem själv.
 

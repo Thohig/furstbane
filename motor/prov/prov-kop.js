@@ -1,7 +1,7 @@
 // Prov för köpen (stadsvakten, köpmannen, legoknektar) i flerspelet: vyn, det dolda, lotten, loggen och partier som sparades före köpen.
 //   node prov-kop.js [antal] [motorn före köpen]     förvalt 12. Utan den gamla motorn hoppas provet av sparade partier över, och det skrivs ut
 'use strict';
-const assert = require('node:assert/strict'), {resolve} = require('node:path'), E0 = require('./bygge/engine.js'), [antal = '12', gammal] = process.argv.slice(2), M = +antal;
+const assert = require('node:assert/strict'), {resolve} = require('node:path'), E0 = require('../../spel/engine.js'), [antal = '12', gammal] = process.argv.slice(2), M = +antal;
 const J = x => JSON.parse(JSON.stringify(x)), text = x => JSON.stringify(x), tal = fro => () => { fro = fro + 0x9E3779B9 | 0; let x = Math.imul(fro ^ fro >>> 16, 0x21F0AAAD); x = Math.imul(x ^ x >>> 15, 0x735A2D97); return ((x ^ x >>> 15) >>> 0) / 2 ** 32; };
 const prov = (namn, f) => { const t = Date.now(), r = f(); console.log(`ok  ${namn}${r ? ': ' + r : ''} (${((Date.now() - t) / 1000).toFixed(1)} s)`); }, plus = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 const FALSK = [0, -1, .5, 2.5, NaN, Infinity, '1', '', null, undefined, {}, [1], true, 2 ** 31];

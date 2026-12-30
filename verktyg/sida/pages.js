@@ -32,7 +32,6 @@ for (const d of ['foremal', 'segervy', 'img/stad']) for (const x of fs.readdirSy
 for (const f of fs.readdirSync(SPEL + 'strid')) if (/^falt-(oken|trask|tat|sno|aska|slagfalt|ruinstad|kust)-(bred|hog)(-liten)?\.webp$/.test(f)) med('strid/' + f, 'stridsvy.js sätter ihop namnet');
 for (const m of las('strid/miljoer.js').matchAll(/["'`]([\w-]+\.webp)["'`]/g)) med('strid/' + m[1], 'strid/miljoer.js');
 for (const f of ['img/regler-liten.webp', 'karta/delar/hus-gravhog-0.webp', 'karta/delar/hus-gravhog-1.webp']) med(f, 'index.html och varldskarta.js');
-if (fs.existsSync(SPEL + 'flermotor.js')) med('flermotor.js', 'koppling.js, bara när någon spelar mot servern');
 // 4. listan, det som blev över, och mappen
 const saknas = [...orsak.keys()].filter(f => !fs.existsSync(SPEL + f)), alla = []; (function ga(d) { for (const x of fs.readdirSync(SPEL + d, {withFileTypes:true})) x.isDirectory() ? ga(d + x.name + '/') : alla.push(d + x.name); })('');
 const over = alla.filter(f => !orsak.has(f) && !f.endsWith('.DS_Store')).sort(), bra = [...orsak.keys()].filter(f => !saknas.includes(f)).sort(), byte = bra.reduce((s, f) => s + fs.statSync(SPEL + f).size, 0);
