@@ -10,6 +10,8 @@ nere     servern är nere, eller sidan saknar adress: startskärmen säger det o
 gammalt  ett parti som sparades i webbläsaren av det gamla ensamspelet går att spela klart utan server
 karta    den målade kartan med kartbladet, mot datorn och med en annan människa
 byte     den utlagda servern och sidan (FORE=<commit>, förvalt den före Mot datorn) byts mot de här medan spelare är med. Kräver att committen finns
+glapp    samma sak, men servern byts först och sidan en stund senare, som vid en riktig utläggning
+backa    den nya servern och sidan byts tillbaka mot de utlagda medan partier pågår
 Miljö: WL, PORT (två portar i rad), BILDER=<mapp> sparar bilder."""
 import atexit, functools, http.server, json, os, shutil, signal, subprocess, sys, tarfile, tempfile, threading, time, io, urllib.request
 sys.dont_write_bytecode = True; HAR = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.abspath(f'{HAR}/../..'); sys.path.insert(0, HAR); import webbl
@@ -182,13 +184,29 @@ def byte(w):  # den utlagda servern och sidan byts mot de nya
     ok(True, 'de öppna sidorna laddade om sig själva och är den nya'); [fortsatt(x) for x in (a, b)]; ok(a.evaluate('JSON.stringify([spel.S.turn, spel.S.players[spel.jag], spel.S.cities.length])') == g, 'partiet fortsätter i samma läge'); ok(a.evaluate('spel.K.lage.frist !== null && !spel.K.ensam'), 'och klockan går som förut')
     klick(c, '#s4'); klick(c, '[data-f=skapa]'); klick(c, '[data-f=skapa-ja]'); c.wait_for_timeout(3500); s = c.evaluate("window.spel && spel.flerspel ? 'ny sida' : document.getElementById('fler').innerText"); print('öppen startskärm:', s); ok('ny sida' in s or 'uppdater' in s or 'updated' in s, 'den som stod på startskärmen får den nya eller ett besked')
 
+def turen(L): # alla trycker Klar, och nästa tur väntas in
+    t = T(L[0]); L[0].wait_for_timeout(900); [(x.evaluate(DRIV), x.locator('#bEnd').click()) for x in L]; t1 = time.time()
+    while time.time() - t1 < 60 and not all([x.evaluate('t => vidare(t)', t) for x in L]): time.sleep(.1)
+    r = all(T(x) == t + 1 for x in L); r or print([x.evaluate("JSON.stringify([spel.S.turn, spel.phase, spel.K.nat, spel.K.lage, document.getElementById('dlg').innerText.slice(0, 200)])") for x in L]); return r
+LAGET = 'JSON.stringify([spel.S.turn, spel.S.players[spel.jag], spel.S.cities.length])'
+def glapp(w):  # servern först, sidan en stund senare
+    G = utpackat(os.environ.get('FORE') or '452ed24'); v = Varld(spel=G + '/spel', srv=(G, 'server/index.ts')); a, b, c = [v.oppna(w, spar=AV) for _ in range(3)]; ihop(a, b); ok(turen([a, b]), 'parti på den gamla servern i tur 2'); g = a.evaluate(LAGET); laddat = []; a.on('load', lambda *_: laddat.append(1))
+    v.stoppa(); v.kod = (ROT, 'prov/webb/egenserver.ts'); v.starta(); time.sleep(12); print('gammal sida mot ny server:', a.evaluate("document.body.innerText").replace('\n', ' | ')[:300]); bild(a, 'glapp'); ok(len(laddat) == 1, f'den gamla sidan laddas om en gång, inte i en slinga ({len(laddat)})')
+    klick(a, '[data-f=s-fortsatt]'); a.wait_for_timeout(4000); s = a.evaluate("document.body.innerText"); ok('uppdater' in s or 'updated' in s, 'och säger sedan att spelet har uppdaterats'); bild(a, 'glapp-besked'); ok(len(laddat) == 1, 'fortfarande ingen slinga')
+    klick(c, '#s2'); c.locator('#dlg .fac').first.wait_for(); ok(True, 'det gamla ensamspelet går att öppna under tiden')
+    v.spel = SPEL; [x.reload() for x in (a, b)]; [x.wait_for_function("window.spel && spel.flerspel && spel.S && " + hem) for x in (a, b)]; [fortsatt(x) for x in (a, b)]; ok(a.evaluate(LAGET) == g, 'en omladdning när sidan är ute, och partiet fortsätter i samma läge'); ok(turen([a, b]), 'och går vidare')
+def backa(w):  # tillbaka till den utlagda versionen
+    G = utpackat(os.environ.get('FORE') or '452ed24'); v = Varld(); a, b, d = [v.oppna(w, spar=AV) for _ in range(3)]; ihop(a, b); nytt(d, 0); ok(turen([a, b]) and tur(d) != 'slut', 'ett parti med andra och ett mot datorn i tur 2'); g, gd = a.evaluate(LAGET), d.evaluate(LAGET)
+    v.stoppa(); print(v.filer()); v.spel = G + '/spel'; v.kod = (G, 'server/index.ts'); v.starta(); time.sleep(8); L = (a, b, d); [x.reload() for x in L]; [x.wait_for_function("window.spel && spel.S && " + hem) for x in L]
+    [fortsatt(x) for x in L]; ok(a.evaluate(LAGET) == g, 'partiet med andra fortsätter i samma läge'); ok(turen([a, b]), 'och går vidare'); ok(d.evaluate(LAGET) == gd, 'partiet mot datorn finns kvar i samma läge'); ok(turen([d]), 'och går vidare'); ok(d.evaluate('spel.K.lage.frist === null'), 'fortfarande utan klocka')
+
 def karta(w):
     klar = "() => !!spel.MK && spel.MK.lage === 'pa'"
     v = Varld(); q = v.oppna(w, spar=AV, malad=True); nytt(q, 0); q.wait_for_function(klar, timeout=90000); q.wait_for_timeout(1500); ok(info(q)['ensam'], 'den målade kartan visas mot datorn'); bild(q, 'karta'); lamna(q)
     a, b = [v.oppna(w, spar=AV, malad=True) for _ in range(2)]; ihop(a, b); [x.wait_for_function(klar, timeout=90000) for x in (a, b)]; a.wait_for_timeout(1500); ok(not info(a)['ensam'], 'och med en annan människa'); bild(a, 'karta-fler')
 
 with sync_playwright() as p:
-    w = webbl.starta(p, WL); print(WL, w.version, PROV, STL, SPR, flush=True); FALL = {f.__name__:f for f in (helt, nytt_parti, seger, slutet, tyst, stilla, fullt, nere, gammalt, karta, byte)}; FALL['nytt'] = FALL.pop('nytt_parti')
+    w = webbl.starta(p, WL); print(WL, w.version, PROV, STL, SPR, flush=True); FALL = {f.__name__:f for f in (helt, nytt_parti, seger, slutet, tyst, stilla, fullt, nere, gammalt, karta, byte, glapp, backa)}; FALL['nytt'] = FALL.pop('nytt_parti')
     try: FALL[PROV](w)
     except Exception as e: ok(False, 'avbrutet: ' + str(e)[:900])
     for v in VARLDAR: v.stang()

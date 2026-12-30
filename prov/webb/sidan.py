@@ -85,7 +85,7 @@ try:
         kolla(True, 'båda är i tur 3'); y.reload(); y.wait_for_timeout(1500); g = y.locator('#oppna [data-f=s-fortsatt]'); g.wait_for(); g.click(); y.wait_for_function("() => spel.K && spel.K.fler && spel.S.turn === 3"); kolla(True, 'den andra laddar om och fortsätter')
 
         # mot datorn
-        m = flik(390, 844, 'sv'); m.locator('#s2').click(); m.locator('#dlg .fac').first.wait_for(); m.wait_for_timeout(400); m.locator('#dlg .fac').first.click(); m.wait_for_function("() => spel.K.ensam && spel.phase === 'plan' && document.getElementById('start').hidden", timeout=60000)
+        m = flik(390, 844, 'sv'); m.locator('#s2').click(); m.locator('#dlg .fac').first.wait_for(); m.wait_for_timeout(900); m.locator('#dlg .fac').first.click(); m.wait_for_function("() => spel.K.ensam && spel.phase === 'plan' && document.getElementById('start').hidden", timeout=60000)
         m.wait_for_timeout(700); m.locator('#bEnd').click(); m.wait_for_function("() => spel.S.turn === 2 && spel.phase === 'plan'", timeout=60000); kolla(m.evaluate('() => spel.S.players.length') == 4, 'ett parti mot datorn är i tur 2'); bild(m, 'motdatorn')
 
         # klienten med ett äldre protokoll
