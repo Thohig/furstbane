@@ -44,7 +44,7 @@ FORE=fore.cjs node motor/prov/granska.js                      # ska sluta med "K
 FORE=fore.cjs node motor/prov/prov-platser.js                 # ska sluta med "Alla 19 prov gick igenom."
 node motor/prov/prov-kop.js                                   # köpen. Ett andra värde är en motor från före köpen
 node motor/prov/prov-kort.js                                  # korta partier
-node motor/prov/facit/felprov.js                              # ändrar motorn på ungefär hundra ställen. Alla ska fångas
+node motor/prov/facit/felprov.js                              # 98 små regeländringar, en i taget. Alla ska fångas
 ```
 
 - `LANGD=kort` och `FURSTAR=2`, `3` eller `4` före `jamfor.js` och `slumpprov.js` väljer andra partier än ensamspelets normala. Motorer från före den 30 december 2026 har bara fyra furstar i `spel/engine.js`. Använd `git show <version>:spel/flermotor.js` för 2 och 3.

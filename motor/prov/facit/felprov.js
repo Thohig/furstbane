@@ -110,7 +110,7 @@ const LISTA = [
   ['avrundning i sista decimalen', 'c.stock[t] + c.prod * .5 / U[t].lead)', 'c.stock[t] + c.prod * (.5 / U[t].lead))'],
 ];
 // ett fel som bara syns när läget sparas: hjältens bonus räknas från ett dolt fält som JSON inte tar med
-LISTA.splice(LISTA.findIndex(x => x[3]), 1, ['sparat läge: kistans ledarskap ligger i ett fält som JSON tappar', 'H_(s, a.hero).bonus += 10 * m', "(h => { h.bonus += 10 * m; const b = h.bonus; Object.defineProperty(h, 'bonus', {enumerable:true, configurable:true, writable:true, value:b}); Object.defineProperty(h, 'toJSON', {configurable:true, value() { return {...this, bonus:0}; }}); })(H_(s, a.hero))"]);
+LISTA.splice(LISTA.findIndex(x => x[3]), 1, ['sparat läge: kistans ledarskap ligger i ett fält som JSON tappar', 'H_(s, a.hero) .bonus += 10 * m', "(h => { h.bonus += 10 * m; const b = h.bonus; Object.defineProperty(h, 'bonus', {enumerable:true, configurable:true, writable:true, value:b}); Object.defineProperty(h, 'toJSON', {configurable:true, value() { return {...this, bonus:0}; }}); })(H_(s, a.hero))"]);
 
 // andra talet efter svep väljer var svepet börjar, så att det går att köra i delar
 function svep(n, fran = +process.argv[4] || 0) {
