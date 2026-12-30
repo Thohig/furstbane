@@ -181,7 +181,7 @@ async function main(argv) {
   const loggfil = (p, om) => join(T, `${p.namn}${om ? '-ensamt' : ''}.logg`);
   async function kora(p, om) {
     const s = saknar(p); if (s) return { hur: 'gick inte', varfor: HAMTA[s] ?? `${s} saknas` };
-    const fil = loggfil(p, om), ut = createWriteStream(fil), PORT = `${await portar()}`, bas = f => f.startsWith('fore/') ? join(T, 'bas/spel', f.slice(5)) : f;
+    const fil = loggfil(p, om), ut = createWriteStream(fil), PORT = `${await portar()}`, bas = f => { if (!f.startsWith('fore/')) return f; const x = join(T, 'bas/spel', f.slice(5)); return existsSync(x) ? x : join(T, 'bas/spel/engine.js'); };
     const [kommando, ...a] = p.kor, program = { node: process.execPath, python }[kommando] ?? kommando, argument = p.kor[1]?.startsWith('motor/prov/') ? a.map(bas) : a;
     const env = { ...grundmiljo, PORT, ...(p.webb && { TMPDIR: tmpdir() }), ...p.miljo };
     // utan ägare till tangentbordet och i en egen grupp, så att allt som provet har startat kan stängas

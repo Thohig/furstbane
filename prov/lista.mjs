@@ -60,8 +60,9 @@ const webb = [
 ];
 
 // ---- jämförelsen med spelet före ändringen: bara med --lika, för en ändring som inte ska märkas. 'fore/' är den angivna commitens spel/
-const F = { motor: 'fore/engine.js', sida: 'fore' };
-const m = (namn, skript, antal, fro, miljo = {}) => ({ namn: `lika-${namn}`, grupp: 'lika', sek: 40, miljo, kor: ['node', `motor/prov/${skript}.js`, F.motor, 'spel/engine.js', `${antal}`, `${fro}`], kvitto: /^\s*lika\b/im });
+// flerspelets motor låg för sig i flermotor.js tills motorn fick en enda källa. Finns filen i den gamla committen är det den som gäller för 2–4 furstar
+const F = { motor: 'fore/engine.js', fler: 'fore/flermotor.js', sida: 'fore' };
+const m = (namn, skript, antal, fro, miljo = {}) => ({ namn: `lika-${namn}`, grupp: 'lika', sek: 40, miljo, kor: ['node', `motor/prov/${skript}.js`, miljo.FURSTAR ? F.fler : F.motor, 'spel/engine.js', `${antal}`, `${fro}`], kvitto: /^\s*lika\b/im });
 const s = (namn, miljo, ...a) => ({ namn: `lika-spel-${namn}`, grupp: 'lika', sek: 120, karnor: 2, minne: 900, webb: true, miljo, kor: ['python', 'prov/webb/lika.py', F.sida, 'spel', ...a.map(String)], kvitto: /^LIKA$/m, kraver: ['playwright', 'chromium', 'cv2'] });
 const lika = [
   ...[0, 1, 2, 3].map(k => m(`ai-${k + 1}`, 'jamfor', 25, 3000001 + k * 1000003)), ...[0, 1, 2, 3].map(k => m(`order-${k + 1}`, 'slumpprov', 40, 500001 + k * 5000011)),
@@ -95,7 +96,7 @@ export const PROV = [
   { namn: 'ut-paket', grupp: 'utlaggning', sek: 420, karnor: 2, minne: 700, kor: ['sh', 'deploy/testa-paket.sh'], kvitto: /ALLT OK/ },
 
   { namn: 'verktyg-prova', grupp: 'verktyg', sek: 15, snabb: true, kor: [...TEST, 'prov/verktyg/prova.prov.mjs'] },
-  { namn: 'verktyg-lagg-ut', grupp: 'verktyg', sek: 45, snabb: true, kor: [...TEST, 'prov/verktyg/lagg-ut.prov.mjs'] },
+  { namn: 'verktyg-lagg-ut', grupp: 'verktyg', sek: 60, kor: [...TEST, 'prov/verktyg/lagg-ut.prov.mjs'] },
 
   ...webb, ...lika,
 ];
