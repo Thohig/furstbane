@@ -150,7 +150,7 @@ def kor(p, mapp):
         else: raise SystemExit(f'{mapp}: turen tog aldrig slut (tur {t}, runda {rond}): {f} ' + s.evaluate("() => (document.getElementById('dlg').hidden ? '' : document.getElementById('dlg').innerText) + ' ' + (spel.F ? JSON.stringify(spel.F.L.map(x => [x.b.i, x.b.round, x.b.done])) : spel.phase)"))
         snap(f'tur {t} efter', t in (4, 9) and SORT != 'rorelse')
     if SORT != 'rorelse': # sparat parti laddas om och fortsätter
-        s.reload(); s.wait_for_function('window.spel && spel.S'); malad(); snap('omladdat')
+        s.reload(); s.wait_for_function('window.spel && spel.S'); s.wait_for_timeout(1500) if klar else malad(); snap('omladdat') # är partiet slut och borta visas bara startskärmen
     fakta = dict(steg=len(logg), slutskarm=klar, tur=s.evaluate('() => spel.S.turn'), strider=strider, stridsval=val, kistor=kistor, magi=magier, varvade=varvade, gavor=gavor, uppdragsval=uppval, fynd=fynd, segervyer=segrar, stadsvy=bool(s.locator('#svUt').count()), bilder=sum('bild' in d for _, d in logg if isinstance(d, dict)), konsol=len(konsol), kartan=s.evaluate('() => spel.MK && spel.MK.lage'))
     w.close(); return logg, sorted(set(nat)), konsol, fakta
 
