@@ -50,7 +50,8 @@ if (Ws) { window.WebSocket = class WebSocket extends EventTarget {
   close(...a) { if (this.readyState > 1) return; this.readyState = 3; if (!this.slut) { this.slut = true; linor.delete(this); stangda++; if (this.w.readyState === 0) nekade++; } this.w.onopen = this.w.onmessage = this.w.onclose = null; this.w.close(...a); }
 }; Object.assign(window.WebSocket, {CONNECTING:0, OPEN:1, CLOSING:2, CLOSED:3}); }
 async function lamna() { while (uttag.length) { const [s, typ, lage, data, code, reason] = uttag.shift(); if (s.readyState === 3) continue; s.readyState = lage; const e = typ === 'message' ? new MessageEvent('message', {data}) : typ === 'close' ? new CloseEvent('close', {code, reason}) : new Event(typ); kor(e => { s.dispatchEvent(e); if (s['on' + typ]) s['on' + typ](e); }, [e]); await andas(); } }
-const nat = () => { const r = {vag:uttag.length, oppnar:0, in:0, ut:0, stangda, nekade}; for (const l of linor) { if (l.w.readyState !== 1) r.oppnar++; r.in += l.in; r.ut += l.ut; } return r; };
+// först när sidans egna hämtningar är klara: annars kan spelet ansluta ett tidssteg senare i vissa körningar
+const nat = async () => { await tyst(60000); const r = {vag:uttag.length, oppnar:0, in:0, ut:0, stangda, nekade}; for (const l of linor) { if (l.w.readyState !== 1) r.oppnar++; r.in += l.in; r.ut += l.ut; } return r; };
 
 // ---- ljudet är alltid av, både i spelets eget val och i webbläsarens ljuddel
 try { const v = JSON.parse(localStorage.getItem('baner-ljud')) || {}; localStorage.setItem('baner-ljud', JSON.stringify({...v, av:true})); } catch (e) {}
@@ -67,7 +68,11 @@ async function steg() {
 }
 // en riktig bildruta, så att storlekar och dukar hinner fram till skärmen
 const bildruta = () => new Promise(r => { let k = false; const f = () => { if (!k) { k = true; r(); } }; akta.raf(() => akta.raf(f)); akta.st(f, 1500); });
+// trycket kommer till sidan efter att verktyget har skickat det. Tiden får inte gå innan spelet har fått det
+let tryck = 0; for (const typ of ['pointerup', 'pointercancel', 'keyup']) window.addEventListener(typ, () => { tryck++; }, true);
+async function mottaget(fore) { const slut = akta.Date.now() + 2000; while (tryck <= fore && akta.Date.now() < slut) await new Promise(r => akta.st(r, 5)); await bildruta(); await andas(); }
 window.__klocka = {
+  mottaget, get tryck() { return tryck; },
   nat, lamna, get nu() { return nu; }, get vantar() { return vantar.size; },
   async ga(ms) { const slut = nu + ms; let n = 0; while (nu < slut) { await steg(); if (++n % 10 === 0) await bildruta(); } await bildruta(); await tyst(60000); return nu; },
 };

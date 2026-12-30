@@ -54,14 +54,14 @@ class Spelare {
   syns(v) { return this.js(v => [...document.querySelectorAll(v)].some(e => e.getClientRects().length && getComputedStyle(e).visibility === 'visible'), v); }
   // väntar i spelets tid. Tiden går bara när inget laddas, så en långsam dator ger samma bild
   async vanta(f, vad, max = 30000) { for (let t = 0; t <= max; t += 200) { if (await this.js(f)) return; await this.ga(200); } throw new Error('väntade förgäves på ' + vad); }
-  async punkt(x, y, bara) { const p = this.p; if (this.w.pek) { await p.touchscreen.tap(x, y); } else { await p.mouse.move(x, y); if (bara !== 'peka') { await p.mouse.down(); await p.mouse.up(); } } await this.ga(120); if (!this.w.pek && !bara) await p.mouse.move(-20, -20); await this.ga(600); }
+  async punkt(x, y, bara) { const p = this.p, fore = await this.js(() => __klocka.tryck); if (this.w.pek) { await p.touchscreen.tap(x, y); } else { await p.mouse.move(x, y); if (bara !== 'peka') { await p.mouse.down(); await p.mouse.up(); } } if (bara !== 'peka') await this.js(n => __klocka.mottaget(n), fore); await this.ga(120); if (!this.w.pek && !bara) await p.mouse.move(-20, -20); await this.ga(600); }
   // ett riktigt tryck mitt på knappen. Spelet bortser från tryck på något nytt på samma plats inom en halv sekund, därför pausen efteråt
   async klick(v, {n = 0, valfri = false} = {}) {
     const m = () => this.js(([v, n]) => { const e = [...document.querySelectorAll(v)].filter(e => e.getClientRects().length && getComputedStyle(e).visibility === 'visible')[n]; if (!e) return null; let r = e.getBoundingClientRect(); const inne = () => { const x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return x > 0 && y > 0 && x < innerWidth && y < innerHeight && t && (t === e || e.contains(t) || t.contains(e)); }; if (!inne()) { e.scrollIntoView({block:'center', inline:'center', behavior:'instant'}); r = e.getBoundingClientRect(); } return {x:r.left + r.width / 2, y:r.top + r.height / 2, ok:inne(), av:!!e.disabled}; }, [v, n]);
     let k = await m(); for (let i = 0; i < 5 && (!k || !k.ok); i++) { await this.ga(200); k = await m(); } if (!k) { if (valfri) return false; this.saknas(`${v} finns inte`); } if (k.av) { if (valfri) return false; this.saknas(`${v} går inte att trycka på`); }
     if (k.ok) await this.punkt(k.x, k.y); else { this.anm.push(`${v} gick inte att träffa med ett tryck`); await this.js(([v, n]) => [...document.querySelectorAll(v)].filter(e => e.getClientRects().length)[n].click(), [v, n]); await this.ga(700); } return true;
   }
-  async tangent(t) { await this.p.keyboard.press(t); await this.ga(120); }
+  async tangent(t) { const fore = await this.js(() => __klocka.tryck); await this.p.keyboard.press(t); await this.js(n => __klocka.mottaget(n), fore); await this.ga(120); }
   // en ruta på kartan: rullas fram till en fri plats och trycks på
   async hex(i, {bara} = {}) {
     const hitta = () => this.js(i => { const c = document.querySelector('#map'), [x, y] = spel.plats(i), fri = (x, y) => x > 2 && y > 2 && x < innerWidth - 2 && y < innerHeight - 2 && c.contains(document.elementFromPoint(x, y)) && spel.karta.ruta(x, y) === i; for (let r = 0; r < 40; r += 5) for (let a = 0; a < 6.28; a += .52) { const X = x + r * Math.cos(a), Y = y + r * Math.sin(a); if (fri(X, Y)) return [X, Y]; } return null; }, i);

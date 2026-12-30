@@ -50,7 +50,7 @@ De skärmar som inte finns i versionen räknas upp sist, och har skärmen funnit
 
 Varje färdig bild antecknas direkt i `pagaende.jsonl`. Avbryts körningen, till exempel med ctrl-c eller av en tidsgräns, säger verktyget det och var. `--fortsatt` tar då bara de bilder som fattas och gör sedan rapporten. Har spelet, servern, verktyget eller valen ändrats sedan avbrottet tas alla bilder om. Stannar webbläsaren av sig själv startas den om.
 
-Hela raden tar runt tio minuter på en lugn dator. Kör den därför i bakgrunden, inte med en kort tidsgräns. Tidigare gav en tidsgräns felet "Target page, context or browser has been closed", eftersom Playwright stängde webbläsaren när signalen kom medan verktyget fortsatte.
+Hela raden är runt 550 bilder och tar tio minuter till en halvtimme, beroende på hur upptagen datorn är. De målade kartorna är långsammast. Kör den därför i bakgrunden, inte med en kort tidsgräns. Tidigare gav en tidsgräns felet "Target page, context or browser has been closed", eftersom Playwright stängde webbläsaren när signalen kom medan verktyget fortsatte.
 
 ## Webbläsarna
 

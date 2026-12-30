@@ -9,8 +9,6 @@
 {"sort": "rullar i sidled", "el": "#kHj", "storlek": "390x844", "dom": "fel", "varfor": "Den tredje hjälten syns bara till hälften på stående telefon, och inget visar att listen går att dra."},
 {"sort": ["rutor*", "täckt*"], "el": "#nyMal*", "mot": "#nyTips*", "dom": "fel", "varfor": "Tipset täcker de första målen och krysset som stänger dem."},
 {"sort": ["rutor*", "täckt*"], "el": "#hjl*", "mot": "#nyTips*", "storlek": "844x390", "dom": "fel", "varfor": "Tipset täcker fiendehjältens porträtt på liggande telefon, så att panelen inte går att öppna."},
-{"sort": "kapad text", "el": "#bMal*", "storlek": "844x390", "dom": "fel", "varfor": "Den sista raden i målets ruta, prognosen, är kapad på liggande telefon när texten är lång."},
-{"sort": ["rutor*", "täckt*"], "el": "#trupp*", "mot": "#nyTips*", "storlek": "390x844", "dom": "fel", "varfor": "Tipset går några punkter in över truppknapparna på stående telefon när den engelska texten blir en rad längre."},
 {"sort": "rutor*", "el": "button.ljk*", "mot": "*sv-h*", "storlek": "844x390", "dom": "fel", "varfor": "Ljudknappen ligger över hörnet på rutan med händelser och sticker ut utanför dess kant."},
 {"sort": "rutor*", "el": "*sv-t*", "mot": "*footer button", "dom": "avsikt", "varfor": "Listan rullar in under den fasta knappen Fortsätt och tonas ned mot den."},
 {"sort": "gömt i låg ruta", "el": "#kSida", "skarm": "meny", "dom": "avsikt", "varfor": "Rapporten trycks ihop medan den tillfälliga menyn är öppen och går att rulla. Den får sin höjd tillbaka när menyn stängs."},
