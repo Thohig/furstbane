@@ -1,6 +1,6 @@
 #!/bin/sh
 # Felsökningsläget (verktyg/felsok) visar allt som är dolt för spelarna och får aldrig följa med i sidan eller serverns paket.
-#   sh deploy/utan-felsok.sh <mapp>          faller om en fil heter eller nämner det
+#   sh deploy/utan-felsok.sh <mapp>          faller om en fil heter eller nämner det. Varje fil i verktyget har märket FELSOKNINGSLAGET överst
 set -eu
 export LC_ALL=C
 [ -n "$(ls -A "${1:?ange mappen}" 2> /dev/null)" ] || { echo "$1 är tom eller finns inte" >&2; exit 1; }

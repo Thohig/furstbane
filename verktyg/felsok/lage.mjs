@@ -1,6 +1,7 @@
+// FELSOKNINGSLAGET följer aldrig med ut (deploy/utan-felsok.sh)
 // Ett parti i önskat läge: nytt och framspelat av datorn, serverns sparade fil, ett gammalt parti ur webbläsaren eller ett band.
 import { existsSync, readFileSync } from 'node:fs';
-import { Band, Levande, beskriv, kopia, lasBand } from './band.mjs';
+import { avslutar, Band, Levande, beskriv, kopia, lasBand } from './band.mjs';
 import { sha } from './version.mjs';
 
 export const RIKEN = ['kungariket', 'bergariket', 'dodsriket', 'skogsriket'];
@@ -93,10 +94,11 @@ export function webbHuvud(v, { S: gammal, jag = 0 }, { fro = 1, tider = v.TIDER 
   delete S.miljo; Object.assign(d, { l, attPlanera: S.players.flatMap((_, p) => (p === jag ? [] : [p])) }); d.nyckel = nyckel;
   return { fro, start: { slag: 'lage', d }, tider, granser: v.GRANSER };
 }
-/** ett band som börjar som ett annat och går vidare därifrån */
-export function fortsatt(v, { huvud, steg }, till, val) {
-  const { felsok: _, gjord: _g, version: _v, ...h } = huvud, l = new Levande(v, h, val); let b = till && till(l.band.resultat, steg[0], l.band);
-  if (!b) for (const s of steg.slice(1)) { if (!s) break; const r = l.kor(s.e, s.nu); if (till && r && till(r, s, l.band)) { b = true; break; } }
-  if (till && !b) throw new Error(`bandet når aldrig dit. Det slutar i tur ${l.band.d.l.S.turn}, steg ${l.band.n}`);
+/** ett band som börjar som ett annat och går vidare därifrån. Det sista steget är ofta att servern stängde, med ctrl-c. Det spelas aldrig om: då skulle partiet vara stängt */
+export function fortsatt(v, { huvud, steg: alla }, till, val) {
+  const slut = alla.findIndex(avslutar), steg = slut < 0 ? alla : alla.slice(0, slut); till ??= r => r.n === steg.filter(s => !s.ofullstandigt).at(-1).n;
+  const { felsok: _, gjord: _g, version: _v, ...h } = huvud, l = new Levande(v, h, val); let b = till(l.band.resultat, steg[0], l.band);
+  if (!b) for (const s of steg.slice(1)) { const r = l.kor(s.e, s.nu); if (r && till(r, s, l.band)) { b = true; break; } }
+  if (!b) throw new Error(`bandet når aldrig dit. Det slutar i tur ${l.band.d.l.S.turn}, steg ${l.band.n}${slut < 0 ? '' : `. I steg ${slut} avslutades partiet (${beskriv(alla[slut].e)}), och därefter går det inte att spela`}`);
   return l;
 }

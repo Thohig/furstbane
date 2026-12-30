@@ -1,3 +1,4 @@
+// FELSOKNINGSLAGET följer aldrig med ut (deploy/utan-felsok.sh)
 // Bildverktygets uppställningar (flerserver.mjs) med inspelning: samma server och samma spelare, men varje parti får ett band.
 import { join } from 'node:path';
 import { inspelande } from './band.mjs';

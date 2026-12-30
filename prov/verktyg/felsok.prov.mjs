@@ -8,9 +8,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { argument } from '../../verktyg/felsok.mjs';
-import { Band, inspelande, kopia, lasBand, Levande, spela } from '../../verktyg/felsok/band.mjs';
+import { avslutar, Band, inspelande, kopia, lasBand, Levande, spela } from '../../verktyg/felsok/band.mjs';
 import { helaText, skillnad, spelarText, Uppspelare } from '../../verktyg/felsok/insyn.mjs';
-import { harStrid, lasFil, nyttHuvud, serverHuvud, sidnyckel, spelaFram, vantarPa, webbHuvud } from '../../verktyg/felsok/lage.mjs';
+import { fortsatt, harStrid, lasFil, nyttHuvud, serverHuvud, sidnyckel, spelaFram, vantarPa, webbHuvud } from '../../verktyg/felsok/lage.mjs';
 import { hamta, ROT } from '../../verktyg/felsok/version.mjs';
 
 const T = mkdtempSync(join(tmpdir(), 'felsok-prov-')), KOMMANDO = fileURLToPath(new URL('../../verktyg/felsok.mjs', import.meta.url)); process.on('exit', () => rmSync(T, { recursive: true, force: true }));
@@ -45,8 +45,40 @@ test('en ändring i motorn eller servern pekas ut vid första steget', async () 
 
 test('ett ändrat slumptal och ett ändrat meddelande syns också', async () => {
   const [, f] = nytt({ fro: 1 }, b => b.d.l.S.turn >= 3), bandet = lasBand(f);
-  const tal = spela(await hamta(version([['server/lage.ts', 'const { steps, battles } =', 'h.strom(ETIKETT.marsch(S.turn))(); const { steps, battles } =']])), bandet).forsta; assert(tal.slump); assert.deepEqual(tal.lage, []);
+  const tal = spela(await hamta(version([['server/lage.ts', 'const { steps, battles } =', 'h.strom(ETIKETT.marsch(S.turn))(); const { steps, battles } =']])), bandet).forsta; assert(tal.slump); assert.deepEqual(tal.lage, []); assert.deepEqual(tal.klockor, []);
   const ut = spela(await hamta(version([['server/parti.ts', 'const m = marschera(h, d.l);', "const m = marschera(h, d.l); this.ut(0, { t: 'hittpå' } as never);"]])), bandet).forsta; assert(ut.ut); assert.deepEqual(ut.lage, []);
+});
+
+test('en ändrad motor som inte är byggd nekas', async () => {
+  const [, f] = nytt({ fro: 1 }, b => b.d.l.S.turn >= 2), m = version([['motor/engine.ts', 'export const Engine = ', '/* ändrad */ export const Engine = ']]), k = await kor('kolla', f, `--version=${m}`); assert.equal(k.kod, 2, k.ut); assert.match(k.ut, /ändrad men inte byggd[\s\S]*node bygg\.mjs/); assert.doesNotMatch(k.ut, /LIKA/);
+  await assert.rejects(hamta(version([['motor/engine.ts', 'export const Engine = ', 'export const Engine = ((']])), /inte byggd[\s\S]*går inte att/);
+});
+
+test('ett band med ett hål i nekas', () => {
+  const [, f] = nytt({ fro: 1 }, b => b.d.l.S.turn >= 2), rader = readFileSync(f, 'utf8').trim().split('\n'), utan = (...bort) => { const g = fil(); writeFileSync(g, `${rader.filter((_, k) => !bort.includes(k)).join('\n')}\n`); return g; };
+  // rad 0 är starten, och steg n har raderna 2n + 1 och 2n + 2
+  assert.throws(() => lasBand(utan(7, 8)), /skadat: steg 3 väntades men här står steg 4/); assert.throws(() => lasBand(utan(8)), /skadat: resultatet av steg 3 saknas/); assert.throws(() => lasBand(utan(7)), /skadat: resultatet av steg 3 hör inte/); assert.equal(lasBand(utan(rader.length - 1)).steg.at(-1).ofullstandigt, true);
+});
+
+test('klockorna ingår i summan, och de känns igen på namnet', async () => {
+  // tre människor. En går, och de andras tid går ut
+  const f = fil(), l = new Levande(v, nyttHuvud(v, { fro: 2, manniskor: 3 }), { fil: f }); for (const p of [0, 1, 2]) l.kor({ t: 'anslut', p }); l.band.lugn(e => l.kor(e)); l.kor({ t: 'bruten', p: 1 });
+  for (let tur = 0; l.band.d.l.S.turn < 4;) { if (l.band.d.l.S.turn > tur) { tur = l.band.d.l.S.turn; for (const p of [0, 2]) l.kor({ t: 'ta', p, m: { t: 'har' } }); } const n = l.band.nasta(); l.kor({ t: 'tid', ...n }, n.nar); } for (const p of [0, 2]) l.kor({ t: 'bruten', p }); const bandet = lasBand(f); assert(bandet.steg.some(s => /^order\|/.test(s.e.namn))); assert.equal(spela(v, bandet).forsta, null);
+  const paus = version([['server/parti.ts', "if (!this.nagon) satt('ensam'", "if (d.l.S.turn > 99) satt('ensam'"]]), a = spela(await hamta(paus), bandet).forsta; assert(a.klockor.some(([namn, , nu]) => namn === 'ensam' && nu === undefined)); assert.deepEqual(a.lage, []);
+  const { kod, ut } = await kor('kolla', f, `--version=${paus}`); assert.equal(kod, 1); assert.match(ut, /klockan ensam: på bandet går ut vid [\d.]+ s, nu finns inte/);
+  // en klocka mindre: samma klockor går ut ändå, så bara den saknas och partiet blir detsamma
+  const w = await hamta(version([['server/parti.ts', "satt('langst', tider.langstaParti, () => this.gor(() => this.pausa()));", '']])); let n = 0; const b = spela(w, bandet, { vid: (r, s) => { n++; assert.equal(r.fel, ''); assert.equal(r.ut.map(([, t]) => t).length, s.utslag.length); return false; } }); assert.equal(n, bandet.steg.length); assert.deepEqual(b.forsta.klockor.map(x => x[0]), ['langst']); assert.equal(JSON.stringify(b.band.d.l), JSON.stringify(l.band.d.l));
+  // tiderna tas från bandet, och det sägs
+  const k = await kor('kolla', f, `--version=${version([['delat/tal.ts', 'order: 120 * S,', 'order: 12 * S,']])}`); assert.equal(k.kod, 0, k.ut); assert.match(k.ut, /OBS: versionen har ändrat tiden order: 120000 {2}-> {2}12000/); assert.match(k.ut, /LIKA/);
+});
+
+test('ett nytt fel och ett fel som är borta skiljer sig, och --fran säger vad det bortser från', async () => {
+  const [l, f] = nytt({ fro: 1 }, b => b.d.l.S.turn >= 2); l.kor({ t: 'ta', p: 0, m: { t: 'har' } }); const n = l.band.nasta(); assert.equal(n.namn, 'spara'); l.kor({ t: 'tid', ...n }, n.nar); const steg = l.band.n;
+  const m = version([['server/parti.ts', "satt('spara', tider.spara, () => { if (!this.stangt && this.sparas) this.spara(); });", "satt('spara', tider.spara, () => { if (!this.stangt && this.sparas) this.spara(); throw new Error('nytt fel'); });"]]), a = await kor('kolla', f, `--version=${m}`); assert.equal(a.kod, 1); assert.match(a.ut, new RegExp(`SKILJER SIG: steg \\d+ [\\s\\S]*på bandet: inget fel\\n {2}nu: Error: nytt fel`)); assert.doesNotMatch(a.ut, /LIKA|samma som på bandet/);
+  const w = await hamta(m), g = fil(), x = new Levande(w, nyttHuvud(w, { fro: 1 }), { fil: g }); spelaFram(x, b => b.d.l.S.turn >= 2); x.kor({ t: 'ta', p: 0, m: { t: 'har' } }); const nu = x.band.nasta(); x.kor({ t: 'tid', ...nu }, nu.nar); x.kor({ t: 'ta', p: 0, m: { t: 'har' } });
+  const b = await kor('kolla', g); assert.equal(b.kod, 1); assert.match(b.ut, /på bandet: Error: nytt fel\n {2}nu: inget fel/); const c = await kor('kolla', g, `--version=${m}`); assert.match(c.ut, /FEL i partiet, samma som på bandet/); assert.equal(c.kod, 1);
+  const d = await kor('kolla', g, '--fran', `${x.band.n}`); assert.equal(d.kod, 0, d.ut); assert.match(d.ut, new RegExp(`Före steg ${x.band.n} finns det skillnader[\\s\\S]*LIKA från steg ${x.band.n}: 1 steg`));
+  const e = await kor('kolla', f, '--fran', '5000'); assert.equal(e.kod, 2); assert.match(e.ut, new RegExp(`sista hela steg, som är ${steg}`)); assert.equal((await kor('visa', f, '--mot-steg', '5000')).kod, 2);
 });
 
 test('ett steg som hänger sig pekas ut, även när bandet slutade mitt i det', async () => {
@@ -78,7 +110,7 @@ test('ett parti ur webbläsaren blir ett parti på servern vid samma tur', () =>
 test('med den riktiga klockan och en ändring förbi bandet', async () => {
   const L = [], tider = { ...v.TIDER, orderForsta: 60, order: 60, marsch: 0, val: 40, rundaForsta: 40, runda: 40, fraga: 40 }, ut = [];
   const { start } = nyttHuvud(v, { fro: 7, manniskor: 2 }).start, fabrik = inspelande(v, { tider, granser: v.GRANSER, nyckel: () => 'cd'.repeat(32), fil, vid: l => L.push(l) }), parti = fabrik.skapa({ ...start, ut: (p, m) => ut.push(m), klar: () => {} });
-  parti.anslut(0); parti.anslut(1); for (let k = 0; k < 400 && L[0].band.d.l.S.turn < 3; k++) { await new Promise(r => setTimeout(r, 25)); parti.ta(0, { t: 'aktiv' }); if (k === 1) L[0].band.d.l.S.players[0].gold += 7; }
+  parti.anslut(0); parti.anslut(1); for (let k = 0; k < 400 && L[0].band.d.l.S.turn < 3; k++) { await new Promise(r => setTimeout(r, 25)); parti.ta(0, { t: 'har' }); if (k === 1) L[0].band.d.l.S.players[0].gold += 7; }
   parti.stang(); const b = lasBand(L[0].fil); assert(b.steg.some(s => s.e.t === 'ingrepp')); assert(b.steg.some(s => s.e.t === 'tid' && s.e.ms >= 40)); assert.equal(L[0].band.d.l.S.turn >= 2, true); assert.equal(spela(v, b).forsta, null); assert(ut.length > 5);
 });
 
@@ -100,6 +132,25 @@ test('servern lyssnar bara på den egna datorn, och slutar med kommandot', async
     const sida = await (await fetch(adresser[0])).text(); assert.match(sida, /content="ws:\/\/127\.0\.0\.1:\d+\/furstbane"/); assert(sida.includes(sidnyckel(1, 0))); assert(!sida.includes(sidnyckel(1, 1)), 'den andra spelarens nyckel'); assert.equal((await fetch(new URL('/../server/parti.ts', adresser[0]))).status, 404); assert.equal((await fetch(new URL('/%2e%2e%2fserver/parti.ts', adresser[0]))).status, 403);
   } finally { const slut = new Promise(r => b.on('exit', r)); b.kill('SIGINT'); assert.equal(await slut, 0); }
   await assert.rejects(fetch(adresser[0]));
+});
+
+test('ett band som avslutades med ctrl-c går att öppna och spela vidare', async () => {
+  const starta = async (...a) => {
+    const b = spawn(process.execPath, ['--no-warnings', KOMMANDO, ...a, '--ut', T], { stdio: ['ignore', 'pipe', 'inherit'] }); let ut = ''; await new Promise((r, nej) => { b.stdout.on('data', d => { ut += d; if (/Avsluta med/.test(ut)) r(); }); b.on('exit', () => nej(new Error(ut))); });
+    return { ut, band: /Bandet: +(\S+)/.exec(ut)[1], sida: /Spelare 0: +(\S+)/.exec(ut)[1], slut: () => new Promise(r => { if (b.exitCode !== null) return r(b.exitCode); b.on('exit', r); b.kill('SIGINT'); }) };
+  };
+  // en spelare som sidan: ansluter med nyckeln i sidan, säger klar och väntar på marschen
+  const spelar = async sida => {
+    const html = await (await fetch(sida)).text(), nyckel = sidnyckel(1, 0); assert(html.includes(nyckel)); const s = new WebSocket(/content="(ws:[^"]+)"/.exec(html)[1], { headers: { origin: new URL(sida).origin } }), fick = [];
+    try { await new Promise((ok, nej) => { const t = setTimeout(() => nej(new Error(`fick bara ${fick.join(' ')}`)), 15_000); s.onopen = () => s.send(JSON.stringify({ t: 'hej', v: v.PROTOKOLL, ver: v.Engine.VER, nyckel })); s.onmessage = ({ data }) => { const m = JSON.parse(data); fick.push(m.t); if (m.t === 'vy' && !fick.includes('marsch')) s.send(JSON.stringify({ t: 'klar', tur: m.vy.turn, pa: true })); if (m.t === 'marsch') { clearTimeout(t); ok(); } }; s.onerror = () => nej(new Error('förbindelsen bröts')); }); } finally { s.close(); }
+  };
+  for (const antal of ['1', '2']) {
+    const a = await starta('--tur', '3', '--manniskor', antal, '--furstar', '3'); assert.equal(await a.slut(), 0); const forsta = lasBand(a.band); assert(forsta.steg.some(avslutar), 'bandet slutar med att servern stänger');
+    const b = await starta('oppna', a.band); let kod; try { if (antal === '1') await spelar(b.sida); } finally { kod = await b.slut(); } assert.equal(kod, 0); assert.equal(lasBand(b.band).steg.filter(s => s.e.t === 'stang').length, 1); assert.equal((await kor('kolla', b.band)).kod, 0);
+    assert.throws(() => fortsatt(v, forsta, r => r.n === forsta.steg.find(avslutar).n), /avslutades partiet \(servern stänger\)/); const c = await kor('kolla', a.band); assert.equal(c.kod, 0, c.ut);
+  }
+  // samma sak när partiet kastades eller togs bort av sin egen klocka
+  for (const [namn, sist] of [['kasta', l => l.kor({ t: 'kasta' })], ['spelaren kastade det', l => l.kor({ t: 'ta', p: 0, m: { t: 'lamna', kasta: true } })], ['glömt', l => { for (let n = l.band.nasta(); !l.band.borta; n = l.band.nasta()) l.kor({ t: 'tid', ...n }, n.nar); }]]) { const [l, f] = nytt({ fro: 2 }, b => b.d.l.S.turn >= 2); if (namn === 'glömt') { spelaFram(l, () => false); l.kor({ t: 'bruten', p: 0 }); } sist(l); assert.equal(l.band.borta, true); const m = fortsatt(v, lasBand(f)); assert.equal(m.band.borta, false, namn); }
 });
 
 // ---- ett riktigt gammalt fel: stadsvaktens strid visades aldrig mot datorn (rättat i 16b8d3c). Commiten finns bara i en hel kopia av repot

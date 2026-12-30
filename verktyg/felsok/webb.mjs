@@ -1,3 +1,4 @@
+// FELSOKNINGSLAGET följer aldrig med ut (deploy/utan-felsok.sh)
 // Webbdelen av felsökningsläget: spelets sida med serverns adress insatt, bron som trycker sig fram till en skärm, och insynens sida.
 // Allt lyssnar bara på 127.0.0.1. Insynen och bron har dessutom en slumpad kod i adressen, så att ingen annan sida i webbläsaren når dem.
 import { randomBytes } from 'node:crypto';

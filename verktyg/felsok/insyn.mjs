@@ -1,6 +1,8 @@
+// FELSOKNINGSLAGET följer aldrig med ut (deploy/utan-felsok.sh)
 // Insynen: hela läget som text, bredvid det en viss spelare får se, och vad som skiljer mellan två steg. Bara för den som felsöker.
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { Band, beskriv, skiljer } from './band.mjs';
+import { klocktext } from './klockor.mjs';
 import { klockorna, vantarPa } from './lage.mjs';
 
 const RIKE = ['Kungariket', 'Bergariket', 'Dödsriket', 'Skogsriket'];
@@ -84,7 +86,7 @@ export class Uppspelare {
     while (this.klara.length <= n && this.klara.length <= this.sista) {
       const s = this.bandet.steg[this.klara.length]; if (!s) break;
       if (!this.band) this.band = new Band(this.v, this.bandet.huvud); else this.band.kor(s.e, s.nu);
-      const r = this.band.resultat, olika = skiljer(s, r); if (olika && !this.forsta) this.forsta = { n: r.n, e: s.e, ...olika, fel: r.fel };
+      const r = this.band.resultat, olika = skiljer(s, r); if (olika && !this.forsta) this.forsta = { n: r.n, e: s.e, ...olika };
       const { d } = this.band; this.klara.push({ n: r.n, tur: d.l.S.turn, fas: d.fas, runda: Math.max(0, ...d.strider.map(x => x.b.round)), text: beskriv(s.e), fel: !!r.fel, summa: r.summa, stammer: !olika, packat: deflateRawSync(JSON.stringify({ n: r.n, d, ut: r.ut, slump: r.slump, logg: r.logg, fel: r.fel, vantar: vantarPa(this.band), klockor: klockorna(this.band) }), { level: 1 }) });
     }
     return this.klara[Math.min(n, this.klara.length - 1)];
@@ -92,4 +94,4 @@ export class Uppspelare {
   steg(n) { return JSON.parse(inflateRawSync(this.fram(Math.max(0, n)).packat).toString()); }
   rad(n) { const { packat: _, ...r } = this.fram(n); return r; }
 }
-export const skiljerText = x => `steg ${x.n} (${beskriv(x.e)}) blir inte som på bandet.\n${x.lage.length ? `  i läget skiljer: ${x.lage.join(', ')}\n` : ''}${x.ut ? `  det som skickas till spelarna skiljer. På bandet skickades: ${x.utslag?.join(', ') || 'inget'}\n` : ''}${x.slump ? `  slumptalen skiljer. På bandet: ${JSON.stringify(x.slump.fore)}, nu: ${JSON.stringify(x.slump.nu)}\n` : ''}${x.fel ? `  fel: ${x.fel}\n` : ''}`;
+export const skiljerText = x => `steg ${x.n} (${beskriv(x.e)}) blir inte som på bandet.\n${x.lage.length ? `  i läget skiljer: ${x.lage.join(', ')}\n` : ''}${x.ut ? `  det som skickas till spelarna skiljer. På bandet skickades: ${x.utslag?.join(', ') || 'inget'}\n` : ''}${x.slump ? `  slumptalen skiljer. På bandet: ${JSON.stringify(x.slump.fore)}, nu: ${JSON.stringify(x.slump.nu)}\n` : ''}${x.klockor.map(([k, a, b]) => `  klockan ${k}: på bandet ${klocktext(a)}, nu ${klocktext(b)}\n`).join('')}${x.felet ? `  på bandet: ${x.felet.fore || 'inget fel'}\n  nu: ${x.felet.nu || 'inget fel'}\n` : ''}${x.fel ? `  felet kom här: ${x.fel}\n` : ''}`;

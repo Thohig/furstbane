@@ -1,3 +1,4 @@
+// FELSOKNINGSLAGET följer aldrig med ut (deploy/utan-felsok.sh)
 // Går till en skärm ur bildverktygets skarmar.js i din egen webbläsare. Stegen är desamma som när bilden tas, men tiden går på riktigt,
 // trycken görs av sidan själv genom bron (webb.mjs) i stället för av Playwright, och efteråt är det bara att spela vidare.
 import { existsSync, readFileSync } from 'node:fs';

@@ -28,6 +28,8 @@ if grep -rq pahittad spel verktyg; then nej "adressen skrevs i repot"; else ok "
 sh deploy/utan-felsok.sh "$T/sida" > "$T/svar" 2>&1 && ok "$(cat "$T/svar")" || nej "$(cat "$T/svar")"
 mkdir "$T/fusk"; echo 'x' > "$T/fusk/felsok.js"; stoppar "en sida med verktygets fil" "följer med" sh deploy/utan-felsok.sh "$T/fusk"
 mkdir "$T/fusk2"; echo 'import("./FELSOK/band.mjs")' > "$T/fusk2/index.html"; stoppar "en sida som nämner verktyget" "följer med" sh deploy/utan-felsok.sh "$T/fusk2"
+# varje fil för sig, under ett namn som inget säger: alla har märket överst
+for f in verktyg/felsok.mjs verktyg/felsok/*; do mkdir "$T/fusk3"; cp "$f" "$T/fusk3/hjalp.${f##*.}"; stoppar "$f under ett annat namn" "följer med" sh deploy/utan-felsok.sh "$T/fusk3"; rm -r "${T:?}/fusk3"; head -4 "$f" | grep -q FELSOKNINGSLAGET && ok "$f har märket" || nej "$f saknar märket FELSOKNINGSLAGET överst"; done
 stoppar "en tom mapp" "är tom" sh deploy/utan-felsok.sh "$T/finns-inte"
 stoppar "mappen finns redan" "finns redan" env FURSTBANE_SERVER="$NAMN" node deploy/sida.mjs "$T/sida"
 

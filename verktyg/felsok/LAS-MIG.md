@@ -1,5 +1,7 @@
 # Felsökningsläget
 
+<!-- FELSOKNINGSLAGET följer aldrig med ut (deploy/utan-felsok.sh) -->
+
 `node verktyg/felsok.mjs` startar ett parti i det läge du vill undersöka, på den egna datorn, med spelets riktiga server och sida. Allt som händer spelas in på ett **band**, och bandet går att spela upp igen steg för steg. `--hjalp` visar alla val.
 
 Det kräver Node 22.18 eller nyare, som resten av verktygen, och git när en äldre version ska provas.
@@ -25,7 +27,8 @@ Något går fel i en strid mot datorn.
 
 1. Gå dit: `node verktyg/felsok.mjs --strid --tur 6`. Spela tills felet syns. Har du redan ett band eller ett sparat parti: `oppna <fil>`, och för ett band `--tur 6 --runda 2`.
 2. Öppna insynen. Varje order, runda och klocka är ett steg. Till vänster under skillnaden står hela läget med slagfältet, truppernas liv, order som väntar och slumptalen som drogs. Till höger står det spelaren får se, och allt som skickades till den i steget.
-3. Ändra i koden och kör `node verktyg/felsok.mjs kolla <band> --mot HEAD`. Då spelas samma order med den ändrade koden, och första steget som blir annorlunda skrivs ut, värde för värde.
+3. Ändra i koden. Är det `motor/engine.ts` du ändrar: kör `node bygg.mjs` också, eftersom servern läser den byggda motorn. Verktyget stannar och säger till om det är glömt.
+4. Kör `node verktyg/felsok.mjs kolla <band> --mot HEAD`. Då spelas samma order med den ändrade koden, och första steget som blir annorlunda skrivs ut, värde för värde.
 
 Så ser ett riktigt gammalt fel ut. Anföll någon en av dina städer när bara stadsvakten var där fick du aldrig se striden mot datorn (rättat i `16b8d3c`). Ett band där det händer, spelat med felet kvar:
 
@@ -66,16 +69,20 @@ Ingen kommer vidare.
 
 Servern ändrar ett parti bara när någon ansluter, skickar något eller försvinner, eller när en tid går ut. All slump kommer ur partinyckeln. Bandet har därför starten med nyckeln, och sedan varje händelse med sin tid. När de körs igen med klockan stilla under varje steg blir allt likadant.
 
-Efter varje steg räknas en kontrollsumma på hela läget, på det som skickades till spelarna och på hur många slumptal som drogs ur varje ström. Läget summeras i delar (`l.S.armies`, `strider`, `val` …), så att skillnaden får ett namn. Bakåt går genom omspelning: insynen spelar upp bandet en gång från början och sparar varje steg.
+Efter varje steg räknas en kontrollsumma på hela läget, på det som skickades till spelarna, på hur många slumptal som drogs ur varje ström, på partiets klockor med namn och tid, och på felet om steget gav ett. Läget summeras i delar (`l.S.armies`, `strider`, `val` …), så att skillnaden får ett namn. Bakåt går genom omspelning: insynen spelar upp bandet en gång från början och sparar varje steg.
 
-- `kolla` stannar inte vid första skillnaden, utan letar vidare efter det första en spelare märker. `--fran <steg>` bortser från skillnader före ett steg.
+- `kolla` stannar inte vid första skillnaden, utan letar vidare efter det första en spelare märker. `--fran <steg>` bortser från skillnader före ett steg, och säger om det fanns några. Slutraden säger hur många steg som jämfördes.
+- Uppspelningen använder bandets tider och gränser (`delat/tal.ts`). Har versionen andra skriver `kolla` ut vilka. En ändring där provas alltså inte av ett band, utan av ett nytt parti.
+- Ett fel jämförs på sin text, inte på raderna i koden, eftersom de flyttas av varje ändring.
+- Ett band där ett steg saknas mitt i nekas. Bara det sista steget får sakna resultat: då slutade servern mitt i det.
+- Klockorna känns igen på namnet (`order|3`, `runda|3|37|1`), så att rätt klocka går ut även när en version har fler eller färre av dem.
 - `--mot <version>` visar skillnaden värde för värde. Själva bandet har bara summor, så den versionen måste gå att köra.
 - Efter en skillnad kan resten av bandet bli konstigt: orderna gavs i ett annat läge.
 - Ändrades läget förbi servern, som bildverktyget gör i sina uppställningar, ligger hela läget på bandet i det steget. Då syns det som "läget ändrat av verktyget".
 
 ## Vad som går att öppna
 
-**Ett band** öppnas där du säger, med `--steg`, `--tur`, `--runda` eller `--handelse`, annars vid slutet. Det du gör sedan spelas in på ett nytt band, som har allt från början.
+**Ett band** öppnas där du säger, med `--steg`, `--tur`, `--runda` eller `--handelse`, annars vid slutet. Slutade bandet med ctrl-c, eller med att partiet togs bort, öppnas det i steget före. Det du gör sedan spelas in på ett nytt band, som har allt från början.
 
 **Serverns fil** (`<partiet>.json` i serverns datamapp) har allt som behövs för att fortsätta partiet på exakt samma sätt: samma order ger samma slump. Människornas inloggning byts, så att din webbläsare kommer in. Filen innehåller partinyckeln och alla hemligheter i partiet. Titta aldrig i ett pågående parti som du själv spelar, och lägg aldrig filen i git. Verktyget hämtar inget från servern.
 
@@ -108,7 +115,7 @@ Resten räknas fram. Mätt på femton hela partier som datorn spelade blir händ
 
 Inget av det här finns i den utlagda sidan eller i serverns paket, inte ens avstängt. `spel/`, `server/`, `delat/` och `motor/` är inte ändrade och känner inte till verktyget. Serverns adress, inloggningen och det som trycker sig fram till en skärm läggs in i svaret från verktygets egen lilla webbserver, aldrig i filerna.
 
-- `deploy/utan-felsok.sh` faller om en fil i sidan eller paketet heter eller nämner verktyget. Körs av `deploy/testa-sida.sh` och `deploy/testa-paket.sh`.
+- `deploy/utan-felsok.sh` faller om en fil i sidan eller paketet heter eller nämner verktyget. Varje fil här har märket `FELSOKNINGSLAGET` överst, så att den känns igen även under ett annat namn, och `deploy/testa-sida.sh` provar det för varje fil. En ny fil måste ha det. Den som medvetet tar bort märket och skriver om koden stoppas inte av det här. Kontrollen körs av `deploy/testa-sida.sh` och `deploy/testa-paket.sh`.
 - Allt lyssnar bara på 127.0.0.1, på lediga portar, och bara så länge kommandot körs.
 - Insynen har en slumpad kod i adressen, så att andra sidor i webbläsaren inte når den.
 
@@ -121,6 +128,7 @@ Kalla därför aldrig något i spelet för verktygets namn: då faller proven.
 | `../felsok.mjs` | kommandot |
 | `version.mjs` | hämtar server, motor och sida ur mappen, en annan mapp eller en commit |
 | `band.mjs` | inspelningen, uppspelningen och kontrollsummorna |
+| `klockor.mjs` | partiets klockor, och tider som versionen har ändrat |
 | `lage.mjs` | framspelningen, filerna som går att öppna, och vad partiet väntar på |
 | `insyn.mjs`, `insyn.html` | läget som text, spelarens vy och skillnaden |
 | `webb.mjs` | spelets sida med adressen insatt, och insynens |
