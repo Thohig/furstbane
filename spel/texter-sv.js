@@ -688,6 +688,8 @@ Object.assign(S.TEXT.sv, {
   // <<<
   'fler.ansluter': 'Ansluter …',
   'fler.nere': 'Servern svarar inte just nu, och utan den går det inte att spela. Försök igen om en stund.',
+  'fler.nere.gamla': 'Servern svarar inte just nu, så det går inte att börja ett nytt parti. Det gamla partiet går att fortsätta ändå.',
+  'nat.trog': 'Servern har inte svarat än …',
   'fler.tillbaka': 'Tillbaka',
   'fas.angra': 'Ändra dina order',
   'fas.vantar': 'Väntar på {namn}',

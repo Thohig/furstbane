@@ -688,6 +688,8 @@ Object.assign(S.TEXT.en, {
   // <<<
   'fler.ansluter': 'Connecting …',
   'fler.nere': 'The server is not responding right now, and the game cannot be played without it. Try again in a while.',
+  'fler.nere.gamla': 'The server is not responding right now, so you cannot start a new game. You can still continue the old one.',
+  'nat.trog': 'The server has not answered yet …',
   'fler.tillbaka': 'Back',
   'fas.angra': 'Change your orders',
   'fas.vantar': 'Waiting for {namn}',

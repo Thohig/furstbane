@@ -568,7 +568,7 @@ $('bRound').onclick = () => { if (!nyss()) bRun(); }; /* knappen ligger där Hop
 
 // ---- flerspel. K skickar händelser när servern har gått vidare, och raden överst (#nat) säger vad som väntas
 const NAT = {ansluter:'fler.ansluter', bruten:'nat.bruten', omstart:'nat.omstart', annanflik:'nat.annanflik', laddaom:'nat.laddaom', uppdaterad:'nat.uppdaterad', stilla:'nat.stilla', gammalt:'nat.gammalt', fullt:'nat.fullt', nere:'fler.nere'};
-async function fler(k, nytt) { await k.redo; $('start').hidden = true; const h = open(k, true); if (nytt && h) { select(h.i, h.id); karta.till(h.i, true); if (!MK && window.Varldskarta && Varldskarta.skal) toast(Varldskarta.skal); } fyndval(k); }
+async function fler(k, nytt) { await k.redo; $('start').hidden = true; const h = open(k, true); if (nytt && h) { select(h.i, h.id); karta.till(h.i, true); if (!MK && window.Varldskarta && Varldskarta.skal) toast(Varldskarta.skal); } if (k.ensam) await segerskarm(k); if (k === K) fyndval(k); }
 const tillStart = () => { const d = Koppling.sparat(); return begin(d && d.S && d.S.v === E.VER ? d : null); };
 const kvarTid = () => { const f = !K || !K.fler ? null : F ? K.strid && K.strid.frist : K.lage && K.lage.frist; return f == null ? Infinity : Math.max(0, Math.ceil((f - performance.now()) / 1000)); };
 // får spelaren ge order, eller väntar den på de andra?
@@ -580,8 +580,8 @@ function planlage() {
 // Segerskärmen i flerspel: servern skickar utgången av den egna striden med den nya turen. Den ligger ovanpå planeringen, som redan har börjat, så den håller inte upp någon. När turens tid är ute, eller när marschen kommer, stängs den av sig själv
 let segerStang = null; const stangSeger = () => { if (segerStang) segerStang(); };
 async function segerskarm(k) {
-  const r = k.tagSeger(); if (!r || !window.Segervy) return; stangSeger(); stangDialog(); let min = null;
-  const p = Segervy.visa(r, {pic:(c, t, f) => pic(c, t, [f, f]), yttre:f => { segerStang = min = f; }}); if (medandra()) { document.querySelector('.sv').classList.add('fler'); segerTid(); } natRita(); await p; if (segerStang === min) segerStang = null; natRita();
+  const r = k.tagSeger(); if (!r || !window.Segervy) return; const sedd = k.segerSedd(); stangSeger(); stangDialog(); let min = null;
+  const p = Segervy.visa(r, {pic:(c, t, f) => pic(c, t, [f, f]), yttre:f => { segerStang = min = f; }}); if (medandra()) { document.querySelector('.sv').classList.add('fler'); segerTid(); } natRita(); await p; sedd(); if (segerStang === min) segerStang = null; natRita();
 }
 function segerTid() { const f = document.querySelector('.sv footer'), n = phase === 'over' || K.nat.lage !== 'pa' ? Infinity : kvarTid(); if (!f) return; let e = f.querySelector('.sv-tid'); if (!e) { e = document.createElement('b'); e.className = 'sv-tid'; e.setAttribute('aria-hidden', 'true'); f.append(e); } e.textContent = tidText(n); }
 function folj(k) {
@@ -612,7 +612,7 @@ const KNAPP = {har:'jag.har', hem:'fler.tillbaka', nyladd:'nat.laddaom.knapp', l
 let pavag = false; // den egna striden är vald och dess bilder hämtas: då är det inte andras strider som väntas ut
 function natRad() {
   const k = K, l = k.lage, n = k.nat; if (natFel && performance.now() < natFel.till && phase !== 'over') return {t:natFel.t, fel:true, knapp:n.lange ? 'hem' : null}; if (n.lage !== 'pa') return phase === 'over' ? null : {t:txt(NAT[n.lage]), knapp:/^(stilla|annanflik)$/.test(n.lage) ? 'har' : n.lage === 'fullt' ? 'igen' : n.lage === 'laddaom' ? 'nyladd' : n.lange || /^(uppdaterad|gammalt|nere)$/.test(n.lage) ? 'hem' : null};
-  if (!l || phase === 'over') return null; const har = k.vantarAter ? null : 'har';
+  if (!l || phase === 'over') return null; if (n.trog) return {t:txt('nat.trog')}; const har = k.vantarAter ? null : 'har';
   if (k.ensam) return l.fas === 'paus' ? {t:txt('fas.paus'), knapp:har} : performance.now() - (F ? F.vantar || Infinity : phase === 'vantar' ? vantarSen : Infinity) > 1500 ? {t:txt('fas.datorn')} : null; // bara när servern har mycket att göra
   if (F) {
     const x = F.L[0], s = k.strid; if (x.b.done) return null; if (F.auto && !x.ctl && !k.gavUpp) return {t:txt('jag.stridtagen'), knapp:har}; if (s && s.vantar) return {t:txt('fas.vantarmot'), tid:true};
@@ -642,8 +642,8 @@ function vajning() {
 function natRita() {
   let d = $('nat'); if (!d) { if (!K || !K.fler) return; d = document.createElement('div'); d.id = 'nat'; d.className = 'g'; d.innerHTML = '<span role="status"></span><b aria-hidden="true"></b><button></button>'; $('dlg').after(d); const s = document.createElement('p'); s.id = 'fTidSag'; s.className = 'dold'; s.setAttribute('role', 'status'); d.after(s); }
   tidRita(); const r = K && K.fler ? natRad() : null; if (F && F.busy) { const v = !!F.vantar && !!r; if (v || F.dolt) { $('bHop').hidden = $('bTempo').hidden = F.dolt = v; } } /* det finns inget att hoppa över medan den andra spelaren tänker */
-  const n = r && r.tid ? kvarTid() : Infinity, tid = tidText(n); d.hidden = !r || !r.t && !tid || dlgFrist !== undefined && !r.knapp && K.nat.lage === 'pa'; if (d.hidden) return stridsplats(); d.classList.toggle('over', dlgUppe() || !!segerStang); d.classList.toggle('fel', !!r.fel);
-  const [t, b, k] = d.children, namn = r.knapp ? txt(KNAPP[r.knapp]) : ''; if (t.textContent !== r.t) t.textContent = r.t; b.textContent = tid; k.hidden = !namn; k.textContent = namn;
+  const n = r && r.tid ? kvarTid() : Infinity, tid = tidText(n); d.hidden = !r || !r.t && !tid || dlgFrist !== undefined && !r.knapp && K.nat.lage === 'pa'; if (d.hidden) return stridsplats(); d.classList.toggle('over', dlgUppe() || !!segerStang); d.classList.toggle('fel', !!r.fel); d.classList.toggle('trog', !!K.nat.trog);
+  const [t, b, k] = d.children, namn = r.knapp ? txt(KNAPP[r.knapp]) : ''; if (t.textContent !== r.t) t.textContent = r.t; b.textContent = tid; k.hidden = !namn; k.textContent = namn; d.classList.toggle('utanknapp', !namn);
   k.onclick = () => { if (r.knapp === 'hem') return tillStart(); if (r.knapp === 'nyladd') return location.reload(); if (r.knapp === 'lamna') return lamna(); if (K.nat.lage === 'pa') K.har(true); else K.igen(true); natRita(); }; stridsplats();
 }
 // klockan: tiden kvar bredvid Klar med turen och Kör rundan. De sista 15 sekunderna byter den även form, och 30 och 10 läses upp
@@ -680,7 +680,7 @@ const side4 = f => `<button class="fac" data-v="${f}" style="--k:${COL[f][0]}"><
 const langdtext = (k, antal) => { const M = Engine.motorForAntal(antal, k === 'kort' ? k : undefined); return txt(`langd.${k}.text`, {n:M.MAXT, bitar:M.DIG}); };
 const langdval = () => `<fieldset class="langd"><legend>${txt('start.langd')}</legend>${['normal', 'kort'].map(k => `<label><input type="radio" name="langd" value="${k}" ${k === 'normal' ? 'checked' : ''}><span><b>${txt('langd.' + k)}</b><small data-langd="${k}">${langdtext(k, 4)}</small></span></label>`).join('')}</fieldset>`;
 // hur många furstar datorn styr. Tre är förvalt, som i det gamla ensamspelet
-const datorval = () => `<fieldset class="langd datorer"><legend>${txt('start.datorer')}</legend>${[1, 2, 3].map(n => `<label><input type="radio" name="datorer" value="${n}" ${n === 3 ? 'checked' : ''}><span><b>${n}</b></span></label>`).join('')}</fieldset>`;
+const datorval = () => `<div class="langd datorer" role="radiogroup" aria-labelledby="dRub"><b id="dRub">${txt('start.datorer')}</b>${[1, 2, 3].map(n => `<label><input type="radio" name="datorer" value="${n}" ${n === 3 ? 'checked' : ''}><span><b>${n}</b></span></label>`).join('')}</div>`;
 function choose() {
   const p = dialog(`<div class="valhuvud"><h2>${txt('start.valj')}</h2><button data-v="nej">${txt('start.avbryt')}</button></div><p>${txt('start.valj.text')}</p>${datorval()}${langdval()}<div class="facs">${[0,1,2,3].map(side4).join('')}</div>`), d = $('dlg'), vald = n => d.querySelector(`[name=${n}]:checked`)?.value, antal = () => 1 + +(vald('datorer') || 3);
   d.querySelectorAll('[name=datorer]').forEach(e => e.onchange = () => d.querySelectorAll('[data-langd]').forEach(s => { s.textContent = langdtext(s.dataset.langd, antal()); })); // partiets längd beror på antalet
@@ -700,7 +700,7 @@ startvy.bild.dataset.aria = 'aria.startbild'; const flerspel = Flerspel.bygg({ro
 let startText = () => {};
 // Startskärmen. old: ett parti som sparades i webbläsaren före servern ligger bakom den. Löftet blir klart när spelaren fortsätter det
 function start(old) {
-  $('start').hidden = false; $('s1').hidden = !old; $('s2').className = old ? '' : 'go';
+  $('start').hidden = false; $('s1').hidden = !old; $('s1').dataset.pagar = old && !S.win ? 1 : ''; $('s2').className = old ? '' : 'go';
   startText = () => { $('s1').textContent = txt(S && S.win ? 'start.resultat' : Koppling.plats() ? 'start.gamla' : 'start.fortsatt'); }; startText();
   $('s2').onclick = () => flerspel.nytt(); $('s3').onclick = () => { help(true); poster(); };
   return new Promise(r => { $('s1').onclick = () => { $('start').hidden = true; r(); }; });

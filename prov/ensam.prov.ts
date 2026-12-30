@@ -22,9 +22,10 @@ function hus(granser: Partial<Granser> = {}, mapp?: string, start = 0) {
   fabrik.aterta!(hall);
   let n = 0;
   const in_ = (nyckel?: string, ip = `127.0.0.${++n}`) => { const k = new Provklient(ip); hall.hej(k, nyckel); klocka.ga(0); return k; };
-  const ensam = (ip?: string, m: object = {}) => { const k = in_(undefined, ip); hall.ta(k, { ...ENSAM, ...m }); klocka.ga(0); return k; };
+  const nytt = (k: Provklient, m: object = {}) => { hall.ta(k, { ...ENSAM, ...m }); klocka.ga(0); }; // starten väntar på sin tur
+  const ensam = (ip?: string, m: object = {}) => { const k = in_(undefined, ip); nytt(k, m); return k; };
   const flera = () => { const a = in_(), b = in_(); hall.ta(a, { t: 'skapa', antal: 2, tomma: 'tom', langd: 'normal', rike: null }); hall.ta(b, { t: 'ga-in', id: a.sista('rum').id }); hall.ta(a, { t: 'starta' }); klocka.ga(0); return [a, b]; };
-  return { klocka, logg, fabrik, hall, in_, ensam, flera, parti: (k: Provklient) => fabrik.partier.get(k.sista('valkommen').parti!)! };
+  return { klocka, logg, fabrik, hall, in_, nytt, ensam, flera, parti: (k: Provklient) => fabrik.partier.get(k.sista('valkommen').parti!)! };
 }
 
 test('starten: direkt, utan väntrum, med rätt rike, antal och längd, och utan klocka', () => {
@@ -124,7 +125,7 @@ test('kasta: partiet är borta direkt, filen också, och inget sparas igen', med
   const h = hus({}, mapp), a = h.ensam(); assert.equal(readdirSync(mapp).length, 1);
   h.hall.ta(a, { t: 'har' }); h.hall.ta(a, { t: 'lamna', kasta: true }); h.klocka.ga(5000); assert.deepEqual([h.fabrik.partier.size, readdirSync(mapp)], [0, []]);
   // samma förbindelse kan börja ett nytt
-  h.hall.ta(a, ENSAM); assert.equal(h.fabrik.partier.size, 1); assert.deepEqual(h.logg, ['Sparade partier: 0']);
+  h.nytt(a); assert.equal(h.fabrik.partier.size, 1); assert.deepEqual(h.logg, ['Sparade partier: 0']);
   // med flera människor betyder det ingenting: datorn tar över som vanligt
   const [c, d] = h.flera(), P = h.parti(c); h.hall.ta(c, { t: 'lamna', kasta: true }); assert.equal(h.fabrik.partier.size, 2); assert.equal(P.d.platser[0].taget, true); assert.equal(P.pausad, false); assert.equal(d.sista('lage').lage.platser[0].taget, true);
 }));
@@ -163,12 +164,48 @@ test('gränsen för pågående partier: tydligt nej, och partier med flera männ
 test('gränserna per adress: tjugo nya i timmen, och en adress fyller bara på bekostnad av sina egna sparade partier', () => {
   const h = hus({ ensamStartadePerTimme: 6, ensammaPerAdress: 3 }), k = h.in_(undefined, '127.9.9.9'), annan = h.ensam('127.8.8.8'); h.hall.ta(annan, { t: 'lamna' });
   const nycklar: string[] = [];
-  for (let i = 0; i < 6; i++) { h.hall.ta(k, ENSAM); nycklar.push(k.nyckel); h.hall.ta(k, { t: 'lamna' }); }
-  assert.equal(h.fabrik.partier.size, 4); assert.deepEqual(k.koder(), []); h.hall.ta(k, ENSAM); assert.deepEqual(k.koder(), ['manga']);
+  for (let i = 0; i < 6; i++) { h.nytt(k); nycklar.push(k.nyckel); h.hall.ta(k, { t: 'lamna' }); }
+  assert.equal(h.fabrik.partier.size, 4); assert.deepEqual(k.koder(), []); h.nytt(k); assert.deepEqual(k.koder(), ['manga']);
   assert.deepEqual(nycklar.map(n => h.in_(n).koder().length), [1, 1, 1, 0, 0, 0], 'de äldsta är borta'); assert.deepEqual(h.in_(annan.nyckel).koder(), []);
-  h.klocka.ga(TIM * 1000 + 1); h.hall.ta(k, ENSAM); assert.equal(k.koder().length, 1, 'efter en timme går det igen');
+  h.klocka.ga(TIM * 1000 + 1); h.nytt(k); assert.equal(k.koder().length, 1, 'efter en timme går det igen');
   // när alla på adressen spelas samtidigt tas inget bort
   const g = hus({ ensammaPerAdress: 2 }); g.ensam('127.9.9.9'); g.ensam('127.9.9.9'); assert.deepEqual(g.ensam('127.9.9.9').koder(), ['manga']); assert.equal(g.fabrik.partier.size, 2);
+});
+
+test('gränsen per adress för pågående partier gäller nya och sparade, så att några få adresser inte stänger ute alla andra', () => {
+  const g = GRANSER.ensamPagaendePerAdress, ip = '127.9.9.9', h = hus(), l = Array.from({ length: g }, () => h.ensam(ip)); assert(l.every(k => !k.koder().length));
+  assert(GRANSER.ensamma / g >= 10); assert.deepEqual(h.ensam(ip).koder(), ['manga']); assert.deepEqual(h.ensam('127.8.8.8').koder(), []);
+  // ett pausat ger plats för ett nytt, men då får det pausade vänta. Nyckeln gäller fortfarande
+  h.hall.ta(l[0], { t: 'lamna' }); const ny = h.ensam(ip); assert.deepEqual(ny.koder(), []); assert.deepEqual(h.in_(l[0].nyckel, ip).alla, [{ t: 'hejda', kod: 'fullt' }]);
+  h.hall.ta(ny, { t: 'lamna' }); assert.equal(h.in_(l[0].nyckel, ip).sista('vy').vy.turn, 1);
+  // den som bara tappade förbindelsen kommer alltid tillbaka
+  h.hall.bort(l[1]); assert.equal(h.in_(l[1].nyckel, ip).sista('vy').vy.turn, 1);
+});
+
+test('när en adress har fullt med sparade partier försvinner de som är slut och sedan det som har vilat längst, inte det som skapades först', () => {
+  const h = hus({ ensammaPerAdress: 3 }), ip = '127.9.9.9', l = [1, 2, 3].map(() => { const k = h.ensam(ip); h.hall.ta(k, { t: 'lamna' }); h.klocka.ga(1000); return k; });
+  const igen = h.in_(l[0].nyckel, ip); h.hall.ta(igen, { t: 'lamna' }); h.klocka.ga(1000); // det första spelades senast
+  const finns = () => l.map(k => h.fabrik.partier.has(k.alla.filter(m => m.t === 'valkommen')[1].parti!));
+  h.ensam(ip); assert.deepEqual(finns(), [true, false, true]);
+  h.parti(igen).d.fas = 'slut'; h.ensam(ip); assert.deepEqual(finns(), [false, false, true]);
+});
+
+test('starten väntar på sin tur: en i taget, efter partier med flera människor, och den som ångrar sig kostar inget', () => {
+  const h = hus(), l = Array.from({ length: 5 }, () => h.in_()), [a] = h.flera(), n = h.fabrik.partier.size; h.klocka.ga(0);
+  for (const k of l) for (let i = 0; i < 19; i++) { h.hall.ta(k, ENSAM); if (i < 18) h.hall.ta(k, { t: 'lamna' }); }
+  assert.equal(h.fabrik.partier.size, n, 'inget skapas medan meddelandet tas emot'); assert(l.every(k => !k.koder().length)); assert(h.klocka.antal > 0);
+  // två till på samma förbindelse nekas, och den som försvinner får inget parti
+  h.hall.ta(l[0], ENSAM); h.hall.ta(l[0], { t: 'skapa', antal: 2, tomma: 'ai', langd: 'normal', rike: null }); assert.deepEqual(l[0].koder(), ['fas', 'fas']);
+  h.hall.bort(l[1]); h.klocka.ga(0); assert.equal(h.fabrik.partier.size, n + 4); assert.deepEqual(h.hall.rakna(), { partier: 1, ensamma: 4, rum: 0, pausade: 0 }); assert.equal(a.koder().length, 0);
+  for (const k of [l[0], l[2], l[3], l[4]]) assert.equal(k.alla.filter(m => m.t === 'vy').length, 1);
+  // servern stängs medan någon väntar
+  const s = h.in_(); h.hall.ta(s, ENSAM); void h.hall.stang(); h.klocka.ga(0); assert.equal(s.sista('hejda').kod, 'omstart'); assert.equal(s.alla.some(m => m.t === 'vy'), false);
+});
+
+test('ett parti som är slut håller inte kvar förbindelsen, men går att se igen i en timme. Med flera människor är det som förut', () => {
+  const b = new Bord('MAAA', { k: 9, robotar: {} }).in(0); b.spela(1); assert.equal(b.parti.avgjort, true); const k = b.spelare[0], fore = k.alla.length;
+  b.ga(TIDER.ensamEfterSlut / 1000 - 10); assert.equal(k.alla.length, fore); b.ga(20); assert.equal(k.sista('hejda').kod, 'stilla'); assert.equal(b.parti.avgjort, true);
+  const m = new Bord('MMAA', { k: 9, robotar: {} }).in(0, 1); m.spela(1); assert.equal(m.parti.avgjort, true); m.ga(TIDER.ensamEfterSlut / 1000 + 60); assert(m.spelare.every(x => !x || !x.alla.some(y => y.t === 'hejda')));
 });
 
 test('lagret: sparade partier mot datorn tar aldrig bort ett parti med flera människor, och tvärtom', med(mapp => {

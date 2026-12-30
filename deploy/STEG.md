@@ -314,7 +314,7 @@ Serverns tjänstfil har bara fått nya kommentarer, så steg 5 behöver inte gö
 - **Partier som sparades i webbläsaren** av det gamla ensamspelet går att spela klart på samma dator. Inga nya sådana kan startas.
 - **När servern är nere går spelet inte att spela.** Startskärmen säger det, med en knapp för att försöka igen. Kolla `sh deploy/halsa.sh` efter varje utläggning.
 
-**Gränserna** står i `delat/tal.ts`. Högst 40 partier med flera människor, som förut, och vid sidan av dem 60 mot datorn. Den som har ett pausat parti mot datorn får fortsätta tills 80 är igång. En adress får börja 20 i timmen och ha 20 sparade. Datorns furstar tänker i en enda kö där partier med flera människor alltid går först. Partierna mot datorn har egna filer att fylla, så de kan aldrig tränga ut de andra.
+**Gränserna** står i `delat/tal.ts`. Högst 40 partier med flera människor, som förut, och vid sidan av dem 60 mot datorn. Den som har ett pausat parti mot datorn får fortsätta tills 80 är igång. En adress får börja 20 i timmen, ha 6 som pågår samtidigt och ha 20 sparade. Blir det fler sparade försvinner det som är slut eller har vilat längst. Flera spelare bakom samma adress delar på de platserna. Datorns furstar tänker i en enda kö där partier med flera människor alltid går först, och nya partier mot datorn skapas i samma kö, ett i taget. När ett parti mot datorn är slut stänger servern förbindelsen efter fem minuter, så att glömda slutskärmar inte tar plats. Resultatet går ändå att se igen i en timme. Partierna mot datorn har egna filer att fylla, så de kan aldrig tränga ut de andra.
 
 Mätt med robotar på ägarens dator, med samma minnesgräns som servern (`prov/matning.ts`):
 
@@ -324,6 +324,8 @@ Mätt med robotar på ägarens dator, med samma minnesgräns som servern (`prov/
 | 40 och 60 mot datorn, där alla 60 trycker Klar samtidigt var åttonde sekund | 27 % | 0,1 s, högst 0,3 s | 194 MB |
 | 40 och 80 mot datorn, på en halverad kärna | 40 % | 0,4 s, högst 5 s | 199 MB |
 | 40 med fyra människor och 80 mot datorn, 280 sparade filer, orimligt snabba spelare | 76 % | 0,01 s, högst 11 s | 292 av 384 MB |
+
+Många starter på en gång: tio adresser som startade och kastade 190 partier efter varandra fick en order i ett parti med två människor att vänta högst 0,14 s. När 60 spelare tryckte på samma gång började det sista partiet efter ungefär 2 s.
 
 `ensamma` i hälsan är antalet pågående partier mot datorn. Titta på det och på minnet första kvällen.
 

@@ -45,12 +45,15 @@ function bygg({rot, app, oppna, nytt:valj, farger}) {
     } catch (e) { ny = false; }
     if (nr !== hamtar) return; lista = ny; if (ny && besked === 'fler.nere') besked = ''; ritaStart(); if (vy === 'lista') rita(); clearTimeout(timer); if (serStart()) timer = setTimeout(hamta, ny ? HAMTA : IGEN);
   }
+  // ett parti från det gamla ensamspelet går att fortsätta utan server
+  const nere = () => q(nav, '#s1').hidden || !q(nav, '#s1').dataset.pagar ? 'fler.nere' : 'fler.nere.gamla';
   const platsText = r => `${txt('fler.rad', {n:r.inne, av:r.antal})}`, tomText = t => txt(t === 'ai' ? 'fler.tomma.ai' : 'fler.tomma.tom'), langdText = l => txt(l === 'kort' ? 'fler.langd.kort' : 'fler.langd.normal');
+  const rubrik = p => p.slut ? 'start.resultat' : 'fler.fortsatt'; // ett parti som är slut går bara att titta på
   const vem = p => p.ensam ? `<small>${txt('start.motdatorn')}</small>` : arNamn(p.namn) ? `<small>${namn(p.namn)}</small>` : '';
   function ritaStart() {
     const p = Koppling.plats(), L = lista || [], h = [];
-    if (lista === false) { byt(remsa, `<p role="status">${txt('fler.nere')}</p><div><button class="go" ${FAS}="s-igen">${txt('nat.igen')}</button></div>`); remsa.hidden = false; return; }
-    if (p && (lista || p.ensam)) h.push(`<button class="go" ${FAS}="s-fortsatt"><b>${txt('fler.fortsatt')}</b>${vem(p)}</button>`);
+    if (lista === false) { byt(remsa, `<p role="status">${txt(nere())}</p><div><button class="go" ${FAS}="s-igen">${txt('nat.igen')}</button></div>`); remsa.hidden = false; return; }
+    if (p && (lista || p.ensam)) h.push(`<button class="go" ${FAS}="s-fortsatt"><b>${txt(rubrik(p))}</b>${vem(p)}</button>`);
     for (const r of L.slice(0, 3 - h.length)) h.push(`<button data-id="${r.id}" ${FAS}="s-${r.id}"><b>${namn(r.vard)}</b><small>${platsText(r)}<br>${langdText(r.langd)}</small><em>${txt('fler.gain')}</em></button>`);
     byt(remsa, h.length ? `${L.length ? `<h2>${txt('fler.oppna.antal', {n:L.length})}</h2>` : p && p.ensam ? '' : `<h2>${txt('fler.knapp')}</h2>`}<div>${h.join('')}</div>` : ''); remsa.hidden = !h.length;
   }
@@ -75,8 +78,8 @@ function bygg({rot, app, oppna, nytt:valj, farger}) {
   const VY = {
     lista() {
       const p = Koppling.plats(), L = lista || [];
-      return [`<h2 id="fRub">${txt('fler.rubrik')}</h2>` + (p ? `<button class="fRadk go" ${FAS}="fortsatt"><b>${txt('fler.fortsatt')}</b>${vem(p)}</button>` : '')
-        + (lista === null ? `<p>${txt('fler.ansluter')}</p>` : lista === false ? besked === 'fler.nere' ? '' : `<p>${txt('fler.nere')}</p>` : !L.length ? `<p>${txt('fler.inga')}</p>`
+      return [`<h2 id="fRub">${txt('fler.rubrik')}</h2>` + (p ? `<button class="fRadk go" ${FAS}="fortsatt"><b>${txt(rubrik(p))}</b>${vem(p)}</button>` : '')
+        + (lista === null ? `<p>${txt('fler.ansluter')}</p>` : lista === false ? besked === 'fler.nere' ? '' : `<p>${txt(nere())}</p>` : !L.length ? `<p>${txt('fler.inga')}</p>`
         : `<ul class="fSpel">${L.map(r => `<li><span><b>${namn(r.vard)}</b><small>${platsText(r)}. ${tomText(r.tomma)}. <b class="fL ${r.langd}">${langdText(r.langd)}</b></small></span><button data-id="${r.id}" ${FAS}="in-${r.id}" aria-label="${txt('fler.gain')}: ${namn(r.vard)}">${txt('fler.gain')}</button></li>`).join('')}</ul>`),
       knappar([besked === 'nat.laddaom' && ['nyladd', 'nat.laddaom.knapp', true], lista && ['skapa', 'fler.skapa', !p], lista === false && ['hamta', 'nat.igen', true], ['stang', 'fler.tillbaka']])];
     },
@@ -94,7 +97,7 @@ function bygg({rot, app, oppna, nytt:valj, farger}) {
     },
   };
   function rita(ny) {
-    if (!vy) return; const [a, b, c = ''] = VY[vy](); byt(inne, a); byt(knp, b); byt(rad, c); const n = K && vy === 'rum' && K.nat.lage !== 'pa' ? NAT[K.nat.lage] || 'nat.bruten' : besked, t = n ? txt(n) : ''; if (sag.textContent !== t) sag.textContent = t; ruta.dataset.vy = vy; ned();
+    if (!vy) return; const [a, b, c = ''] = VY[vy](); byt(inne, a); byt(knp, b); byt(rad, c); const n = K && vy === 'rum' && K.nat.lage !== 'pa' ? NAT[K.nat.lage] || 'nat.bruten' : besked, t = n ? txt(n === 'fler.nere' ? nere() : n) : ''; if (sag.textContent !== t) sag.textContent = t; ruta.dataset.vy = vy; ned();
     if (ny) { ruta.scrollTop = ruta.firstElementChild.scrollTop = 0; } if (!ruta.contains(document.activeElement)) { const f = q(ruta, '.go:not(:disabled)') || q(ruta, 'button:not(:disabled)'); if (f) f.focus({preventScroll:true}); }
   }
   function ga(v, text = '') { const bytt = vy !== v; vy = v; besked = text; if (ruta.hidden) { ruta.hidden = false; rot.inert = app.inert = true; } if (bytt && document.activeElement) document.activeElement.blur(); rita(bytt); if (bytt && v === 'lista') hamta(); }
@@ -122,7 +125,8 @@ function bygg({rot, app, oppna, nytt:valj, farger}) {
   }
   const fortsatt = () => { const p = Koppling.plats(); solo = p && p.ensam ? {igen:fortsatt} : null; if (p) { anslut(null, p.nyckel); const k = K; k.redo.then(() => { if (k.jagLage.taget) k.har(true); }); } }; // den som väljer att fortsätta vill ha platsen, och ska inte behöva säga det en gång till
   // En webbläsare har en plats i taget. Den gamla lämnas ordentligt, så att de andra slipper vänta på den
-  function ny(meddelande) { solo = null; if (Koppling.plats()) { efter = meddelande; return ga('byter'); } anslut(meddelande, null); }
+  const upptagen = () => { const p = Koppling.plats(); return !!p && !p.slut; }; // ett parti som är slut finns det inget kvar att lämna i
+  function ny(meddelande) { solo = null; if (upptagen()) { efter = meddelande; return ga('byter'); } anslut(meddelande, null); }
   const gaIn = id => ny({t:'ga-in', id});
   // ger true när den gamla platsen är lämnad. Går servern inte att nå finns platsen kvar
   function lamnaGamla() {
@@ -136,7 +140,7 @@ function bygg({rot, app, oppna, nytt:valj, farger}) {
   // ---- mot datorn
   function nytt() {
     efter = {t:'mot-datorn'}; if (lista === false) { solo = {igen:nytt}; ga('ansluter'); hamta().then(() => { if (vy === 'ansluter' && !K) lista ? nytt() : ga('besked', 'fler.nere'); }); return; }
-    if (Koppling.plats()) return ga('byter'); if (vy) dolj(true); valj();
+    if (upptagen()) return ga('byter'); if (vy) dolj(true); valj();
   }
   function motDatorn(m) { const g = Koppling.plats(); solo = {igen:() => motDatorn(m)}; efter = {t:'mot-datorn'}; anslut(m, null, g && g.nyckel); }
   // Det gamla partiet, när det nya redan är i gång: mot datorn glöms det, med andra tar datorn över. Går det inte att nå försvinner det av sig självt

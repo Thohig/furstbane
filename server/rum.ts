@@ -43,6 +43,8 @@ export interface Parti {
   /** pausat eller slut */
   readonly pausad: boolean;
   readonly avgjort: boolean;
+  /** klockslaget när partiet senast sparades */
+  readonly andrad: number;
   anslut(p: number): void;
   bruten(p: number): void;
   ta(p: number, m: TillParti): void;
@@ -55,6 +57,8 @@ export interface Partifabrik {
   /** motorns VER */
   readonly ver: number;
   skapa(start: Partistart): Parti;
+  /** Att skapa ett parti tar lika lång tid som när datorn tänker. Starten av ett parti mot datorn väntar därför på sin tur i samma kö. Svarar med en funktion som avbryter. Utan kö görs det direkt */
+  iKo?(f: () => void): () => void;
   /** läs in de sparade partierna */
   aterta?(hall: Pick<Hall, 'aterta' | 'gamla'>): void;
 }
@@ -111,7 +115,7 @@ export class Hall {
   /** nycklar till partier som inte går att fortsätta sedan reglerna ändrades */
   private uppdaterade = new Set<string>();
   /** alla som har sagt hej, och platsen de sitter på */
-  private klienter = new Map<Klient, { plats: Plats | null; avbryt: (() => void) | null }>();
+  private klienter = new Map<Klient, { plats: Plats | null; avbryt: (() => void) | null; /** ett parti mot datorn väntar på att skapas. Avbryter det */ start: (() => void) | null }>();
   private skapade: Takt;
   private ensamStartade: Takt;
   private stanger = false;
@@ -141,10 +145,10 @@ export class Hall {
     if (this.stanger) { k.send({ t: 'hejda', kod: 'omstart' }); return; }
     const plats = nyckel === undefined ? undefined : this.nycklar.get(sha(nyckel));
     if (nyckel !== undefined && !plats && this.uppdaterade.has(sha(nyckel))) { k.send({ t: 'hejda', kod: 'uppdaterad' }); return; }
-    // den som fortsätter ett pausat parti mot datorn behöver en ledig plats. Nyckeln gäller fortfarande, så det går att försöka igen
-    const hem = plats?.hem;
-    if (hem?.slag === 'parti' && hem.ensam && hem.parti.pausad && !hem.parti.avgjort && this.rakna().ensamma >= this.val.granser.ensammaIgen) { k.send({ t: 'hejda', kod: 'fullt' }); return; }
-    this.klienter.set(k, { plats: null, avbryt: null });
+    // den som fortsätter ett pausat parti mot datorn behöver en ledig plats, och gränsen per adress gäller även då. Nyckeln gäller fortfarande, så det går att försöka igen
+    const hem = plats?.hem, g = this.val.granser;
+    if (hem?.slag === 'parti' && hem.ensam && hem.parti.pausad && !hem.parti.avgjort && (this.rakna().ensamma >= g.ensammaIgen || pagar(this.ensammas(k.ip)) >= g.ensamPagaendePerAdress)) { k.send({ t: 'hejda', kod: 'fullt' }); return; }
+    this.klienter.set(k, { plats: null, avbryt: null, start: null });
     if (nyckel !== undefined && !plats) k.send({ t: 'nej', kod: 'nyckel' });
     if (!plats) {
       k.namn = this.nyttNamn(k);
@@ -167,7 +171,7 @@ export class Hall {
   bort(k: Klient): void {
     const har = this.klienter.get(k);
     if (!har) return;
-    har.avbryt?.();
+    har.avbryt?.(); har.start?.();
     this.klienter.delete(k);
     const plats = har.plats;
     if (!plats) return;
@@ -179,11 +183,13 @@ export class Hall {
 
   /** ett meddelande som redan är kontrollerat till formen, allt utom hej */
   ta(k: Klient, m: Exclude<FranKlient, { t: 'hej' }>): void {
-    const plats = this.klienter.get(k)?.plats, nej = (kod: Kod) => k.send({ t: 'nej', kod });
-    if (!this.klienter.has(k)) return;
+    const har = this.klienter.get(k), nej = (kod: Kod) => k.send({ t: 'nej', kod });
+    if (!har) return;
+    const plats = har.plats;
     if (!plats) {
       this.utanPlats(k);
-      const kod = m.t === 'skapa' ? this.skapa(k, m) : m.t === 'mot-datorn' ? this.motDatorn(k, m) : m.t === 'ga-in' ? this.gaIn(k, m.id) : 'fas';
+      if (har.start) { if (m.t === 'lamna') { har.start(); har.start = null; } else nej('fas'); return; } // ett parti i taget per förbindelse
+      const kod = m.t === 'skapa' ? this.skapa(k, m) : m.t === 'mot-datorn' ? this.koa(k, m) : m.t === 'ga-in' ? this.gaIn(k, m.id) : 'fas';
       if (kod) nej(kod);
       return;
     }
@@ -242,7 +248,7 @@ export class Hall {
     }
     this.rum.clear();
     // alla får veta genast, och ingen order tas emot medan partierna sparas
-    for (const [k, har] of [...this.klienter]) { har.avbryt?.(); this.klienter.delete(k); k.send({ t: 'hejda', kod: 'omstart' }); }
+    for (const [k, har] of [...this.klienter]) { har.avbryt?.(); har.start?.(); this.klienter.delete(k); k.send({ t: 'hejda', kod: 'omstart' }); }
     await Promise.all([...this.partier.values()].map(async p => {
       try { await p.parti.stang(); } catch (e) { this.val.logg(`Partiet ${p.id} gick inte att stänga: ${felText(e)}`); }
     }));
@@ -265,12 +271,27 @@ export class Hall {
     return null;
   }
 
-  /** Ett parti mot datorn börjar direkt. De andra rikena lottas */
+  /** Starten väntar på sin tur, så att många på en gång aldrig stoppar de partier som pågår. Gränserna prövas när den kommer fram */
+  private koa(k: Klient, m: In<'mot-datorn'>): null {
+    const har = this.klienter.get(k)!, f = () => {
+      har.start = null;
+      const kod = this.motDatorn(k, m);
+      if (kod) k.send({ t: 'nej', kod });
+    };
+    if (this.val.fabrik.iKo) har.start = this.val.fabrik.iKo(f); else f();
+    return null;
+  }
+  /** partierna mot datorn som den här adressen har, sparade och pågående */
+  private ensammas(ip: string): Pagaende[] { return [...this.partier.values()].filter(p => p.ensam && p.platser.some(x => x?.ip === ip)); }
+  /** Ett parti mot datorn börjar utan väntrum. De andra rikena lottas */
   private motDatorn(k: Klient, m: In<'mot-datorn'>): Kod | null {
-    const g = this.val.granser, egna = [...this.partier.values()].filter(p => p.ensam && p.platser.some(x => x?.ip === k.ip));
+    const g = this.val.granser, egna = this.ensammas(k.ip);
     if (this.rakna().ensamma >= g.ensamma) return 'server-full';
-    // samma adress får inte fylla lagret med partier som ingen fortsätter: då försvinner dess egna äldsta, aldrig någon annans
-    const over = egna.length + 1 - g.ensammaPerAdress, vilar = egna.filter(p => p.parti.pausad).slice(0, Math.max(0, over));
+    if (pagar(egna) >= g.ensamPagaendePerAdress) return 'manga';
+    // samma adress får inte fylla lagret med partier som ingen fortsätter: då försvinner de som är slut och sedan det som har vilat längst. Aldrig ett
+    // från en annan adress, men flera spelare bakom samma adress delar på platserna
+    const over = egna.length + 1 - g.ensammaPerAdress;
+    const vilar = egna.filter(p => p.parti.pausad).sort((a, b) => +b.parti.avgjort - +a.parti.avgjort || a.parti.andrad - b.parti.andrad).slice(0, Math.max(0, over));
     if (vilar.length < over) return 'manga';
     if (!this.ensamStartade.ta(k.ip)) return 'manga';
     for (const p of vilar) p.parti.kasta();
@@ -435,5 +456,6 @@ export class Hall {
 }
 
 const inne = (r: Rum): Plats[] => r.platser.filter(x => x !== null);
+const pagar = (l: Pagaende[]) => l.filter(p => !p.parti.pausad).length;
 const lika = (a: Namn, b: Namn) => a[0] === b[0] && a[1] === b[1];
 export const felText = (e: unknown): string => (e instanceof Error ? e.message : String(e));

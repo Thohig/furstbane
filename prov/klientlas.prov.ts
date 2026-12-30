@@ -75,8 +75,8 @@ class Varld {
 const lagfil = (v: Varld) => [...v.lager.filer][0];
 
 /** En flik med koppling.js i. Klockan är världens */
-function flik(v: Varld, ms: number, nyckelIn?: string) {
-  const w: any = { Engine, Sprak: { rensa: (x: unknown) => x } }, lagrat = new Map<string, string>(), s = { getItem: (k: string) => lagrat.get(k) ?? null, setItem: (k: string, x: string) => { lagrat.set(k, x); }, removeItem: (k: string) => { lagrat.delete(k); } };
+function flik(v: Varld, ms: number, nyckelIn?: string, lagrat = new Map<string, string>()) {
+  const w: any = { Engine, Sprak: { rensa: (x: unknown) => x } }, s = { getItem: (k: string) => lagrat.get(k) ?? null, setItem: (k: string, x: string) => { lagrat.set(k, x); }, removeItem: (k: string) => { lagrat.delete(k); } };
   let nr = 0; const av = new Map<number, () => void>();
   const om = (f: () => void, t = 0) => { const n = ++nr; av.set(n, v.klocka.om(Math.max(1, t), () => { av.delete(n); f(); })); return n; }, bort = (n: number) => { av.get(n)?.(); av.delete(n); };
   const varje = (f: () => void, t: number) => { const n = ++nr, g = () => { av.set(n, v.klocka.om(t, () => { g(); f(); })); }; g(); return n; };
@@ -191,4 +191,24 @@ const partimodul = await import('../server/parti.ts');
 
 for (let k = 0; k < PARTIER; k++) test(`parti med frö ${FRO * 1000 + k}`, () => spela(FRO * 1000 + k));
 for (let k = 0; k < PARTIER; k++) test(`parti mot datorn med frö ${FRO * 1000 + 500 + k}`, () => spela(FRO * 1000 + 500 + k, true));
+/** motorn är ett löfte, och förbindelsen öppnas efter det */
+const vila = async (v: Varld) => { await new Promise<void>(r => { setImmediate(r); }); await v.klocka.ga(500); };
+/** en flik i ett nytt parti mot datorn. lagrat är webbläsarens minne, som finns kvar när sidan laddas om */
+async function ensam(v: Varld, lagrat = new Map<string, string>()): Promise<Flik> {
+  const f = flik(v, 20, undefined, lagrat); f.K.pa('anslutning', (n: any) => { if (n.lage === 'pa' && !f.K.parti) f.K.sag({ t: 'mot-datorn', antal: 2, langd: 'normal', rike: 1 }); }); await vila(v); assert.equal(f.K.ensam, true, JSON.stringify([f.K.nat, f.K.parti, v.fel])); return f;
+}
+test('nätet tystnar utan att förbindelsen bryts: besked efter några sekunder, ny förbindelse strax därefter, och inget beslut går förlorat', async () => {
+  const v = new Varld(7), f = await ensam(v), { K } = f; await v.klocka.ga(60_000); assert.deepEqual([K.nat.lage, K.nat.trog], ['pa', false], 'utan order är tystnad inget fel');
+  f.trad.stum = true; K.klar(true); await v.klocka.ga(3000); assert.equal(K.nat.trog, false); await v.klocka.ga(2500); assert.deepEqual([K.nat.lage, K.nat.trog], ['pa', true]);
+  await v.klocka.ga(8500); assert.equal(K.nat.trog, false); await v.klocka.ga(3000); assert.equal(K.nat.lage, 'pa'); assert.equal(v.parti!.d.l.S.turn > 1 || v.parti!.d.fas !== 'order', true, 'Klar skickades igen');
+  f.stang(); assert.deepEqual(v.fel.filter(x => !/sparas inte/.test(x)), []);
+});
+test('segerskärmen mot datorn kommer tillbaka efter en omladdad sida tills spelaren har stängt den, och ett slutat parti känns igen', async () => {
+  const v = new Varld(8), minne = new Map<string, string>(), f = await ensam(v, minne), d = v.parti!.d; d.seger = [{ bit: null } as any, null]; f.stang(); await v.klocka.ga(100);
+  const g = flik(v, 20, undefined, minne); await vila(v); assert(g.K.tagSeger()); assert.equal(g.K.tagSeger(), null); g.stang(); await v.klocka.ga(100);
+  const h = flik(v, 20, undefined, minne); await vila(v); assert(h.K.tagSeger(), 'inte stängd än'); h.K.segerSedd()(); h.stang(); await v.klocka.ga(100);
+  const i = flik(v, 20, undefined, minne); await vila(v); assert.equal(i.K.tagSeger(), null); i.stang(); await v.klocka.ga(100);
+  const j = JSON.parse(minne.get('furstbane-plats')!); assert.equal(j.ensam, true); assert.equal(j.slut, undefined);
+  d.fas = 'slut'; d.l.S.win = { p: 0, how: 'cities' } as any; const l = flik(v, 20, undefined, minne); await vila(v); assert(JSON.parse(minne.get('furstbane-plats')!).slut > 0); l.stang();
+});
 test('proven nådde det de skulle', () => { console.log(JSON.stringify(antal)); if (PARTIER >= 6) for (const x of ['strider', 'turer i klienten', 'jämförda lägen', 'marscher', 'köp', 'vakt', 'vara', 'hyra', 'omladdning', 'omstart']) assert(antal[x], `${x} kom aldrig`); });

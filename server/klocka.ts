@@ -20,8 +20,8 @@ export const nyKlocka = (logg: (text: string) => void): Klocka => ({
 });
 
 /**
- * Datorns planering i alla partier: en furste i taget, med plats för det som kommer över nätet emellan. Partier med flera människor går
- * före dem mot datorn. Annars skulle servern stå still medan den tänkte för alla som sade klar samtidigt.
+ * Datorns planering i alla partier, en furste i taget, och starten av partier mot datorn, som tar ungefär lika lång tid. Det finns plats för
+ * det som kommer över nätet emellan. Partier med flera människor går före dem mot datorn. Annars skulle servern stå still medan den tänkte för alla som sade klar samtidigt.
  */
 export class Tankeko {
   private klocka: Klocka;

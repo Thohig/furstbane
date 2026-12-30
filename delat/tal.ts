@@ -15,6 +15,8 @@ export const TIDER = {
   pausUtanMeddelanden: 30 * MIN,
   /** partier mot datorn, med en enda människa: där går ingen klocka alls. Har inget kommit från spelaren på så här länge pausas partiet och platsen blir ledig. Klienten hör av sig när spelaren rör något */
   ensamUtanMeddelanden: 30 * MIN,
+  /** ett parti mot datorn som är slut: spelaren har redan allt, så förbindelsen stängs snart och lämnar plats åt andra */
+  ensamEfterSlut: 5 * MIN,
   slutSparas: TIM,
   pausatSparas: 7 * DYGN,
   langstaParti: 12 * TIM,
@@ -49,7 +51,8 @@ export const GRANSER = {
   // Partier mot datorn räknas för sig, så att de aldrig tar en plats eller en fil från partier med flera människor.
   // Uppmätt med robotar, se prov/matning.ts och deploy/STEG.md. ensamma: så många får starta. ensammaIgen: så många får pågå när någon fortsätter ett sparat
   ensamma: 60, ensammaIgen: 80,
-  ensamStartadePerTimme: 20, ensammaPerAdress: 20,
+  // ensammaPerAdress: sparade, också de som pågår. ensamPagaendePerAdress: de som pågår, så att några få adresser inte kan ta alla platser
+  ensamStartadePerTimme: 20, ensammaPerAdress: 20, ensamPagaendePerAdress: 6,
   ensamFiler: 200, ensamFilerByte: 40 << 20,
 };
 

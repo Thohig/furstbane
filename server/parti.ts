@@ -93,6 +93,7 @@ export class Partimotor implements Parti {
   /** ett parti som är slut räknas inte heller som i gång */
   get pausad(): boolean { return this.d.paus || this.d.fas === 'slut'; }
   get avgjort(): boolean { return this.d.fas === 'slut'; }
+  get andrad(): number { return this.d.andrad; }
   anslut(p: Plats): void {
     this.gor(() => {
       this.ansluten[p] = true; this.borta[p] = false; this.vantas[p] = false; this.visat[p] = inget();
@@ -406,6 +407,7 @@ export class Partimotor implements Parti {
     const kvar = (ms: number) => Math.min(ms, d.andrad + ms - this.u.datum());
     if (this.sparas === 'snart') satt('spara', tider.spara, () => { if (!this.stangt && this.sparas) this.spara(); });
     else if (this.osparat) satt('spara igen', SPARA_IGEN, () => { if (!this.stangt && this.osparat) this.spara(); });
+    if (slut && this.ensam && this.nagon) satt('avsked', tider.ensamEfterSlut, () => this.gor(() => this.tillAlla({ t: 'hejda', kod: 'stilla' })));
     if (slut) { satt('glom', this.sparas ? tider.slutSparas : kvar(tider.slutSparas), () => this.kasta()); return ut; }
     if (d.paus) satt('gammal', this.sparas ? tider.pausatSparas : kvar(tider.pausatSparas), () => this.kasta());
     else {
@@ -513,7 +515,7 @@ export function nyFabrik(val: Fabriksval): Partifabrik & { partier: Map<string, 
     return p;
   };
   return {
-    ver: Engine.VER, partier,
+    ver: Engine.VER, partier, iKo: f => u.ko.om(true, f),
     skapa(start: Partistart): Parti {
       if (lager.fullt(arEnsam(start.platser))) throw new Error('inga fler partier får plats på disken');
       const nyckel = (val.nyckel ?? nyPartinyckel)(), l = nyttParti(new Slump(nyckel), start.platser.map(x => ({ typ: x.typ, rike: x.rike })), start.installning.langd), nu = datum();
