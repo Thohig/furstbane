@@ -1,0 +1,22 @@
+[
+{"sort": "*", "el": "*", "mot": "#nyRing*", "dom": "avsikt", "varfor": "Ringen är nybörjarhjälpens markering och ska ligga runt det som tipset gäller."},
+{"sort": ["rutor*", "täckt*"], "el": "*", "mot": "#ljudpanel*", "dom": "avsikt", "varfor": "Ljudpanelen är en tillfällig ruta som stängs med krysset eller med ett tryck utanför."},
+{"sort": ["rutor*", "täckt*"], "el": "#kHj*", "mot": "#kVerk*", "skarm": "meny", "dom": "avsikt", "varfor": "Menyn är tillfällig och fälls ut över hjältelisten. Knappen Stäng ligger där Meny låg."},
+{"sort": ["rutor*", "täckt*"], "el": "#kHj*", "mot": "#bRapp*", "skarm": "meny", "dom": "avsikt", "varfor": "Menyn är tillfällig och fälls ut över hjältelisten."},
+{"sort": "rutor*", "el": "*header*", "mot": "#bMer", "skarm": "meny", "dom": "avsikt", "varfor": "Menyn är tillfällig. Stäng ligger kvar där Meny låg, över lägesradens tomma ände."},
+{"sort": ["gömt i låg ruta", "kapad text"], "el": "#bVald*", "storlek": ["844x390", "1024x768"], "dom": "fel", "varfor": "Den valda truppens sista rad, ordern, är kapad på liggande telefon, och på surfplatta när truppen har en extra rad. Rutan är för låg när texten blir fyra eller fem rader."},
+{"sort": "rutor*", "el": "#bVald*", "mot": "#hjP*", "storlek": "844x390", "dom": "fel", "varfor": "Hjältens panel ligger 12 px in över rutan med den valda truppen på liggande telefon."},
+{"sort": "rullar i sidled", "el": "#kHj", "storlek": "390x844", "dom": "fel", "varfor": "Den tredje hjälten syns bara till hälften på stående telefon, och inget visar att listen går att dra."},
+{"sort": ["rutor*", "täckt*"], "el": "#nyMal*", "mot": "#nyTips*", "dom": "fel", "varfor": "Tipset täcker de första målen och krysset som stänger dem."},
+{"sort": ["rutor*", "täckt*"], "el": "#hjl*", "mot": "#nyTips*", "storlek": "844x390", "dom": "fel", "varfor": "Tipset täcker fiendehjältens porträtt på liggande telefon, så att panelen inte går att öppna."},
+{"sort": "rutor*", "el": "button.ljk*", "mot": "*sv-h*", "storlek": "844x390", "dom": "fel", "varfor": "Ljudknappen ligger över hörnet på rutan med händelser och sticker ut utanför dess kant."},
+{"sort": "rutor*", "el": "*sv-t*", "mot": "*footer button", "dom": "avsikt", "varfor": "Listan rullar in under den fasta knappen Fortsätt och tonas ned mot den."},
+{"sort": "gömt i låg ruta", "el": "#kSida", "skarm": "meny", "dom": "avsikt", "varfor": "Rapporten trycks ihop medan den tillfälliga menyn är öppen och går att rulla. Den får sin höjd tillbaka när menyn stängs."},
+{"sort": ["rutor*", "täckt*"], "el": "#hjP*", "mot": "#bTagg*", "dom": "avsikt", "varfor": "Hjältens panel är tillfällig och stängs med krysset. Under den ligger bara målets lilla skylt på slagfältet."},
+{"sort": ["rutor*", "täckt*"], "el": "#hjP*", "mot": "#bMal*", "storlek": "844x390", "dom": "fel", "varfor": "Hjältens panel går in över målets ruta på liggande telefon när hjälten har tre föremål och texten är lång."},
+{"sort": ["rutor*", "täckt*"], "el": "#hjP*", "mot": "#bForsv*", "storlek": "844x390", "dom": "fel", "varfor": "Samma sak: panelen täcker överkanten på knappen Försvara på liggande telefon."},
+{"sort": ["rutor*", "täckt*"], "el": "#hjP*", "mot": "#bMsg*", "storlek": "390x844", "dom": "fel", "varfor": "Hjältens panel ligger över meddelandet på stående telefon, och meddelandets sista rad sticker ut kapad under panelen."},
+{"sort": ["rutor*", "text på text"], "el": "*header*", "mot": "#nat*", "storlek": ["390x844", "844x390"], "dom": "fel", "varfor": "Flerspel på telefon: raden Servern startar om ligger halvgenomskinlig över lägesraden, så att texterna går i varandra."},
+{"sort": "måste synas", "el": "#dlgTid", "skarm": "fler-stridsval", "storlek": "844x390", "dom": "fel", "varfor": "Klockan i stridsvalet ligger nedanför kanten på liggande telefon och syns först när rutan rullas."},
+{"sort": "täckt text", "el": "*sl-skyltar*", "mot": "*button.sl-ater", "skarm": "slut-karta", "dom": "fel", "varfor": "Knappen Tillbaka ligger över en stads namnskylt i kartans nedre högra hörn på slutskärmen."}
+]
