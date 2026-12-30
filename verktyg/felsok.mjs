@@ -119,10 +119,11 @@ async function live(o) {
 async function skarm(o) {
   const { Fjarr, driv, Fler, gaTill, skarmFor, sparatLage, STORLEKAR } = await import('./felsok/skarm.mjs'), { insynssida, Insyn, spelsida } = await import('./felsok/webb.mjs'), k = skarmFor(o.skarm), v = await hamta(o.version), sprak = o.sprak ?? k.sprak?.[0] ?? 'sv', rot = join(v.mapp, 'spel');
   const storlek = o.storlek ?? STORLEKAR[0], w = { pek: false, ...STORLEKAR.find(x => x.id === storlek.id), ...storlek }; if (k.bara && !k.bara(w)) sag(`Skärmen finns inte i storleken ${storlek.id}. Den har ett villkor i skarmar.js.`);
+  if (o.enkel && k.malad) throw new Fel(`skärmen ${k.id} behöver den målade kartan, så --enkel går inte ihop med den`);
   if (k.kraver && !v.TYPER_IN.includes(k.kraver)) throw new Fel(`versionens server kan inte ${k.kraver}`);
   let srv = null, stoppa = () => {}; const mapp = utmapp(o), namn = bandnamn(), { readdirSync } = await import('node:fs'), band = () => readdirSync(mapp).filter(f => f.startsWith(`${namn}-`) && f.endsWith('.band')).sort().map(f => join(mapp, f));
   if (k.fler) { process.env.FELSOK_UT = mapp; process.env.FELSOK_NAMN = namn; srv = await Fler.starta(v.mapp, k.fler, fileURLToPath(new URL('./felsok/omslag.mjs', import.meta.url))); stoppa = driv(srv); }
-  const sida = await spelsida({ rot, port: srv?.port ?? null, plats: srv?.plats ?? null, lage: k.lage ? sparatLage(rot, k.lage) : null, tips: !!k.tips, webgl: typeof k.webgl === 'function' ? k.webgl(w, sprak) : k.webgl !== false, storlek: o.storlek, fraga: `?sprak=${sprak}${k.malad && !o.enkel ? '' : '&karta=enkel'}${k.adress ? `&${k.adress}` : ''}` });
+  const sida = await spelsida({ rot, port: srv?.port ?? null, plats: srv?.plats ?? null, lage: k.lage ? sparatLage(rot, k.lage) : null, tips: !!k.tips, laddat: !!k.fler, webgl: typeof k.webgl === 'function' ? k.webgl(w, sprak) : k.webgl !== false, storlek: o.storlek, fraga: `?sprak=${sprak}${k.malad && !o.enkel ? '' : '&karta=enkel'}${k.adress ? `&${k.adress}` : ''}` });
   const insyn = srv && await insynssida(new Insyn(v, band));
   sag(`${v.text}, skärmen ${k.id}: ${k.namn}\n\nÖppna:   ${sida.adress}`); if (insyn) sag(`Insyn:   ${insyn.adress}\nBanden:  ${join(mapp, namn)}-*.band`); else sag('Skärmen visar ett parti från det gamla ensamspelet eller ingen server, så inget spelas in.'); sag('\nAvsluta med ctrl-c.'); if (o.oppna) oppna(sida.adress);
   tillsAvbrott(() => { stoppa(); srv?.stang(); sida.stang(); insyn?.stang(); });

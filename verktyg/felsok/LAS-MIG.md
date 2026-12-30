@@ -52,7 +52,7 @@ Texten är kapad i striden på en liggande telefon.
 
 Provat på ett riktigt gammalt fel: `--skarm strid-mal --storlek 844x390 --version 8646386~1` visar kortet där truppens order är kapad under knappen Stå kvar. Med `--version 8646386` står ordern direkt under namnet.
 
-Storleken gäller bara fönstret. Pekskärm och telefonens egen webbläsare härmas inte, det gör bildverktyget (`verktyg/bilder/LAS-MIG.md`).
+Några skärmar finns bara i vissa storlekar, till exempel `meny` på telefon. Verktyget säger det, och säger också till om det inte kom ända fram. Storleken gäller bara fönstret. Pekskärm och telefonens egen webbläsare härmas inte, det gör bildverktyget (`verktyg/bilder/LAS-MIG.md`).
 
 ## Exempel 3: ett parti som har fastnat
 

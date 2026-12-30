@@ -23,10 +23,10 @@ function lyssna(svar) {
 const skicka = (r, typ, text) => { r.writeHead(200, { 'content-type': TYP[typ], 'cache-control': 'no-store' }); r.end(text); };
 
 /** Körs i sidan före spelet: platsen i partiet, sparat läge och bron. Skriver bara över en gång per flik, så att det går att ladda om och spela vidare */
-function iSidan({ plats, lage, tips, webgl, bro, omgang }) {
+function iSidan({ plats, lage, tips, webgl, laddat, bro, omgang }) {
   try {
     if (sessionStorage.getItem('felsok') !== omgang) {
-      sessionStorage.setItem('felsok', omgang); localStorage.removeItem('furstbane-plats');
+      sessionStorage.setItem('felsok', omgang); if (laddat) sessionStorage.setItem('furstbane-laddat', '1'); localStorage.removeItem('furstbane-plats');
       if (plats) localStorage.setItem('furstbane-plats', JSON.stringify(plats));
       if (lage) for (let n = 3; n < 12; n++) localStorage.setItem('baner-relik-' + n, JSON.stringify(lage)); else for (let n = 3; n < 12; n++) localStorage.removeItem('baner-relik-' + n);
       if (!tips) localStorage.setItem('furstbane-tips', JSON.stringify({ av: 1, sedda: [], mal: null, malAv: 0 })); else localStorage.removeItem('furstbane-tips');
@@ -43,11 +43,11 @@ function iSidan({ plats, lage, tips, webgl, bro, omgang }) {
 
 /**
  * Spelets sida för en spelare. port är serverns port, eller null när ingen server ska svara. s har js(f, arg) som kör en funktion i sidan, för skarm.mjs.
- * Varje spelare har en egen port, och därför ett eget minne i webbläsaren
+ * laddat: sidan tror att den redan har laddats om en gång, så att beskedet om en ny version visas. Varje spelare har en egen port, och därför ett eget minne i webbläsaren
  */
-export async function spelsida({ rot, port, plats = null, lage = null, tips = false, webgl = true, fraga = '', storlek = null }) {
+export async function spelsida({ rot, port, plats = null, lage = null, tips = false, webgl = true, laddat = false, fraga = '', storlek = null }) {
   const bro = `/__felsok-${kod()}`, ram = `${bro}/ram`, meta = port ? TOM.replace('content=""', `content="ws://${HOST}:${port}/furstbane"`) : TOM;
-  let vantar = null, jobb = null, nr = 0, slut = false; const skript = `<script>(${iSidan})(${json({ plats, lage, tips, webgl, bro, omgang: kod() })})</script>`;
+  let vantar = null, jobb = null, nr = 0, slut = false; const skript = `<script>(${iSidan})(${json({ plats, lage, tips, webgl, laddat, bro, omgang: kod() })})</script>`;
   const ge = () => { if (!vantar) return; if (slut) { skicka(vantar, '.json', '{"slut":1}'); vantar = null; } else if (jobb && !jobb.givet) { jobb.givet = true; skicka(vantar, '.json', JSON.stringify({ nr: jobb.nr, kod: jobb.kod })); vantar = null; } };
   const srv = await lyssna(async (vag, _, q, r) => {
     if (vag === bro && q.method === 'POST') {
