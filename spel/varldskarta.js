@@ -85,7 +85,108 @@ function dimman(vy, lugn) {
       if (ny !== nyckel) { nyckel = ny; lager = lager || duk(B, H); if (lager.width !== B || lager.height !== H) { lager.width = B; lager.height = H; } const q = lager.getContext('2d'); moln = moln || molnbild(); q.setTransform(s, 0, 0, s, B / 2 - k.x * s, H / 2 - k.y * s); q.globalCompositeOperation = 'copy'; q.fillStyle = q.createPattern(moln, 'repeat'); q.fillRect(k.x - cw / k.z, k.y - ch / k.z, 2 * cw / k.z, 2 * ch / k.z); q.globalCompositeOperation = 'destination-out'; q.imageSmoothingQuality = 'high'; q.drawImage(hal, x0, y0, w * c, h * c); q.globalCompositeOperation = 'source-over'; }
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(lager, 0, 0); g.restore(); return start != null;
     },
+    // hur fri från dimma en punkt är när dimman har lättat, 0–1
+    fri(x, y) { const i = Math.floor((x - x0) / c), j = Math.floor((y - y0) / c); return !M || i < 0 || j < 0 || i >= w || j >= h ? 0 : M[0][j * w + i]; },
     slut() { for (const d of [hal, dunkel, lager]) if (d) d.width = 0; },
+  };
+}
+
+// ---- kartbladet: världen är målad på ett slitet pergament som ligger på ett träbord, som på startskärmen
+// Allt räknas ur kartans storlek och en fast slump, aldrig ur läget, så att kanten inte kan röja något under dimman. Bladet och bordet målas en gång:
+//   fyra remsor längs bladets sidor (mitten är tom, där ligger kartan) och ett ark med plankor som läggs ut i lottad ordning, så att bordet aldrig tar slut och aldrig ser upprepat ut
+//   W, H kartans storlek, k hur mycket kartan är hoptryckt på höjden, d bildpunkter per enhet i remsorna. En hex är 91,2 enheter i radie, och (0, 0) är mitten av den första
+const HR = 91.2, HB = HR * Math.sqrt(3), BLAD = 80, SKUGGA = 82, PL = 2200, PH = 150, PN = 8;
+const slumpfro = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const tal = (i, n) => slumpfro(Math.imul(i, 374761393) + Math.imul(n, 668265263) | 0)(), vag1 = n => t => { const i = Math.floor(t), f = t - i; return tal(i, n) + (tal(i + 1, n) - tal(i, n)) * f * f * (3 - 2 * f); };
+let plankor = null;
+function plankark(d) {
+  if (plankor && plankor.d === d) return plankor; if (plankor) plankor.width = 0;
+  const c = duk(PL * d, PN * PH * d), g = c.getContext('2d'), r = slumpfro(4711); g.scale(d, d); g.lineCap = 'round';
+  for (let n = 0; n < PN; n++) {
+    const y0 = n * PH, F = ['#2b1b13', '#24160f', '#312016', '#271810', '#2d1d15', '#21140f', '#2a1913', '#332218'][n]; g.save(); g.beginPath(); g.rect(0, y0, PL, PH); g.clip(); g.fillStyle = F; g.fillRect(0, y0, PL, PH);
+    // breda penseldrag, sedan ådring som böjer sig runt kvistarna
+    for (let i = 0; i < 130; i++) { const x = r() * PL, y = y0 + r() * PH, l = 160 + r() * 520; g.strokeStyle = r() < .5 ? `rgba(84,54,35,${.05 + r() * .10})` : `rgba(10,6,6,${.07 + r() * .13})`; g.lineWidth = 8 + r() * 26; g.beginPath(); g.moveTo(x - l / 2, y); g.quadraticCurveTo(x, y + (r() - .5) * 16, x + l / 2, y + (r() - .5) * 8); g.stroke(); }
+    const K_ = Array.from({length:n % 3 ? 1 : 0}, () => [PL * (.15 + r() * .7), y0 + PH * (.3 + r() * .4), 8 + r() * 7]);
+    for (let i = 0; i < 64; i++) { const y = y0 + r() * PH, x0 = r() * PL - 300, l = 300 + r() * 1100, f = r() * 6; g.strokeStyle = r() < .42 ? `rgba(118,78,50,${.06 + r() * .10})` : `rgba(8,5,5,${.10 + r() * .18})`; g.lineWidth = .8 + r() * 2.2; g.beginPath(); for (let x = x0; x <= x0 + l; x += 22) { let v = y + Math.sin(x * .006 + f) * 3.5; for (const [a, b, s] of K_) { const q = Math.exp(-(((x - a) / (s * 4.5)) ** 2)), e = v - b; v += (e < 0 ? -1 : 1) * q * s * 1.5 * Math.exp(-Math.abs(e) / (s * 2)); } g.lineTo(x, v); } g.stroke(); }
+    for (const [x, y, s] of K_) for (const [f, k] of [[1.35, 'rgba(12,7,6,.28)'], [1, 'rgba(56,35,23,.45)'], [.66, 'rgba(18,10,8,.55)'], [.3, 'rgba(10,6,6,.6)']]) { g.fillStyle = k; g.beginPath(); g.ellipse(x, y, s * 1.7 * f, s * f, 0, 0, 7); g.fill(); }
+    // nött ovankant, skugga nedåt, springan mot nästa planka. Plankan saknar ändar: den läggs ut varannan gång spegelvänd, så att den fortsätter
+    for (let x = 0; x < PL; x += 30) { g.fillStyle = `rgba(140,96,62,${.04 + r() * .09})`; g.fillRect(x, y0 + 3.5, 32, 2 + r() * 1.5); } for (const [h, a] of [[26, .10], [15, .14], [7, .30]]) { g.fillStyle = `rgba(6,4,5,${a})`; g.fillRect(0, y0 + PH - h, PL, h); } g.fillStyle = 'rgba(5,3,4,.92)'; g.fillRect(0, y0, PL, 3); g.fillRect(0, y0 + PH - 2, PL, 2);
+    g.restore();
+  }
+  c.d = d; return plankor = c;
+}
+function kartblad(W, H, k, d) {
+  const V = [-HB / 2, -HR * k, HB * W, (1.5 * (H - 1) + 1) * HR * k], [vx, vy, hx, hy] = V, r = slumpfro(20261230 + W * 64 + H), S4 = 4;
+  // ---- kartans kant, en mjuk linje strax utanför hexarna. Hacken mellan raderna fylls till en del, men linjen går aldrig in på en hex
+  const topp = x => { let m = 1e9; for (const j of [0, 1]) { const c = kl(Math.round(x / HB - .5 * j), 0, W - 1), u = Math.abs(x - HB * (c + .5 * j)) / HB; if (u <= .501) m = Math.min(m, 1.5 * j * HR * k - HR * k * (1 - u)); } return m; };
+  const sida = (y, ho) => { let m = 1e9; const q = Math.round(y / (1.5 * HR * k)); for (let j = Math.max(0, q - 1); j <= Math.min(H - 1, q + 1); j++) { const v = Math.abs(y - 1.5 * j * HR * k) / k; if (v <= HR * 1.001) m = Math.min(m, (ho ? .5 * (1 - (j & 1)) : .5 * (j & 1)) * HB - Math.min(HB / 2, (HR - v) * Math.sqrt(3))); } return m; };
+  const mjuk = (a, b, f, w, nr) => { const n = Math.ceil((b - a) / S4) + 1, A = Array.from({length:n}, (_, i) => f(kl(a + i * S4, a + 40, b - 40))), m = Math.round(w / S4), sm = Math.round(w * .92 / S4), e = A.map((_, i) => { let v = 1e9; for (let j = -m; j <= m; j++) v = Math.min(v, A[kl(i + j, 0, n - 1)]); return v; }), v1 = vag1(nr), v2 = vag1(nr + 1), ut = e.map((_, i) => { let s = 0, t = 0; for (let j = -sm; j <= sm; j++) { const q = 1 + Math.cos(Math.PI * j / (sm + 1)); s += e[kl(i + j, 0, n - 1)] * q; t += q; } return s / t - 5 - 6 * v1(i * S4 / 46) - 3 * v2(i * S4 / 13); }); return t => { const u = kl((t - a) / S4, 0, n - 1.001), i = u | 0; return ut[i] + (ut[i + 1] - ut[i]) * (u - i); }; };
+  const T_ = mjuk(vx - 40, hx + 40, x => topp(kl(x, vx + 1, hx - 1)), 38, 11), jamn = H & 1, B_ = mjuk(vx - 40, hx + 40, x => topp(jamn ? kl(x, vx + 1, hx - 1) : kl(hx + vx - x, vx + 1, hx - 1)), 38, 21), L_ = mjuk(vy - 40, hy + 40, y => sida(kl(y, vy + 1, hy - 1), false), 47, 31), R_ = mjuk(vy - 40, hy + 40, y => sida(kl(y, vy + 1, hy - 1), true), 47, 41);
+  const upp = x => T_(x), ned = x => hy + vy - B_(x), van = y => L_(y), hog = y => hx + vx - R_(y), inre = [];
+  for (let x = vx - 40; x <= hx + 40; x += S4) { const y = upp(x); if (x >= van(y) && x <= hog(y)) inre.push([x, y]); } for (let y = vy - 40; y <= hy + 40; y += S4) { const x = hog(y); if (y >= upp(x) && y <= ned(x)) inre.push([x, y]); }
+  for (let x = hx + 40; x >= vx - 40; x -= S4) { const y = ned(x); if (x >= van(y) && x <= hog(y)) inre.push([x, y]); } for (let y = hy + 40; y >= vy - 40; y -= S4) { const x = van(y); if (y >= upp(x) && y <= ned(x)) inre.push([x, y]); }
+  // ---- bladets rivna ytterkant: långa vågor, fina flikar, några revor och nötta hörn
+  const ytter = [], kant = (x0, y0, x1, y1, nx, ny, nr) => { const l = Math.hypot(x1 - x0, y1 - y0), a = vag1(nr), b = vag1(nr + 1), c = vag1(nr + 2), e = vag1(nr + 3), revor = []; for (let t = 180 + r() * 260; t < l - 160; t += 300 + r() * 560) revor.push([t, 10 + r() * 18, 9 + r() * 10]);
+    for (let t = 0; t < l; t += 4.5) { let u = (a(t / 170) - .5) * 24 + (b(t / 44) - .5) * 13 + (c(t / 13) - .5) * 7 + (e(t / 5) - .5) * 3; for (const [m, dj, br] of revor) { const q = Math.abs(t - m); if (q < br) u -= dj * (1 - q / br); } const h = Math.min(t, l - t); u -= 30 * Math.exp(-h / 34); ytter.push([x0 + (x1 - x0) * t / l + nx * u, y0 + (y1 - y0) * t / l + ny * u]); } };
+  const X0 = vx - BLAD, Y0 = vy - BLAD, X1 = hx + BLAD, Y1 = hy + BLAD; kant(X0, Y0, X1, Y0, 0, -1, 51); kant(X1, Y0, X1, Y1, 1, 0, 61); kant(X1, Y1, X0, Y1, 0, 1, 71); kant(X0, Y1, X0, Y0, -1, 0, 81);
+  const bana = l => { const p = new Path2D(); for (const [x, y] of l) p.lineTo(x, y); p.closePath(); return p; }, inP = bana(inre), utP = bana(ytter), E = SKUGGA, in_ = HR * k * .5 + 14, s_ = HB / 2 + 14;
+  const ram = (m, v) => { const p = new Path2D(), n = vag1(90 + m), l = []; const drag = (x0, y0, x1, y1, a, b) => { const L = Math.hypot(x1 - x0, y1 - y0); for (let t = 0; t <= L; t += 40) { const u = (n((t + a * 9000 + b * 5000) / 130) - .5) * v; l.push([x0 + (x1 - x0) * t / L + b * u, y0 + (y1 - y0) * t / L + a * u]); } }; drag(vx - m, vy - m, hx + m, vy - m, 1, 0); drag(hx + m, vy - m, hx + m, hy + m, 0, 1); drag(hx + m, hy + m, vx - m, hy + m, 1, 0); drag(vx - m, hy + m, vx - m, vy - m, 0, 1); l.forEach(q => p.lineTo(...q)); p.closePath(); return p; };
+  // ---- remsorna: [x, y, bredd, höjd]
+  const R4 = [[X0 - E, Y0 - E, X1 - X0 + 2 * E, vy + in_ - Y0 + E], [X0 - E, hy - in_, X1 - X0 + 2 * E, Y1 + E - hy + in_], [X0 - E, vy + in_, vx + s_ - X0 + E, hy - vy - 2 * in_], [hx - s_, vy + in_, X1 + E - hx + s_, hy - vy - 2 * in_]];
+  let remsor = []; const alla = f => { for (const q of remsor) f(q.g, q); }, nara = (x, y, m, f) => { for (const q of remsor) if (x + m > q.x && x - m < q.x + q.w && y + m > q.y && y - m < q.y + q.h) f(q.g); };
+  // bordet utanför P läggs ut för varje bildruta. Innanför P ligger det i remsorna, så att berg och träd kan nå ut över bladets rand
+  const P = [X0 - E + 5, Y0 - E + 5, X1 + E - 5, Y1 + E - 5], bord = (g, a, b, c, e, allt) => {
+    const ark = plankark(d < 1 ? .5 : .8), q = ark.d; g.globalCompositeOperation = allt ? 'destination-over' : 'source-over'; if (!allt) { g.fillStyle = '#120b09'; g.fillRect(a, b, c - a, e - b); }
+    for (let j = Math.floor(b / PH); j * PH < e; j++) { const y = j * PH, o = tal(j, 5) * PL, inne = !allt && y >= P[1] && y + PH <= P[3]; for (let n = Math.floor((a - o) / PL); o + n * PL < c; n++) { const x = o + n * PL; if (inne && x >= P[0] && x + PL <= P[2]) continue; const t = Math.floor(tal(j >> 3, 6) * PN + (j & 7) * 3) % PN, v = n & 1; if (v) { g.save(); g.translate(2 * x + PL, 0); g.scale(-1, 1); } g.drawImage(ark, 0, t * PH * q, PL * q, PH * q, x - .7, y, PL + 1.4, PH); if (v) g.restore(); } }
+    g.globalCompositeOperation = 'source-over';
+  };
+  // en plats på bladets rand, u tvärs över den (0 vid kartan, 1 ytterst)
+  const plats = (r, u) => { const a = X1 - X0, b = Y1 - Y0, t = r() * 2 * (a + b), m = BLAD * u; return t < a ? [X0 + t, vy - m, 0] : t < 2 * a ? [X0 + t - a, hy + m, 0] : t < 2 * a + b ? [vx - m, Y0 + t - 2 * a, 1] : [hx + m, Y0 + t - 2 * a - b, 1]; };
+  function mala() {
+    for (const q of remsor) q.c.width = 0; remsor = R4.map(([x, y, w, h]) => { const c = duk(Math.ceil(w * d), Math.ceil(h * d)), g = c.getContext('2d'); g.setTransform(d, 0, 0, d, -x * d, -y * d); g.lineCap = g.lineJoin = 'round'; return {c, g, x, y, w:c.width / d, h:c.height / d}; }); const r = slumpfro(815 + W), langd = 2 * (X1 - X0 + Y1 - Y0);
+    // skuggan mot bordet: en vid och en tät
+    alla(g => { g.fillStyle = '#5d452c'; for (const [b, x, y, a] of [[36, 10, 17, .66], [14, 5, 8, .75]]) { g.shadowColor = `rgba(3,2,3,${a})`; g.shadowBlur = b * d; g.shadowOffsetX = x * d; g.shadowOffsetY = y * d; g.fill(utP); } g.shadowColor = 'transparent'; g.save(); g.clip(utP); });
+    // fläckar, sedan penseldrag med borst
+    for (let i = 0; i < langd / 13; i++) { const [x, y] = plats(r, r() * 1.2 - .2), s = 34 + r() * 100, f = r() < .56 ? '46,30,18' : '136,104,66', a = .10 + r() * .13; nara(x, y, s, g => { const q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, `rgba(${f},${a})`); q.addColorStop(.6, `rgba(${f},${a * .7})`); q.addColorStop(1, `rgba(${f},0)`); g.fillStyle = q; g.fillRect(x - s, y - s, 2 * s, 2 * s); }); }
+    for (let i = 0; i < langd / 7; i++) { const [x, y] = plats(r, r() * 1.2 - .2), l = 16 + r() * 54, v = (r() - .5) * 1.3 + (r() < .12 ? 1.5 : 0), b = 3 + r() * 12, f = r() < .55 ? '40,25,15' : '150,116,74', a = .04 + r() * .07, bj = (r() - .5) * 14, C = Math.cos(v), D = Math.sin(v); for (let n = 0; n < 4; n++) { const o = (n - 1.5) * b * .32, u = (r() - .5) * 10; nara(x, y, l + 20, g => { g.strokeStyle = `rgba(${f},${a})`; g.lineWidth = b * .5; g.beginPath(); g.moveTo(x - C * l / 2 - D * o + C * u, y - D * l / 2 + C * o + D * u); g.quadraticCurveTo(x - D * (o + bj), y + C * (o + bj), x + C * l / 2 - D * o + C * u, y + D * l / 2 + C * o + D * u); g.stroke(); }); } }
+    // veck tvärs över randen: en mörk och en ljus linje bredvid varandra
+    for (let i = 0; i < langd / 420; i++) { const [x, y, st] = plats(r, .5), l = 60 + r() * 40, u = (r() - .5) * 60; nara(x, y, 160, g => { for (const [o, f, w] of [[0, 'rgba(34,20,12,.24)', 2.4], [2.6, 'rgba(176,140,92,.26)', 1.8]]) { g.strokeStyle = f; g.lineWidth = w; g.beginPath(); if (st) { g.moveTo(x - l, y + o - u / 2); g.quadraticCurveTo(x, y + o + 6, x + l, y + o + u / 2); } else { g.moveTo(x + o - u / 2, y - l); g.quadraticCurveTo(x + o + 6, y, x + o + u / 2, y + l); } g.stroke(); } }); }
+    // ramen som på startskärmens karta, bleknad. Kanten är mörknad av händer och bränd av tid, med en ljus riven fiber ytterst
+    const r1 = ram(44, 5), r2 = ram(36, 4); alla(g => { g.lineWidth = 3; g.strokeStyle = 'rgba(26,15,9,.50)'; g.stroke(r1); g.lineWidth = 1.4; g.strokeStyle = 'rgba(26,15,9,.40)'; g.stroke(r2);
+      for (let w = 70; w > 4; w -= 7) { g.lineWidth = w; g.strokeStyle = `rgba(24,13,8,${.045 + .06 * (1 - w / 70)})`; g.stroke(utP); } g.lineWidth = 7; g.strokeStyle = 'rgba(158,124,80,.62)'; g.stroke(utP); g.lineWidth = 3; g.strokeStyle = 'rgba(28,17,11,.95)'; g.stroke(utP);
+      for (let w = 58; w > 4; w -= 6) { g.lineWidth = w; g.strokeStyle = `rgba(20,12,9,${.04 + .065 * (1 - w / 58)})`; g.stroke(inP); } g.restore(); });
+    alla((g, q) => { g.imageSmoothingQuality = 'high'; bord(g, q.x, q.y, q.x + q.w, q.y + q.h, true);
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(inP); for (const [w, a] of [[9, .30], [6, .35], [3, .5]]) { g.lineWidth = w; g.strokeStyle = `rgba(0,0,0,${a})`; g.stroke(inP); } g.globalCompositeOperation = 'source-over'; g.lineWidth = 3; g.strokeStyle = 'rgba(18,11,9,.55)'; g.stroke(inP); });
+  }
+  mala();
+  // ---- träd och berg i kartans yttersta rader sticker upp över bladet: deras form tas ur remsorna, så att den målade marken under syns där.
+  // Bara det som spelaren har sett och som dimman har släppt (fri) kommer med. Stenar och tuvor utanför kanten täcks av bladet
+  let tagna = new Map(); const former = new Map(), fria = [vx + s_, vy + in_, hx - s_, hy - in_];
+  const form = q => { let c = former.get(q); if (!c) { c = duk(q.w, q.h); const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(q.b_, q.x || 0, q.y || 0, q.w, q.h, 0, 0, q.w, q.h); const a = g.getImageData(0, 0, c.width, c.height); for (let i = 3; i < a.data.length; i += 4) a.data[i] = 255 * steg(.55, .9, a.data[i] / 255); g.putImageData(a, 0, 0); former.set(q, c); } return c; };
+  function oppna(vy_, S, fri) {
+    const {sikt, terrang, Q, K} = vy_, ny = new Map(), sett = i => i >= 0 && sikt.visad[i];
+    for (const p of vy_.planterat) { if (p.dold) continue; const q = p.d, a = p.X - q.ax * p.s, b = p.Y - q.ay * p.s, w = q.w * p.s, h = q.h * p.s; if (a > fria[0] && b > fria[1] && a + w < fria[2] && b + h < fria[3]) continue; if (h < 46 && (p.X < van(p.Y) || p.X > hog(p.Y) || p.Y < upp(p.X) || p.Y > ned(p.X))) continue; if (fri(p.X, p.Y - 8) < .6 || fri(p.X, p.Y - q.ay * p.s * .7) < .6) continue; ny.set('t' + p.X.toFixed(1) + ',' + p.Y.toFixed(1), () => { const c = form(q); return [c, a, b, w, h]; }); }
+    for (let i = 0; i < W * H; i++) { const j = i / W | 0, l = i % W; if (j > 1 && l && j < H - 1 && l < W - 1 || !sett(i)) continue; const o = j & 1 ? 1 : -1, hojer = [i, l ? i - 1 : i, l < W - 1 ? i + 1 : i, i - W, i + W, i - W + o, i + W + o].filter(sett); if (!hojer.some(q => /[mh]/.test(S.map[q]))) continue; const X = HB * (l + .5 * (j & 1)), Y = 1.5 * HR * k * j, n = hojer.length;
+      ny.set('b' + i + ',' + n, () => { const c = 3, x0 = X - HB / 2 - 66, y0 = Math.max(sikt.y0 + 3, Y - HR * k - 150), w = Math.ceil((HB + 132) / c), h = Math.ceil((Y + HR * k + 40 - y0) / c), m = duk(w, h), g = m.getContext('2d'), a = g.createImageData(w, h); let nagon = false;
+        for (let v = 0, o = 3; v < h; v++) for (let u = 0; u < w; u++, o += 4) { const px = x0 + (u + .5) * c, py = y0 + (v + .5) * c; const x = px / Q, y = py / Q / K; let z = 2.35; while (z > .1 && terrang.hojd(x, y + z) < z) z -= .04; if (z <= .1) continue; const b = sikt.hexat(x, y + z, true); if (b !== i) continue; const f = steg(.14, .34, z) * steg(1.24, 1.02, Math.hypot(x - X / Q, y + z - Y / Q / K)) * steg(.45, .8, fri(px, py)); if (f) { a.data[o] = 255 * f; nagon = true; } }
+        if (!nagon) return null; g.putImageData(a, 0, 0); return [m, x0, y0, w * c, h * c]; }); }
+    for (const n of tagna.keys()) if (n[0] === 't' && !ny.has(n)) { mala(); tagna = new Map(); break; }
+    for (const [n, f] of ny) { if (tagna.has(n)) continue; tagna.set(n, 1); const q = f(); if (!q) continue; const [c, x, y, w, h] = q; for (const e of remsor) if (x < e.x + e.w && x + w > e.x && y < e.y + e.h && y + h > e.y) { e.g.globalCompositeOperation = 'destination-out'; e.g.imageSmoothingQuality = 'high'; e.g.drawImage(c, x, y, w, h); e.g.globalCompositeOperation = 'source-over'; } }
+  }
+  return {
+    oppna,
+    // (a, b)–(c, e) är det som syns, i kartans enhet. Ligger det helt inne på kartan ritas ingenting
+    rita(g, a, b, c, e) {
+      if (a > fria[0] && b > fria[1] && c < fria[2] && e < fria[3]) return; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium';
+      if (a < P[0] || b < P[1] || c > P[2] || e > P[3]) {
+        g.save(); g.beginPath(); g.rect(a - 2, b - 2, c - a + 4, e - b + 4); g.rect(P[0], P[1], P[2] - P[0], P[3] - P[1]); g.clip('evenodd'); bord(g, a - 2, b - 2, c + 2, e + 2);
+        // ljuset faller på bladet, och bordet mörknar bort från det
+        for (const [u, v, m, h] of [[P[0], 0, P[2], 0], [0, P[1], 0, P[3]]]) { const l = m - u + h - v + 1800, z = u || m ? g.createLinearGradient(u - 900, 0, m + 900, 0) : g.createLinearGradient(0, v - 900, 0, h + 900); for (const [o, al] of [[0, .62], [500 / l, .34], [900 / l, 0], [1 - 900 / l, 0], [1 - 500 / l, .34], [1, .62]]) z.addColorStop(o, `rgba(6,4,6,${al})`); g.fillStyle = z; g.fillRect(a - 2, b - 2, c - a + 4, e - b + 4); }
+        g.restore();
+      }
+      for (const q of remsor) if (q.x < c && q.x + q.w > a && q.y < e && q.y + q.h > b) g.drawImage(q.c, q.x, q.y, q.w, q.h);
+    },
+    slut() { for (const q of remsor) q.c.width = 0; remsor = []; former.clear(); if (plankor) { plankor.width = 0; plankor = null; } },
   };
 }
 
@@ -130,8 +231,8 @@ function ny(opt) {
   let E = opt.motor ? opt.motor() : root.Engine; const ruta = opt.ruta, cv = duk(1, 1), {Q, K} = root.Kartvy, telefon = Math.min(screen.width, screen.height) < 600; cv.id = 'malad'; cv.setAttribute('aria-hidden', 'true'); ruta.prepend(cv);
   const vanta = document.createElement('div'); vanta.className = 'malar'; vanta.setAttribute('role', 'status'); vanta.innerHTML = '<span></span><i><b></b></i>'; vanta.hidden = true; vanta.firstChild.textContent = TEXT.laddar; ruta.append(vanta);
   const framsteg = f => { vanta.lastChild.firstChild.style.width = Math.round(f * 100) + '%'; };
-  let lage = 'av', vy = null, dim = null, S = null, jag = 0, mal = null, jobb = 0, L = null, forraV = null, forraA = null, forraF = '', resa = null; const hall = new Map();
-  const lyft = () => { if (dim && L) dim.byt(L.V); };
+  let lage = 'av', vy = null, dim = null, blad = null, S = null, jag = 0, mal = null, jobb = 0, L = null, forraV = null, forraA = null, forraF = '', resa = null; const hall = new Map();
+  const lyft = () => { if (dim && L) { dim.byt(L.V); blad.oppna(vy, S, dim.fri); } };
 
   // ---- arméernas platser. En väg genom osedd mark följer aldrig vägnätet, för då skulle vägen synas
   const sedd = i => S.seen[jag][i], mitten = i => { const r = i / E.W | 0; return [Q_X(i, r), 1.425 * r]; }, Q_X = (i, r) => .95 * Math.sqrt(3) * (i % E.W + .5 * (r & 1));
@@ -212,7 +313,7 @@ function ny(opt) {
   function ring(g, i, k, w, al = 1) { const p = vy.kant(i), b = 1 / Math.max(.7, vy.kamera.z); g.lineCap = g.lineJoin = 'round'; for (const [syns, a] of [[false, .28], [true, 1]]) { g.globalAlpha = a * al; vy.dra(g, p, syns); linje(g, (w + 3) * b, 'rgba(20,12,6,.85)'); linje(g, w * b, k); } g.globalAlpha = 1; }
   function under(g) {
     if (!L) return; g.save(); g.lineCap = 'round'; for (const [w, k] of [[5, 'rgba(28,17,11,.5)'], [2.4, 'rgba(244,222,176,.8)']]) { g.beginPath(); for (const [i, n, a, b, c, d] of odemarkskant(mitten, E, L.S)) if (sedd(i) && sedd(n)) { g.moveTo(...vy.punkt(a + (c - a) * .18, b + (d - b) * .18)); g.lineTo(...vy.punkt(a + (c - a) * .82, b + (d - b) * .82)); } linje(g, w * kl(1 / vy.kamera.z, .75, 1.8), k); } g.restore(); // ödemarkens gräns, under dimman
-    const lattar = dim.rita(g), u = kl(1 / vy.kamera.z, .75, 1.8); slutmarken = []; if (lattar) be();
+    const lattar = dim.rita(g), {x:kx, y:ky, z:kzo} = vy.kamera, bx = vy.cw / 2 / kzo, by = vy.ch / 2 / kzo, u = kl(1 / kzo, .75, 1.8); blad.rita(g, kx - bx, ky - by, kx + bx, ky + by); slutmarken = []; if (lattar) be();
     if (!L.plan) return; const G = L.gravplatser || []; for (const i of G) if (sedd(i)) { const p = vy.kant(i), [x, y] = vy.punkt(...mitten(i)); g.beginPath(); p.forEach(q => g.lineTo(x + (q[0] - x) * .86, y + (q[1] - y) * .86)); g.closePath(); g.setLineDash([]); linje(g, 5 * u, 'rgba(28,17,11,.7)'); g.setLineDash([9 * u, 8 * u]); linje(g, 2.600 * u, '#fff'); g.setLineDash([]); kryss(g, x, y, u); }
     if (L.peka >= 0 && L.peka !== L.val && opt.pekare) ring(g, L.peka, '#f3e8d2', 1.300, .6);
     for (const a of L.S.armies) if (a.owner === jag && a.path.length) slutmarken.push(marsch(g, a.i, a.path, '#ffe08a', u, a));
@@ -232,7 +333,7 @@ function ny(opt) {
   const agare = k => (L && L.anim ? L.anim.cities : S.cities)[k].owner;
   function reserv(e, text) { console.warn('Den målade kartan används inte.', e); jobb++; const i = mal != null ? mal : vy && lage === 'pa' ? narmast() : null; stada(); lage = 'reserv'; cv.hidden = vanta.hidden = true; opt.reserv(text, i); }
   const narmast = () => { let b = 0, bd = 1e12; for (let i = 0; i < E.N; i++) { const [x, y] = mitten(i), d = Math.hypot(x * Q - vy.kamera.x, y * Q * K - vy.kamera.y); if (d < bd) { bd = d; b = i; } } return b; };
-  function stada() { if (vy) vy.slut(); if (dim) dim.slut(); vy = dim = L = forraV = null; forraF = ''; hall.clear(); }
+  function stada() { if (vy) vy.slut(); if (dim) dim.slut(); if (blad) blad.slut(); vy = dim = blad = L = forraV = null; forraF = ''; hall.clear(); }
   const zoomram = o => { const f = Math.min(ruta.clientWidth / (E.W * 158 + 100), ruta.clientHeight / (E.H * 97 + 150)); o.minz = kl(f, telefon ? .4 : .3, .45); o.maxz = 1.500; return o; };
 
   let hamtat = null;
@@ -248,7 +349,7 @@ function ny(opt) {
         await m.hamta(); if (root.Kartvy.miljobilder) await root.Kartvy.miljobilder(S, E.W, E.H);
         if (nr !== jobb) return false; framsteg(.5); await paus(); await paus(); if (nr !== jobb) return false; const t1 = performance.now();
         vy = root.Kartvy.ny(cv, S, zoomram({motor:E, sedd, synlig:i => !L || !!L.V[i], agare, foremal, under, over, lyft, marg:opt.marg, vaj:!opt.lugn && !telefon, skarpa:telefon ? 1.500 : 2, fel:e => reserv(e, TEXT.tappad)}));
-        L = opt.lage(); forraV = L.V; dim = dimman(vy, opt.lugn); dim.byt(L.V, true); const b = ruta.clientWidth; vy.kamera.z = b < 600 ? .55 : kl(b / 2060, .6, 1.1); placera(mal, true); await vy.forbered(f => framsteg(.6 + f * .4)); if (nr !== jobb) return false;
+        L = opt.lage(); forraV = L.V; dim = dimman(vy, opt.lugn); dim.byt(L.V, true); blad = kartblad(E.W, E.H, K, telefon ? .8 : kl((devicePixelRatio || 1) * .7, 1, 1.4)); blad.oppna(vy, S, dim.fri); const b = ruta.clientWidth; vy.kamera.z = b < 600 ? .55 : kl(b / 2060, .6, 1.1); placera(mal, true); await vy.forbered(f => framsteg(.6 + f * .4)); if (nr !== jobb) return false;
         lage = 'pa'; vanta.hidden = true; m.tid = {bilder:t1 - t0, ...vy.tid, totalt:performance.now() - t0}; if (mal != null) placera(mal, true); mal = null; m.rita(); return true;
       } catch (e) { if (nr === jobb) reserv(e, e.saknas ? TEXT.saknas : /WebGL/.test(e.message) ? TEXT.utanWebgl : TEXT.tappad); return false; }
     },
@@ -275,5 +376,11 @@ function ny(opt) {
   }
   return m;
 }
-root.Varldskarta = {ny, kan, synligt, TEXT, get skal() { return skal; }};
+// samma blad och bord för den enkla kartan utan WebGL. Kallas när dimman och marken är ritade men före städer och figurer: g följer kamerans läge (x, y), s är hexens radie, b och h fönstrets mått
+let enkelt_ = null;
+function enkelt(g, {x, y, s}, b, h, W, H) {
+  if (!enkelt_ || enkelt_.W !== W || enkelt_.H !== H) { if (enkelt_) enkelt_.slut(); enkelt_ = Object.assign(kartblad(W, H, 1, .8), {W, H}); }
+  const q = s / HR, u = HB / 2, v = HR; g.save(); g.scale(q, q); g.translate(u, v); enkelt_.rita(g, x / q - u, y / q - v, (x + b) / q - u, (y + h) / q - v); g.restore();
+}
+root.Varldskarta = {ny, kan, enkelt, synligt, TEXT, get skal() { return skal; }};
 })(typeof window !== 'undefined' ? window : globalThis);
