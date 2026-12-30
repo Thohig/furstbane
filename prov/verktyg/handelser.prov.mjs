@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TIDER } from '../../delat/tal.ts';
 import { kontrollsumma } from '../../server/handelser.ts';
-import { spela } from '../../verktyg/felsok/band.mjs';
+import { lasBand, Levande, spela } from '../../verktyg/felsok/band.mjs';
 import { bandAv, grupper, lasLogg } from '../../verktyg/felsok/logg.mjs';
 import { hamta, ROT } from '../../verktyg/felsok/version.mjs';
 import { Bord } from '../bord.ts';
@@ -123,6 +123,8 @@ test('visa, insyn och oppna tar loggen, och det går att spela vidare', async ()
   const starta = (a, monster) => new Promise((ok, nej) => { const p = spawn(process.execPath, ['--no-warnings', KOMMANDO, ...a], { stdio: ['ignore', 'pipe', 'pipe'] }); let ut = ''; const ta = d => { ut += d; const x = monster.exec(ut); if (x) ok([p, x[0], ut]); }; p.stdout.on('data', ta); p.stderr.on('data', ta); p.on('close', () => nej(new Error(ut))); });
   const [i, adress] = await starta(['insyn', f], /http:\/\/\S+/); try { assert.equal((await fetch(adress)).status, 200); } finally { i.kill('SIGINT'); }
   const [o, , ut] = await starta(['oppna', f, '--tur', '4', '--ut', join(T, 'ut')], /http:\/\/[^\n]+\n[\s\S]*http:\/\/|ctrl-c/i); try { assert.match(ut, /[Tt]ur 4/); } finally { o.kill('SIGINT'); }
+  // det nya bandet har allt från loggens början, även omstarterna, och går att spela upp
+  b.omstart(false).in(0, 1); till(b, 8); skriv(b); const l = new Levande(v, { ...bandAv(las(m), grupper(las(m))[0]).huvud, logg: false }, { fil: join(T, 'vidare.band') }); for (const s of bandAv(las(m), grupper(las(m))[0]).steg.slice(1)) l.kor(s.e, s.nu); assert.equal(summa(l.band.d), summa(b.parti.d)); assert.equal(spela(v, lasBand(join(T, 'vidare.band'))).forsta, null);
 });
 
 test('en äldre server startar med loggarna i mappen och rör dem inte', async t => {

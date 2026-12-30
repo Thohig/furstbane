@@ -201,7 +201,8 @@ export class Bocker {
   }
   private skrivet(id: string, k: Ko, text: string): void {
     k.text = k.text.slice(text.length); k.start = false;
-    if (!k.text && this.ko.get(id) === k) this.ko.delete(id);
+    if (this.ko.get(id) !== k) { const x = this.poster.get(id), n = Buffer.byteLength(text); if (x) { x.byte += n; this.byte += n; } } // slängt medan det skrevs, men det kom fram
+    else if (!k.text) this.ko.delete(id);
   }
   /** Svarar sant om resten av kön ska provas nu */
   private misslyckat(id: string, k: Ko, e: unknown): boolean {
