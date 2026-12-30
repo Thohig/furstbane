@@ -20,6 +20,8 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 - **Server och sida hör ihop.** Ändras motorn eller protokollet: kör `node bygg.mjs` och sedan `bash prov/kor.sh`. Lägg alltid ut servern före sidan.
 - **Mot datorn är ett vanligt parti på servern** med en enda människa (`arEnsam` i `server/rum.ts`, `K.ensam` i klienten). Det har ingen klocka, datorn tar aldrig över, det syns inte i listan och pausas när spelaren går. Det som bara rör flera människor frågar klienten om med `medandra()`. Gränserna i `delat/tal.ts` ser till att de aldrig tar plats från partier med flera människor.
 - **Den lokala kopplingen** (`Koppling.lokal`) finns bara kvar för partier som sparades i webbläsaren innan ensamspelet togs bort, och som bakgrund till startskärmen. Starta aldrig nya partier med den.
+- **Prova allt** med `node prova.mjs`. Det väljer proven efter vad som är ändrat, och bara sista raden `ALLT RÄTT` (kod 0) räknas. `INTE KLART` betyder att något inte gick att köra och ska sägas som det är. Lägg nya prov i tabellen i `prov/lista.mjs`. Se `prov/PROVA.md`.
+- **Lägg ut** med `node lagg-ut.mjs server|sida|allt`, som utan flagga bara säger vad som skulle hända. **Sätt aldrig `--godkand=<commit>` utan att ägaren har sagt ja till just den committen**, det godkänner körningen på GitHub i ägarens namn.
 - **Prova reglerna** med `node spel/test.js`, som ska sluta med "regler ok".
 - **Enheter i ordning:** dator, iPad, telefon. Telefonens prestanda får inte hindra grafiken på dator. Den målade kartan kräver WebGL 2.
 - Skriv aldrig `//`-kommentarer mitt i långa rader.
@@ -34,6 +36,7 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 | `server/`, `delat/`, `prov/` | Spelets server, det den delar med klienten och proven. Servern bestämmer allt, klienten får bara sin egen vy |
 | `motor/` | Motorn i TypeScript, den enda källan för reglerna på sidan och på servern. Så ändras och provas den: `motor/LAS-MIG.md` |
 | `bygg.mjs` | Bygger allt som är härlett ur motorn, och med `sida` och `paket` även det som läggs ut |
+| `prova.mjs`, `lagg-ut.mjs` | Proven och utläggningen med varsitt kommando, se `prov/PROVA.md`. Webbläsarproven ligger i `prov/webb/` |
 | `deploy/`, `verktyg/sida/` | Utläggningen, se `deploy/STEG.md` |
 | `koncept/` | Skript som målar och tecknar bilderna, med prov och granskningsbilder |
 | `blender/` | Blender-skript. Kör dem genom `rendera.py`, se överst i filen |

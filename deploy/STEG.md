@@ -281,6 +281,8 @@ Port 8804 är inte längre bara reserverad. Skriv in minnet (384 MB), processorn
 
 ## Sedan, i vardagen
 
+**Med ett kommando:** `node lagg-ut.mjs allt` visar vad som skulle hända, och med `--godkand=<commit>` görs det, när ägaren har sagt ja till just den committen. Se `prov/PROVA.md`. För hand:
+
 **Ny version.** Först "Furstbanes server" med `lägg ut`, sedan "Furstbanes sida". Svarade servern `väntar` stannar sidans flöde tills bytet är gjort.
 
 - Samma `VER` i motorn: bytet görs direkt. Förbindelserna bryts några sekunder, och partierna fortsätter.

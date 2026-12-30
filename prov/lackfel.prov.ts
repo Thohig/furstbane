@@ -105,9 +105,12 @@ function kor(nr: number, fil?: Fil, fran = '', till = ''): Promise<{ kod: number
   });
 }
 
-test(`${LACKOR.length} inlagda läckor fångas alla`, async () => {
-  const fel: string[] = [], ko = LACKOR.map((l, i) => ({ l, i }));
-  const orord = await kor(99);
+// DEL=1/3 tar var tredje läcka, så att provet går att dela upp (prova.mjs). Då körs läckprovet utan läcka för sig, som prov/lacka.prov.ts
+const [DEL, DELAR] = (process.env.DEL ?? '1/1').split('/').map(Number);
+if (!(DEL >= 1 && DEL <= DELAR)) throw new Error('DEL ska vara till exempel 1/3');
+test(`${LACKOR.length} inlagda läckor fångas alla${DELAR > 1 ? `, del ${DEL} av ${DELAR}` : ''}`, async () => {
+  const fel: string[] = [], ko = LACKOR.map((l, i) => ({ l, i })).filter(x => x.i % DELAR === DEL - 1);
+  const orord = DELAR > 1 ? { kod: 0, text: '' } : await kor(99);
   if (orord.kod !== 0) throw new Error(`läckprovet går inte igenom ens utan läcka:\n${orord.text.slice(0, 1500)}`);
   const arbeta = async () => {
     for (let x = ko.shift(); x; x = ko.shift()) {

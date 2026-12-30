@@ -1,8 +1,8 @@
 // Tar fram vilka filer i spel/ som spelet behöver, skriver pages.txt och bygger pages/ av bara dem.
-//   node verktyg/sida/pages.js          (deploy/sida.mjs kör den)
+//   node verktyg/sida/pages.js [mapp]   (deploy/sida.mjs kör den, med en tillfällig mapp så att flera kan köras samtidigt)   utan mapp skrivs allt i verktyg/sida/
 // Listan räknas ur index.html och spelets egna datafiler, så nya hjältar, trupper och ljud kommer med av sig själva.
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const HAR = __dirname, ROT = path.resolve(HAR, '../..'), SPEL = ROT + '/spel/', UT = HAR + '/pages/';
+const HAR = __dirname, ROT = path.resolve(HAR, '../..'), SPEL = ROT + '/spel/', TILL = path.resolve(process.argv[2] || HAR), UT = TILL + '/pages/';
 const las = f => fs.readFileSync(SPEL + f, 'utf8'), orsak = new Map(), med = (f, varfor) => { if (!orsak.has(f)) orsak.set(f, varfor); };
 // 1. sidan, och allt den laddar med src och href
 med('flermotor.js', 'sidor från före protokoll 5, se bygg.mjs'); med('index.html', 'sidan'); const sida = las('index.html');
@@ -35,7 +35,7 @@ for (const f of ['img/regler-liten.webp', 'karta/delar/hus-gravhog-0.webp', 'kar
 // 4. listan, det som blev över, och mappen
 const saknas = [...orsak.keys()].filter(f => !fs.existsSync(SPEL + f)), alla = []; (function ga(d) { for (const x of fs.readdirSync(SPEL + d, {withFileTypes:true})) x.isDirectory() ? ga(d + x.name + '/') : alla.push(d + x.name); })('');
 const over = alla.filter(f => !orsak.has(f) && !f.endsWith('.DS_Store')).sort(), bra = [...orsak.keys()].filter(f => !saknas.includes(f)).sort(), byte = bra.reduce((s, f) => s + fs.statSync(SPEL + f).size, 0);
-fs.writeFileSync(HAR + '/pages.txt', bra.join('\n') + '\n'); fs.writeFileSync(HAR + '/pages-utanfor.txt', over.join('\n') + '\n');
+fs.mkdirSync(TILL, {recursive:true}); fs.writeFileSync(TILL + '/pages.txt', bra.join('\n') + '\n'); fs.writeFileSync(TILL + '/pages-utanfor.txt', over.join('\n') + '\n');
 fs.rmSync(UT, {recursive:true, force:true}); for (const f of bra) { fs.mkdirSync(path.dirname(UT + f), {recursive:true}); fs.copyFileSync(SPEL + f, UT + f); }
 // skydd: en bild, ett ljud, ett skript eller en stilmall som inte är med och inte är känd som onödig stoppar bygget
 const KANDA = /^(package\.json$|engine\d|index\d|sprites\d|sprites_|shot\.|to\.|sheet\.|strid-prov|test\.|duel|kolla|[dm]-\d|D\.|t2\.)|^img\/start\.webp$|^strid\/kulle-meta|^ljud\/effekter\/(fel|tur)-2/, okanda = over.filter(f => !KANDA.test(f));
