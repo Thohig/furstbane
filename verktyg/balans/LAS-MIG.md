@@ -12,7 +12,7 @@ Raden jämför motorn på `main` (A) med den i arbetsmappen (B). En motor är en
 | --- | --- |
 | `--partier 2000` | antal per version. Välj jämna fyrtal, så får rikena lika många partier på varje plats (24 med tre furstar, 12 med två) |
 | `--langd kort` | kort parti. Annars normalt |
-| `--furstar 3` | 2, 3 eller 4, om motorn kan |
+| `--furstar 3` | 2, 3 eller 4. För 2 och 3 behövs flerspelets motor, `spel/flermotor.js`, eftersom ensamspelets bara har fyra |
 | `--fro 1` | första fröet. Partierna får fröna därefter, samma i A och B |
 | `--processer 4` | ändrar bara tiden, aldrig siffrorna |
 | `--ut mapp` | var allt sparas. Annars en mapp i `verktyg/balans/ut/`, som git hoppar över |
@@ -23,6 +23,15 @@ Raden jämför motorn på `main` (A) med den i arbetsmappen (B). En motor är en
 | `--rapport mapp` | skriver tabellen igen från sparade partier |
 
 Avbryts körningen: kör samma kommando igen, så fortsätter den. Färdiga partier sparas i block om 20.
+
+## Två och tre furstar
+
+```sh
+node verktyg/balans/balans.js main:spel/flermotor.js spel/flermotor.js --furstar 2 --partier 2400
+node verktyg/balans/balans.js spel/flermotor.js --furstar 3 --langd kort --partier 2400
+```
+
+Alla platser spelas av datorn. Målet är 45–55 % per rike med två furstar och 31–36 % med tre, om inget annat anges med `--mal`. Varje rike är med i hälften respektive tre fjärdedelar av partierna, så marginalen per rike är större än med fyra.
 
 ## Så läses tabellen
 
@@ -59,7 +68,7 @@ Båda är valfria. `dator()` gör det som datorn annars hade gjort, och `minne` 
 - **Ett nytt mått** läggs till i `matt.js`, ingen annanstans. Överst i filen står vad ett mått består av.
 - **En ny funktion i spelet** läggs till i `kannAv` och `NAMN` i `motor.js`. Måttet frågar efter den med `finns`.
 - Saknar en version något skrivs "saknas", och måtten listas under tabellen. Går ett mått inte att räkna faller bara det.
-- Köp av stadsvakt, köpman och legoknektar finns inte i den publika motorn än. Måtten bygger därför på vad som händer när datorn ger sina order: guld som försvinner, vakter som växer, föremål och trupper som inte kommer från staden. Namnen som verktyget letar efter är gissade och kan behöva rättas i `kannAv`.
+- **Datorns köp** har en egen del i tabellen: andelen furstar som köpt förstärkt stadsvakt, varor hos köpmannen och legoknektar, hur många gånger och för hur mycket guld. Köpen känns igen på motorns funktioner (`forstark` och `REGEL.vaktPris`, `kopa` och `REGEL.kopByte`, `hyra` och `REGEL.legoPris`) och räknas på det som ändras när datorn ger sina order. Provet jämför med köpen i motorns egen kod. Raden *Guld till något som verktyget inte känner till* visas bara när den inte är noll, och då har motorn fått ett nytt sätt att använda guld som behöver ett eget mått.
 - Listan över händelser i motorns logg, längst ned i tabellen, visar även sådant som inte har något eget mått.
 
 ## Prov
@@ -68,4 +77,4 @@ Båda är valfria. `dator()` gör det som datorn annars hade gjort, och `minne` 
 node verktyg/balans/prov/prov.js [sökväg till engine.js]
 ```
 
-Ska sluta med "balansverktyget ok". Tar ungefär en minut.
+Ska sluta med "balansverktyget ok". Tar en till sex minuter, beroende på hur upptagen datorn är. `--del 0`, `--del 1` och `--del 2` kör delarna var för sig.

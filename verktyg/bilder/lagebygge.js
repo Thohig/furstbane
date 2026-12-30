@@ -1,6 +1,6 @@
 // Bygger de sparade lägen som skärmarna börjar i, med spelets egen motor och bestämda frön.
-//   node lagebygge.js <mapp med spelet> [utmapp]      skriver om lagen/*.json (behövs bara när sparformatet, E.VER, har bytts)
-// Verktyget läser lagen/*.json. Har den provade versionen ett annat sparformat byggs lägena i stället med den versionens motor, här.
+//   node lagebygge.js <mapp med spelet> [utmapp]      skriver om lagen/*.json (när sparformatet, E.VER, har bytts, eller när datorn ger andra order än förut)
+// Verktyget läser lagen/*.json. Har den provade versionen ett annat sparformat, eller ger läget inte längre det skärmen ska visa, byggs lägena i stället med den versionens motor, här.
 // Ett nytt läge: lägg till en rad i LAGEN. Funktionen får v (motorn och hjälpare) och ger {S, report} eller null när versionen saknar det som behövs.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -50,6 +50,9 @@ const LAGEN = {
   skurk:v => v.E.uppdragVal ? v.sok(({e, S, report, slut}) => { if (slut || S.turn < 4) return null; const k = S.armies.find(x => x.vill), a = k && e.heroes(S, 0)[0], n = a && e.NB[k.i].find(i => v.fri(e, S, i)); if (n == null) return null; a.i = n; a.path = []; if (!a.units.length) a.units = [{t:'milis', n:8}]; e.look(S); return e.uppdragVal(S, a).length ? {S, report} : null; }) : null,
   // ett nytt föremål till en hjälte med full packning
   fynd:v => { const l = v.E.valjFynd && v.mitt(); if (!l) return null; const h = l.S.players[0].heroes.find(h => v.motor(l.S).heroes(l.S, 0).some(a => a.hero === h.id)); h.fm = ['bok', 'baner', 'oga']; l.S.fynd = [{p:0, h:h.id, f:'ring'}]; return v.motor(l.S).fyndFor(l.S, 0).length ? l : null; },
+  // en hjälte intill köpmannen, som har varor, och en intill en stad med legoknektar. Gott om guld
+  kopman:v => v.E.kopmanFor ? handla(v, (e, S) => S.kop && S.kop.i, (e, S, i) => { S.kop.sett[0] = [...S.kop.varor]; return S.kop.varor.some(Boolean) && !S.kop.kopt[0]; }) : null,
+  lego:v => v.E.legoStader ? handla(v, (e, S) => (S.cities.find(c => c.wild && c.owner !== 0) || {}).i, (e, S, i) => { const n = S.cities.findIndex(c => c.i === i); (S.players[0].lego = S.players[0].lego || {})[n] = 0; return e.legoFor(S, e.heroes(S, 0)[0]).some(x => x.max > 0); }) : null,
   // Klar med turen ger: en kista, en strid mellan två hjältar som vinns, en som förloras, och flera strider samma tur
   kista:v => v.sok(({e, S1, report, slut}) => { if (slut || S1.turn > 12) return null; const h = v.handelser(e, S1); return h.ask.length && !h.mina.length ? {S:S1, report} : null; }),
   strid:v => strid(v, 'seger'), nederlag:v => strid(v, 'nederlag'),
@@ -68,8 +71,18 @@ function strid(v, vill) {
   return prov(5, 3) || prov(4, 2) || prov(3, 1);
 }
 
+function handla(v, var_, duger) { return v.sok(({e, S, report, slut}) => { if (slut || S.turn < 5) return null; const i = var_(e, S), a = i != null && e.heroes(S, 0)[0], n = a && e.NB[i].find(j => v.fri(e, S, j)); if (n == null || n === false) return null; a.i = n; a.path = []; a.units = a.units.length ? [{...a.units[0], n:4}] : [{t:S.cities[0].can[0], n:4}]; S.players[0].gold = 2500; S.players[0].heroes.find(h => h.id === a.hero).fm = []; e.look(S); return duger(e, S, i) ? {S, report} : null; }, {antal:20}); }
+
+// Ger det sparade läget fortfarande det skärmen ska visa? Datorns order kan ha ändrats utan att sparformatet har det. Då byggs läget med versionens egen motor i stället
+const DUGER = {
+  kista:(e, h) => h.ask.length > 0 && !h.mina.length, flera:(e, h) => h.egna.length >= 2,
+  strid:(e, h) => ettslag(e, h), nederlag:(e, h) => ettslag(e, h),
+};
+const ettslag = (e, h) => h.egna.length === 1 && h.mina.length === 1 && !h.ask.length && h.egna[0].hero.every(x => x > 0);
+function duger(mapp, namn, l) { if (!DUGER[namn]) return true; try { const v = varld(mapp), e = v.motor(l.S); return DUGER[namn](e, v.handelser(e, l.S)); } catch (x) { return false; } }
+
 const bygg = (mapp, namn) => { const v = varld(mapp), f = LAGEN[namn]; if (!f) throw new Error('Okänt läge: ' + namn); const l = f(v); return l && {v:v.E.VER, ...l}; };
-module.exports = {LAGEN, bygg, version:mapp => require(path.join(mapp, 'engine.js')).VER};
+module.exports = {LAGEN, bygg, duger, version:mapp => require(path.join(mapp, 'engine.js')).VER};
 
 if (require.main === module) {
   const mapp = process.argv[2] && path.resolve(process.argv[2]); if (!mapp) { console.error('node lagebygge.js <mapp med spelet> [utmapp]'); process.exit(2); }

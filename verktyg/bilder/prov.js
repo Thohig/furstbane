@@ -1,7 +1,7 @@
-// Prov för verktyget:  node prov.js      Ska sluta med "bildgranskning ok". Tar ungefär en minut.
+// Prov för verktyget:  node prov.js [spelets mapp]      Ska sluta med "bildgranskning ok". Tar ungefär två minuter.
 // Lägger in fel i en kopia av spelet och ser att de upptäcks, och att en oförändrad version inte ger något larm.
 'use strict';
-const fs = require('fs'), os = require('os'), path = require('path'), {execFileSync, spawnSync} = require('child_process'), {granska} = require('./granska.js'), {playwright, STORLEKAR} = require('./fanga.js'), {bedomare, iord} = require('./jamfor.js');
+const fs = require('fs'), os = require('os'), path = require('path'), {spawn, spawnSync} = require('child_process'), {granska, dagbok} = require('./granska.js'), {webblasare, hallbar, STORLEKAR} = require('./fanga.js'), {jamfor, bedomare, iord} = require('./jamfor.js');
 const SPEL = path.resolve(process.argv[2] || path.join(__dirname, '../../spel')), T = fs.mkdtempSync(path.join(os.tmpdir(), 'bildprov-')), fel = []; let n = 0; const ok = (v, t) => { n++; if (!v) { fel.push(t); console.log('FEL  ' + t); } else console.log('ok   ' + t); };
 // en kopia av spelet där de tunga mapparna är länkar
 function kopia(namn, andra) { const m = path.join(T, namn); fs.mkdirSync(m); for (const f of fs.readdirSync(SPEL, {withFileTypes:true})) { const fr = path.join(SPEL, f.name), t = path.join(m, f.name); f.isDirectory() ? fs.symlinkSync(fr, t) : fs.copyFileSync(fr, t); } if (andra) andra(m); return m; }
@@ -9,7 +9,7 @@ const css = t => m => fs.appendFileSync(path.join(m, 'kant.css'), '\n' + t + '\n
 
 (async () => {
   // ---- mätningen på små påhittade sidor
-  const brw = await playwright().chromium.launch(), p = await brw.newPage({viewport:{width:400, height:300}}), kod = fs.readFileSync(path.join(__dirname, 'matning.js'), 'utf8');
+  const brw = await webblasare('chromium'), p = await brw.newPage({viewport:{width:400, height:300}}), kod = fs.readFileSync(path.join(__dirname, 'matning.js'), 'utf8');
   const mat = async html => { await p.setContent(`<!DOCTYPE html><style>body{margin:0;font:16px/1.4 sans-serif}.r{background:#ccc}.a{position:absolute}</style>${html}`); return (await p.evaluate(k => { (0, eval)(k); return __matning(400); }, kod)).larm.map(l => l.sort); };
   const FALL = [
     ['ren sida', '<div class="r" style="padding:8px"><button>Spela</button> <p>En vanlig text som får plats.</p></div>', []],
@@ -42,6 +42,24 @@ const css = t => m => fs.appendFileSync(path.join(m, 'kant.css'), '\n' + t + '\n
   const B = await granska({...val, skarmar:'karta,start', fore:path.join(T, 'ut1', 'efter'), efter:felig, ut:path.join(T, 'ut2')}), K = B.rader.filter(r => r.id === 'karta'), har = (r, s, e) => r.larm.some(l => l.sort === s && l.nytt && (l.el + ' ' + l.mot).includes(e));
   ok(K.length === 2 && K.every(r => har(r, 'rutor över varandra', '#zi')), 'inlagt överlapp upptäcks'); ok(K.every(r => har(r, 'kapad text', '#tGold')), 'inlagd kapad text upptäcks'); ok(K.every(r => r.antal > 0 && r.ord.some(x => x.n.includes('#tGold'))), 'ändringen syns i bilden och i ord'); ok(B.rader.filter(r => r.id === 'start').every(r => r.antal === 0 && !r.larm.length), 'skärmen som inte ändrades är orörd');
   const html = fs.readFileSync(path.join(T, 'ut2', 'index.html'), 'utf8'), forst = /<article data-id="([^"]+)"/.exec(html); ok(forst && forst[1] === 'karta', 'rapporten har det ändrade och felmärkta först'); ok([...html.matchAll(/(?:src|href)="([^"]+)"/g)].every(m => fs.existsSync(path.join(T, 'ut2', m[1]))) && !/https?:\/\//.test(html), 'rapporten har alla bilder och inget utanför mappen');
+
+  // ---- webbläsaren stannar mitt i jämförelsen: den startas om och inget går förlorat
+  const hb = hallbar('chromium'), rader = JSON.parse(fs.readFileSync(path.join(T, 'ut1/efter/matt.json'), 'utf8')); let stannat = 0; try { const R = await jamfor(hb, rader, rader, {ut:path.join(T, 'ut4'), foremapp:path.join(T, 'ut1/efter'), eftermapp:path.join(T, 'ut1/efter'), klar:async n => { if (n === 2) { stannat++; await (await hb.sida()).close(); } }}); ok(stannat === 1 && R.length === 8 && R.every(r => r.antal === 0 && r.bildE), 'stannar webbläsaren i jämförelsen startas den om'); } finally { await hb.stang(); }
+
+  // ---- en körning som avbryts utifrån, till exempel av en tidsgräns, säger det och kan fortsättas
+  const bas = ['--efter', ren, '--skarmar', 'start,karta,hjalte', '--storlek', '390x844', '--bedomda', path.join(T, 'tom.json')], avbruten = (ut, vid, ...mer) => new Promise(r => { const b = spawn(process.execPath, [path.join(__dirname, 'granska.js'), ...bas, '--ut', ut, ...mer]); let t = '', skickat = false; const las = d => { t += d; if (!skickat && t.includes(vid)) { skickat = true; b.kill('SIGTERM'); } }; b.stdout.on('data', las); b.stderr.on('data', las); b.on('close', kod => r({kod, t})); });
+  const U = path.join(T, 'ut5'), a1 = await avbruten(U, '2/6 '); ok(a1.kod === 143 && /Avbruten av SIGTERM under efter-bilderna/.test(a1.t) && !/has been closed/.test(a1.t), 'avbruten medan bilderna tas: sägs rakt ut');
+  const a2 = await avbruten(U, 'Jämför och', '--fortsatt'); ok(a2.kod === 143 && /Avbruten av SIGTERM under jämförelsen/.test(a2.t) && !/has been closed/.test(a2.t), 'avbruten i jämförelsen: sägs rakt ut'); ok(/ [2-5] bilder är redan tagna/.test(a2.t), 'fortsättningen tar bara det som fattas');
+  const tid = fs.statSync(path.join(U, 'efter/start_390x844_sv.png')).mtimeMs, a3 = spawnSync(process.execPath, [path.join(__dirname, 'granska.js'), ...bas, '--ut', U, '--fortsatt'], {encoding:'utf8'}); ok(/ 6 bilder är redan tagna/.test(a3.stdout) && /^6 bilder/m.test(a3.stdout) && fs.existsSync(path.join(U, 'index.html')) && fs.statSync(path.join(U, 'efter/start_390x844_sv.png')).mtimeMs === tid, 'rapporten görs om utan att någon bild tas igen');
+  const d1 = dagbok(path.join(U, 'efter'), 'annat avtryck', true); ok(d1.gammal && !d1.har.size, 'har versionen ändrats sedan avbrottet tas alla bilder om');
+
+  // ---- flerspel mot en lokal server
+  const medserver = fs.existsSync(path.join(SPEL, '../server/index.ts')); if (!medserver) console.log('hoppar över flerspelet: ingen server bredvid spelets mapp');
+  else {
+    const fv = {spelmapp:'spel', server:path.dirname(SPEL), skarmar:'fler-lista,fler-rum,fler-kista,fler-stridsval,fler-strid,fler-paus,fler-uppdaterat', storlek:'390x844', sprak:'sv', bedomda:path.join(T, 'tom.json')}, D = await granska({...fv, fore:ren, efter:ren, ut:path.join(T, 'ut6')});
+    ok(D.summa.bilder === 7 && !D.summa.trasiga, `flerspel: alla bilder togs${D.rader.filter(r => r.efter.trasig).map(r => ` (${r.nyckel}: ${r.efter.trasig})`)}`); ok(D.summa.andrade === 0, `flerspel: två körningar ger samma bilder (${D.rader.filter(r => r.antal).map(r => r.nyckel)})`); ok(!D.summa.konsol, 'flerspel: inga fel i konsolen');
+  }
+  const G = await granska({...val, skarmar:'fler-lista', storlek:'390x844', efter:kopia('utanserver'), ut:path.join(T, 'ut7')}); ok(/ingen server/.test(G.rader[0].efter.saknas || ''), 'utan server hoppas flerspelets skärmar över');
 
   // ---- en skärm som saknas i den ena versionen, och fel i kommandot
   const utan = kopia('utan', m => { const f = path.join(m, 'index.html'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('<button id="s3" data-txt="knapp.regler"></button>', '<button id="s3" data-txt="knapp.regler" hidden></button>')); }), C = await granska({...val, skarmar:'regler-vinna', storlek:'390x844', fore:utan, efter:ren, ut:path.join(T, 'ut3')}); ok(C.rader[0].fore.saknas && !C.rader[0].efter.saknas && C.rader[0].bildE && !C.summa.trasiga, 'en skärm som saknas i en version stoppar inget');

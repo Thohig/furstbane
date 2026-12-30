@@ -1,6 +1,6 @@
 // Jämför två versioners bilder och mått, och gör de lätta bilderna till rapporten.
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), {STANGD} = require('./fanga.js');
 
 // körs i en tom sida: räknar olika bildpunkter exakt och målar skillnaden
 const ISIDAN = async ({a, b, maska, tal}) => {
@@ -23,13 +23,18 @@ function iord(a, b) {
   for (const [n, r] of A) if (!B.has(n)) ut.push({n, vad:'borta', t:r.t, v:r.r[2] * r.r[3]}); return ut.sort((a, b) => b.v - a.v).map(({v, ...x}) => x);
 }
 
+// brw är en hållbar webbläsare (fanga.js). Bilderna är stora, så varje sida byts efter 20 jämförelser. Då lämnar webbläsaren tillbaka minnet
+const PER_SIDA = 20;
 async function jamfor(brw, fore, efter, o) {
   const F = new Map((fore || []).map(r => [r.nyckel, r])), E = new Map(efter.map(r => [r.nyckel, r])), nycklar = [...new Set([...E.keys(), ...F.keys()])], ut = [], ko = [...nycklar], mapp = path.join(o.ut, 'bilder'); fs.mkdirSync(mapp, {recursive:true});
-  const url = (m, r) => r && r.fil && fs.existsSync(path.join(m, r.fil)) ? 'data:image/png;base64,' + fs.readFileSync(path.join(m, r.fil)).toString('base64') : null, spara = (namn, u) => { if (!u) return null; fs.writeFileSync(path.join(mapp, namn), Buffer.from(u.slice(u.indexOf(',') + 1), 'base64')); return 'bilder/' + namn; };
-  await Promise.all([0, 1, 2].map(async () => { const c = await brw.newContext(), p = await c.newPage(); for (let n; (n = ko.shift());) {
-    const f = F.get(n), e = E.get(n), q = await p.evaluate(ISIDAN, {a:url(o.foremapp, f), b:url(o.eftermapp, e), maska:[...(f && f.maska || []), ...(e && e.maska || [])], tal:o.tolerans || 0});
-    ut.push({nyckel:n, id:(e || f).id, namn:(e || f).namn, storlek:(e || f).storlek, sprak:(e || f).sprak, fore:f && {larm:f.larm, saknas:f.saknas, trasig:f.trasig, fel:f.fel, anm:f.anm, lage:f.lage}, efter:e && {larm:e.larm, saknas:e.saknas, trasig:e.trasig, fel:e.fel, anm:e.anm, lage:e.lage}, bildF:spara(n + '-fore.webp', q.a), bildE:spara(n + '-efter.webp', q.b), bildD:spara(n + '-skillnad.webp', q.d), antal:q.antal ?? null, andel:q.andel ?? null, omraden:q.omraden || [], ord:f && e && q.a && q.b ? iord(f.rutor, e.rutor) : []});
-  } await c.close(); }));
+  const url = (m, r) => r && r.fil && fs.existsSync(path.join(m, r.fil)) ? 'data:image/png;base64,' + fs.readFileSync(path.join(m, r.fil)).toString('base64') : null, spara = (namn, u) => { const f = path.join(mapp, namn); if (!u) { fs.rmSync(f, {force:true}); return null; } fs.writeFileSync(f, Buffer.from(u.slice(u.indexOf(',') + 1), 'base64')); return 'bilder/' + namn; };
+  await Promise.all([0, 1, 2].map(async () => { let c = null, p = null, antal = 0; const bytSida = async () => { if (c) await c.close().catch(() => {}); c = null; c = await (await brw.sida()).newContext(); p = await c.newPage(); antal = 0; };
+    try { for (let n; (n = ko.shift());) {
+      const f = F.get(n), e = E.get(n), arg = {a:url(o.foremapp, f), b:url(o.eftermapp, e), maska:[...(f && f.maska || []), ...(e && e.maska || [])], tal:o.tolerans || 0}; let q;
+      for (let forsok = 0; ; forsok++) try { if (!p || antal >= PER_SIDA) await bytSida(); q = await p.evaluate(ISIDAN, arg); antal++; break; } catch (x) { if (forsok >= 3 || !STANGD.test(x.message)) throw new Error(`Jämförelsen av ${n} gick inte: ${String(x.message).split('\n')[0]}`); p = null; }
+      ut.push({nyckel:n, id:(e || f).id, namn:(e || f).namn, storlek:(e || f).storlek, sprak:(e || f).sprak, fore:f && {larm:f.larm, saknas:f.saknas, trasig:f.trasig, fel:f.fel, anm:f.anm, lage:f.lage}, efter:e && {larm:e.larm, saknas:e.saknas, trasig:e.trasig, fel:e.fel, anm:e.anm, lage:e.lage}, bildF:spara(n + '-fore.webp', q.a), bildE:spara(n + '-efter.webp', q.b), bildD:spara(n + '-skillnad.webp', q.d), antal:q.antal ?? null, andel:q.andel ?? null, omraden:q.omraden || [], ord:f && e && q.a && q.b ? iord(f.rutor, e.rutor) : []}); if (o.klar) o.klar(ut.length, nycklar.length);
+    } } finally { if (c) await c.close().catch(() => {}); }
+  }));
   const ord = new Map(nycklar.map((n, i) => [n, i])); return ut.sort((a, b) => ord.get(a.nyckel) - ord.get(b.nyckel));
 }
 
