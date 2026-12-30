@@ -4,10 +4,11 @@
 // <sidan> är mappen med koppling.js och flermotor.js.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tillJs } from './till-js.mjs';
 
 const [vad, sida, till] = process.argv.slice(2), HAR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const slut = text => { console.error('STOPP: ' + text); process.exit(1); };
@@ -21,9 +22,10 @@ function klientens(mapp) {
   const motor = las(join(mapp, 'flermotor.js'));
   return { protokoll: tal(las(join(mapp, 'koppling.js')), /\bconst PROTOKOLL = (\d+)/, 'PROTOKOLL i sidans koppling.js'), ver: tal(motor, /^const VER = (\d+)/m, 'VER i sidans flermotor.js'), flermotor: summa(motor), karna: karna(motor, "(function () { 'use strict'; ", '\nglobalThis.Engine = Engine;') };
 }
-function serverns(mapp) {
-  const vag = /^export \{ Engine \} from '([^']+)';$/m.exec(las(join(mapp, 'delat/motor.ts')))?.[1] ?? slut('hittar inte motorn i delat/motor.ts'), motor = las(join(mapp, 'delat', vag));
-  return { protokoll: tal(las(join(mapp, 'delat/protokoll.ts')), /^export const PROTOKOLL = (\d+)/m, 'PROTOKOLL i delat/protokoll.ts'), ver: tal(motor, /^const VER = (\d+)/m, 'VER i serverns motor'), motor: summa(motor), karna: karna(motor, '*/ ', '\nexport {Engine};') };
+// slutar: .ts i repot, .js i paketet
+function serverns(mapp, slutar) {
+  const vag = /^export \{ Engine \} from '([^']+)';$/m.exec(las(join(mapp, `delat/motor${slutar}`)))?.[1] ?? slut(`hittar inte motorn i delat/motor${slutar}`), motor = las(join(mapp, 'delat', vag));
+  return { protokoll: tal(las(join(mapp, `delat/protokoll${slutar}`)), /^export const PROTOKOLL = (\d+)/m, `PROTOKOLL i delat/protokoll${slutar}`), ver: tal(motor, /^const VER = (\d+)/m, 'VER i serverns motor'), motor: summa(motor), karna: karna(motor, '*/ ', '\nexport {Engine};') };
 }
 function jamfor(k, s) {
   if (k.protokoll !== s.protokoll) slut(`sidan talar protokoll ${k.protokoll} och servern ${s.protokoll}`);
@@ -34,10 +36,13 @@ const text = (k, s) => `// Vilken klient servern hör ihop med. Skriven av deplo
 export const PAR: { protokoll: number; ver: number; motor: string; flermotor: string } = { protokoll: ${s.protokoll}, ver: ${s.ver}, motor: '${s.motor}', flermotor: '${k.flermotor}' };
 `;
 const k = klientens(sida);
-if (vad === 'skriv') { const s = serverns(HAR); jamfor(k, s); writeFileSync(join(HAR, 'delat/par.ts'), text(k, s)); console.log(`paret är skrivet: protokoll ${s.protokoll}, VER ${s.ver}, motor ${s.motor}`); }
+if (vad === 'skriv') { const s = serverns(HAR, '.ts'); jamfor(k, s); writeFileSync(join(HAR, 'delat/par.ts'), text(k, s)); console.log(`paret är skrivet: protokoll ${s.protokoll}, VER ${s.ver}, motor ${s.motor}`); }
 else {
   const tgz = /\.t?gz$/.test(till), mapp = tgz ? mkdtempSync(join(tmpdir(), 'furstbane-par-')) : till; process.on('exit', () => { if (tgz) rmSync(mapp, { recursive: true, force: true }); });
   if (tgz) execFileSync('tar', ['-xzf', till, '-C', mapp]);
-  const s = serverns(mapp); jamfor(k, s); if (las(join(mapp, 'delat/par.ts')) !== text(k, s)) slut('serverns delat/par.ts är skriven för en annan klient eller motor. Kör skriv och packa om');
+  // ett paket ska vara JavaScript. En mapp får också vara källan i repot
+  if (tgz && !existsSync(join(mapp, 'delat/par.js'))) slut('paketet är inte JavaScript, så serverns Node kan inte köra det. Packa om med deploy/packa.sh');
+  const slutar = tgz || existsSync(join(mapp, 'delat/par.js')) ? '.js' : '.ts', vantad = t => (slutar === '.js' ? tillJs(t) : t);
+  const s = serverns(mapp, slutar); jamfor(k, s); if (las(join(mapp, `delat/par${slutar}`)) !== vantad(text(k, s))) slut('serverns delat/par är skriven för en annan klient eller motor. Kör skriv och packa om');
   console.log(`sidan och servern hör ihop: protokoll ${s.protokoll}, VER ${s.ver}, motor ${s.motor}`);
 }

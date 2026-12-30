@@ -1,7 +1,7 @@
 #!/bin/sh
 # Provar hela kedjan på den egna datorn, i en tillfällig mapp och utan rättigheter: installera, lägga ut, byta, vänta,
 # backa och avinstallera. Kommandona som kräver root (systemctl, useradd, chown …) är låtsade, men skripten, tjänstens
-# rader för miljö och start, servern och partierna är de riktiga. Lyssnar bara på 127.0.0.1. Tar ett par minuter.
+# rader för miljö och start, servern och partierna är de riktiga. Serverns Node körs utan TypeScript-stöd. Lyssnar bara på 127.0.0.1. Tar ett par minuter.
 #
 #   sh deploy/testa.sh          PORT=8914 väljer en annan port, SKAL=dash kör skripten med ett annat skal
 #
@@ -22,10 +22,14 @@ prov() { case "$3" in *"$2"*) ok "$1" ;; *) nej "$1: väntade \"$2\", fick \"$3\
 lika() { if [ "$2" = "$3" ]; then ok "$1"; else nej "$1: väntade \"$2\", fick \"$3\""; fi; }
 
 # ---- de låtsade kommandona
-mkdir -p "$T/bin" "$T/state" "$ROT/usr/local/bin" "$ROT/etc/sudoers.d" "$ROT/etc/systemd/system" "$ROT/opt"
+mkdir -p "$T/bin" "$T/state" "$ROT/usr/bin" "$ROT/usr/local/bin" "$ROT/etc/sudoers.d" "$ROT/etc/systemd/system" "$ROT/opt"
 RIKTIG=$(command -v install)
 for f in useradd passwd chown visudo; do printf '#!/bin/sh\necho "%s $*" >> "%s/rop"\n' "$f" "$T" > "$T/bin/$f"; done
 printf '#!/bin/sh\n[ "$1" = -u ] && { echo 0; exit; }\nexit 1\n' > "$T/bin/id"
+printf '#!/bin/sh\n[ "$1 $2 $3" = "-u nobody --" ] || exit 1\nshift 3; exec "$@"\n' > "$T/bin/runuser"
+# serverns Node är Ubuntus, utan TypeScript-stöd. NODE_OPTIONS följer med till det som startas
+printf '#!/bin/sh\nNODE_OPTIONS=--no-experimental-strip-types exec "%s" "$@"\n' "$(command -v node)" > "$T/bin/servernod"
+ln -s "$T/bin/servernod" "$ROT/usr/bin/node"
 # låset är riktigt även där kommandot flock saknas (Mac)
 command -v flock > /dev/null || cat > "$T/bin/flock" <<'EOF'
 #!/bin/sh
@@ -43,7 +47,7 @@ cat > "$T/bin/systemctl" <<EOF
 #!/bin/sh
 echo "systemctl \$*" >> "$T/rop"
 ENHET="$ROT/etc/systemd/system"
-byt() { sed -e 's#/opt/furstbane#$ROT/opt/furstbane#g' -e 's#/usr/local/lib#$ROT/usr/local/lib#g' -e 's#/var/lib/furstbane#$T/state#g' -e 's#/usr/bin/node#node#g' -e 's#=8804#=$PORT#'; }
+byt() { sed -e 's#/opt/furstbane#$ROT/opt/furstbane#g' -e 's#/usr/local/lib#$ROT/usr/local/lib#g' -e 's#/var/lib/furstbane#$T/state#g' -e 's#/usr/bin/node#$ROT/usr/bin/node#g' -e 's#=8804#=$PORT#'; }
 rad() { sed -n "s/^\$2=//p" "\$ENHET/\$1.service" | byt; }
 lever() { [ -f "$T/pid" ] && kill -0 "\$(cat "$T/pid")" 2> /dev/null; }
 case "\$1 \$2" in
@@ -80,9 +84,10 @@ aktuell() { basename "$(readlink "$OPT/aktuell")"; }
 gor() { mkdir "$T/$1"; tar -xzf "$T/v1.tgz" -C "$T/$1"; }
 paket() { N=$1; shift; COPYFILE_DISABLE=1 tar -czf "$T/$N.tgz" -C "$T/$N" "${@:-.}" ; }
 packa() { paket "$1" package.json motor delat server; }
+installera() { $SKAL "$T/deploy/installera.sh" "$1" 2>&1 || true; }
 
 echo "== skripten och tjänsterna"
-for f in packa.sh installera.sh avinstallera.sh testa.sh furstbane-byt furstbane-deploy; do sh -n "$HAR/$f" || nej "$f"; done
+for f in packa.sh installera.sh avinstallera.sh testa.sh testa-paket.sh furstbane-byt furstbane-deploy; do sh -n "$HAR/$f" || nej "$f"; done
 skydd() { sed -n '/^# Egen tillfällig användare/,/^LogRateLimitBurst/p' "$HAR/$1"; }
 lika "provstarten har samma skydd som tjänsten" "$(skydd furstbane.service)" "$(skydd furstbane-prov.service)"
 prov "skydden finns" "MemoryMax=" "$(skydd furstbane.service)"
@@ -91,21 +96,56 @@ if command -v systemd-analyze > /dev/null; then # finns på Linux, till exempel 
   lika "systemd godtar tjänsterna" "" "$R"
 else echo "     systemd finns inte här: tjänsternas skydd och gränser är inte provade"; fi
 
+echo "== paketet"
+lika "serverns Node är utan TypeScript-stöd, som Ubuntus" "false" "$("$ROT/usr/bin/node" -p process.features.typescript)"
+sh "$HAR/packa.sh" "$T/v1.tgz"
+lika "paketet har ingen TypeScript" "" "$(tar -tzf "$T/v1.tgz" | grep -E 'ts$' || true)"
+# paketet som det var förut, med källans .ts. Det gick igenom på en Node från nodejs.org men föll på servern
+gor gammalt; rm -f "$T"/gammalt/delat/* "$T"/gammalt/server/*; cp "$ROOT"/delat/*.ts "$T/gammalt/delat/"; cp "$ROOT"/server/*.ts "$T/gammalt/server/"
+sed "s#from '[^']*/engine.mjs'#from '../motor/engine.mjs'#" "$ROOT/delat/motor.ts" > "$T/gammalt/delat/motor.ts"; packa gammalt
+R=$(cd "$T/gammalt" && FURSTBANE_PORT=0 "$ROT/usr/bin/node" server/index.ts 2>&1 || true); prov "det gamla paketet faller som på servern" "ERR_UNKNOWN_FILE_EXTENSION" "$R"
+R=$(cd "$T/gammalt" && node "$HAR/prova.mjs" 2>&1 || true); prov "provstarten underkänner det på alla Node" "paketet har TypeScript" "$R"
+
 echo "== installationen"
-R=$($SKAL "$HAR/installera.sh" "ssh-rsa AAAA" 2>&1 || true); prov "fel sorts nyckel stoppas" "Inget är ändrat" "$R"
+# mappen som den kopieras till servern: deploy/ med paketet i
+cp -R "$HAR" "$T/deploy"; rm -f "$T/deploy/furstbane.tgz"
+R=$(installera "ssh-rsa AAAA"); prov "fel sorts nyckel stoppas" "Inget är ändrat" "$R"
 [ -e "$OPT" ] && nej "något skrevs ändå" || ok "och inget har skrivits"
-R=$($SKAL "$HAR/installera.sh" "ssh-ed25519 AAAAprov" 2>&1 || true); prov "en avklippt nyckel stoppas" "Inget är ändrat" "$R"
+R=$(installera "ssh-ed25519 AAAAprov"); prov "en avklippt nyckel stoppas" "Inget är ändrat" "$R"
 [ -e "$OPT" ] && nej "något skrevs ändå" || ok "och inget har skrivits"
 ssh-keygen -q -t ed25519 -N "" -C prov -f "$T/nyckel"
 NYCKEL=$(cat "$T/nyckel.pub")
-R=$($SKAL "$HAR/installera.sh" "$NYCKEL" 2>&1 || true); prov "installationen" "Klart." "$R"
-R=$($SKAL "$HAR/installera.sh" "$NYCKEL" 2>&1 || true); prov "en gång till går också" "Klart." "$R"
+R=$(installera "$NYCKEL"); prov "utan paketet stoppas den" "furstbane.tgz saknas" "$R"
+cp "$T/gammalt.tgz" "$T/deploy/furstbane.tgz"
+R=$(installera "$NYCKEL"); prov "ett paket som serverns Node inte kan köra stoppar den" "kan inte köra paketet. Inget är ändrat" "$R"
+[ -e "$OPT" ] && nej "något skrevs ändå" || ok "och inget har skrivits"
+cp "$T/v1.tgz" "$T/deploy/furstbane.tgz"
+R=$(installera "$NYCKEL"); prov "installationen" "Klart." "$R"
+R=$(installera "$NYCKEL"); prov "en gång till går också" "Klart." "$R"
 lika "nyckeln får bara köra furstbane-deploy" "restrict,command=\"/usr/local/bin/furstbane-deploy\" $NYCKEL" "$(cat "$ROT/usr/local/lib/furstbane/hem/.ssh/authorized_keys")"
 lika "installationen styr bara Furstbane" "" "$(grep '^systemctl' "$T/rop" | grep -v 'daemon-reload' | grep -v furstbane || true)"
 
+echo "== ovanpå en misslyckad första utläggning"
+# läget som skripten före JavaScript-paketet lämnade: en version med .ts som föll i provstarten, och ingen som går
+GID=0123456789ab
+mkdir -p "$OPT/utlagg/versioner"; cp -R "$T/gammalt" "$OPT/utlagg/versioner/$GID"
+echo "$GID 1700000000" > "$OPT/utlagg/nasta"; cp "$OPT/utlagg/nasta" "$OPT/misslyckad"; ln -s "$OPT/utlagg/versioner/$GID" "$OPT/prov"
+echo "2023-11-14T22:13Z fel: $GID klarade inte provstarten. Ingen version går som förut (journalctl -u furstbane-prov)" > "$OPT/lage"
+laget() { (cd "$OPT" && cat utlagg/nasta misslyckad lage && readlink prov && find utlagg/versioner -type f | sort | xargs cksum); }
+FORE=$(laget)
+R=$(installera "$NYCKEL"); prov "installationen går ovanpå" "Klart." "$R"
+R=$(byt); lika "tiduret prövar inte den gamla igen" "" "$R"
+lika "och inget av läget är ändrat" "$FORE" "$(laget)"
+prov "inget har startat" "svarar inte" "$(halsa)"
+
 echo "== första utläggningen"
-sh "$HAR/packa.sh" "$T/v1.tgz"
+prov "ett paket med .ts tas inte emot" "otillåten fil: delat/" "$(lagg "$T/gammalt.tgz")"
+gor x0; cp "$ROOT/delat/namn.ts" "$T/x0/delat/"; packa x0; prov "inte heller med en enda" "otillåten fil: delat/namn.ts" "$(lagg "$T/x0.tgz")"
+lika "läget är fortfarande detsamma" "$FORE" "$(laget)"
 R=$(lagg "$T/v1.tgz"); prov "utlagd" "utlagd:" "$R"
+[ -e "$OPT/misslyckad" ] && nej "anteckningen om den misslyckade ligger kvar" || ok "anteckningen om den misslyckade är borta"
+lika "prov pekar på den nya" "$(aktuell)" "$(basename "$(readlink "$OPT/prov")")"
+prov "det finns ingen förra att gå tillbaka till" "ingen förra version" "$(byt tillbaka)"
 prov "hälsan svarar" '"spelare":0' "$(halsa)"
 ETT=$(aktuell); P1=$(pid)
 R=$(lagg "$T/v1.tgz"); prov "samma paket igen" "oförändrad" "$R"
@@ -127,27 +167,28 @@ for (const id of ['prov01', 'prov02']) writeFileSync(`${mapp}/${id}.json`, JSON.
 EOF
 systemctl start furstbane; sleep 2
 prov "partierna är inlästa" '"pausade":2' "$(halsa)"
-gor v2; echo "// ny version" >> "$T/v2/server/index.ts"; packa v2
+gor v2; echo "// ny version" >> "$T/v2/server/index.js"; packa v2
 R=$(lagg "$T/v2.tgz"); prov "utlagd" "utlagd:" "$R"
 TVA=$(aktuell)
 prov "partierna följde med" '"pausade":2' "$(halsa)"
+[ -e "$OPT/utlagg/versioner/$GID" ] && nej "den misslyckade versionen ligger kvar" || ok "den misslyckade versionen är bortstädad"
 lika "den förra finns kvar" "$ETT" "$(basename "$(readlink "$OPT/forra")")"
 [ -e "$OPT/fore-byte" ] && nej "kopian av partierna ligger kvar" || ok "kopian av partierna är borttagen"
 
 echo "== versioner som inte går"
 P2=$(pid)
-gor v3; echo 'throw new Error("trasig");' >> "$T/v3/server/index.ts"; packa v3
+gor v3; echo 'throw new Error("trasig");' >> "$T/v3/server/index.js"; packa v3
 R=$(lagg "$T/v3.tgz"); prov "faller i provstarten" "klarade inte provstarten" "$R"
 lika "den som går är aldrig rörd" "$P2" "$(pid)"
 gor v3b; echo 7 > "$T/v3b/motor/ver.txt"; packa v3b
 R=$(lagg "$T/v3b.tgz"); prov "fel VER i paketet" "klarade inte provstarten" "$R"
 gor v3c; echo '// ändrad' >> "$T/v3c/motor/engine.mjs"; packa v3c
 R=$(lagg "$T/v3c.tgz"); prov "en annan motor än klientens" "klarade inte provstarten" "$R"
-gor v3d; sed -i.bak 's/^export const PROTOKOLL = .*/export const PROTOKOLL = 999;/' "$T/v3d/delat/protokoll.ts"; rm -f "$T/v3d/delat/protokoll.ts.bak"; packa v3d
+gor v3d; sed -i.bak 's/^export const PROTOKOLL = .*/export const PROTOKOLL = 999;/' "$T/v3d/delat/protokoll.js"; rm -f "$T/v3d/delat/protokoll.js.bak"; packa v3d
 R=$(lagg "$T/v3d.tgz"); prov "ett annat protokoll än klientens" "klarade inte provstarten" "$R"
 lika "den som går är fortfarande inte rörd" "$P2" "$(pid)"
 # klarar provstarten, men förstör partierna och slutar när den körs som tjänst
-gor v4; cat >> "$T/v4/server/index.ts" <<'EOF'
+gor v4; cat >> "$T/v4/server/index.js" <<'EOF'
 if (process.env.FURSTBANE_PORT !== '0') { (await import('node:fs')).writeFileSync(`${process.env.FURSTBANE_DATA}/prov01.json`, 'skräp'); process.exit(1); }
 EOF
 packa v4
@@ -176,7 +217,7 @@ gor v5; sed -i.bak "s/^const VER = $VER,/const VER = $((VER + 1)),/" "$T/v5/moto
 node --input-type=module - "$T/v5" $((VER + 1)) <<'EOF'
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-const [, , m, ver] = process.argv, f = `${m}/delat/par.ts`, h = createHash('sha256').update(readFileSync(`${m}/motor/engine.mjs`, 'utf8')).digest('hex').slice(0, 16);
+const [, , m, ver] = process.argv, f = `${m}/delat/par.js`, h = createHash('sha256').update(readFileSync(`${m}/motor/engine.mjs`, 'utf8')).digest('hex').slice(0, 16);
 writeFileSync(f, readFileSync(f, 'utf8').replace(/ver: \d+, motor: '\w+'/, `ver: ${ver}, motor: '${h}'`));
 EOF
 packa v5
@@ -218,7 +259,7 @@ cat "$OPT/utlagg/nasta" > "$OPT/misslyckad"
 FORE=$(cksum < "$T/state/prov01.json")
 byt > /dev/null; lika "partier som har spelats sedan dess skrivs inte över" "$FORE" "$(cksum < "$T/state/prov01.json")"
 [ -e "$OPT/pagar" ] && nej "avbrottet är inte uppklarat" || ok "och avbrottet är uppklarat"
-gor v6; echo "// sexan" >> "$T/v6/server/index.ts"; packa v6
+gor v6; echo "// sexan" >> "$T/v6/server/index.js"; packa v6
 echo furstbane > "$T/stoppade"
 R=$(lagg "$T/v6.tgz"); prov "är spelet stoppat av trafikvakten läggs inget ut" "trafikvakten" "$R"
 systemctl stop furstbane; echo "$FYRA $TVA - 1" > "$OPT/pagar"
@@ -228,8 +269,8 @@ prov "sedan kommer det med tiduret" "utlagd:" "$(byt)"
 
 echo "== full disk, och två samtidigt"
 P6=$(pid); SEX=$(aktuell)
-gor v7; echo "// sjuan" >> "$T/v7/server/index.ts"; packa v7
-gor v8; echo "// åttan" >> "$T/v8/server/index.ts"; packa v8
+gor v7; echo "// sjuan" >> "$T/v7/server/index.js"; packa v7
+gor v8; echo "// åttan" >> "$T/v8/server/index.js"; packa v8
 mkdir "$T/full"; printf '#!/bin/sh\necho rubrik; echo "disk 100 99 1 99%% /"\n' > "$T/full/df"; chmod 755 "$T/full/df"
 R=$(PATH="$T/full:$PATH"; lagg "$T/v7.tgz"); prov "är disken nästan full byts inget" "disken är nästan full" "$R"
 lika "och spelet stoppas inte" "$P6" "$(pid)"
@@ -248,20 +289,20 @@ N=$(ls "$OPT/utlagg/versioner" | wc -l | tr -d ' '); [ "$N" -le 4 ] && ok "högs
 
 echo "== en version som startar långsamt"
 # som när datorn är överlastad: den lyssnar först efter 18 sekunder. Provstarten (port 0) går fort
-gor v9; { echo "if (process.env.FURSTBANE_PORT !== '0') await new Promise(f => setTimeout(f, 18000));"; cat "$T/v9/server/index.ts"; } > "$T/v9.ts"; mv "$T/v9.ts" "$T/v9/server/index.ts"; packa v9
+gor v9; { echo "if (process.env.FURSTBANE_PORT !== '0') await new Promise(f => setTimeout(f, 18000));"; cat "$T/v9/server/index.js"; } > "$T/v9.js"; mv "$T/v9.js" "$T/v9/server/index.js"; packa v9
 R=$(lagg "$T/v9.tgz"); prov "bytet väntar in den" "utlagd:" "$R"
 prov "med båda partierna" '"pausade":2' "$(halsa)"
 
 echo "== paket som inte tas emot"
 P5=$(pid)
 gor x1; echo hej > "$T/x1/elak.sh"; paket x1 package.json motor delat server elak.sh; prov "en okänd fil" "otillåten fil" "$(lagg "$T/x1.tgz")"
-gor x2; ln -s /etc/hosts "$T/x2/server/lank.ts"; packa x2; prov "en länk" "länkar" "$(lagg "$T/x2.tgz")"
+gor x2; ln -s /etc/hosts "$T/x2/server/lank.js"; packa x2; prov "en länk" "länkar" "$(lagg "$T/x2.tgz")"
 COPYFILE_DISABLE=1 tar -czPf "$T/x3.tgz" -C "$T/v2/server" ../package.json; prov "en väg uppåt" "otillåten fil" "$(lagg "$T/x3.tgz")"
-gor x4; rm -f "$T/x4/server/parti.ts"; packa x4; prov "en fil som saknas" "saknas i paketet" "$(lagg "$T/x4.tgz")"
+gor x4; rm -f "$T/x4/server/parti.js"; packa x4; prov "en fil som saknas" "saknas i paketet" "$(lagg "$T/x4.tgz")"
 head -c 30000 "$T/v1.tgz" > "$T/x8.tgz"; prov "en halv uppladdning" "inget tar.gz" "$(lagg "$T/x8.tgz")"
 echo "inget paket" > "$T/x5.tgz"; prov "något annat än ett paket" "inget tar.gz" "$(lagg "$T/x5.tgz")"
 : > "$T/x6.tgz"; prov "inget alls" "tomt" "$(lagg "$T/x6.tgz")"
-gor x7; head -c 20000000 /dev/zero > "$T/x7/server/stor.ts"; packa x7; prov "ett som växer när det packas upp" "uppackat" "$(lagg "$T/x7.tgz")"
+gor x7; head -c 20000000 /dev/zero > "$T/x7/server/stor.js"; packa x7; prov "ett som växer när det packas upp" "uppackat" "$(lagg "$T/x7.tgz")"
 lika "servern är orörd" "$P5" "$(pid)"
 lika "inget skräp ligger kvar" "" "$(ls "$OPT/utlagg" "$OPT/utlagg/versioner" | grep -E 'inkom|\.ny$' || true)"
 

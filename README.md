@@ -38,6 +38,7 @@ node spel/test.js          # spelar många partier utan människa och kontroller
 node spel/kolla.js spel    # kontrollerar språktabellerna
 bash prov/kor.sh           # serverns prov, Node 22.18 eller senare
 sh deploy/testa.sh         # utläggningen, på den egna datorn
+sh deploy/testa-paket.sh   # serverns prov mot det packade paketet, utan TypeScript-stöd
 sh deploy/testa-sida.sh    # bygget av sidan, med en påhittad serveradress
 ```
 

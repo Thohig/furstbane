@@ -36,12 +36,12 @@ gzip -t "$NY" 2> /dev/null || fel "inget tar.gz"
 N=$(gzip -dc "$NY" 2> /dev/null | head -c "$((MAXUPP + 1))" | wc -c | tr -d ' ')
 [ "$N" -le "$MAXUPP" ] || fel "paketet är större än $MAXUPP byte uppackat"
 
-# Bara spelets egna filer, inga länkar och inget utanför mapparna.
+# Bara spelets egna filer, inga länkar och inget utanför mapparna. Serverns Node kan inte läsa .ts, så sådana filer tas inte emot.
 tar -tzf "$NY" > "$LISTA" 2> /dev/null || fel "inget tar.gz"
-UTANFOR=$(grep -Ev '^(package\.json|motor/(engine\.mjs|ver\.txt)?|(delat|server)/([a-z][a-z0-9-]*(\.d)?\.ts)?)$' "$LISTA" | head -n 1 || true)
+UTANFOR=$(grep -Ev '^(package\.json|motor/(engine\.mjs|ver\.txt)?|(delat|server)/([a-z][a-z0-9-]*\.js)?)$' "$LISTA" | head -n 1 || true)
 [ -z "$UTANFOR" ] || fel "otillåten fil: $UTANFOR"
 if tar -tvzf "$NY" | cut -c1 | grep -qv '[-d]'; then fel "paketet har länkar eller specialfiler"; fi
-for f in package.json motor/engine.mjs motor/ver.txt delat/motor.ts delat/protokoll.ts server/index.ts server/parti.ts; do
+for f in package.json motor/engine.mjs motor/ver.txt delat/motor.js delat/protokoll.js server/index.js server/parti.js; do
   grep -qx "$f" "$LISTA" || fel "$f saknas i paketet"
 done
 

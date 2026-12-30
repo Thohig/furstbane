@@ -14,7 +14,7 @@ const mapp = mkdtempSync(join(tmpdir(), 'furstbane-svar-')); process.on('exit', 
 execFileSync('tar', ['-xzf', paket, '-C', mapp]);
 // samma summa som version() i server/index.ts
 const summa = createHash('sha256'), las = f => readFileSync(join(mapp, f), 'utf8');
-for (const m of ['delat', 'server']) for (const f of readdirSync(join(mapp, m)).filter(f => f.endsWith('.ts')).sort()) summa.update(las(`${m}/${f}`));
+for (const m of ['delat', 'server']) for (const f of readdirSync(join(mapp, m)).filter(f => f.endsWith('.js')).sort()) summa.update(las(`${m}/${f}`));
 const version = summa.update(las('motor/engine.mjs')).digest('hex').slice(0, 10), ver = Number(las('motor/ver.txt'));
 let h;
 try { const r = await fetch(`${bas}/furstbane/halsa`, { signal: AbortSignal.timeout(10_000), redirect: 'error' }); h = r.ok ? await r.json() : { fel: r.status }; }

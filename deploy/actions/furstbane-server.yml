@@ -2,8 +2,11 @@
 #
 # GitHub kör bara filer i .github/workflows/. Källan ligger i deploy/actions/, se steg 6 i deploy/STEG.md.
 # Startas bara för hand (Actions, Furstbanes server, Run workflow). Aldrig av en push, ett schema eller en pull request.
-#   prova      kör alla prov med Node 22, som servern har. Behöver inga hemligheter och rör ingen server
+#   prova      kör alla prov med serverns Node-version. Behöver inga hemligheter och rör ingen server
 #   lägg ut    samma prov, och sedan utläggningen
+#
+# Serverns Node är Ubuntus paket, byggt utan TypeScript-stöd. Därför packas servern som JavaScript, och proven av paketet görs med stödet
+# avstängt (deploy/testa-paket.sh) och med Ubuntus eget paket nodejs i en container.
 #
 # Hemligheter, i miljön (Environment) furstbane-server. Loggen är publik, därför är också namnet en hemlighet:
 #   FURSTBANE_SSH_HOST          servern, som ssh når den
@@ -39,15 +42,20 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # samma nummer i båda flödena: en annan Node kan ta bort typerna på ett annat sätt, och då blir versionssumman en annan
+          node-version: 22.22.1
       - name: Serverns prov
         run: bash prov/kor.sh
       - name: Utläggningens prov
         run: sh deploy/testa.sh
       - name: Sidans flöde, med en påhittad adress
         run: sh deploy/testa-sida.sh
+      - name: Serverns prov mot paketet, utan TypeScript-stöd
+        run: sh deploy/testa-paket.sh
       - name: Packa
         run: sh deploy/packa.sh furstbane.tgz
+      - name: Provstart med Ubuntus egen Node
+        run: sh deploy/testa-ubuntu.sh furstbane.tgz
       - uses: actions/upload-artifact@v7
         with:
           name: furstbane-server

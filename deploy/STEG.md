@@ -1,6 +1,6 @@
 # Så läggs Furstbanes server ut
 
-Inget här är gjort på någon server. Stegen tas i ordning, och de med **JA** görs bara när ägaren har sagt till om just det steget. Kommandona körs från det publika repots rot om inget annat står. `<servern>` är namnet som ägaren själv använder med ssh, och `<webbnamnet>` serverns namn i webbadressen. Skriv aldrig in adressen, nycklar eller lösenord i någon fil i projektet.
+Den första utläggningen (steg 8) stoppades av provstarten. Vad som hände och vad som ska göras om står i nästa avsnitt. Stegen tas i ordning, och de med **JA** görs bara när ägaren har sagt till om just det steget. Kommandona körs från det publika repots rot om inget annat står. `<servern>` är namnet som ägaren själv använder med ssh, och `<webbnamnet>` serverns namn i webbadressen. Skriv aldrig in adressen, nycklar eller lösenord i någon fil i projektet.
 
 | Steg | Vad | Kräver ja | Märks i de andra spelen |
 | --- | --- | --- | --- |
@@ -10,16 +10,46 @@ Inget här är gjort på någon server. Stegen tas i ordning, och de med **JA** 
 | 4 | Ett nyckelpar för utläggningen | **JA**, ägaren gör det själv | nej |
 | 5 | `installera.sh` på servern | **JA** | nej |
 | 6 | Koden, flödena och hemligheterna på GitHub | **JA** | nej |
-| 7 | Prova i Actions med Node 22 | **JA** | nej |
+| 7 | Prova i Actions | **JA** | nej |
 | 8 | Första utläggningen av servern | **JA** | nej |
 | 9 | Sidan får knappen "Spela med andra" | **JA** | nej |
 | 10 | Serverrepots tabeller | **JA** | nej |
 
 Steg 2 och 3 stör de andra spelen. Därför görs de i ett svep, en stund då ingen spelar, så att det bara blir ett avbrott. Det ägaren måste göra med egna händer är nyckeln (steg 4), hemligheterna och miljöerna (steg 6), att godkänna körningarna (steg 8 och 9) och källan för GitHub Pages (steg 9).
 
+## Den första utläggningen föll: gör om steg 5, 7 och 8
+
+**Vad som hände.** Paketet innehöll TypeScript. Serverns Node är Ubuntus paket `nodejs` 22.22.1, som är byggt utan TypeScript-stöd, och provstarten slutade med `ERR_UNKNOWN_FILE_EXTENSION ".ts"`. Numret var detsamma som på ägarens dator, men där och i Actions kom Node från nodejs.org, som klarar `.ts`. Skyddet fungerade: versionen togs aldrig i bruk och inget annat spel märkte något.
+
+**Vad som är ändrat.** `packa.sh` tar bort typerna (`till-js.mjs`), så att paketet är vanlig JavaScript. Källan är fortfarande TypeScript. Ett paket med `.ts` underkänns av `packa.sh`, `prova.mjs`, `par.mjs`, `furstbane-deploy` och `installera.sh`. Proven körs med TypeScript-stödet avstängt, och i Actions också med Ubuntus eget `nodejs`.
+
+**Vad som ska göras om,** när ändringen ligger i `main`:
+
+1. Steg 5 på nytt, med samma nyckel (**JA**). Skripten på servern är de gamla och tar inte emot det nya paketet. De svarar `otillåten fil: delat/….js` och ändrar inget om det glöms.
+2. Steg 7 (**JA**).
+3. Steg 8 (**JA**).
+
+Steg 2, 3, 4 och 6 behöver inte göras om. Inget ska raderas för hand på servern, och Node ska inte bytas.
+
+**Vad som händer med det som redan ligger i `/opt/furstbane`:**
+
+| Finns nu | Efter `installera.sh` | Efter första lyckade utläggningen | Efter nästa utläggning |
+| --- | --- | --- | --- |
+| den misslyckade versionen i `utlagg/versioner/` | orörd | ligger kvar, används inte | borttagen |
+| länken `prov` | orörd, pekar på den misslyckade | pekar på den nya | pekar på den nyaste |
+| `utlagg/nasta` | orörd | den nya versionen | den nyaste |
+| `misslyckad` | orörd. Samma rad som i `nasta`, därför prövar tiduret inte den gamla igen | borttagen | finns inte |
+| `lage` | orörd, visar det gamla felet | `utlagd: <den nya>` | `utlagd: <den nyaste>` |
+| `aktuell` | finns inte | den nya | den nyaste |
+| `forra` | finns inte, så `furstbane-byt tillbaka` svarar att det inte finns någon förra | finns fortfarande inte | den förra: nu går det att gå tillbaka |
+
+Skripten, tjänstfilerna, nyckelfilen och raden i sudoers skrivs över. Användaren behålls. Tiduret fortsätter gå. Tjänsten `furstbane` startar inte av installationen.
+
 ## Vad som läggs ut
 
-Den här versionen har guldets tre köp och uppdragens högre belöningar. Server, sida och motor hör ihop: **protokoll 4, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma.
+Den här versionen har guldets tre köp och uppdragens högre belöningar. Server, sida och motor hör ihop: **protokoll 4, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
+
+Paketet är vanlig JavaScript, och `version` räknas på de filer som faktiskt körs.
 
 Lägg aldrig ut bara den ena delen. En äldre sida mot den här servern laddas om en gång av sig själv och säger sedan "Spelet har uppdaterats. Ladda om sidan."
 
@@ -29,7 +59,7 @@ Lägg aldrig ut bara den ena delen. En äldre sida mot den här servern laddas o
 - Den har en egen tillfällig användare, skriver bara i `/var/lib/furstbane` och når bara den egna datorn.
 - Kraschar den 20 gånger på 10 minuter slutar den försöka.
 - Skripten startar och stoppar bara `furstbane`, `furstbane-prov` och `furstbane-byt`. De rör inte Caddy eller brandväggen.
-- `installera.sh` avbryter innan något har ändrats om porten är upptagen, om mindre än 800 MB minne är ledigt eller om Node är äldre än 22.18.
+- `installera.sh` avbryter innan något har ändrats om porten är upptagen, om mindre än 800 MB minne är ledigt, om Node är äldre än 22.18 eller om serverns Node inte kan köra paketet. Det sista provas på riktigt: paketet startas en kort stund på en ledig port, som användaren `nobody`.
 
 Minnet och processorn är höjda från planens 256 MB och 50 %, efter mätningarna med robotar: servern använde som mest 226 MB, och med halva kärnan blev de korta stoppen dubbelt så långa.
 
@@ -38,10 +68,11 @@ Minnet och processorn är höjda från planens 256 MB och 50 %, efter mätningar
 ```
 TSC=<sökvägen till tsc> bash prov/kor.sh
 sh deploy/testa.sh
+sh deploy/testa-paket.sh
 sh deploy/testa-sida.sh
 ```
 
-Körs från mappen där `deploy/` ligger, med Node 22 först i sökvägen. Alla tre ska sluta med `ALLT OK`. **Utan `TSC` hoppas typkontrollen över, och så är det också i Actions.** Kör den därför här före varje push. `testa-sida.sh` bygger sidan med en påhittad adress. `testa.sh` kör installationen, utläggningen, väntan, återgången och avinstallationen i en tillfällig mapp, med låtsade systemkommandon. Skydden i systemd, sudo, ssh och Caddy provas inte där, utan först i steg 8.
+Körs från mappen där `deploy/` ligger, med Node 22 från nodejs.org först i sökvägen. Alla fyra ska sluta med `ALLT OK`. `testa-paket.sh` kör serverns prov mot det packade paketet utan TypeScript-stöd, och jämför det med källan. Finns docker: `sh deploy/testa-ubuntu.sh furstbane.tgz` provstartar ett färdigt paket med Ubuntus eget `nodejs`. **Utan `TSC` hoppas typkontrollen över, och så är det också i Actions.** Kör den därför här före varje push. `testa-sida.sh` bygger sidan med en påhittad adress. `testa.sh` kör installationen, utläggningen, väntan, återgången och avinstallationen i en tillfällig mapp, med låtsade systemkommandon. Skydden i systemd, sudo, ssh och Caddy provas inte där, utan först i steg 8.
 
 **Kan gå fel:** porten är upptagen. Välj en annan: `PORT=8914 sh deploy/testa.sh`.
 
@@ -133,19 +164,26 @@ ssh-keygen -t ed25519 -N "" -C furstbane -f <mapp utanför projektet>/furstbane
 
 ## 5. Installationen på servern (JA)
 
-På den egna datorn, i mappen där `deploy/` ligger. Mappen på servern ska vara ny, av samma skäl som i steg 2:
+På den egna datorn, i mappen där `deploy/` ligger. Paketet från `packa.sh` ska följa med: `installera.sh` provar det mot serverns Node innan något ändras, men lägger inte ut det. Mappen på servern ska vara ny, av samma skäl som i steg 2. Därför har den fått ett nytt namn:
 
 ```
-scp -r deploy root@<servern>:/root/furstbane-deploy
+sh deploy/packa.sh deploy/furstbane.tgz
+scp -r deploy root@<servern>:/root/furstbane-deploy-js
 scp <mapp utanför projektet>/furstbane.pub root@<servern>:/root/furstbane.pub
-ssh root@<servern> 'sh /root/furstbane-deploy/installera.sh "$(cat /root/furstbane.pub)"'
+ssh root@<servern> 'sh /root/furstbane-deploy-js/installera.sh "$(cat /root/furstbane.pub)"'
+```
+
+När steget görs om ligger `/root/furstbane.pub` redan på servern, och den raden hoppas över. Är filen borttagen finns samma nyckel i den installerade nyckelfilen. Skriv då, på servern:
+
+```
+sed 's/^restrict,command="[^"]*" //' /usr/local/lib/furstbane/hem/.ssh/authorized_keys > /root/furstbane.pub
 ```
 
 Den gör en användare som bara får lägga ut Furstbane, och lägger in filerna i tabellen nedan. Spelet startar inte än. Det går att köra igen.
 
-**Klart när** den skriver `Klart.` och `systemctl is-enabled furstbane` svarar `enabled`.
+**Klart när** den skriver `provstarten gick bra: …, Node v22.22.1 utan TypeScript-stöd` och `Klart.`, och `systemctl is-enabled furstbane` svarar `enabled`.
 **Kan gå fel:** en kontroll stoppar den. Då står det varför, och att inget är ändrat.
-**Tillbaka:** `ssh root@<servern> sh /root/furstbane-deploy/avinstallera.sh`.
+**Tillbaka:** `ssh root@<servern> sh /root/furstbane-deploy-js/avinstallera.sh`.
 
 ### Filerna
 
@@ -180,7 +218,7 @@ Den gör en användare som bara får lägga ut Furstbane, och lägger in filerna
 
 ## 7. Prova i Actions (JA)
 
-Actions, "Furstbanes server", Run workflow, `prova`. Den kör alla prov med Node 22 och rör ingen server. Typkontrollen är inte med, den körs på den egna datorn i steg 1. Jämförelsen av segerrapporten med spelets `segervy.js` är med, eftersom `spel/` ligger i samma repo.
+Actions, "Furstbanes server", Run workflow, `prova`. Den kör alla prov med Node 22.22.1, även mot det packade paketet utan TypeScript-stöd, provstartar paketet med Ubuntus eget `nodejs` i en container och rör ingen server. Typkontrollen är inte med, den körs på den egna datorn i steg 1. Jämförelsen av segerrapporten med spelets `segervy.js` är med, eftersom `spel/` ligger i samma repo.
 
 **Kan gå fel:** något prov faller, fast alla går igenom med Node 22 på ägarens dator. Då är det något som skiljer i Linux eller i hur filerna ligger i repot. Gå inte vidare till steg 8.
 
@@ -203,7 +241,7 @@ Minnet ska vara 402653184, processorn `1s`, vikten 50, `IPAccounting=yes` och `N
 | Kan gå fel | Vad som händer | Gör så här |
 | --- | --- | --- |
 | Paketet är fel | inget ändras | läs svaret i Actions |
-| Provstarten misslyckas | den version som går rörs inte | `journalctl -u furstbane-prov`. Troligast första gången: ett skydd i tjänstfilen är för hårt för Node |
+| Provstarten misslyckas | den version som går rörs inte | `journalctl -u furstbane-prov`. Står det `ERR_UNKNOWN_FILE_EXTENSION` är skripten på servern de gamla: gör steg 5 igen |
 | Den nya svarar inte inom 30 sekunder | den förra och partierna från före bytet läggs tillbaka | `journalctl -u furstbane`. Första gången finns ingen förra: tjänsten är då stoppad |
 | Servern startar om mitt i bytet | klaras upp av nästa koll, inom fem minuter | inget |
 | Disken är nästan full | inget byts och spelet stoppas inte. Så länge disken är full kan partierna inte heller sparas | gör plats: `df -h`, `du -xsh /var/* /opt/*`. Nästa koll försöker igen |
@@ -261,14 +299,26 @@ Den versionen gäller tills något nytt läggs ut. Partier som den kan läsa for
 
 **Stoppa:** `systemctl stop furstbane`. Partierna sparas. En utläggning startar den igen, så stäng också av `furstbane-byt.timer` om den ska vara stoppad länge.
 
-**Ändrad tjänstfil eller ändrat skript i `deploy/`** följer inte med utläggningen. Gör steg 5 igen, och `systemctl restart furstbane` när ingen spelar.
+**Ändrad tjänstfil eller ändrat skript i `deploy/`** följer inte med utläggningen. Gör steg 5 igen med en ny mapp på servern, och `systemctl restart furstbane` när ingen spelar.
 
 **Ta bort allt:** `sh avinstallera.sh`. Partierna och versionerna ligger kvar tills ägaren tar bort dem.
 
-## Inte provat
+## Provat och inte provat
 
-- systemd, sudo, ssh och Caddy: skydden, gränserna och tiduret är skrivna efter samma mönster som ett annat spel på servern, men några skydd är nya. Första provet är steg 8.
+**Provat** på Linux med Ubuntu 26.04:s eget `nodejs` 22.22.1, samma paket som servern har, i en container:
+
+- Det gamla paketet faller med samma fel som på servern. Det nya startar.
+- Alla serverprov mot det packade paketet, med hela partier över nätet, omstart, brutna förbindelser och en process som dödas.
+- Hela kedjan med riktig systemd och skydden påslagna: de gamla skripten med den misslyckade versionen, `installera.sh` ovanpå, ny utläggning, en till, tillbaka och framåt igen. Containern kunde inte sätta gränserna för minne och processor.
+- Paketet ger samma svar som källan, tecken för tecken, i 14 hela partier med samma frö och order.
+
+**Skiljer sig Ubuntus Node på något mer?** Den använder systemets bibliotek (OpenSSL, zlib, libuv och ICU) i stället för egna. Servern använder `http`, `net`, `crypto` (sha1, sha256, hmac och slump), `fs`, `events` och `url`, och `prova.mjs` också `child_process` och `fetch`. Proven ovan går igenom alla. WebSocket-servern är egen kod. Inget mer som skiljer har hittats.
+
+**Inte provat:**
+
+- Den riktiga servern, ssh och Caddy. Första provet är steg 8. (Regeln i sudoers är provad i containern.)
+- Att gränserna för minne och processor håller under systemd.
 - Att Furstbane kommer igång av sig självt när hela servern startas om. Tjänsten är `enabled`, men omstarten i steg 3 görs före installationen. Kontrollera det vid nästa omstart.
-- Node 22 är provat på ägarens dator (22.22.1, samma version som servern), men inte den här versionen på Linux. Första provet är steg 7.
-- Flödena i Actions har aldrig körts på GitHub. Kommandona i dem är körda på den egna datorn, i en kopia med bara de filer som git tar med. Det gäller inte ssh, uppladdningen och GitHub Pages.
+- De ändrade flödena i Actions har inte körts på GitHub. Kommandona i dem är körda för hand.
+- Fler än fem starter av `furstbane-byt` på tio sekunder nekas av systemd. Två utläggningar tätt efter varandra kan alltså sluta med `lades inte ut`, fast inget är fel. Versionen läggs ut ändå vid nästa koll, inom fem minuter.
 - Minnet är följt i 45 minuter med köpen, utan läcka: högst 190 av 384 MB. Längre än så är det inte följt. `systemctl show furstbane -p MemoryCurrent` efter några dygn visar det.

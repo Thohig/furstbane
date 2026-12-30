@@ -3,13 +3,16 @@
 #
 #   sh installera.sh "<publik nyckel för utläggningen>"
 #
-# Hela mappen deploy/ ska ligga bredvid skriptet. Inget spel startas och inget stoppas: själva servern kommer med första
+# Hela mappen deploy/ ska ligga bredvid skriptet, med paketet från packa.sh som furstbane.tgz: det provas mot serverns Node innan
+# något ändras. Det läggs inte ut. Inget spel startas och inget stoppas: själva servern kommer med första
 # utläggningen. Skriptet rör inte Caddy, ufw eller de andra spelen. Allt det skriver står under "Filerna" i STEG.md, och
 # avinstallera.sh tar bort det igen. FURSTBANE_ROT är till för deploy/testa.sh.
 set -eu
 cd "$(dirname "$0")"
 ROT="${FURSTBANE_ROT:-}"
 PORT=8804
+# samma Node som tjänsten kör
+NODE="$ROT/usr/bin/node"
 sluta() { echo "$1 Inget är ändrat." >&2; exit 1; }
 
 # 1. Kontroller, innan något ändras.
@@ -21,15 +24,15 @@ case "$NYCKEL" in
   *) sluta "Ange den publika nyckeln (ssh-ed25519 …) som första argument." ;;
 esac
 [ "$(id -u)" -eq 0 ] || sluta "Kör som root."
-for p in node curl flock visudo systemctl ssh-keygen; do command -v "$p" > /dev/null || sluta "$p saknas."; done
+for p in "$NODE" curl flock visudo systemctl ssh-keygen runuser tar; do command -v "$p" > /dev/null || sluta "$p saknas."; done
 # en avklippt nyckel skulle annars märkas först när utläggningen nekas
 printf '%s\n' "$NYCKEL" | ssh-keygen -lf - > /dev/null 2>&1 || sluta "Nyckeln går inte att läsa. Kopiera hela raden i .pub-filen."
-node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)' \
-  || sluta "Node 22.18 eller senare behövs, här finns $(node --version)."
-[ -n "$ROT" ] || [ -x /usr/bin/node ] || sluta "Tjänsten kör /usr/bin/node, och den filen finns inte."
+"$NODE" -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)' \
+  || sluta "Node 22.18 eller senare behövs, här finns $("$NODE" --version)."
 for f in furstbane.service furstbane-prov.service furstbane-byt.service furstbane-byt.timer furstbane-deploy furstbane-byt prova.mjs; do
   [ -f "$f" ] || sluta "$f saknas bredvid skriptet."
 done
+[ -f furstbane.tgz ] || sluta "furstbane.tgz saknas bredvid skriptet. Gör det med packa.sh före kopieringen."
 sh -n furstbane-deploy
 sh -n furstbane-byt
 if command -v ss > /dev/null && ! systemctl is-active --quiet furstbane && [ -n "$(ss -Hltn "sport = :$PORT")" ]; then
@@ -39,6 +42,15 @@ fi
 if [ -r /proc/meminfo ] && ! systemctl is-active --quiet furstbane && [ "$(awk '/^MemAvailable/ { print int($2 / 1024) }' /proc/meminfo)" -lt 800 ]; then
   sluta "Mindre än 800 MB ledigt minne: de andra spelen kan bli utan."
 fi
+# Numret räcker inte: Ubuntus Node är byggd utan TypeScript-stöd. Starta därför paketet på riktigt, på en ledig port, med en tom mapp
+# och som nobody. Skydden i systemd provas först av furstbane-prov.service.
+PROV=$(TMPDIR=/tmp mktemp -d)
+trap 'rm -rf "${PROV:?}"' EXIT
+mkdir "$PROV/paket"
+tar -xzf furstbane.tgz -C "$PROV/paket" --no-same-owner --no-same-permissions || sluta "furstbane.tgz går inte att packa upp."
+cp prova.mjs "$PROV/prova.mjs"
+chmod -R u+rwX,go+rX "$PROV"
+( cd "$PROV/paket" && runuser -u nobody -- env -i PATH="$PATH" "$NODE" "$PROV/prova.mjs" ) 2>&1 || sluta "Serverns Node kan inte köra paketet."
 
 # 2. Användaren som lägger ut. Får bara köra furstbane-deploy och starta bytet. Hemmet och nyckelfilen ägs av root.
 LIB="$ROT/usr/local/lib/furstbane"

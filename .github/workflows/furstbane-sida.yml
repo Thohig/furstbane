@@ -33,7 +33,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # samma nummer som i furstbane-server.yml, annars kan versionssumman bli en annan
+          node-version: 22.22.1
       - name: Texterna
         run: node spel/kolla.js spel
       - name: Bygg sidan med serverns adress

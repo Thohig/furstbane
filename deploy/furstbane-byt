@@ -42,13 +42,13 @@ styr() { $SYSTEMCTL "$@" 9>&-; }
 peka() { if [ -n "$2" ]; then ln -sfn "$U/versioner/$2" "$DIR/$1"; else rm -f "${DIR:?}/${1:?}"; fi; }
 pekar() { P=$(readlink "$DIR/$1" 2> /dev/null || true); echo "${P##*/}"; }
 arid() { case "$1" in *[!0-9a-f]*) return 1 ;; esac; [ "${#1}" -eq 12 ]; }
-finns() { arid "$1" && [ -d "$U/versioner/$1" ] && [ ! -L "$U/versioner/$1" ] && [ -f "$U/versioner/$1/server/index.ts" ]; }
+finns() { arid "$1" && [ -d "$U/versioner/$1" ] && [ ! -L "$U/versioner/$1" ] && [ -f "$U/versioner/$1/server/index.js" ]; }
 halsa() { curl -fsS -m 2 "$HALSA" 2> /dev/null || true; }
 falt() { printf '%s' "$1" | sed -n "s/.*\"$2\":\([0-9][0-9]*\)[,}].*/\1/p"; }
 
 # Rätt version ska svara tre gånger i rad. Samma tal som servern räknar ut om sin egen kod (server/index.ts).
 svarar() {
-  VILL=$(cd "$U/versioner/$1" && cat delat/*.ts server/*.ts motor/engine.mjs | $SHA | cut -c1-10)
+  VILL=$(cd "$U/versioner/$1" && cat delat/*.js server/*.js motor/engine.mjs | $SHA | cut -c1-10)
   I=0; IRAD=0
   while [ "$I" -lt 30 ]; do
     sleep 1

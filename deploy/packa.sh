@@ -1,5 +1,7 @@
 #!/bin/sh
 # Packar servern till utläggningen: package.json, delat/, server/ och den byggda motorn i motor/. Provstartar paketet.
+# Paketet är vanlig JavaScript: serverns Node är Ubuntus och byggd utan TypeScript-stöd. till-js.mjs tar bort typerna, och
+# provstarten görs med stödet avstängt, så att ett paket som servern inte kan köra aldrig blir klart.
 #
 #   sh deploy/packa.sh furstbane.tgz
 #
@@ -14,13 +16,16 @@ P=$(mktemp -d)
 trap 'rm -rf "${P:?}"' EXIT
 mkdir "$P/motor" "$P/delat" "$P/server"
 cp package.json "$P/"
-cp delat/*.ts "$P/delat/"
-cp server/*.ts "$P/server/"
+node "$HAR/till-js.mjs" delat "$P/delat"
+node "$HAR/till-js.mjs" server "$P/server"
 VAG=$(sed -n "s/^export { Engine } from '\([^']*\)';\$/\1/p" delat/motor.ts)
 [ -n "$VAG" ] && [ -f "delat/$VAG" ] || { echo "fel: hittar inte motorn som delat/motor.ts pekar på" >&2; exit 1; }
 cp "delat/$VAG" "$P/motor/engine.mjs"
 grep -Eq "^(import|export) .*from '" "$P/motor/engine.mjs" && { echo "fel: motorn hämtar andra filer, och de följer inte med" >&2; exit 1; }
-sed "s#from '$VAG'#from '../motor/engine.mjs'#" delat/motor.ts > "$P/delat/motor.ts"
+sed "s#from '$VAG'#from '../motor/engine.mjs'#" "$P/delat/motor.js" > "$P/motor.ny"
+mv "$P/motor.ny" "$P/delat/motor.js"
+export NODE_OPTIONS=--no-experimental-strip-types
+[ "$(node -p process.features.typescript)" = false ] || { echo "fel: TypeScript-stödet gick inte att stänga av, så provstarten säger inget om serverns Node" >&2; exit 1; }
 chmod -R u+rwX,go+rX "$P"
 ( cd "$P" && node --input-type=module -e "import { Engine } from './motor/engine.mjs'; console.log(Engine.VER)" > motor/ver.txt && node "$HAR/prova.mjs" )
 # (macOS tar: inga utökade attribut i paketet)

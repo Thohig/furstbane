@@ -32,9 +32,9 @@ stoppar "en sida med annat protokoll" "protokoll" node deploy/par.mjs kolla "$T/
 
 stoppar "servern svarar inte" "svarar inte" env FURSTBANE_SERVER="$NAMN" FURSTBANE_BAS="http://127.0.0.1:$PORT" node deploy/svarar.mjs "$T/p.tgz"
 mkdir "$T/server" "$T/data"; tar -xzf "$T/p.tgz" -C "$T/server"
-( cd "$T/server" && exec env FURSTBANE_HOST=127.0.0.1 FURSTBANE_PORT="$PORT" FURSTBANE_DATA="$T/data" node server/index.ts ) > "$T/logg" 2>&1 & S=$!
+( cd "$T/server" && exec env FURSTBANE_HOST=127.0.0.1 FURSTBANE_PORT="$PORT" FURSTBANE_DATA="$T/data" NODE_OPTIONS=--no-experimental-strip-types node server/index.js ) > "$T/logg" 2>&1 & S=$!
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -fs -m 2 "http://127.0.0.1:$PORT/furstbane/halsa" > /dev/null 2>&1 && break; sleep 0.5; done
 env FURSTBANE_SERVER="$NAMN" FURSTBANE_BAS="http://127.0.0.1:$PORT" node deploy/svarar.mjs "$T/p.tgz" > "$T/svar" 2>&1 && ok "$(cat "$T/svar")" || nej "rätt version: $(cat "$T/svar")"
-printf '// en annan version\n' >> "$T/server/server/index.ts"; tar -czf "$T/annan.tgz" -C "$T/server" package.json motor delat server
+printf '// en annan version\n' >> "$T/server/server/index.js"; tar -czf "$T/annan.tgz" -C "$T/server" package.json motor delat server
 stoppar "servern har en annan version" "Lägg ut servern först" env FURSTBANE_SERVER="$NAMN" FURSTBANE_BAS="http://127.0.0.1:$PORT" node deploy/svarar.mjs "$T/annan.tgz"
 [ "$FEL" = 0 ] && echo "ALLT OK" || { echo "$FEL FEL"; exit 1; }

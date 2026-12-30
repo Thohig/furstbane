@@ -8,7 +8,7 @@
 //
 // Miljö: FURSTBANE_HOST (127.0.0.1), FURSTBANE_PORT (8804), FURSTBANE_ORIGINS (med komma emellan), FURSTBANE_LOKALT=1
 // (godtar även localhost som Origin), FURSTBANE_DATA (mappen för sparade partier, utan den glöms de vid omstart),
-// FURSTBANE_PARTI (filen med partiet, ./parti.ts räknat från server/).
+// FURSTBANE_PARTI (filen med partiet, ./parti.ts räknat från server/, i paketet ./parti.js).
 //
 // Adresser finns bara i minnet och skrivs aldrig i loggen. Loggen får aldrig innehålla ett meddelande eller ett läge.
 import { createServer } from 'node:http';
@@ -30,6 +30,8 @@ import type { Klient, Partifabrik } from './rum.ts';
 import { nyKlocka } from './klocka.ts';
 
 const VAG = '/furstbane';
+/** .ts i repot och .js i paketet, där typerna är borttagna (deploy/till-js.mjs) */
+const SLUT = import.meta.url.slice(import.meta.url.lastIndexOf('.'));
 
 /** Loggen. console.log stoppar hela servern när utskriften inte går att skriva, till exempel till en fil på en full disk. Här går bara raden förlorad */
 const skrivLogg = (text: string): void => { try { writeSync(1, `${text}\n`); } catch { /* inget att göra */ } };
@@ -47,21 +49,21 @@ export interface Val {
 }
 export interface Server { port: number; hall: Hall; stang(): Promise<void> }
 
-/** de första tecknen av koden som körs, motorn också, så att hälsan visar vilken version som är utlagd. deploy/furstbane-byt räknar likadant */
+/** de första tecknen av koden som körs, motorn också, så att hälsan visar vilken version som är utlagd. deploy/furstbane-byt och deploy/svarar.mjs räknar likadant */
 function version(): string {
   const summa = createHash('sha256');
   for (const mapp of ['../delat/', './']) {
     const url = new URL(mapp, import.meta.url);
-    for (const fil of readdirSync(url).filter(f => f.endsWith('.ts')).sort()) summa.update(readFileSync(new URL(fil, url), 'utf8'));
+    for (const fil of readdirSync(url).filter(f => f.endsWith(SLUT)).sort()) summa.update(readFileSync(new URL(fil, url), 'utf8'));
   }
-  const delat = new URL('../delat/', import.meta.url), motor = /^export \{ Engine \} from '([^']+)';$/m.exec(readFileSync(new URL('motor.ts', delat), 'utf8'))?.[1];
+  const delat = new URL('../delat/', import.meta.url), motor = /^export \{ Engine \} from '([^']+)';$/m.exec(readFileSync(new URL(`motor${SLUT}`, delat), 'utf8'))?.[1];
   if (motor) summa.update(readFileSync(new URL(motor, delat), 'utf8'));
   return summa.digest('hex').slice(0, 10);
 }
 
 /** servern och klienten är byggda ihop (delat/par.ts, deploy/par.mjs). Ger vad som inte stämmer, eller null */
 function felPar(ver: number | null): string | null {
-  const delat = new URL('../delat/', import.meta.url), vag = /^export \{ Engine \} from '([^']+)';$/m.exec(readFileSync(new URL('motor.ts', delat), 'utf8'))?.[1];
+  const delat = new URL('../delat/', import.meta.url), vag = /^export \{ Engine \} from '([^']+)';$/m.exec(readFileSync(new URL(`motor${SLUT}`, delat), 'utf8'))?.[1];
   const motor = vag ? createHash('sha256').update(readFileSync(new URL(vag, delat), 'utf8')).digest('hex').slice(0, 16) : '';
   if (PROTOKOLL !== PAR.protokoll) return `servern talar protokoll ${PROTOKOLL}, klienten ${PAR.protokoll}`;
   if (motor !== PAR.motor || ver !== null && ver !== PAR.ver) return `servern har motorn ${motor || 'okänd'} (VER ${ver ?? 'okänt'}), klienten hör till motorn ${PAR.motor} (VER ${PAR.ver})`;
@@ -193,7 +195,7 @@ export function starta(val: Val): Promise<Server> {
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const env = process.env, fil = new URL(env.FURSTBANE_PARTI ?? './parti.ts', import.meta.url).href;
+  const env = process.env, fil = new URL(env.FURSTBANE_PARTI ?? `./parti${SLUT}`, import.meta.url).href;
   // parti.ts får sin klocka och sin mapp här. En fil för prov kan ha en färdig fabrik i stället
   const modul = await import(fil) as { nyFabrik?(u: Fabriksval): Partifabrik; fabrik?: Partifabrik };
   const fabrik = modul.fabrik ?? modul.nyFabrik!({ klocka: nyKlocka(skrivLogg), tider: TIDER, granser: GRANSER, logg: skrivLogg, mapp: env.FURSTBANE_DATA });
