@@ -96,7 +96,7 @@ async function kor(o, fria, skriv = t => process.stderr.write(t + '\n')) {
 
 async function huvud(argv) {
   if (!argv.length || argv.includes('--hjalp') || argv.includes('--help')) return void console.log(HJALP);
-  const {o, fria} = lasVal(argv), r = o.rapport ? rapport(path.resolve(o.rapport)) : await kor(o, fria); console.log(r.text); if (!r.res.hela) process.exitCode = 1;
+  const {o, fria} = lasVal(argv), r = o.rapport ? rapport(path.resolve(o.rapport)) : await kor(o, fria); console.log(r.text); if (r.res.hela < r.res.partier) process.exitCode = 1;
 }
 if (require.main === module) huvud(process.argv.slice(2)).catch(e => { console.error('Fel: ' + e.message); process.exit(e.kod || 2); });
 module.exports = {kor, rapport, lasVal, forbered};

@@ -16,5 +16,7 @@
 {"sort": ["rutor*", "täckt*"], "el": "#hjP*", "mot": "#bMal*", "storlek": "844x390", "dom": "fel", "varfor": "Hjältens panel går in över målets ruta på liggande telefon när hjälten har tre föremål och texten är lång."},
 {"sort": ["rutor*", "täckt*"], "el": "#hjP*", "mot": "#bForsv*", "storlek": "844x390", "dom": "fel", "varfor": "Samma sak: panelen täcker överkanten på knappen Försvara på liggande telefon."},
 {"sort": ["rutor*", "täckt*"], "el": "#hjP*", "mot": "#bMsg*", "storlek": "390x844", "dom": "fel", "varfor": "Hjältens panel ligger över meddelandet på stående telefon, och meddelandets sista rad sticker ut kapad under panelen."},
-{"sort": ["rutor*", "text på text"], "el": "*header*", "mot": "#nat*", "storlek": ["390x844", "844x390"], "dom": "fel", "varfor": "Flerspel på telefon: raden Servern startar om ligger halvgenomskinlig över lägesraden, så att texterna går i varandra."}
+{"sort": ["rutor*", "text på text"], "el": "*header*", "mot": "#nat*", "storlek": ["390x844", "844x390"], "dom": "fel", "varfor": "Flerspel på telefon: raden Servern startar om ligger halvgenomskinlig över lägesraden, så att texterna går i varandra."},
+{"sort": "måste synas", "el": "#dlgTid", "skarm": "fler-stridsval", "storlek": "844x390", "dom": "fel", "varfor": "Klockan i stridsvalet ligger nedanför kanten på liggande telefon och syns först när rutan rullas."},
+{"sort": "täckt text", "el": "*sl-skyltar*", "mot": "*button.sl-ater", "skarm": "slut-karta", "dom": "fel", "varfor": "Knappen Tillbaka ligger över en stads namnskylt i kartans nedre högra hörn på slutskärmen."}
 ]

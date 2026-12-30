@@ -11,6 +11,7 @@
 // maska    väljare för sådant som rör sig och inte ska jämföras, med ett skäl: [['.eld', 'lågorna är olika varje gång']]
 // adress   läggs till i adressen, sida är en annan sida än index.html, forbered(page) körs före laddningen (till exempel en låtsad server för flerspel)
 // fler     flerspel: namnet på en uppställning i flerserver.mjs. En lokal server startas för bilden, och s.gor(namn, arg) låter något hända hos den eller de andra spelarna
+// synas    väljare för det som måste synas utan att rulla, till exempel klockan i en fråga: ['#dlgTid']
 // tung     true: ritar med WebGL, körs en i taget
 //
 // s.klick(väljare, {n, valfri})  s.tangent(t)  s.hex(ruta)  s.ga(ms)  s.vanta(funktion i sidan, vad)  s.js(funktion, arg)  s.finns(väljare)  s.saknas(skäl)
@@ -103,8 +104,8 @@ module.exports = [
   {id:'fler-regler-andrade', namn:'Flerspel, reglerna har ändrats under partiet', fler:'order', steg:async s => { await iparti(s); await s.gor('hejda', 'uppdaterad'); await natrad(s); }},
   {id:'fler-omstart', namn:'Flerspel, servern startar om', fler:'order', steg:async s => { await iparti(s); await s.gor('omstart'); await natrad(s); }},
   {id:'fler-paus', namn:'Flerspel, partiet är pausat', fler:'tva', steg:async s => { await iparti(s); await s.gor('paus'); await natrad(s); }},
-  {id:'fler-kista', namn:'Flerspel, kistfrågan med klocka', fler:'kista', steg:async s => { await iparti(s); await klarmed(s); await s.gor('andraklar'); await s.vanta(() => document.querySelector('#dlg:not([hidden]) [data-v=l], #dlg:not([hidden]) [data-v=folk]'), 'kistan'); await s.ga(400); }},
-  {id:'fler-stridsval', namn:'Flerspel, val mellan flera strider med klocka', fler:'val', steg:async s => { await iparti(s); await klarmed(s); await s.gor('andraklar'); await s.vanta(() => document.querySelector('#dlg:not([hidden]) .stridsval'), 'valet'); await s.ga(400); }},
+  {id:'fler-kista', namn:'Flerspel, kistfrågan med klocka', fler:'kista', synas:['#dlgTid'], steg:async s => { await iparti(s); await klarmed(s); await s.gor('andraklar'); await s.vanta(() => document.querySelector('#dlg:not([hidden]) [data-v=l], #dlg:not([hidden]) [data-v=folk]'), 'kistan'); await s.ga(400); }},
+  {id:'fler-stridsval', namn:'Flerspel, val mellan flera strider med klocka', fler:'val', synas:['#dlgTid'], steg:async s => { await iparti(s); await klarmed(s); await s.gor('andraklar'); await s.vanta(() => document.querySelector('#dlg:not([hidden]) .stridsval'), 'valet'); await s.ga(400); }},
   {id:'fler-strid', namn:'Flerspel, egen strid med klocka', fler:'strid', steg:flerstrid},
   {id:'fler-strid-vantar', namn:'Flerspel, väntan på motståndaren i striden', fler:'strid', steg:async s => { await flerstrid(s); await s.klick('#bRound'); await natrad(s); }},
 ];

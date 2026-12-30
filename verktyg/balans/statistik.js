@@ -46,10 +46,12 @@ function holm(ps, risk = .05) {
   for (let k = 0; k < o.length; k++) { if (o[k][0] > risk / (o.length - k)) break; ut[o[k][1]] = true; }
   return ut;
 }
+// Så mycket bredare marginalen blir när antal saker prövas samtidigt (Bonferroni), så att risken för ett enda fel i gruppen är under 5 %
+function flera(antal, risk = .05) { let a = Z, b = 40; if (antal <= 1) return 1; for (let i = 0; i < 60; i++) { const m = (a + b) / 2; svans(m) > risk / antal ? a = m : b = m; } return a / Z; }
 const MINST = 10;
 // Omdömet om en skillnad. grans: så stor ska en skillnad vara för att betyda något i spelet.
 function omdome(d, saker, grans) {
   if (!d) return 'saknas'; if (!d.olika) return 'lika'; if (Math.abs(d.v) <= d.fm || d.p >= .05) return 'ingen'; if (d.olika < MINST) return 'få';
   return !saker ? 'osäker' : Math.abs(d.v) < grans ? 'liten' : 'skillnad';
 }
-module.exports = {Z, svans, tGrans, tP, ett, skillnad, holm, omdome, MINST};
+module.exports = {Z, svans, tGrans, tP, ett, skillnad, holm, flera, omdome, MINST};

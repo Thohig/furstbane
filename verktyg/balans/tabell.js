@@ -43,10 +43,11 @@ function markdown(k, res) {
   if (!res.hela) return ut.join('\n') + '\nInga partier gick att räkna.\n';
 
   const H = res.rader.filter(r => !r.djup), hitta = (R, o) => R.filter(r => r.omdome === o);
-  ut.push('## Kort svar', '');
+  const trasiga = res.partier - res.hela; ut.push('## Kort svar', '');
+  if (trasiga) ut.push(`- **Mätningen går inte att lita på.** ${tal(trasiga, 0)} av ${tal(res.partier, 0)} partier gick fel. Kraschar motorn i vissa lägen saknas just de partierna, så allt nedan kan vara snett. Rätta felet och mät igen.`);
   if (V === 2) {
     const s = hitta(H, 'skillnad'), l = hitta(H, 'liten'), o = hitta(H, 'osäker'), f = hitta(H, 'få');
-    if (H.every(r => !r.d || r.omdome === 'lika')) ut.push('- Partierna är exakt lika. Ingen skillnad alls.');
+    if (H.every(r => !r.d || r.omdome === 'lika')) ut.push(trasiga ? `- De ${tal(res.hela, 0)} partier som gick att räkna är lika, men det säger inget om dem som gick fel.` : '- Partierna är exakt lika. Ingen skillnad alls.');
     else if (!s.length && !l.length) ut.push('- **Ingen säker skillnad** i något av måtten.');
     if (s.length) ut.push(`- **${s.length} säkra skillnader:**`, ...s.map(r => `  - ${r.grupp}, ${r.namn}: ${skriv(r, r.v[0])} → ${skriv(r, r.v[1])}`));
     if (l.length) ut.push(`- ${l.length} säkra men små skillnader: ${l.map(r => r.namn).join(', ')}.`);
@@ -54,7 +55,7 @@ function markdown(k, res) {
     if (f.length) ut.push(`- ${f.length} där färre än ${st.MINST} partier skiljer sig: ${f.map(r => r.namn).join(', ')}.`);
   }
   if (k.mal) for (let i = 0; i < V; i++) {
-    const R = H.filter(r => /^rike\d$/.test(r.id) && r.v[i]), [a, b] = k.mal.map(x => x / 100), ute = R.filter(r => r.v[i].v + r.v[i].fm < a || r.v[i].v - r.v[i].fm > b), inne = R.filter(r => r.v[i].v - r.v[i].fm >= a && r.v[i].v + r.v[i].fm <= b), kant = R.filter(r => !ute.includes(r) && !inne.includes(r));
+    const R = H.filter(r => /^rike\d$/.test(r.id) && r.v[i]), [a, b] = k.mal.map(x => x / 100), bred = st.flera(R.length), fm = r => r.v[i].fm * bred, ute = R.filter(r => r.v[i].v + fm(r) < a || r.v[i].v - fm(r) > b), inne = R.filter(r => r.v[i].v - fm(r) >= a && r.v[i].v + fm(r) <= b), kant = R.filter(r => !ute.includes(r) && !inne.includes(r));
     ut.push(`- **Målet ${tal(k.mal[0], 0)}–${tal(k.mal[1], 0)} % per rike${V === 2 ? ', ' + P[i] : ''}:** ${[inne.length && `säkert inom: ${inne.map(r => r.namn).join(', ')}`, kant.length && `går inte att avgöra: ${kant.map(r => r.namn).join(', ')}`, ute.length && `säkert utanför: ${ute.map(r => r.namn).join(', ')}`].filter(Boolean).join('. ')}.`);
   }
   ut.push('');

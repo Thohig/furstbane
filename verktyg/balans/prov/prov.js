@@ -1,7 +1,7 @@
 // Prov för balansverktyget:  node prov.js [sökväg till engine.js]   Ska sluta med "balansverktyget ok". Delarna körs samtidigt och tar ungefär en minut.
 //   --del 0   kör bara en av delarna: 0 statistik och falska larm, 1 funktioner, strategier och gränssnitt, 2 processer, avbrott och spelets motor
 'use strict';
-const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), {spawn} = require('node:child_process');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), {spawn, spawnSync} = require('node:child_process');
 const st = require('../statistik.js'), motor = require('../motor.js'), {parti} = require('../spela.js'), {sammanstall} = require('../tabell.js'), {MATT} = require('../matt.js'), strategi = require('../strategi.js'), {kor} = require('../balans.js'), leksak = require('./leksak.js');
 const arg = process.argv.slice(2), del = arg.includes('--del') ? +arg.splice(arg.indexOf('--del'), 2)[1] : null;
 const MOTOR = path.resolve(arg[0] || path.join(__dirname, '../../../spel/engine.js')), T = fs.mkdtempSync(path.join(os.tmpdir(), 'balans-')); process.on('exit', () => fs.rmSync(T, {recursive:true, force:true}));
@@ -22,6 +22,9 @@ function statistiken() {
   nara(d.v, 1.58, 1e-9, 'parad skillnad'); nara(d.fm, .8799, 1e-3, 'parad marginal'); nara(d.p, .00283, 1e-4, 'parat p');
   ok(st.holm([.01, .04, .03, .005]).join() === 'true,false,false,true', 'Holms metod');
   ok(st.omdome({olika:0}, false, 1) === 'lika' && st.omdome({olika:99, v:2, fm:3, p:.2}, false, 1) === 'ingen' && st.omdome({olika:99, v:3, fm:2, p:.01}, false, 1) === 'osäker' && st.omdome({olika:99, v:3, fm:1, p:0}, true, 4) === 'liten' && st.omdome({olika:99, v:3, fm:1, p:0}, true, 1) === 'skillnad' && st.omdome({olika:4, v:3, fm:1, p:0}, true, 1) === 'få', 'omdömena');
+  nara(st.flera(4) * st.Z, 2.49771, 1e-4, 'fyra prövade samtidigt'); ok(st.flera(1) === 1, 'en ensam prövning');
+  // Fyra riken som ligger precis på målets kant: "säkert utanför" ska sägas om något av dem i högst 5 % av mätningarna
+  { const {markdown} = require('../tabell.js'), q = lott(11); let falska = 0; const omg = 2000, V = {namn:'x', summa:'', nyckel:'x'}, h = {furstar:[4], sistaTur:6, regel:{}}; for (let m = 0; m < omg; m++) { const R = [.23, .23, .27, .27].map((p, i) => { const v = p + normal(q) * .01; return {id:'rike' + i, namn:'R' + i, grupp:'g', sort:'andel', dec:1, v:[{v, fm:.0196}]}; }); falska += markdown({versioner:[V], val:{furstar:4, langd:'normal'}, fro:1, mal:[23, 27], har:[h]}, {partier:1, hela:1, fel:[{}], saknas:[[]], rader:R}).includes('säkert utanför'); } ok(falska / omg < .06 && falska > 0, `målet per rike: falskt utanför i ${falska} av ${omg}`); }
   // Marginalen ska täcka det sanna värdet i 95 fall av 100. Kvot: sann kvot 2, med olika tyngd per parti. Parat: gemensam del per frö, sann skillnad 0,5.
   const r = lott(7); let kvot = 0, par = 0, smal = 0; const M = 2000;
   for (let m = 0; m < M; m++) {
@@ -113,6 +116,9 @@ async function processerna() {
 async function gransnittet() {
   const l = skriv('l.js', leksak()), slump = skriv('m.js', leksak({trasig:'Math.random();'}));
   await kasta(() => kor({...bas, partier:4, langd:'kort', ut:path.join(T, 'k')}, [l], tyst), /har inte kort parti/, 'kort parti saknas'); await kasta(() => kor({...bas, partier:4, furstar:2, ut:path.join(T, 'k')}, [l], tyst), /2 furstar/, 'två furstar saknas');
+  // en motor som kraschar i vissa partier: tabellen får inte låta lugnande, och kommandot slutar med 1
+  const kr = skriv('kr.js', leksak({trasig:"if (s.turn === 2 && s.seed % 4 === 0) throw new Error('krasch');"})), kom = (...a) => spawnSync(process.execPath, [path.join(__dirname, '../balans.js'), ...a, '--partier', '200', '--processer', '2', '--mal', '23-27'], {encoding:'utf8'}), k1 = kom(l, kr, '--ut', path.join(T, 'kr')), k2 = kom(l, l, '--ut', path.join(T, 'hel')), svar = k1.stdout.split('## Kort svar')[1] || '';
+  ok(k1.status === 1 && /^\s*- \*\*Mätningen går inte att lita på/.test(svar) && !/exakt lika\. Ingen/.test(svar), `krasch i en del av partierna: kod ${k1.status}, ${svar.slice(0, 120)}`); ok(k2.status === 0 && /Partierna är exakt lika/.test(k2.stdout) && !/lita på/.test(k2.stdout), `samma motor utan krasch: kod ${k2.status}`);
   await kasta(() => motor.hamta('finnsinte.js'), /Hittar inte motorn/, 'motorn saknas'); await kasta(() => motor.hamta(skriv('e.js', 'export default 1')), /ES-modul/, 'ES-modul');
   const r = await kor({...bas, partier:40, ut:path.join(T, 's')}, [slump], tyst); ok(r.res.hela === 0 && Object.keys(r.res.fel[0])[0].includes('Math.random'), 'Math.random i motorn');
   const m = path.join(T, 'delad'); fs.mkdirSync(m); fs.writeFileSync(path.join(m, 'engine.js'), "module.exports = require('./regler');"); fs.writeFileSync(path.join(m, 'regler.js'), leksak()); ok(typeof motor.ladda(motor.hamta(path.join(m, 'engine.js'))).newGame === 'function', 'en motor i flera filer');

@@ -26,7 +26,7 @@ En version är en mapp med spelet, en git-referens (gren, tagg eller commit) ell
   --lista F      en annan skärmlista än skarmar.js
   --bedomda F    en annan lista med bedömda larm än bedomda.json
 
-Slutar med 0 när allt gick att ta och alla larm är bedömda, annars 1. 2 är fel i kommandot.`;
+Slutar med 0 när allt gick att ta, alla larm är bedömda, inga fel kom i sidans konsol och ingen skärm från förra versionen har försvunnit. Annars 1. 2 är fel i kommandot.`;
 const FLAGGOR = ['efter', 'fore', 'ut', 'repo', 'spelmapp', 'skarmar', 'storlek', 'sprak', 'webb', 'samtidigt', 'skala', 'tolerans', 'lista', 'bedomda', 'playwright', 'webbl', 'server'], ENSAMMA = ['fortsatt', 'latt', 'malad', 'hjalp', 'help'];
 function argument(a) { const o = {}; for (let i = 0; i < a.length; i++) { const k = a[i].replace(/^--/, ''); if (!a[i].startsWith('--')) throw new Error('Okänt: ' + a[i]); if (ENSAMMA.includes(k)) o[k] = true; else if (FLAGGOR.includes(k)) { if (a[i + 1] == null || a[i + 1].startsWith('--')) throw new Error(`--${k} behöver ett värde`); o[k] = a[++i]; } else throw new Error('Okänt val: --' + k); } return o; }
 
@@ -70,7 +70,9 @@ module.exports = {granska, avtryck, dagbok};
 
 // skärmar som inte gick att nå sägs rakt ut, annars ser en rad som tyst har tappat halva striden ut som en lyckad körning
 function saknas(rader) { const M = new Map(); for (const r of rader) if (r.efter && r.efter.saknas) M.set(r.id, [...(M.get(r.id) || []), r]); return M.size ? '\nFinns inte i den granskade versionen:' + [...M].map(([id, L]) => `\n  ${id} (${L.length}): ${L[0].efter.saknas}${L.some(r => r.fore && !r.fore.saknas) ? '  FANNS FÖRE' : ''}`).join('') : ''; }
+// fel i sidans konsol, samma fel en gång med skärmarna där det kom
+function konsolfel(rader) { const M = new Map(); for (const r of rader) for (const f of new Set(r.efter && r.efter.fel || [])) M.set(f, [...(M.get(f) || []), r.nyckel]); const L = [...M]; return L.length ? '\nFel i sidan:' + L.slice(0, 20).map(([f, n]) => `\n  ${f}  (${n.length}: ${n.slice(0, 3).join(', ')}${n.length > 3 ? ' …' : ''})`).join('') + (L.length > 20 ? `\n  och ${L.length - 20} till, se rapporten` : '') : ''; }
 if (require.main === module) (async () => {
   let o; try { o = argument(process.argv.slice(2)); } catch (e) { console.error(e.message + '\n\n' + HJALP); process.exit(2); } if (o.hjalp || o.help || !o.efter || !o.ut) { console.log(HJALP); process.exit(o.hjalp || o.help ? 0 : 2); }
-  avbryt(o); try { const {summa:s, rader} = await granska(o, t => console.log(t)); console.log(`${saknas(rader)}\n${s.bilder} bilder${o.fore ? `, ${s.andrade} ändrade, ${s.nya} nya larm, ${s.borta} larm borta` : ''}, ${s.saknas} skärmar finns inte, ${s.trasiga} gick inte att ta\nLarm (olika): ${s.unika.fel} fel i spelet, ${s.unika.avsikt} avsiktliga, ${s.unika.falskt} falska, ${s.unika['obedömt']} obedömda\nÖppna ${path.join(path.resolve(o.ut), 'index.html')}`); process.exit(s.trasiga || s.larm['obedömt'] ? 1 : 0); } catch (e) { console.error(e.message); process.exit(2); }
+  avbryt(o); try { const {summa:s, rader} = await granska(o, t => console.log(t)); console.log(`${saknas(rader)}${konsolfel(rader)}\n${s.bilder} bilder${o.fore ? `, ${s.andrade} ändrade, ${s.nya} nya larm, ${s.borta} larm borta` : ''}, ${s.saknas} skärmar finns inte${s.bortfall ? ` (${s.bortfall} fanns före)` : ''}, ${s.konsol} med fel i konsolen, ${s.trasiga} gick inte att ta\nLarm (olika): ${s.unika.fel} fel i spelet, ${s.unika.avsikt} avsiktliga, ${s.unika.falskt} falska, ${s.unika['obedömt']} obedömda\nÖppna ${path.join(path.resolve(o.ut), 'index.html')}`); process.exit(s.trasiga || s.larm['obedömt'] || s.bortfall || s.konsol ? 1 : 0); } catch (e) { console.error(e.message); process.exit(2); }
 })();

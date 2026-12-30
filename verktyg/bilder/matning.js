@@ -1,7 +1,8 @@
 // Körs i sidan när skärmen står still. Mäter i stället för att titta: kapad text, täckta knappar, rutor över varandra och för breda sidor.
 // Ger {larm:[{sort, el, mot, text, matt, r:[x, y, b, h]}], rutor:[{n, r, t}]}. rutor används för att säga i ord vad som har ändrats mellan två versioner.
 // Text som ritas på en duk (kartans skyltar, siffrorna i striden) syns inte för mätningen, bara i bilden.
-window.__matning = bredd => {
+// synas: väljare för sådant som måste synas utan att rulla, till exempel klockan i en fråga (fältet synas i skarmar.js)
+window.__matning = (bredd, synas) => {
 'use strict';
 const B = innerWidth, H = innerHeight, larm = new Map(), stil = new Map(), st = e => { let s = stil.get(e); if (!s) stil.set(e, s = getComputedStyle(e)); return s; };
 const HEL = '[aria-modal=true],[role=dialog],.ov', KLICK = 'button,a[href],input,select,textarea,summary,[role=button],[role=tab],[data-kop],label:has(input)';
@@ -64,6 +65,25 @@ for (const [a, b, s] of par) if (!par.some(([c, d]) => (c !== a || d !== b) && (
 // två texter i samma ruta som går in i varandra
 for (let i = 0; i < rader.length; i++) for (let j = i + 1; j < rader.length; j++) { const a = rader[i], b = rader[j]; if (a.e === b.e || a.hem !== b.hem || a.e.contains(b.e) || b.e.contains(a.e)) continue; const s = snitt(a.r, b.r), h = Math.min(a.r.b - a.r.t, b.r.b - b.r.t); if (s.r - s.l > 4 && s.b - s.t > .45 * h && yta(snitt(s, synlig(a.e))) > 20 && yta(snitt(s, synlig(b.e))) > 20) saga('text på text', a.e, b.e, s, `${Math.round(s.r - s.l)} × ${Math.round(s.b - s.t)} px`); }
 
+// text som täcks av något, även av en knapp i samma ruta. Rutor som redan står som par ovan nämns inte igen.
+// Medan punkterna provas tar allt emot tryck, annars hoppar träffen över det som bara visas
+const allt = document.createElement('style'); allt.textContent = '*{pointer-events:auto!important}';
+const malad = z => { const s = st(z); return z.ownerSVGElement ? s.fill !== 'none' && +s.fillOpacity > .25 : alfa(s.backgroundColor) > .25 || /url\(/.test(s.backgroundImage) || /^(IMG|CANVAS|VIDEO)$/.test(z.tagName) || z.matches(KLICK) && arRuta(z); };
+const fast = (m, e) => { for (let p = m; p && !p.contains(e); p = p.parentElement) if (st(p).position === 'sticky') return true; return false; };
+const tackt = [], skar = rader.map(q => klipp(q.e, true)); document.head.append(allt);
+for (const [i, {e, r}] of rader.entries()) {
+  const K = skar[i]; let v = snitt(r, {l:0, t:0, r:B, b:H}); for (const k of K) v = snitt(v, {l:k.x ? k.r.l : v.l, t:k.y ? k.r.t : v.t, r:k.x ? k.r.r : v.r, b:k.y ? k.r.b : v.b}); if (v.r - v.l < 4 || v.b - v.t < 4) continue;
+  const n = Math.max(2, Math.ceil((v.r - v.l) / 5)), steg = (v.r - v.l) / n, av = new Map();
+  for (let i = 0; i < n; i++) { const T = [];
+    for (const y of [.3, .5, .7]) { const L = document.elementsFromPoint(v.l + steg * (i + .5), v.t + (v.b - v.t) * y), j = L.findIndex(z => z === e || e.contains(z)); if (j < 1) continue; const z = L.slice(0, j).find(z => !z.contains(e) && syns(z) && malad(z)); if (z) T.push(z); }
+    if (T.length > 1) av.set(T[0], (av.get(T[0]) || 0) + 1); }
+  for (const [z, antal] of av) { const px = antal * steg; if (px < 6) continue; const h = hel(z); if (h && !h.contains(e)) continue;
+    let m = z; for (let p = z; p && p !== document.body && !p.contains(e); p = p.parentElement) if (arRuta(p) || p.id) m = p;
+    if (fast(m, e) || K.some(k => (k.x === 'mjuk' || k.y === 'mjuk') && !k.p.contains(m)) || par.some(([a, b]) => a.e.contains(e) && b.e.contains(z) || b.e.contains(e) && a.e.contains(z))) continue;
+    tackt.push([e, m, v, `${Math.round(px)} av ${Math.round(v.r - v.l)} px`]); }
+}
+allt.remove(); for (const q of tackt) saga('täckt text', ...q);
+
 // ---- 4. för brett
 const d = document.documentElement; if (B > bredd + 1) saga('bredare än fönstret', d, '', {l:0, t:0, r:B, b:20}, `${B} i stället för ${bredd} px`, ''); if (d.scrollWidth > B + 1) saga('bredare än fönstret', d, '', {l:0, t:0, r:B, b:20}, `${d.scrollWidth} av ${B} px`, '');
 for (const e of alla) if (/auto|scroll/.test(st(e).overflowX) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 20) saga('rullar i sidled', e, '', synlig(e), `${e.scrollWidth} px innehåll i ${e.clientWidth} px`);
@@ -71,6 +91,9 @@ for (const e of alla) if (/auto|scroll/.test(st(e).overflowX) && e.scrollWidth >
 const last = e => st(e).pointerEvents === 'none' && [...e.children].every(c => st(c).pointerEvents === 'none');
 // låga rutor där något ligger gömt: de går att rulla, men det märks inte
 for (const e of alla) if (/auto|scroll/.test(st(e).overflowY) && !last(e) && e.clientHeight < 120 && e.clientHeight > 20 && e.scrollHeight > e.clientHeight + 8 && !e.matches('textarea,select')) saga('gömt i låg ruta', e, '', synlig(e), `${e.scrollHeight - e.clientHeight} px göms, ${e.clientHeight} px syns`);
+// det som måste synas utan att rulla
+for (const v of synas || []) { const L = [...document.querySelectorAll(v)].filter(e => syns(e) && !dold(e)); if (!L.length) { larm.set('måste synas|' + v, {sort:'måste synas', el:v, mot:'', matt:'finns inte på skärmen', text:'', r:[0, 0, B, 20], antal:1}); continue; }
+  for (const e of L) { const r = box(e), s = synlig(e), del = yta(r) ? yta(s) / yta(r) : 0, t = del > .1 && traff((s.l + s.r) / 2, (s.t + s.b) / 2); if (del < .9) saga('måste synas', e, '', r, `${Math.round(100 * del)} % syns utan att rulla`); else if (t && t !== e && !e.contains(t) && !t.contains(e)) saga('måste synas', e, t, r, 'täckt'); } }
 // ---- 5. bilder som inte kom fram
 for (const e of alla) if (e.tagName === 'IMG' && e.complete && !e.naturalWidth) saga('bild saknas', e, '', box(e), '', e.getAttribute('src'));
 

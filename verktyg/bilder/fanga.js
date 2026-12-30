@@ -86,7 +86,7 @@ async function enBild(brw, webb, o, k, w, sprak, L) {
     if (lage && k.fortsatt !== false) { await s.klick('#s1'); const mal = k.malad || o.malad; await s.ga(400); if (mal) await s.vanta(() => !spel.MK || spel.phase !== 'plan' || /pa|reserv/.test(spel.MK.lage), 'den målade kartan', 60000); if (mal && await s.js(() => !spel.MK || spel.MK.lage !== 'pa')) ut.anm.push('den målade kartan gick inte att visa, bilden har den enkla'); }
     if (k.steg) await k.steg(s, {sprak, storlek:w}); await s.js(() => document.fonts.ready.then(() => 0)); await s.ga(500);
     ut.anm.push(...s.anm);
-    const m = await p.evaluate(([kod, b]) => { (0, eval)(kod); return __matning(b); }, [fs.readFileSync(path.join(HAR, 'matning.js'), 'utf8'), w.w]); ut.larm = m.larm; ut.rutor = m.rutor;
+    const m = await p.evaluate(([kod, b, synas]) => { (0, eval)(kod); return __matning(b, synas); }, [fs.readFileSync(path.join(HAR, 'matning.js'), 'utf8'), w.w, k.synas || []]); ut.larm = m.larm; ut.rutor = m.rutor;
     ut.maska = await s.js(L => L.flatMap(v => [...document.querySelectorAll(v)].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); })), (k.maska || []).map(m => m[0]));
     ut.fil = ut.nyckel + '.png'; await p.screenshot({path:path.join(o.ut, ut.fil), animations:'disabled', caret:'hide', timeout:120000});
   } catch (e) { if (e instanceof Saknas) ut.saknas = e.message; else ut.trasig = String(e && e.message || e).split('\n')[0].slice(0, 300); } finally { if (srv) srv.stang(); if (ctx) await ctx.close().catch(() => {}); }
@@ -96,9 +96,9 @@ async function enBild(brw, webb, o, k, w, sprak, L) {
 // En webbläsare som startas om när den har stannat eller blivit avstängd av något annat på datorn. Efter fem omstarter ges felet vidare
 const STANGD = /has been closed|crashed|Target closed|Connection closed|browser has disconnected/i;
 function hallbar(webb, logg = () => {}) {
-  let vantar = null, starter = 0;
+  let vantar = null, starter = 0, haft = false, startfel = null;
   const hamta = async () => { const b = vantar && await vantar.catch(() => null); if (b && b.isConnected()) return b; if (vantar && starter > 5) throw new Error(`${webb} har stannat ${starter} gånger och startas inte om igen`); return null; };
-  let ko = Promise.resolve(); const sida = () => ko = ko.catch(() => {}).then(async () => { const b = await hamta(); if (b) return b; if (starter++) logg(`${webb} stannade och startas om`); vantar = webblasare(webb); return vantar; });
+  let ko = Promise.resolve(); const sida = () => ko = ko.catch(() => {}).then(async () => { if (startfel) throw startfel; const b = await hamta(); if (b) return b; if (starter++) logg(`${webb} stannade och startas om`); vantar = webblasare(webb); try { await vantar; haft = true; } catch (e) { if (!haft) startfel = e; throw e; } return vantar; }); // har den aldrig startat är det inget stopp, utan samma fel till alla
   return {sida, stang:async () => { const b = vantar && await vantar.catch(() => null); if (b) await b.close().catch(() => {}); }};
 }
 

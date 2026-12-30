@@ -39,6 +39,8 @@ Alla platser spelas av datorn. Målet är 45–55 % per rike med två furstar oc
 - **SKILLNAD** är säker och stor nog att märkas. *Säker men liten* finns, men är under 1 procentenhet, eller för annat än andelar under 2 % av värdet eller 0,05.
 - *Osäker* betyder utanför sin egen marginal. Tabellen har ett femtiotal mått, så ett par sådana väntas av ren slump. Mät igen med nya frön (`--fro 100001`) innan du tror på dem.
 - *För liten för att betyda något* bevisar inte att versionerna är lika. Marginalen visar hur stor en skillnad fortfarande kan vara.
+- **Går något parti fel** börjar det korta svaret med att mätningen inte går att lita på, och kommandot slutar med 1. En krasch som beror på läget gör urvalet snett, så rätta motorn och mät igen.
+- *Säkert inom* och *säkert utanför* målet räknas med en bredare marginal än den i tabellen, eftersom flera riken prövas samtidigt (med fyra riken 1,27 gånger så bred).
 - Bestäm antalet partier i förväg. Den som spelar vidare tills något blir säkert får falska larm.
 - Med 4 000 partier är marginalen ungefär ±1,4 procentenheter för ett rike och ±1,9 för skillnaden mellan två versioner.
 
