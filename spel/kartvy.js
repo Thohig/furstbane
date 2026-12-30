@@ -12,7 +12,7 @@
 //                S.miljoval (frivillig, från servern): tecknen för de miljöer som finns i partiet, så att bara de hämtas. Kusten visas först när vattnet intill är sett (strandsikt)
 //                Miljön är bara utseende och beror aldrig på terrängen. vy.miljotext är texten som marken målades efter. await Kartvy.miljobilder(S) före ny() hämtar bilderna som partiet behöver
 //   opt.namn, opt.linjer, opt.vaj (fanorna rör sig)
-// Tillägg för spelet (görs av bygg/kartvy.py):
+// Tillägg för spelet. Den här filen är källan och ändras här: koncept/kartprov/kartvy.js är det äldre provet och saknar tilläggen:
 //   opt.sedd     styr nu även marken: osedda hexar är platta och tomma i höjdfältet, så att varken berg, skuggor, stränder, träd eller vägar röjer dem. vy.nysikt() läser om den.
 //   opt.synlig   i => sant om hexen syns just nu; annars ritas husen mörkare
 //   opt.agare    stadens nummer => ägare (under marschen gäller läget före)
@@ -605,7 +605,8 @@ function siktlager(S, T, W, H, sedd, ram) {
   const hexat = (x, y, inne) => { const q = Math.round(y / DY); let b = -1, bd = 9; for (let j = q - 1; j <= q + 1; j++) { const f = .5 * (j & 1), c = Math.round(x / DX - f), d = (x - DX * (c + f)) ** 2 + (y - DY * j) ** 2; if (d < bd) { bd = d; b = inne ? kl(j, 0, H - 1) * W + kl(c, 0, W - 1) : j < 0 || c < 0 || j >= H || c >= W ? -1 : j * W + c; } } return b; };
   for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) hx[o] = hexat(x0 + (i + .5) / G, y0 + (j + .5) / G, true);
   const c = 6, gw = Math.ceil((ram[2] - ram[0]) / c), gh = Math.ceil((ram[3] - ram[1]) / c), hex = new Int16Array(gw * gh), tackt = new Uint8Array(gw * gh).fill(1);
-  for (let j = 0, o = 0; j < gh; j++) for (let i = 0; i < gw; i++, o++) hex[o] = hexat((ram[0] + (i + .5) * c) / Q, (ram[1] + (j + .5) * c) / Q / K);
+  // utanför kartan gäller närmaste hex, så att dimman inte kryper in från kanten
+  for (let j = 0, o = 0; j < gh; j++) for (let i = 0; i < gw; i++, o++) hex[o] = hexat((ram[0] + (i + .5) * c) / Q, (ram[1] + (j + .5) * c) / Q / K, true);
   const sikt = {c, w:gw, h:gh, x0:ram[0], y0:ram[1], hex, tackt, sett, visad:new Uint8Array(N), version:0, rader:null, bytta:[], hexat};
   // lägger in ett omräknat stycke U. in_ = [i0, j0, i1, j1] är den del av det som gäller, (a, b) hörnet av U i hela rutnätet. Redan sedda hexar där något märkbart ändrades läggs i andrade
   sikt.byt = (U, a, b, in_, andrade) => {
@@ -646,7 +647,8 @@ function ny(cv, S, opt = {}) {
   const klar = Uint8Array.from(S.map, t => t !== '?'), vaxer = klar.includes(0);
   const t0 = performance.now(), hus = husen(S, W), glant = [...hus, ...gladen(S, W, H, hus)], nat = vagnat(S, W, H, NB, hus), utan = ATTA.filter(k => hamtad[k] !== 1), okand = S.map.includes('?'), miljotext = () => root.Miljo && root.Miljo.tvang || (typeof S.miljo === 'string' ? S.miljo : okand && root.Miljo ? root.Miljo.for(S, W, H) : undefined), T = terrang({...S, utan, miljo:miljotext()}, W, H, NB, nat, hus, glant); T.berg_ = opt.bergdelar; if (opt.bergdelar) T.Z = T.Z.map(z => Math.min(z, .2));
   const t1 = performance.now(); let P = plantera(S, T, W, H, NB, opt, glant), t2 = performance.now(); const nyatrad = () => sikt.hel(() => { P = plantera({...S, map:S.map.map((t, i) => klar[i] ? t : '?')}, T, W, H, NB, opt, glant); });
-  const X0 = -DX / 2 * Q - 125, X1 = DX * W * Q + 115, Y0 = -(R + 1) * Q * K - 12, Y1 = (DY * (H - 1) + R) * Q * K + 50;
+  // KAM: den yta kameran håller sig till. Det målade når lite längre, så att träd och berg i de yttersta raderna får plats även ovanför kartans kant
+  const KAM = [-DX / 2 * Q - 125, -(R + 1) * Q * K - 12, DX * W * Q + 115, (DY * (H - 1) + R) * Q * K + 50], ut_ = opt.sedd ? [60, 78, 60, 24] : [0, 0, 0, 0], X0 = KAM[0] - ut_[0], Y0 = KAM[1] - ut_[1], X1 = KAM[2] + ut_[2], Y1 = KAM[3] + ut_[3];
   const sikt = opt.sedd ? siktlager(S, T, W, H, i => opt.sedd(i) && klar[i], [X0, Y0, X1, Y1]) : null; if (sikt) { sikt.las(); sikt.visad.set(sikt.sett); }
   // träden syns när hexen de står i är sedd; en dunge täcker flera hexar och väntar på alla
   const strandsikt = () => {
@@ -656,7 +658,7 @@ function ny(cv, S, opt = {}) {
   const tradsikt = () => { if (!sikt) return; strandsikt(); const s = (x, y) => { const q = Math.round(y / DY); let b = -1, bd = 9; for (let j = q - 1; j <= q + 1; j++) { const f = .5 * (j & 1), c = Math.round(x / DX - f), d = (x - DX * (c + f)) ** 2 + (y - DY * j) ** 2; if (d < bd) { bd = d; b = kl(j, 0, H - 1) * W + kl(c, 0, W - 1); } } return sikt.sett[b]; }; for (const p of P) { const r = p.d.b > .6 ? p.d.b * p.s * .55 : 0; p.dold = !(s(p.gx, p.gy) && (!r || s(p.gx - r, p.gy) && s(p.gx + r, p.gy) && s(p.gx, p.gy - r * .7) && s(p.gx, p.gy + r * .7)) && (p.kust === undefined || !T.strand || T.strand[p.kust] === 'k')); p.Y = (p.gy - T.hojd(p.gx, p.gy)) * Q * K; } P.sort((a, b) => a.Y - b.Y); };
   let fore = [], vantar = 0, tappat = 0; const tomma = new Map();
   const bitar = new Map(), tak = opt.minne || (Math.min(screen.width, screen.height) < 700 ? 56 : 150); let klocka = 0, dpr = 1, cw = 0, ch = 0, mark = null, bild_ = 0, slut = false, flyg = null, glT = null, vajar = 0, skyltar = null;
-  const kamera = {x:(X0 + X1) / 2, y:(Y0 + Y1) / 2, z:1};
+  const kamera = {x:(KAM[0] + KAM[2]) / 2, y:(KAM[1] + KAM[3]) / 2, z:1};
   function kartytor() {
     if (!startaGL()) throw new Error('WebGL 2 gick förlorat'); gl.useProgram(pr); laddaYtor();
     if (glT && glT.gl === gl) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glT.a); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, glT.h); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, glT.v); gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, glT.m); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, glT.m2); if (T.nykust) { T.nykust = false; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, T.w, T.h, gl.RGBA, gl.UNSIGNED_BYTE, T.M2); }
@@ -688,7 +690,7 @@ function ny(cv, S, opt = {}) {
   const niva = () => { const e = kamera.z * dpr; let n = NIV.findIndex(s => s >= e * .8); return n < 0 ? NIV.length - 1 : n; };
   const syns = n => { const v = B / NIV[n], a = cw / 2 / kamera.z, b = ch / 2 / kamera.z, o = [], nx = Math.ceil((X1 - X0) / v), ny_ = Math.ceil((Y1 - Y0) / v); for (let j = Math.max(0, Math.floor((kamera.y - b - Y0) / v)); j < ny_ && Y0 + j * v < kamera.y + b; j++) for (let i = Math.max(0, Math.floor((kamera.x - a - X0) / v)); i < nx && X0 + i * v < kamera.x + a; i++) o.push([i, j]); return o; };
   const alla = n => { const v = B / NIV[n], o = []; for (let j = 0; j * v < Y1 - Y0; j++) for (let i = 0; i * v < X1 - X0; i++) o.push([i, j]); return o; };
-  const klam = (x, y, z, m) => { const f = (v, a, b, h) => b - a < 2 * h ? (a + b) / 2 : kl(v, a + h, b - h); m = m || (opt.marg ? opt.marg() : {l:0, r:0, t:0, b:opt.botten || 0}); return [f(x, X0 - m.l / z, X1 + m.r / z, cw / 2 / z), f(y, Y0 - m.t / z, Y1 + m.b / z, ch / 2 / z)]; };
+  const klam = (x, y, z, m) => { const f = (v, a, b, h) => b - a < 2 * h ? (a + b) / 2 : kl(v, a + h, b - h); m = m || (opt.marg ? opt.marg() : {l:0, r:0, t:0, b:opt.botten || 0}); return [f(x, KAM[0] - m.l / z, KAM[2] + m.r / z, cw / 2 / z), f(y, KAM[1] - m.t / z, KAM[3] + m.b / z, ch / 2 / z)]; };
   function hall() { kamera.z = kl(kamera.z, opt.minz, opt.maxz); [kamera.x, kamera.y] = klam(kamera.x, kamera.y, kamera.z); }
   // ---- lagret ovanpå de färdiga bitarna: hus och opt.foremal på djupet, sedan opt.over och namnskyltar
   const qh = Q / D.q, sedd = i => !sikt || !!sikt.visad[i], kvarhus = h => h.stad ? sedd(h.i) : sedd(h.i) && S.sites.some(x => x.i === h.i && x.kind === 'ruin' && !x.grav && !x.done), hylla = {};
