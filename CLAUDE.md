@@ -37,6 +37,7 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 | `motor/` | Motorn i TypeScript, den enda källan för reglerna på sidan och på servern. Så ändras och provas den: `motor/LAS-MIG.md` |
 | `bygg.mjs` | Bygger allt som är härlett ur motorn, och med `sida` och `paket` även det som läggs ut |
 | `prova.mjs`, `lagg-ut.mjs` | Proven och utläggningen med varsitt kommando, se `prov/PROVA.md`. Webbläsarproven ligger i `prov/webb/` |
+| `verktyg/felsok.mjs`, `verktyg/felsok/` | Felsökningsläget: ett parti i valfritt läge på den egna datorn, inspelat och uppspelat steg för steg, se `verktyg/felsok/LAS-MIG.md`. Får aldrig följa med i det som läggs ut |
 | `deploy/`, `verktyg/sida/` | Utläggningen, se `deploy/STEG.md` |
 | `koncept/` | Skript som målar och tecknar bilderna, med prov och granskningsbilder |
 | `blender/` | Blender-skript. Kör dem genom `rendera.py`, se överst i filen |

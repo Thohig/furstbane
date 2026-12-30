@@ -37,11 +37,12 @@ Insyn:
 Allmänt:
   --version <V>     en commit eller en mapp i stället för den här mappen
   --mot <V>         (kolla) en andra version, som skillnaden visas mot, värde för värde
+  --fran <n>        (kolla) bortse från skillnader före det steget
   --tak <s>         (kolla) så länge får ett steg ta innan det räknas som att det har hängt sig (förvalt 20)
   --ut <mapp>       banden (förvalt ut/felsok, som git inte tar med)
 
 Koder: 0 klart och lika. 1 något skiljer sig, gav fel eller hängde sig. 2 kommandot eller filen var fel.`;
-const MED = ['tur', 'rike', 'furstar', 'manniskor', 'langd', 'fro', 'skarm', 'sprak', 'storlek', 'steg', 'runda', 'handelse', 'spelare', 'mot-steg', 'version', 'mot', 'tak', 'ut'], UTAN = ['strid', 'utan-klocka', 'tips', 'enkel', 'oppna', 'server', 'hjalp', 'help'];
+const MED = ['tur', 'rike', 'furstar', 'manniskor', 'langd', 'fro', 'skarm', 'sprak', 'storlek', 'steg', 'runda', 'handelse', 'spelare', 'mot-steg', 'version', 'mot', 'tak', 'fran', 'ut'], UTAN = ['strid', 'utan-klocka', 'tips', 'enkel', 'oppna', 'server', 'hjalp', 'help'];
 class Fel extends Error {}
 
 export function argument(a) {
@@ -51,7 +52,7 @@ export function argument(a) {
     if (UTAN.includes(k) && !r.length) o[k] = true; else if (MED.includes(k)) { const x = r.length ? r.join('=') : a[++i]; if (x === undefined || !r.length && x.startsWith('--')) throw new Fel(`--${k} behöver ett värde`); o[k] = x; } else throw new Fel(`okänt val: --${k}`);
   }
   const tal = (k, min, max) => { if (o[k] === undefined) return; const n = Number(o[k]); if (!Number.isInteger(n) || n < min || n > max) throw new Fel(`--${k} ska vara ett tal från ${min} till ${max}`); o[k] = n; };
-  tal('tur', 1, 99); tal('furstar', 2, 4); tal('manniskor', 1, 4); tal('fro', 0, 1e9); tal('steg', 0, 1e6); tal('runda', 0, 99); tal('spelare', 0, 3); tal('mot-steg', 0, 1e6); tal('tak', 1, 3600);
+  tal('tur', 1, 99); tal('furstar', 2, 4); tal('manniskor', 1, 4); tal('fro', 0, 1e9); tal('steg', 0, 1e6); tal('runda', 0, 99); tal('spelare', 0, 3); tal('mot-steg', 0, 1e6); tal('tak', 1, 3600); tal('fran', 0, 1e6);
   if (o.rike !== undefined) { const r = RIKEN.indexOf(o.rike.toLowerCase().replace(/ö/g, 'o')); o.rike = r >= 0 ? r : /^[0-3]$/.test(o.rike) ? +o.rike : (() => { throw new Fel(`--rike ska vara ${RIKEN.join(', ')} eller 0-3`); })(); }
   for (const [k, L] of [['langd', ['normal', 'kort']], ['sprak', ['sv', 'en']]]) if (o[k] !== undefined && !L.includes(o[k])) throw new Fel(`--${k} ska vara ${L.join(' eller ')}`);
   if (o.storlek !== undefined) { const m = /^(\d{3,4})x(\d{3,4})$/.exec(o.storlek); if (!m) throw new Fel('--storlek ska vara till exempel 390x844'); o.storlek = { id: o.storlek, w: +m[1], h: +m[2] }; }
@@ -59,7 +60,7 @@ export function argument(a) {
   const [vad = 'nytt', fil, ...mer] = ord; if (!['nytt', 'oppna', 'kolla', 'visa', 'insyn', 'skarmar'].includes(vad)) throw new Fel(`okänt: ${vad}`); if (mer.length) throw new Fel(`okänt: ${mer.join(' ')}`);
   if (['oppna', 'kolla', 'visa', 'insyn'].includes(vad) !== !!fil) throw new Fel(fil ? `${vad} tar ingen fil` : `${vad} behöver en fil`);
   // ett val som inte gör något ska inte se ut som att det gjorde det
-  const NYTT = ['strid', 'rike', 'furstar', 'manniskor', 'langd', 'fro'], VART = ['steg', 'runda', 'handelse'], SIDAN = ['sprak', 'storlek', 'tips', 'enkel', 'oppna'], far = { nytt: o.skarm ? ['skarm', 'sprak', 'storlek', 'oppna', 'enkel', 'version', 'ut'] : [...NYTT, 'tur', 'utan-klocka', ...SIDAN, 'version', 'ut'], oppna: [...VART, 'tur', 'server', 'utan-klocka', ...SIDAN, 'version', 'ut'], kolla: ['version', 'mot', 'tak'], visa: [...VART, 'tur', 'spelare', 'mot-steg', 'version'], insyn: ['version', 'oppna'], skarmar: [] }[vad];
+  const NYTT = ['strid', 'rike', 'furstar', 'manniskor', 'langd', 'fro'], VART = ['steg', 'runda', 'handelse'], SIDAN = ['sprak', 'storlek', 'tips', 'enkel', 'oppna'], far = { nytt: o.skarm ? ['skarm', 'sprak', 'storlek', 'oppna', 'enkel', 'version', 'ut'] : [...NYTT, 'tur', 'utan-klocka', ...SIDAN, 'version', 'ut'], oppna: [...VART, 'tur', 'server', 'utan-klocka', ...SIDAN, 'version', 'ut'], kolla: ['version', 'mot', 'tak', 'fran'], visa: [...VART, 'tur', 'spelare', 'mot-steg', 'version'], insyn: ['version', 'oppna'], skarmar: [] }[vad];
   const fel = Object.keys(o).filter(k => !far.includes(k) && !/^hj?[ae]lp$/.test(k)); if (fel.length) throw new Fel(`${fel.map(k => `--${k}`).join(' och ')} går inte ihop med ${o.skarm ? '--skarm' : vad}`);
   return { vad, fil, ...o };
 }
@@ -138,14 +139,21 @@ async function kolla(o) {
 }
 async function kollaHar(o) {
   const b = bandet(o.fil), v = await hamta(o.version), sist = b.steg.at(-1); const foreSteg = s => new Promise(r => process.send({ n: s.n }, r));
-  // meddelandet före varje steg måste hinna ut innan steget börjar, därför ett steg i taget
-  const { Band, skiljer } = await import('./felsok/band.mjs'); await foreSteg(b.steg[0]); let band = new Band(v, b.huvud), forsta = null, fel = [];
-  for (let k = 0; ;) { const r = band.resultat, s = b.steg[k], x = skiljer(s, r); if (r.fel) fel.push(`steg ${k} (${beskriv(s.e)}): ${r.fel}`); if (x) { forsta = { n: k, e: s.e, ...x, fel: r.fel }; break; } if (!b.steg[++k]) break; await foreSteg(b.steg[k]); band.kor(b.steg[k].e, b.steg[k].nu); }
+  // meddelandet före varje steg måste hinna ut innan steget börjar, därför ett steg i taget. Efter första skillnaden fortsätter det tills en spelare märker något
+  const { Band, skiljer } = await import('./felsok/band.mjs'); await foreSteg(b.steg[0]); const band = new Band(v, b.huvud), fel = []; let forsta = null, markt = null;
+  for (let k = 0; ;) {
+    const r = band.resultat, s = b.steg[k], x = skiljer(s, r); if (r.fel && !forsta) fel.push(`steg ${k} (${beskriv(s.e)}): ${r.fel}`);
+    if (x && k >= (o.fran ?? 0)) { const y = { n: k, e: s.e, ...x, fel: r.fel }; if (!forsta) { forsta = y; sag(`SKILJER SIG: ${skiljerText(y)}Bandet gjordes med koden ${b.huvud.version.kod}, det här är ${v.kod} (${v.text}).`); } if (x.ut) { markt = y; break; } }
+    if (!b.steg[++k]) break; await foreSteg(b.steg[k]); band.kor(b.steg[k].e, b.steg[k].nu);
+  }
   if (forsta) {
-    sag(`SKILJER SIG: ${skiljerText(forsta)}Bandet gjordes med koden ${b.huvud.version.kod}, det här är ${v.kod} (${v.text}).`);
-    if (o.mot) { const m = await hamta(o.mot), u = [m, v].map(x => new Uppspelare(x, b)), [A, B] = u.map(x => x.steg(forsta.n)); sag(`\nLäget efter steg ${forsta.n}, från ${m.text}${u[0].rad(forsta.n).stammer ? '' : ' (som inte heller stämmer med bandet)'} till ${v.text}:\n${skillnadText(A.d, B.d)}`);
-      for (const p of B.d.l.manniskor) { const t = x => x.ut.filter(([q]) => q === p).map(([, t]) => JSON.parse(t)); const L = skillnadText(t(A), t(B), 40); if (!L.includes('inget skiljer')) sag(`Skickat till spelare ${p}: ${t(A).map(x => x.t).join(' ') || 'inget'}  ->  ${t(B).map(x => x.t).join(' ') || 'inget'}\n${L}`); } }
-    else sag('Lägg till --mot=<versionen som bandet gjordes med> för att se skillnaden värde för värde.');
+    if (markt && markt.n > forsta.n) sag(`Det som skickas till spelarna skiljer först i steg ${markt.n} (${beskriv(markt.e)}). På bandet: ${markt.utslag?.join(', ') || 'inget'}`); else if (!markt) sag('Det som skickas till spelarna är lika i alla steg.');
+    if (!o.mot) { sag('Lägg till --mot=<versionen som bandet gjordes med> för att se skillnaden värde för värde.'); return 1; }
+    const m = await hamta(o.mot), u = [m, v].map(x => new Uppspelare(x, b));
+    for (const n of new Set([forsta.n, ...(markt ? [markt.n] : [])])) {
+      const [A, B] = u.map(x => x.steg(n)); sag(`\nLäget efter steg ${n}, från ${m.text}${u[0].rad(n).stammer ? '' : ' (som inte heller stämmer med bandet)'} till ${v.text}:\n${skillnadText(A.d, B.d)}`);
+      for (const p of B.d.l.manniskor) { const t = x => x.ut.filter(([q]) => q === p).map(([, t]) => JSON.parse(t)), sorter = x => t(x).map(x => x.t).join(' ') || 'inget'; const L = skillnadText(t(A), t(B), 40); if (!L.includes('inget skiljer')) sag(`Skickat till spelare ${p}: ${sorter(A)}  ->  ${sorter(B)}\n${L}`); }
+    }
     return 1;
   }
   if (sist.ofullstandigt) sag(`Bandet slutar mitt i steg ${sist.n} (${beskriv(sist.e)}), men här gick det att köra klart.`);

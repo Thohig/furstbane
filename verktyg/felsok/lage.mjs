@@ -14,7 +14,12 @@ export function nyttHuvud(v, { fro = 1, furstar = 4, manniskor = 1, rike = 0, la
 }
 
 /** Datorn spelar alla platser, genom samma meddelanden som sidan skickar, tills till(l) är sant eller partiet är slut. Svarar om det blev så */
-export function spelaFram(l, till, { hogst = 20_000 } = {}) {
+export function spelaFram(l, till, val) {
+  try { return fram(l, till, val); } catch (e) {
+    const s = l.steg.findLast(s => s.fel); throw new Error(`${e.message}${s ? `\nSteg ${s.n} (${beskriv(s.e)}) gav felet: ${s.fel}` : ''}${l.fil ? `\nBandet dit: ${l.fil}` : ''}`, { cause: e });
+  }
+}
+function fram(l, till, { hogst = 20_000 } = {}) {
   const b = l.band, kor = e => l.kor(e), alla = b.d.l.manniskor; for (const p of alla) if (!b.anslutna.has(p)) kor({ t: 'anslut', p });
   for (let k = 0; k < hogst; k++) {
     b.lugn(kor); const { d, parti } = b; if (till(b)) return true; if (d.fas === 'slut' || b.borta) return false;

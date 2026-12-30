@@ -11,6 +11,8 @@ ROT=$PWD
 T=$(mktemp -d); trap 'rm -rf "${T:?}"' EXIT
 M="${KLART:-$T/paket}"; mkdir -p "$M"
 sh deploy/packa.sh "$T/p.tgz"
+# innan proven läggs bredvid: felsökningsläget får inte följa med i det som läggs ut
+mkdir "$T/bara"; tar -xzf "$T/p.tgz" -C "$T/bara"; sh deploy/utan-felsok.sh "$T/bara"
 tar -xzf "$T/p.tgz" -C "$M"
 # proven startar och läser filer med .ts i namnet: peka om dem också
 mkdir "$T/prov"

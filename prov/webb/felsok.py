@@ -77,6 +77,11 @@ with sync_playwright() as p:
         elif VAD == 'webbparti':
             f = T + '/parti.json'; shutil.copy(ROT + '/verktyg/bilder/lagen/mitt.json', f); v = Verktyg('oppna', f, '--enkel'); a = v.vanta(r'(http://\S+)')[1]; s = sida(a); s.wait_for_function('window.spel && spel.S'); s.locator('#s1').click(); s.wait_for_function('spel.S.turn > 1'); tur = s.evaluate('spel.S.turn'); kolla('partiet är framme i sidan', tur > 1); s.context.close(); v.stang()
             v = Verktyg('oppna', f, '--server', '--enkel'); a = v.vanta(r'Spelare 0:\s+(\S+)')[1]; band = v.vanta(r'Bandet:\s+(\S+)')[1]; s = sida(a); s.wait_for_function(f'window.spel && spel.K.nat && spel.S && spel.S.turn === {tur}', timeout=60000); kolla('och som parti på servern, i samma tur', True); bild(s, 'server'); s.wait_for_timeout(1500); s.context.close(); v.stang(); kod, ut = kommando('kolla', band); kolla('det spelas in', kod == 0, ut)
+            # serverns egen fil, som den ligger i bandets start, och ett band som öppnas vid en tur och spelas vidare
+            d = T + '/abc123.json'; json.dump(json.loads(open(band, encoding='utf-8').readline())['start']['d'], open(d, 'w', encoding='utf-8'))
+            for vad, val in (('serverns fil', [d]), ('ett band', [band, '--steg', '1'])):
+                v = Verktyg('oppna', *val, '--enkel'); s = sida(v.vanta(r'Spelare 0:\s+(\S+)')[1]); s.wait_for_function(f'window.spel && spel.K.nat && spel.S && spel.S.turn === {tur}', timeout=60000); s.wait_for_function("spel.phase === 'plan'"); s.wait_for_timeout(1500); s.locator('#bEnd').click(); s.wait_for_function("() => { const d = [...document.querySelectorAll('#dlg:not([hidden]) [data-v]')]; if (d.length) d[0].click(); return spel.F || spel.S.turn > %d || spel.phase !== 'plan'; }" % tur, timeout=60000, polling=300)
+                s.wait_for_timeout(1500); nytt = v.vanta(r'Bandet:\s+(\S+)')[1]; s.context.close(); v.stang(); kod, ut = kommando('kolla', nytt); kolla(f'{vad} öppnas, spelas vidare och spelas in', kod == 0 and '"t":"klar"' in open(nytt, encoding='utf-8').read(), ut)
         else: kolla('okänt prov', False, VAD)
         kolla('inga fel i webbläsaren', not konsol, konsol[:5])
     except Exception as e: kolla('provet gick klart', False, repr(e) + (v.ut if v else ''))
