@@ -92,7 +92,7 @@ node verktyg/bilder/lagebygge.js spel
 
 ## Flerspelets skärmar
 
-Skärmar med `fler` tas mot en riktig server på den egna datorn. `fler.js` startar en process per bild, `flerserver.mjs`, med versionens egen kod i `server/`, `delat/` och `ts-foremal/`. Den lyssnar på en ledig port, sparar inget och kontaktar ingen annan. Spelets mapp ska ha servern bredvid sig, annars pekas den ut med `--server M`. Utan server hoppas skärmarna över.
+Skärmar med `fler` tas mot en riktig server på den egna datorn. `fler.js` startar en process per bild, `flerserver.mjs`, med versionens egen kod i `server/`, `delat/` och `motor/` (`ts-foremal/` i äldre versioner). Den lyssnar på en ledig port, sparar inget och kontaktar ingen annan. Spelets mapp ska ha servern bredvid sig, annars pekas den ut med `--server M`. Utan server hoppas skärmarna över.
 
 ```
 {id:'fler-vantar', namn:'Flerspel, väntan på andra', fler:'order', steg:async s => { await iparti(s); await klarmed(s); await natrad(s); }},

@@ -75,9 +75,9 @@ function omraknat() {
   ok(lika, 'måtten stämmer med en egen räkning'); ok(guld < 1e-6, 'allt guld är bokfört, men ' + guld + ' saknas');
 }
 
-// Köpen i spelets riktiga motor. En kopia av motorn antecknar själv varje köp i Math.KOP, och måtten ska säga samma sak. Provas även med 2 och 3 furstar i flermotorn.
+// Köpen i spelets riktiga motor. En kopia av motorn antecknar själv varje köp i Math.KOP, och måtten ska säga samma sak. Provas även med 2 och 3 furstar, i äldre versioner med flermotor.js.
 function kopen() {
-  const FLER = path.join(path.dirname(MOTOR), 'flermotor.js'), id = n => MATT.findIndex(m => m.id === n), KROKAR = [[/(gold -= (n \* R\.vaktPris \* U\[t\]\.lead);)/, "$1 Math.KOP.push(['vakt', p, $2, s.turn]);"], [/(function hyra\([^{]*\{[^}]*?gold -= (n \* legoPris\([\w.]+\));)/, "$1 Math.KOP.push(['lego', a.owner, $2, s.turn]);"], [/(k\.varor\[n\] = null;)/, "$1 Math.KOP.push(['kopman', a.owner, g, s.turn]);"]];
+  const EGEN = path.join(path.dirname(MOTOR), 'flermotor.js'), FLER = fs.existsSync(EGEN) ? EGEN : MOTOR, id = n => MATT.findIndex(m => m.id === n), KROKAR = [[/(gold -= (n \* R\.vaktPris \* U\[t\]\.lead);)/, "$1 Math.KOP.push(['vakt', p, $2, s.turn]);"], [/(function hyra\([^{]*\{[^}]*?gold -= (n \* legoPris\([\w.]+\));)/, "$1 Math.KOP.push(['lego', a.owner, $2, s.turn]);"], [/(k\.varor\[n\] = null;)/, "$1 Math.KOP.push(['kopman', a.owner, g, s.turn]);"]];
   for (const [fil, furstar, langd] of [[MOTOR, 4, 'normal'], [FLER, 4, 'normal'], [FLER, 3, 'normal'], [FLER, 2, 'normal'], [FLER, 2, 'kort']]) {
     if (!fs.existsSync(fil)) { console.log('  hoppar över flermotorn: filen finns inte'); break; }
     const namn = `${path.basename(fil)}, ${furstar} furstar, ${langd}`, kalla = motor.hamta(fil), v = {furstar, langd}; if (!motor.motorMed(kalla, v).forstark) { console.log('  hoppar över köpen: motorn har inga'); break; }

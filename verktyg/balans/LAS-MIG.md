@@ -12,7 +12,7 @@ Raden jämför motorn på `main` (A) med den i arbetsmappen (B). En motor är en
 | --- | --- |
 | `--partier 2000` | antal per version. Välj jämna fyrtal, så får rikena lika många partier på varje plats (24 med tre furstar, 12 med två) |
 | `--langd kort` | kort parti. Annars normalt |
-| `--furstar 3` | 2, 3 eller 4. För 2 och 3 behövs flerspelets motor, `spel/flermotor.js`, eftersom ensamspelets bara har fyra |
+| `--furstar 3` | 2, 3 eller 4. I äldre versioner behövs `spel/flermotor.js` för 2 och 3 |
 | `--fro 1` | första fröet. Partierna får fröna därefter, samma i A och B |
 | `--processer 4` | ändrar bara tiden, aldrig siffrorna |
 | `--ut mapp` | var allt sparas. Annars en mapp i `verktyg/balans/ut/`, som git hoppar över |
@@ -27,8 +27,8 @@ Avbryts körningen: kör samma kommando igen, så fortsätter den. Färdiga part
 ## Två och tre furstar
 
 ```sh
-node verktyg/balans/balans.js main:spel/flermotor.js spel/flermotor.js --furstar 2 --partier 2400
-node verktyg/balans/balans.js spel/flermotor.js --furstar 3 --langd kort --partier 2400
+node verktyg/balans/balans.js main:spel/engine.js spel/engine.js --furstar 2 --partier 2400
+node verktyg/balans/balans.js spel/engine.js --furstar 3 --langd kort --partier 2400
 ```
 
 Alla platser spelas av datorn. Målet är 45–55 % per rike med två furstar och 31–36 % med tre, om inget annat anges med `--mal`. Varje rike är med i hälften respektive tre fjärdedelar av partierna, så marginalen per rike är större än med fyra.
