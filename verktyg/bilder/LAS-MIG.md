@@ -11,6 +11,13 @@ npm install -g playwright
 npx playwright install chromium
 ```
 
+Finns Playwright någon annanstans, eller webbläsarna på en egen plats, sägs det med ett val eller en miljövariabel:
+
+| Val | Miljövariabel | Vad |
+| --- | --- | --- |
+| `--playwright M` | `BILD_PLAYWRIGHT` | mappen med Playwright, även Pythons (`.venv/lib/python3.x/site-packages/playwright`) |
+| `--webbl F` | `BILD_WEBBL` | en `webbl.py` vars `EXE` säger var chromium, firefox och webkit ligger |
+
 Kör sedan från repots rot. Lägg resultatet utanför repot.
 
 ```
@@ -31,8 +38,23 @@ node verktyg/bilder/granska.js --fore main --efter . --ut ../granskning
 | Bara telefon på svenska | `--storlek 390x844,844x390 --sprak sv` |
 | Snabbt, utan målad karta | `--latt` |
 | En annan webbläsare | `--webb firefox` eller `--webb webkit` |
+| Bara flerspelet | `--skarmar "fler-*"` |
+| Fortsätt efter ett avbrott | samma kommando och `--fortsatt` |
+| Gör om bara rapporten | `--fore M/fore --efter M/efter --ut M2` |
 
 `node verktyg/bilder/granska.js --hjalp` visar alla val. Kommandot slutar med 0 när alla bilder gick att ta och alla larm är bedömda, annars med 1. 2 betyder att kommandot var fel.
+
+De skärmar som inte finns i versionen räknas upp sist, och har skärmen funnits i den förra versionen står det FANNS FÖRE. Läs den listan: en rad som har tappat skärmar har inte granskat dem.
+
+## Avbrott
+
+Varje färdig bild antecknas direkt i `pagaende.jsonl`. Avbryts körningen, till exempel med ctrl-c eller av en tidsgräns, säger verktyget det och var. `--fortsatt` tar då bara de bilder som fattas och gör sedan rapporten. Har spelet, servern, verktyget eller valen ändrats sedan avbrottet tas alla bilder om. Stannar webbläsaren av sig själv startas den om.
+
+Hela raden tar runt tio minuter på en lugn dator. Kör den därför i bakgrunden, inte med en kort tidsgräns. Tidigare gav en tidsgräns felet "Target page, context or browser has been closed", eftersom Playwright stängde webbläsaren när signalen kom medan verktyget fortsatte.
+
+## Webbläsarna
+
+Jämför bara bilder från samma webbläsare. I Firefox finns inget mobilläge, så telefonens skärmar har rätt storlek och pekskärm men räknas som en smal dator. Ljudet är alltid av.
 
 Utan grafikkort är den målade kartan långsam. Därför har de flesta skärmar den enkla kartan, och några få den målade. Har datorn ett grafikkort ger `--malad` den målade kartan överallt.
 
@@ -52,7 +74,7 @@ Verktyget mäter i sidan: kapad text, text utanför sin ruta, täckta knappar, r
 
 ## Ny skärm
 
-Alla skärmar står i `skarmar.js`, och fälten förklaras överst i filen. En skärm som inte finns i en version hoppas över och stoppar inget. Flerspelets skärmar läggs till på samma sätt: `sida` och `adress` styr vad som laddas, och `forbered` kan låtsas vara servern.
+Alla skärmar står i `skarmar.js`, och fälten förklaras överst i filen. En skärm som inte finns i en version hoppas över och stoppar inget.
 
 ```
 {id:'furstar', namn:'Furstarna', lage:'mitt', steg:s => verktyg(s, '#bFurst')},
@@ -64,6 +86,20 @@ Alla skärmar står i `skarmar.js`, och fälten förklaras överst i filen. En s
 node verktyg/bilder/lagebygge.js spel
 ```
 
+`strid`, `nederlag`, `flera` och `kista` beror på vad datorn gör när spelaren trycker på Klar. Ger datorn andra order än när läget sparades byggs läget om av sig självt med versionens motor, vilket tar upp till en halv minut. Spara då nya lägen.
+
+## Flerspelets skärmar
+
+Skärmar med `fler` tas mot en riktig server på den egna datorn. `fler.js` startar en process per bild, `flerserver.mjs`, med versionens egen kod i `server/`, `delat/` och `ts-foremal/`. Den lyssnar på en ledig port, sparar inget och kontaktar ingen annan. Spelets mapp ska ha servern bredvid sig, annars pekas den ut med `--server M`. Utan server hoppas skärmarna över.
+
+```
+{id:'fler-vantar', namn:'Flerspel, väntan på andra', fler:'order', steg:async s => { await iparti(s); await klarmed(s); await natrad(s); }},
+```
+
+`fler` är en uppställning i `STALL` i `flerserver.mjs`: vilka spel som finns, vilka som sitter där och hur partiet ser ut. `s.gor(namn)` låter något hända hos servern eller de andra spelarna, se `GOR`. Sidans och serverns tid går i takt, och meddelanden lämnas till spelet först när allt har kommit fram, så klockorna visar samma sekund varje gång. Pausen ställs in direkt i partiet, eftersom det annars tar flera turer utan order att komma dit. Resten går den vanliga vägen genom servern.
+
+Node behöver kunna läsa TypeScript (22.18 eller nyare från nodejs.org).
+
 ## Samma bild varje gång
 
 `klocka.js` körs i sidan före spelet. Tiden står still tills verktyget flyttar fram den, slumpen är fast, bilderna laddas i samma ordning och ljudet är avstängt. Rörelser är nedtonade. Två körningar av samma version ska därför ge noll skillnader. Rör sig något ändå kan det undantas med `maska` på skärmen.
@@ -74,4 +110,4 @@ node verktyg/bilder/lagebygge.js spel
 node verktyg/bilder/prov.js
 ```
 
-Tar ungefär en halv minut och ska sluta med "bildgranskning ok". Det lägger in fel i en kopia av spelet och ser att de upptäcks.
+Tar två till fyra minuter och ska sluta med "bildgranskning ok". Det lägger in fel i en kopia av spelet och ser att de upptäcks, avbryter en körning och fortsätter den, stänger webbläsaren mitt i jämförelsen och tar flerspelets skärmar två gånger.
