@@ -54,7 +54,7 @@ Hela raden är runt 550 bilder och tar tio minuter till en halvtimme, beroende p
 
 ## Webbläsarna
 
-Jämför bara bilder från samma webbläsare. I Firefox finns inget mobilläge, så telefonens skärmar har rätt storlek och pekskärm men räknas som en smal dator. Ljudet är alltid av.
+Jämför bara bilder från samma webbläsare. I WebKit kan förminskade bilder någon gång få lite olika kanter mellan två körningar, utan att något har ändrats. I Firefox finns inget mobilläge, så telefonens skärmar har rätt storlek och pekskärm men räknas som en smal dator. Ljudet är alltid av.
 
 Utan grafikkort är den målade kartan långsam. Därför har de flesta skärmar den enkla kartan, och några få den målade. Har datorn ett grafikkort ger `--malad` den målade kartan överallt.
 
