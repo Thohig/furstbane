@@ -37,6 +37,8 @@ module.exports = [
   {id:'start-sparat', namn:'Startskärmen med ett sparat parti', lage:'mitt', fortsatt:false},
   {id:'rike', namn:'Val av rike', steg:async s => { await s.klick('#s2'); }},
   {id:'rike-nere', namn:'Val av rike, rullat längst ned', steg:async s => { await s.klick('#s2'); await s.js(() => { const d = document.querySelector('#dlg'); d.scrollTop = d.scrollHeight; }); }},
+  {id:'motdatorn', namn:'Mot datorn: antal furstar, nivå och längd', fler:'tomt', steg:async s => { await s.klick('#s2'); await s.vanta(() => document.querySelector('#dlg .fac'), 'valet av rike'); await s.ga(400); }},
+  {id:'motdatorn-nere', namn:'Mot datorn, rullat längst ned', fler:'tomt', steg:async s => { await s.klick('#s2'); await s.vanta(() => document.querySelector('#dlg .fac'), 'valet av rike'); await s.js(() => { const d = document.querySelector('#dlg'); d.scrollTop = d.scrollHeight; }); await s.ga(400); }},
   {id:'ljud', namn:'Ljudpanelen från startskärmen', steg:s => s.klick('#start .ljk')},
   {id:'regler-vinna', namn:'Regler: Vinna', steg:flik(0)}, {id:'regler-kartan', namn:'Regler: Kartan', steg:flik(1)}, {id:'regler-striden', namn:'Regler: Striden', steg:flik(2)}, {id:'regler-hjaltar', namn:'Regler: Hjältar', steg:flik(3)},
   {id:'regler-nere', namn:'Regler i ett parti, rullat längst ned', lage:'mitt', steg:async s => { await verktyg(s, '#bHelp'); await s.js(() => { const d = document.querySelector('#dlg'); d.scrollTop = d.scrollHeight; }); }},

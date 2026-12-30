@@ -10,9 +10,9 @@
 /* WebKit lägger annars rubriken i en egen ruta bredvid det första valet */
 #dlg .langd legend{grid-column:1/-1}
 /* antalet datorfurstar i valet av rike: rubriken och tre korta val på en rad, så att rikena får plats */
-#dlg .langd.datorer{grid-template-columns:minmax(max-content,1fr) repeat(3,minmax(0,1fr));align-items:center}.langd.datorer label{align-items:center;padding:7px 10px}.langd.datorer input{margin:0}
-@media(max-width:560px){#dlg .langd.datorer{grid-template-columns:repeat(3,minmax(0,1fr))}#dlg .langd.datorer>b{grid-column:1/-1}}
-@media(min-width:900px) and (max-height:940px){#dlg>div:has(.datorer){margin:14px auto;padding:20px 34px;gap:10px}#dlg>div:has(.datorer) h2{font-size:34px}#dlg>div:has(.datorer) .langd label{padding-block:6px}}
+#dlg .langd.datorer{grid-template-columns:minmax(13.5em,1.4fr) repeat(3,minmax(0,1fr));align-items:center}.langd.datorer label{align-items:center;padding:7px 10px}.langd.datorer input{margin:0}
+@media(max-width:560px){#dlg .langd.datorer{grid-template-columns:repeat(3,minmax(0,1fr))}#dlg .langd.datorer>b{grid-column:1/-1}.langd.datorer label{gap:7px;padding-inline:8px 6px}}
+@media(min-width:900px) and (max-height:940px){#dlg>div:has(.datorer){margin:14px auto;padding:20px 34px;gap:10px}#dlg>div:has(.datorer) h2{font-size:34px}#dlg>div:has(.datorer) .langd label{padding-block:6px}#dlg>div:has(.datorer.niva){max-width:820px}#dlg>div:has(.datorer.niva) .facs{grid-template-columns:1fr 1fr}#dlg>div:has(.datorer.niva) .fac img{height:134px;object-fit:contain}}
 @media(max-height:560px){#oppna h2{display:none}#oppna{margin-bottom:8px}#start.fv #oppna button{min-height:46px;padding:3px 12px;font-size:16px}#oppna small{font-size:14px}}
 /* ---- rutan */
 #fler{z-index:7;display:flex;padding:14px;background:rgba(18,7,13,.42)}#fler[hidden]{display:none}

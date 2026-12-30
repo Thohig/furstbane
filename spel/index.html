@@ -685,7 +685,7 @@ const langdval = () => `<fieldset class="langd"><legend>${txt('start.langd')}</l
 // hur många furstar datorn styr. Tre är förvalt, som i det gamla ensamspelet
 const datorval = () => `<div class="langd datorer" role="radiogroup" aria-labelledby="dRub"><b id="dRub">${txt('start.datorer')}</b>${[1, 2, 3].map(n => `<label><input type="radio" name="datorer" value="${n}" ${n === 3 ? 'checked' : ''}><span><b>${n}</b></span></label>`).join('')}</div>`;
 // hur svår datorn är. Normal är förvalt
-const nivaval = () => `<div class="langd datorer" role="radiogroup" aria-labelledby="nRub"><b id="nRub">${txt('niva.rubrik')}</b>${['latt', 'normal', 'svar'].map(n => `<label><input type="radio" name="niva" value="${n}" ${n === 'normal' ? 'checked' : ''}><span><b>${txt('niva.' + n)}</b></span></label>`).join('')}</div>`;
+const nivaval = () => `<div class="langd datorer niva" role="radiogroup" aria-labelledby="nRub"><b id="nRub">${txt('niva.rubrik')}</b>${['latt', 'normal', 'svar'].map(n => `<label><input type="radio" name="niva" value="${n}" ${n === 'normal' ? 'checked' : ''}><span><b>${txt('niva.' + n)}</b></span></label>`).join('')}</div>`;
 function choose() {
   const p = dialog(`<div class="valhuvud"><h2>${txt('start.valj')}</h2><button data-v="nej">${txt('start.avbryt')}</button></div><p>${txt('start.valj.text')}</p>${datorval()}${nivaval()}${langdval()}<div class="facs">${[0,1,2,3].map(side4).join('')}</div>`), d = $('dlg'), vald = n => d.querySelector(`[name=${n}]:checked`)?.value, antal = () => 1 + +(vald('datorer') || 3);
   d.querySelectorAll('[name=datorer]').forEach(e => e.onchange = () => d.querySelectorAll('[data-langd]').forEach(s => { s.textContent = langdtext(s.dataset.langd, antal()); })); // partiets längd beror på antalet

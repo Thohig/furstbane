@@ -18,7 +18,7 @@ const ROT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TEST = ['node', '--test-reporter=tap'];
 
 // ---- serverns prov: varje prov/*.prov.ts är med av sig själv, även en ny fil som inte står här
-const SERVERSEK = { angrepp: 25, drift: 11, falska: 3, foremal: 200, fusk: 35, granskning: 40, kaos: 9, klientform: 13, klientlas: 8, klocka: 4, kop: 10, krasch: 12, lacka: 40, lackfel: 200, lager: 10, langd: 18, miljo: 10, natet: 28, order: 40, par: 1, parti: 10, protokoll: 1, rum: 1, segerrapport: 12, server: 3 };
+const SERVERSEK = { angrepp: 25, drift: 11, falska: 3, foremal: 200, fusk: 35, granskning: 40, kaos: 9, klientform: 13, klientlas: 8, klocka: 4, kop: 10, krasch: 12, lacka: 40, lackfel: 200, lager: 10, langd: 18, miljo: 10, natet: 28, niva: 30, order: 40, par: 1, parti: 10, protokoll: 1, rum: 1, segerrapport: 12, server: 3 };
 const SNABBA = ['drift', 'falska', 'kaos', 'klientform', 'klientlas', 'klocka', 'krasch', 'par', 'protokoll', 'rum', 'segerrapport', 'server'];
 // de långsamma delas i oberoende delar. Tillsammans provar delarna allt som filen provar när den körs hel
 const DELAR = {
@@ -44,7 +44,7 @@ const webb = [
   w('natet', 'faser', I, 'en', 90), w('natet', 'mot', T, 'sv', 45), w('natet', 'paus', D, 'en', 15), w('natet', 'oppet', L, 'sv', 135), w('natet', 'meny', T, 'en', 50),
   w('natet', 'omstart', D, 'en', 95), w('natet', 'tider', I, 'sv', 70), w('natet', 'hejda', T, 'en', 20), w('natet', 'slut', L, 'sv', 20),
   w('skarmar', 'nere', L, 'sv', 8), w('skarmar', 'lista', T, 'en', 9, { snabb: true }), w('skarmar', 'rum', L, 'sv', 12), w('skarmar', 'parti', T, 'sv', 30), w('skarmar', 'strid', D, 'en', 56), w('skarmar', 'tangent', D, 'sv', 6, { snabb: true }), w('skarmar', 'slut', I, 'en', 12),
-  w('tillagg', 'langd', T, 'sv', 11, { snabb: true }), w('tillagg', 'miljo', D, 'en', 12), w('tillagg', 'seger', L, 'en', 75), w('tillagg', 'segertid', T, 'sv', 117), w('tillagg', 'gammal', D, 'sv', 6),
+  w('tillagg', 'langd', T, 'sv', 11, { snabb: true }), w('tillagg', 'niva', D, 'en', 14), w('tillagg', 'niva', T, 'sv', 14, { snabb: true }), w('tillagg', 'miljo', D, 'en', 12), w('tillagg', 'seger', L, 'en', 75), w('tillagg', 'segertid', T, 'sv', 117), w('tillagg', 'gammal', D, 'sv', 6),
   ...['kopa', 'nekat', 'bruten', 'lott', 'vidare', 'slut', 'strid'].map((p, k) => w('kop', p, [D, T, L, I][k % 4], k % 2 ? 'en' : 'sv', 25)),
   ...['paneler', 'fragor', 'bruten', 'lamna', 'strid', 'stad', 'regler', 'valt'].map((p, k) => w('foremal', p, [T, L, D, I][k % 4], k % 2 ? 'sv' : 'en', 30)),
   w('skylt', 'skylt', L, 'sv', 55), w('stridrad', 'rad', L, 'sv', 20, { snabb: true }), w('stridrad', 'rad', T, 'en', 20), w('stridrad', 'rad', D, 'en', 20), w('stridrad', 'rad', I, 'sv', 20),

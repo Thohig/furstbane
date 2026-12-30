@@ -1,6 +1,7 @@
 """python3 tillagg.py <prov> [1440x900] [sv|en]      Kort parti, miljöerna, segerskärmen och gamla klienter i flerspel, mot den riktiga servern på den egna datorn.
 langd    valet när ett spel skapas, på startskärmen, i listan och i väntrummet, som värd och gäst. Partiet får talen och har inga uppdrag, och reglerna säger det
 miljo    miljön på det som är sett, på kartan och på slagfältet, i en marsch och efter en omladdning
+niva     datorns nivå: valet i Mot datorn och när ett spel skapas, i listan, i väntrummet som värd och gäst, och i partiet. Inget val när platserna står tomma
 seger    segerskärmen efter en egen strid: innehållet, klockan, knappen, Escape, stängd när marschen kommer, och inte en gång till
 segertid den stängs av sig själv när turens tid är ute, och turen går vidare
 gammal   klienten före ett protokollbyte mot den nya servern: beskedet att sidan ska laddas om
@@ -25,6 +26,21 @@ def langd(w):
     x = s.p.evaluate("() => { const S = spel.S, E = spel.K.E; return [S.karta.langd, E.MAXT, E.FRED, E.DIG, E.REGEL.uppOppna, S.upp.length, document.getElementById('tTurn').textContent, document.getElementById('tPc').textContent]; }"); kolla(x[:6] == ['kort', 18, 4, 6, 0, 0], f'partiet är kort: {x}'); s.titta('langd-tur1', 1200)
     if s.p.locator('#bMer').is_visible(): s.p.locator('#bMer').click()
     s.p.locator('#bHelp').click(); s.p.wait_for_timeout(300); H = s.p.evaluate("() => document.getElementById('dlg').textContent"); kolla('18' in H and '26' not in H and ' 6 ' in H, 'reglerna har det korta partiets tal' + ('' if '18' in H and '26' not in H and ' 6 ' in H else ': ' + '; '.join(H[max(0, m.start() - 60):m.end() + 40] for m in re.finditer(r'\d+', H))[:900])); kolla(not re.search('[Kk]aravan|[Cc]aravan', H), 'reglerna nämner inga uppdrag'); s.titta('langd-regler')
+
+def niva(w):
+    tyst_ny(robotar=3); styr('/robotskicka', r=0, m={'t':'skapa', 'antal':4, 'tomma':'ai', 'langd':'normal', 'niva':'svar', 'rike':None}); styr('/robotskicka', r=1, m={'t':'skapa', 'antal':3, 'tomma':'tom', 'langd':'normal', 'niva':'normal', 'rike':None}); time.sleep(1.2)
+    s = Skarm(w); s.p.locator('#s4').click(); s.vy('lista'); N = {k:s.t('niva.' + k) for k in ('latt', 'normal', 'svar')}; T = s.p.locator('.fSpel li').all_inner_texts(); fyller = s.t('niva.fyller', niva=N['svar'].lower()); kolla(sum(fyller in x for x in T) == 1 and all(fyller in x or not any(s.t('niva.fyller', niva=n.lower()) in x for n in N.values()) for x in T), f'nivån står bara i raden där datorn fyller platserna {T}'); s.titta('niva-lista')
+    s.p.locator('.fSpel li', has_text=fyller).locator('button').click(); s.vy('rum'); x = s.p.locator('.fNivarad'); x.wait_for(); kolla(N['svar'] in x.inner_text() and s.p.locator('[data-f^=niva-]').count() == 0, f'gästen ser nivån men inget val: {x.inner_text()!r}'); s.titta('niva-gast')
+    styr('/robotskicka', r=0, m={'t':'val', 'antal':4, 'tomma':'ai', 'langd':'normal', 'niva':'latt'}); s.p.wait_for_function("n => document.querySelector('.fNivarad').textContent.includes(n)", arg=N['latt']); kolla(True, 'värden byter: gästen ser det'); styr('/robotskicka', r=0, m={'t':'val', 'antal':4, 'tomma':'tom', 'langd':'normal', 'niva':'latt'}); s.p.wait_for_function("!document.querySelector('.fNivarad')"); kolla(True, 'tomma platser: ingen nivå'); s.f('lamna').click(); s.vy('lista')
+    s.f('skapa').click(); s.vy('skapa'); kolla(s.f('niva-normal').is_checked(), 'normal är förvalt'); s.f('tomma-tom').check(); s.p.wait_for_timeout(150); kolla(s.p.locator('[data-f^=niva-]').count() == 0, 'inget val när platserna står tomma'); s.titta('niva-skapa-tom'); s.f('tomma-ai').check(); s.f('niva-svar').check(); s.f('antal-3').check(); s.p.wait_for_timeout(100); kolla(s.f('niva-svar').is_checked(), 'valet ligger kvar när antalet ändras'); s.titta('niva-skapa')
+    s.f('skapa-ja').click(); s.vy('rum'); kolla(s.f('niva-svar').is_checked(), 'värden ser valet i väntrummet'); s.f('niva-latt').check(); s.p.wait_for_timeout(250); kolla(s.f('niva-latt').is_checked(), 'och kan ändra det'); s.titta('niva-vard'); i = s.p.evaluate("() => JSON.parse(localStorage.getItem('furstbane-plats')).id"); styr('/robotskicka', r=2, m={'t':'ga-in', 'id':i}); s.p.wait_for_function("!document.querySelector('[data-f=starta]').disabled"); s.p.wait_for_timeout(400); s.f('starta').click(); s.igang(); niva_i_partiet(s, 'latt', N, 'med andra')
+    # mot datorn
+    s = Skarm(w); s.p.locator('#s2').click(); s.p.locator('#dlg [name=niva]').first.wait_for(); kolla(s.p.locator('#dlg [name=niva]:checked').get_attribute('value') == 'normal', 'Mot datorn: normal är förvalt'); s.p.locator('#dlg [name=niva][value=normal]').focus(); s.p.keyboard.press('ArrowRight'); kolla(s.p.locator('#dlg [name=niva][value=svar]').is_checked(), 'piltangenterna väljer nivå'); s.titta('niva-mot-datorn'); s.p.locator('#dlg .fac').first.click(); s.igang(); niva_i_partiet(s, 'svar', N, 'mot datorn')
+
+def niva_i_partiet(s, n, N, var):
+    x = s.p.evaluate("() => [spel.S.karta.niva, JSON.stringify(spel.S.players).includes('niva'), JSON.stringify(spel.S.players).includes('tomt')]"); kolla(x == [n, False, False], f'{var}: partiet säger nivån, och inget om varje furste {x}'); s.p.wait_for_timeout(500)
+    if s.p.locator('#bMer').is_visible(): s.p.locator('#bMer').click()
+    s.p.locator('#bFurst').click(); s.p.locator('.nivarad').wait_for(); kolla(s.p.locator('.nivarad').inner_text() == s.t('niva.datorn', niva=N[n]), f"{var}: {s.p.locator('.nivarad').inner_text()!r}"); s.titta(f'niva-furstar-{n}')
 
 FARGER = "() => { const S = spel.S, t = [...S.miljo]; return {n:t.length, sedda:t.filter(x => x !== '?').length, fel:t.filter((x, i) => (x === '?') !== !S.seen[spel.jag][i]).length, slag:[...new Set(t)].sort().join('')}; }"
 def miljo(w):
