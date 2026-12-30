@@ -52,7 +52,7 @@ const vag: { [v: string]: (q: URLSearchParams, b: any) => unknown } = {
   },
   async '/skapa'(_q, b) { rob[0].k!.skicka({ t: 'skapa', antal: b.antal ?? 4, tomma: b.tomma ?? 'ai', langd: b.langd ?? 'normal', rike: null }); const { id } = await rob[0].k!.vanta('rum'); return { id }; },
   async '/in'(q) { for (const x of rob) if (!x.k!.alla.some(m => m.t === 'rum')) { x.k!.skicka({ t: 'ga-in', id: q.get('id')! }); await x.k!.vanta('rum'); } for (const x of rob) x.nyckel = x.k!.alla.flatMap(m => (m.t === 'valkommen' && m.nyckel ? [m.nyckel] : []))[0]; return {}; },
-  async '/omstart'(q) { await ner(); await new Promise(r => setTimeout(r, Number(q.get('ms') ?? 0))); await upp(); for (const [p, x] of rob.entries()) await robotIn(x, p); return {}; },
+  async '/omstart'(q) { await ner(); await new Promise<void>(r => setTimeout(r, Number(q.get('ms') ?? 0))); await upp(); for (const [p, x] of rob.entries()) await robotIn(x, p); return {}; },
   async '/ner'() { await ner(); return {}; }, async '/upp'() { await upp(); for (const [p, x] of rob.entries()) await robotIn(x, p); return {}; },
   '/klar'(q) { const P = parti()!; P.ta(Number(q.get('p') ?? 0), { t: 'klar', tur: P.d.l.S.turn, pa: true }); return {}; }, // marschen kommer utan att klienten har bett om det
   async '/tur'(q) { const P = parti()!; P.d.l.S.turn = Number(q.get('n')); P.d.l.bas = JSON.parse(JSON.stringify(P.d.l.S)); for (const [p, x] of rob.entries()) await robotIn(x, p); return {}; }, // hoppar fram till en viss tur

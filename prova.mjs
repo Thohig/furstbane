@@ -109,7 +109,7 @@ async function main(argv) {
   const { PROV, UTANFOR, berorda } = await import(pathToFileURL(join(ROT, 'prov/lista.mjs')).href);
   const huvud = git('rev-parse', 'HEAD'), onskad = varde('mot');
   // står man på main jämförs det med main på GitHub, annars vore inget ändrat
-  const mot = onskad ?? ['main', 'origin/main'].find(g => { const c = git('rev-parse', '--verify', '-q', `${g}^{commit}`); return c && (c !== huvud || g !== 'main'); });
+  const grenar = ['main', 'origin/main'].filter(g => git('rev-parse', '--verify', '-q', `${g}^{commit}`)), mot = onskad ?? grenar.find(g => git('rev-parse', g) !== huvud) ?? grenar[0];
   const bas = mot && git('rev-parse', '--verify', '-q', `${mot}^{commit}`), grund = bas && (git('merge-base', bas, 'HEAD') ?? bas);
   if (onskad && !bas) slut(`INGET PROVAT: hittar inte ${onskad}`);
   const lista = ord[0] === 'lista'; if (lista) ord.shift();

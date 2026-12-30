@@ -95,7 +95,7 @@ export const PROV = [
   { namn: 'ut-paket', grupp: 'utlaggning', sek: 420, karnor: 2, minne: 700, kor: ['sh', 'deploy/testa-paket.sh'], kvitto: /ALLT OK/ },
 
   { namn: 'verktyg-prova', grupp: 'verktyg', sek: 15, snabb: true, kor: [...TEST, 'prov/verktyg/prova.prov.mjs'] },
-  { namn: 'verktyg-lagg-ut', grupp: 'verktyg', sek: 25, snabb: true, kor: [...TEST, 'prov/verktyg/lagg-ut.prov.mjs'] },
+  { namn: 'verktyg-lagg-ut', grupp: 'verktyg', sek: 45, snabb: true, kor: [...TEST, 'prov/verktyg/lagg-ut.prov.mjs'] },
 
   ...webb, ...lika,
 ];

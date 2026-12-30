@@ -119,10 +119,15 @@ class Spelare {
     }
   }
   private async order(f: Flik, min: () => boolean): Promise<void> {
-    const { K } = f, { r } = this, tur = K.S.turn, ok = () => min() && K.far() && K.S.turn === tur; await f.vila(1 + r() * this.sen); if (!ok() || this.borta) return; K.har(); const E = K.E, S = K.S;
+    const { K } = f, { r } = this, tur = K.S.turn, ok = () => min() && K.far() && K.S.turn === tur; await f.vila(1 + r() * this.sen); if (!ok() || this.borta) return; K.har(); const E = K.E;
     // köpen läses med motorns funktioner ur klientens läge. Det de säger går ska servern godta
     const kop = async (o: any) => { const x = await K.order(o); rakna(x.ok ? o.o : `${o.o} ${x.kod}`); return x.ok; };
-    if (this.hyrForst) for (const a of E.heroes(S, K.jag)) { const l = E.legoFor(S, a).find((x: any) => x.max > 0); if (l && await kop({ o: 'hyra', a: a.id, i: l.i, n: 1 })) { this.hyrForst = false; break; } if (!ok()) return; }
+    // vyn med de vilda trupperna kommer först när förbindelsen är tillbaka. Turen tar inte slut under tiden, för spelaren är inte klar
+    while (this.hyrForst && ok()) {
+      const l = K.nat.lage === 'pa' ? E.heroes(K.S, K.jag).flatMap((a: any) => E.legoFor(K.S, a).filter((x: any) => x.max > 0).map((x: any) => ({ o: 'hyra', a: a.id, i: x.i, n: 1 })))[0] : null;
+      if (l && await kop(l)) this.hyrForst = false; else await f.vila(100);
+    }
+    if (!ok()) return; const S = K.S;
     for (const c of S.cities.filter((x: any) => x.owner === K.jag)) { const x = r() < .5 && E.vaktFor(S, K.jag, c.i)?.rader.find((y: any) => y.max > 0); if (x && ok()) { await kop({ o: 'vakt', i: c.i, slag: x.t, n: r.hel(1, x.max) }); break; } }
     for (const a of E.heroes(S, K.jag)) {
       if (!ok()) return; const f = S.kop?.sett[K.jag]?.find((x: any) => x && E.kopHinder(S, a, x) === null); if (f && await kop({ o: 'vara', a: a.id, f }) && r() < .3 && ok()) await kop({ o: 'angra-vara', a: a.id });

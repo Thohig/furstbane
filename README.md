@@ -24,14 +24,22 @@ python3 -m http.server 8000
 | `spel/` | Spelet. `engine.js` är reglerna, utan koppling till sidan, och byggs ur `motor/`. `index.html` är klienten |
 | `server/`, `delat/` | Flerspelets server och det den delar med klienten. Node 22 kör TypeScript som det är, utan byggsteg och utan paket |
 | `motor/` | Regelmotorn i TypeScript, den enda källan för reglerna. `node bygg.mjs` bygger `spel/engine.js` och serverns motor ur den |
-| `prov/` | Serverns prov |
+| `prov/` | Proven av servern, flerspelet i webbläsare och utläggningen. `node prova.mjs` kör dem som berörs, se `prov/PROVA.md` |
 | `deploy/` | Utläggningen av servern och sidan, se `deploy/STEG.md` |
 | `verktyg/sida/` | Vilka filer i `spel/` som läggs ut |
 | `koncept/` | Skript som målar och tecknar bilderna, med prov och granskningsbilder |
 | `blender/` | Blender-skript som bygger figurer, hus och landskap |
 | `artefakter/` | Tidigare skisser och prov, sparade som de var |
 
-Regler och texter provas med Node:
+Allt provas med ett kommando, som ser vad som är ändrat och väljer proven efter det. Sista raden säger om allt är rätt:
+
+```sh
+node prova.mjs             # proven som berörs av ändringarna mot main
+node prova.mjs snabbt      # de snabba
+node prova.mjs lista       # vad som skulle köras, och varför
+```
+
+Webbläsarproven kräver Python och Playwright. Mer står i `prov/PROVA.md`. Delarna för sig:
 
 ```sh
 node bygg.mjs              # efter en ändring i motor/engine.ts
@@ -43,6 +51,8 @@ sh deploy/testa.sh         # utläggningen, på den egna datorn
 sh deploy/testa-paket.sh   # serverns prov mot det packade paketet, utan TypeScript-stöd
 sh deploy/testa-sida.sh    # bygget av sidan, med en påhittad serveradress
 ```
+
+`node lagg-ut.mjs allt` går igenom en utläggning och säger vad som skulle hända. Den startar inget utan ägarens ja till just den committen, se `prov/PROVA.md`.
 
 Serverns adress står aldrig i repot. I `spel/index.html` är den tom, och då finns inte knappen "Spela med andra". Adressen sätts in när sidan byggs för utläggning.
 

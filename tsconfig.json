@@ -16,5 +16,5 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["delat/*.ts", "server/*.ts", "prov/*.ts"]
+  "include": ["delat/*.ts", "server/*.ts", "prov/*.ts", "prov/webb/*.ts"]
 }
