@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const HAR = __dirname, ROT = path.resolve(HAR, '../..'), SPEL = ROT + '/spel/', UT = HAR + '/pages/';
 const las = f => fs.readFileSync(SPEL + f, 'utf8'), orsak = new Map(), med = (f, varfor) => { if (!orsak.has(f)) orsak.set(f, varfor); };
 // 1. sidan, och allt den laddar med src och href
-med('index.html', 'sidan'); const sida = las('index.html');
+med('flermotor.js', 'sidor från före protokoll 5, se bygg.mjs'); med('index.html', 'sidan'); const sida = las('index.html');
 for (const m of sida.matchAll(/<(?:script|link|img)[^>]*?\b(?:src|href)="([^"$]+)"/g)) if (!/^(https?:|data:|\/\/)/.test(m[1])) med(m[1], 'index.html');
 for (const m of sida.matchAll(/\.src = '([^']+)'/g)) med(m[1], 'index.html');
 // det som stilmallarna hämtar (typsnitt), och typsnittens licenser, som måste följa med

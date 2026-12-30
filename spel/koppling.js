@@ -1,5 +1,5 @@
 // Kopplingen mellan klienten och partiet (PLAN.md avsnitt 6). Klienten ändrar aldrig läget själv: den ger order och väntar på svar.
-//   K = Koppling.lokal({S, jag, rapport, E})   motorn körs i webbläsaren. Så fungerar ensamspelet
+//   K = Koppling.lokal({S, jag, rapport, E})   motorn körs i webbläsaren. Bara för partier som sparades i webbläsaren medan ensamspelet fanns, och som bakgrund till startskärmen. Inga nya partier startas så
 //   K = Koppling.server({nyckel})              motorn körs på servern, se längre ned
 // Fälten:  typ, jag, S (läget), V (rutor som syns nu), E (motorn för partiets kartstorlek), rapport, hem (rutan kartan visar när inget annat gäller)
 //   order(o) → {ok, ny?}      o.o är marsch, stopp, grav, kop, ge, varva, losen, foremal, fynd, uppdrag eller lamna-uppdrag, med fälten i PLAN.md 3.3, eller vakt, vara, angra-vara och hyra (guldets köp)
@@ -112,13 +112,14 @@ function mot({S, E, jag}, i) {
   const a = S.armies.find(x => x.i === i && x.owner >= 0 && x.owner !== jag), c = E.cityAt(S, i);
   return a && E.vis(S, jag)[i] ? a.owner : c && c.owner >= 0 && c.owner !== jag && S.seen[jag][i] ? c.owner : -1;
 }
-// ---- flerspel
-//   K = Koppling.server({nyckel})             ansluter genast. Anropas bara när spelaren själv har valt flerspel
+// ---- servern: partier med andra och partier mot datorn (ensam)
+//   K = Koppling.server({nyckel})             ansluter genast. Anropas bara när spelaren själv har valt att spela
 // Utöver fälten ovan:
 //   fler: true, redo (löfte: S, V, E och jag finns), namn, parti (id), nat {lage, lange}, lage (serverns läge med frist), rum
-//   sag(m)                    skickar skapa, ga-in, rike, val, starta och lamna. Svarar false utan förbindelse
+//   ensam                     den enda människan i partiet: ingen klocka, ingen att vänta på, och Klar går inte att ångra eftersom marschen kommer direkt
+//   sag(m)                    skickar skapa, mot-datorn, ga-in, rike, val, starta och lamna. Svarar false utan förbindelse
 //   far()                     får spelaren ge order just nu?   klar(pa) går att ångra
-//   har(knapp)                spelaren rörde något (högst en gång per orderfas), eller tryckte på "Jag är här"
+//   har(knapp)                spelaren rörde något (högst en gång per orderfas, mot datorn var femte minut), eller tryckte på "Jag är här"
 //   igen(har)                 anslut nu, till exempel efter att servern har kopplat ned den som inget gjorde. har: säg genast "jag är här"
 //   kanAngra, bradskar        går klar att ångra? har servern gått vidare eller frågat något?
 //   finnsRunda(i)             en räknad runda väntar på att visas
@@ -128,7 +129,7 @@ function mot({S, E, jag}, i) {
 // marsch() ger också efter (arméerna när marschen är klar; S ändras först med nästa tur), frist, val och direkt (visa inte rörelsen), eller {hopp:true} när partiet redan är slut.
 // nastaRunda() ger {borta:true} när striden inte finns längre och {styr:true} när spelaren har fått tillbaka den. fragor(true) väntar inte.
 // Tider (frist) är performance.now() när tiden går ut, eller null. Allt som servern har gått förbi får ett svar direkt, så slingan fastnar aldrig.
-const PROTOKOLL = 5, PLATS = 'furstbane-plats', LADDAT = 'furstbane-laddat', VANTA = [1000, 2000, 4000, 8000, 15000], TYST = 45000, OPPNA = 12000, LANGE = 60000;
+const PROTOKOLL = 5, PLATS = 'furstbane-plats', LADDAT = 'furstbane-laddat', VANTA = [1000, 2000, 4000, 8000, 15000], TYST = 45000, LIV = 300000, OPPNA = 12000, LANGE = 60000;
 // Serverns adress, till exempel wss://…/furstbane. Tom: flerspel går inte att öppna
 let adress = '';
 const plats = () => { try { return JSON.parse(localStorage.getItem(PLATS)); } catch (e) { return null; } };
@@ -150,7 +151,7 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
   const sand = (namn, ...a) => { for (const f of lyss[namn] || []) f(...a); };
   let M = null, ws = null, varv = 0, senast = 0, forsok = 0, brutenNar = null, timer = 0, stangd = false, slutat = false;
   // En post per tur. nu är den som klienten visar, sen den som servern är i. steg säger var klienten är: 'order' eller 'strid'
-  let nu = null, sen = null, steg = 'order', vill = false, aktiv = false, missad = false, harTur = 0, villHar = false, nr = 0, klarRedo, osaker = 0;
+  let nu = null, sen = null, steg = 'order', vill = false, aktiv = false, missad = false, harTur = 0, harNar = 0, villHar = false, nr = 0, klarRedo, osaker = 0;
   const skickade = new Map(), oppna = new Map(); // skickade: orderns nummer → {o, svar, nekad}. En nekad order följs av eget, och svaret väntar på det, så att skälet går att räkna ut ur en vy som stämmer
 
   // ---- vänta: varje löfte är en fråga som ställs om efter varje meddelande
@@ -184,6 +185,7 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
   }, 1000);
 
   // ---- läget. S är samma objekt hela partiet, eftersom kartan och ljudet jämför det
+  const ensam = () => !!K.lage && K.lage.platser.filter(x => x.namn).length === 1;
   const jagLage = () => (K.lage && K.lage.platser.find(x => x.p === K.jag)) || {};
   // servern skickar bara det beställda målet. Vägen räknas på det spelaren ser, och osedd mark kostar som skog
   function vagen(a) {
@@ -217,7 +219,7 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
     if (steg === 'order' && !x.slut || forst) { nu = sen; seger = !forst && x.seger || null; nyttLage(); x.slut ? sattSlut(x.slut) : satt(x); if (forst) klarRedo(K); else sand('ny', true); } else sand('forbi');
   }
   function nyttLage() { vill = aktiv = !!jagLage().klar && !jagLage().taget; K.vantarAter = false; S.ask = null; oppna.clear(); }
-  function sattLage(l) { const fore = K.lage; K.lage = {...l, frist:frist(l.kvar)}; if (fore && jagLage().taget === false && (fore.platser.find(x => x.p === K.jag) || {}).taget) vill = false; if (steg === 'order' && nu === sen) typer(); sand('lage', K.lage, fore); }
+  function sattLage(l) { const fore = K.lage; K.lage = {...l, frist:frist(l.kvar)}; const pl = plats(); if (pl && pl.nyckel === nyckel && !!pl.ensam !== ensam()) try { localStorage.setItem(PLATS, JSON.stringify({...pl, ensam:ensam()})); } catch (e) {} /* startskärmen visar vad som går att fortsätta */ if (fore && jagLage().taget === false && (fore.platser.find(x => x.p === K.jag) || {}).taget) vill = false; if (steg === 'order' && nu === sen) typer(); sand('lage', K.lage, fore); }
 
   // ---- det servern skickar
   const TA = {
@@ -285,6 +287,7 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
     redo:new Promise(r => { klarRedo = r; }),
     get hem() { const c = S.cities.find(x => x.owner === K.jag), a = S.armies.find(x => x.owner === K.jag); return c ? c.i : a ? a.i : (K.E.H >> 1) * K.E.W + (K.E.W >> 1); },
     get jagLage() { return jagLage(); },
+    get ensam() { return ensam(); },
     get missad() { return missad; },
     get gavUpp() { return !!nu && nu.auto; }, // spelaren lät själv datorn ta striden, och det går inte att ångra
     sag:m => skicka(m),
@@ -294,12 +297,13 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
     far:() => steg === 'order' && !!K.lage && K.lage.fas === 'order' && !vill && !jagLage().taget,
     har(knapp) {
       if (knapp) { if (skicka({t:'har'})) { aktiv = true; harTur = sen ? sen.tur : 0; K.vantarAter = true; } return; }
+      if (ensam()) { if (nu_() - harNar > LIV && skicka({t:'har'})) harNar = nu_(); return; } // servern pausar partiet när den inget har hört på en halvtimme
       if (sen && steg === 'order' && K.lage.fas === 'order' && !jagLage().taget && harTur !== sen.tur && skicka({t:'har'})) { harTur = sen.tur; aktiv = true; }
     },
     igen(har) { if (stangd || K.nat.lage === 'pa') return; villHar = !!har; slutat = false; forsok = 0; brutenNar = null; anslut(); },
-    get kanAngra() { return steg === 'order' && vill && !forbi() && !nu.marsch && !jagLage().taget && K.lage.fas === 'order'; },
+    get kanAngra() { return !ensam() && steg === 'order' && vill && !forbi() && !nu.marsch && !jagLage().taget && K.lage.fas === 'order'; },
     /** servern har gått vidare eller frågar något: stå inte kvar i en strid som är slut */
-    get bradskar() { return forbi() || nu.fragor.length > 0; },
+    get bradskar() { return !ensam() && (forbi() || nu.fragor.length > 0); },
 
     order(o) {
       if (!K.far()) return Promise.resolve({ok:false, kod:'fas'}); const n = ++nr;

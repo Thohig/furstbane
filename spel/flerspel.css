@@ -5,6 +5,10 @@
 #start.fv #oppna button.go{background:#2b0f1bdd}#oppna b{grid-column:1;line-height:1.1}#oppna small{grid-column:1}#oppna small{font-weight:500;font-size:15px;color:#e6cfc4}#oppna em{grid-area:1/2/3/3;font-style:normal;color:var(--sg);text-decoration:underline;text-underline-offset:3px}
 #start.fv.hog #oppna{width:min(100% - 32px,460px);margin-bottom:10px}#start.fv.hog #oppna div{flex-direction:column;gap:6px}#start.fv.hog #oppna button{flex:0 0 auto;min-height:48px;padding:4px 12px;font-size:17px}
 #start.fv.hog nav #s4{flex-basis:100%}
+/* servern svarar inte */
+#oppna p{margin:0 auto 10px;max-width:640px;padding:10px 16px;font:700 clamp(17px,2.2vh,20px)/1.25 "Alegreya Sans",Candara,sans-serif;background:#160a12e0;border:1px solid var(--sg);border-radius:6px}#start.fv #oppna [data-f=s-igen]{display:block;flex:0 0 auto;text-align:center}
+/* antalet datorfurstar i valet av rike: tre korta val på en rad */
+#dlg .langd.datorer{grid-template-columns:repeat(3,minmax(0,1fr))}.langd.datorer label{align-items:center}.langd.datorer input{margin:0}
 @media(max-height:560px){#oppna h2{display:none}#oppna{margin-bottom:8px}#start.fv #oppna button{min-height:46px;padding:3px 12px;font-size:16px}#oppna small{font-size:14px}}
 /* ---- rutan */
 #fler{z-index:7;display:flex;padding:14px;background:rgba(18,7,13,.42)}#fler[hidden]{display:none}

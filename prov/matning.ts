@@ -23,15 +23,15 @@ const max = (l: number[]) => l.reduce((a, b) => Math.max(a, b), 0), summa = (l: 
 const f = (x: number, d = 1) => x.toFixed(d), rad = (l: number[]) => `median ${f(del(l, .5))}, 99 % ${f(del(l, .99))}, högst ${f(max(l))} ms (${l.length} st)`;
 const MB = (x: number) => `${f(x / 2 ** 20, 0)} MB`;
 
-interface Fall { partier?: number; manniskor?: number; vilande?: number; tank?: number; aldrig?: number; tider?: object; granser?: object; tung?: number; sek?: number; sparade?: number }
+interface Fall { partier?: number; manniskor?: number; vilande?: number; tank?: number; aldrig?: number; tider?: object; granser?: object; tung?: number; sek?: number; sparade?: number; /** partier mot datorn, hur ofta alla säger klar på en gång (ms), och sparade */ ensamma?: number; samtidigt?: number; ensamsparade?: number }
 /** Filer från ett parti nära slutet. De första pågår, resten är pausade */
-function laggSparade(mapp: string, antal: number, pagar: number): void {
-  const b = new Bord('MMMM', { k: 5, robotar: {} }); let sen = '';
+function laggSparade(mapp: string, antal: number, pagar: number, uppst = 'MMMM', namn = 'mat'): void {
+  const b = new Bord(uppst, { k: 5, robotar: {} }); let sen = '';
   b.in(...b.manniskor()); b.spela(5, () => { if (b.parti.d.fas === 'order') sen = b.sparat(); });
   for (let i = 0; i < antal; i++) {
     const d = JSON.parse(sen) as { id: string; andrad: number; paus: boolean; platser: { nyckelhash: string }[] };
-    d.id = `mat${String(i).padStart(3, '0')}`; d.andrad = Date.now(); d.paus = i >= pagar;
-    for (const [p, x] of d.platser.entries()) x.nyckelhash = createHash('sha256').update(`${i} ${p}`).digest('hex');
+    d.id = `${namn}${String(i).padStart(3, '0')}`; d.andrad = Date.now(); d.paus = i >= pagar;
+    for (const [p, x] of d.platser.entries()) x.nyckelhash = createHash('sha256').update(`${namn}${i} ${p}`).digest('hex');
     writeFileSync(`${mapp}/${d.id}.json`, JSON.stringify(d), { mode: 0o600 });
   }
   console.log(`  ${antal} filer på ${f(sen.length / 1000, 0)} kB från tur ${b.S.turn}`);
@@ -39,6 +39,7 @@ function laggSparade(mapp: string, antal: number, pagar: number): void {
 async function kor(namn: string, v: Fall): Promise<void> {
   const mapp = mkdtempSync(`${tmpdir()}/furstbane-mat-`);
   if (v.sparade) laggSparade(mapp, v.sparade, v.partier ? 0 : 40);
+  if (v.ensamsparade) laggSparade(mapp, v.ensamsparade, 0, 'MAAA', 'ens');
   const fran = performance.now(), s = barn('./matserver.ts', { PORT: `${PORT}`, FURSTBANE_DATA: mapp, TIDER: JSON.stringify(v.tider ?? {}), GRANSER: JSON.stringify(v.granser ?? {}) }, ['--expose-gc', ...(HEAP ? [`--max-old-space-size=${HEAP}`] : [])]);
   let uppe = false, rapport: Rapport | null = null, doda: string | null = null, robotslut: any = null, igang = false, stangd: { logg: string[] } | null = null;
   s.on('message', m => { if (m.port) uppe = true; else if (m.stangd) stangd = m; else rapport = m; });
@@ -61,8 +62,8 @@ async function kor(namn: string, v: Fall): Promise<void> {
       }
     })();
     if (BROMS) void (async () => { while (bromsar && !doda) { s.kill('SIGSTOP'); await vila(100 - BROMS); s.kill('SIGCONT'); await vila(BROMS); } s.kill('SIGCONT'); })();
-    if (v.partier || v.vilande) {
-      r = barn('./matrobotar.ts', { PORT: `${PORT}`, PARTIER: `${v.partier ?? 0}`, MANNISKOR: `${v.manniskor ?? 0}`, VILANDE: `${v.vilande ?? 0}`, TANK: `${v.tank ?? 0}`, ALDRIG: `${v.aldrig ?? 0}` });
+    if (v.partier || v.vilande || v.ensamma) {
+      r = barn('./matrobotar.ts', { PORT: `${PORT}`, PARTIER: `${v.partier ?? 0}`, MANNISKOR: `${v.manniskor ?? 0}`, VILANDE: `${v.vilande ?? 0}`, TANK: `${v.tank ?? 0}`, ALDRIG: `${v.aldrig ?? 0}`, ENSAMMA: `${v.ensamma ?? 0}`, SAMTIDIGT: `${v.samtidigt ?? 0}` });
       r.on('message', m => { if (m.igang) igang = true; else robotslut = m; });
       r.on('exit', k => { if (k) doda = `robotarna avslutades med ${k}`; });
       // starten (alla partier skapas på en gång) mäts för sig
@@ -92,6 +93,7 @@ function skriv(namn: string, x: Rapport, r: any, rtt: number[]): void {
   console.log(`  cpu: ${f(x.cpu, 0)} ms = ${f(100 * x.cpu / x.tid)} % av en kärna${r && x.turer ? `, ${f(x.cpu / x.turer)} ms per parti och tur, ${f(x.turer / x.tid * 1000)} turer/s` : ''}`);
   console.log(`  svarstid i väntrummet: ${rad(rtt)}`);
   if (r) console.log(`  svarstid på order hos robotarna (med deras egen kö): ${rad(r.vantat)}. ${r.brutna} brutna, ${r.nej} nej, ${r.rundor} rundor, ${r.slut} av ${r.spelare} fick slutet`);
+  if (r?.marsch?.length) console.log(`  mot datorn, från klar till marsch: ${rad(r.marsch)}`);
   console.log(`  slingan stod: ${rad(vagg)}; egen cpu av det: 99 % ${f(del(egen, .99))}, högst ${f(max(egen))} ms`);
   for (const y of [...x.stopp].sort((a, b) => b.vagg - a.vagg).slice(0, 4)) console.log(`    ${f(y.vagg)} ms, varav cpu ${f(y.cpu)}: ${y.vad.slice(0, 160)}`);
   console.log(`  klockor för sent: ${rad(x.sena)}, ${x.sena.filter(y => y > 100).length} mer än 100 ms`);
@@ -115,6 +117,12 @@ const TAL: { [namn: string]: Fall } = {
   trehundra: { partier: 40, manniskor: 4, vilande: 139, tank: 12_000, sek: 100, granser: { rum: 81 } },
   // allt på en gång, och partierna spelas till slut: högst minne
   allt: { partier: 40, manniskor: 4, vilande: 139, sparade: 160, tank: 3000, sek: 150, granser: { rum: 81 } },
+  // partier mot datorn. ihop: tillsammans med fyrtio partier mellan människor. klar: alla säger klar på samma gång, var åttonde sekund
+  ensam30: { ensamma: 30, tank: 8000, sek: 60 }, ensam60: { ensamma: 60, tank: 8000, sek: 60 }, ensam100: { ensamma: 100, tank: 8000, sek: 60, granser: { ensamma: 200 } },
+  klar60: { ensamma: 60, samtidigt: 8000, sek: 60 }, klar100: { ensamma: 100, samtidigt: 8000, sek: 60, granser: { ensamma: 200 } },
+  ihop60: { partier: 40, ensamma: 60, samtidigt: 8000, tank: 12_000, sek: 90, granser: { rum: 41 } }, ihop80: { partier: 40, ensamma: 80, samtidigt: 8000, tank: 12_000, sek: 90, granser: { rum: 41, ensamma: 80 } },
+  // allt på en gång och så länge att partierna hinner bli stora: högst minne
+  alltihop: { partier: 40, manniskor: 4, vilande: 55, ensamma: 80, sparade: 160, ensamsparade: 120, tank: 3000, sek: 150, granser: { rum: 81, ensamma: 80 } },
   // klockorna går hela tiden: robotarna i alla partier utom fem svarar aldrig klar
   klockor: { partier: 10, aldrig: 5, tank: 1500, tider: { order: 2000, orderForsta: 2000, marsch: 200 }, sek: 40 },
   tungt: { partier: 10, aldrig: 5, tank: 1500, tider: { order: 2000, orderForsta: 2000, marsch: 200 }, tung: 467, sek: 40 },
