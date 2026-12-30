@@ -1,0 +1,88 @@
+#!/bin/sh
+# Tvingat kommando för användaren furstbane-deploy (se installera.sh). Läser ett paket från deploy/packa.sh på stdin,
+# kontrollerar det, packar upp det bredvid de andra versionerna och ber furstbane-byt att byta.
+#
+# Den här användaren skriver bara under $DIR/utlagg och kör aldrig paketets kod. Koden körs först i furstbane-prov.service,
+# med samma skydd som tjänsten. Pekarna aktuell och forra ligger i $DIR, som ägs av root, och skrivs bara av furstbane-byt.
+# Svaren hamnar i loggen i Actions, som är publik: skriv aldrig adresser eller innehåll ur partierna.
+# FURSTBANE_OPT och FURSTBANE_BYT är till för deploy/testa.sh.
+set -eu
+DIR="${FURSTBANE_OPT:-/opt/furstbane}"
+U="$DIR/utlagg"
+BYT="${FURSTBANE_BYT:-sudo -n /usr/bin/systemctl start furstbane-byt.service}"
+MAX=2000000       # paketet, i dag cirka 100 kB
+MAXUPP=10000000   # uppackat
+
+if command -v sha256sum > /dev/null; then SHA=sha256sum; else SHA="shasum -a 256"; fi
+umask 022
+export LC_ALL=C
+mkdir -p "$U/versioner"
+# En utläggning i taget.
+if command -v flock > /dev/null; then
+  exec 9> "$U/.las"
+  flock -w 400 9 || { echo "fel: en annan utläggning pågår" >&2; exit 1; }
+fi
+rm -rf "${U:?}"/inkommande.* "${U:?}"/versioner/*.ny
+NY=$(mktemp "$U/inkommande.XXXXXX") || { echo "fel: ingen ny fil gick att göra, är disken full?" >&2; exit 1; }
+LISTA="$NY.lista"
+TMP=
+fel() { rm -f "${NY:?}" "${LISTA:?}"; [ -z "$TMP" ] || rm -rf "${TMP:?}"; echo "fel: $1" >&2; exit 1; }
+
+LAS=; if command -v timeout > /dev/null; then LAS="timeout 120"; fi
+$LAS head -c "$((MAX + 1))" > "$NY" || fel "paketet kom inte fram"
+N=$(wc -c < "$NY" | tr -d ' ')
+{ [ "$N" -gt 0 ] && [ "$N" -le "$MAX" ]; } || fel "paketet är tomt eller större än $MAX byte"
+gzip -t "$NY" 2> /dev/null || fel "inget tar.gz"
+N=$(gzip -dc "$NY" 2> /dev/null | head -c "$((MAXUPP + 1))" | wc -c | tr -d ' ')
+[ "$N" -le "$MAXUPP" ] || fel "paketet är större än $MAXUPP byte uppackat"
+
+# Bara spelets egna filer, inga länkar och inget utanför mapparna.
+tar -tzf "$NY" > "$LISTA" 2> /dev/null || fel "inget tar.gz"
+UTANFOR=$(grep -Ev '^(package\.json|motor/(engine\.mjs|ver\.txt)?|(delat|server)/([a-z][a-z0-9-]*(\.d)?\.ts)?)$' "$LISTA" | head -n 1 || true)
+[ -z "$UTANFOR" ] || fel "otillåten fil: $UTANFOR"
+if tar -tvzf "$NY" | cut -c1 | grep -qv '[-d]'; then fel "paketet har länkar eller specialfiler"; fi
+for f in package.json motor/engine.mjs motor/ver.txt delat/motor.ts delat/protokoll.ts server/index.ts server/parti.ts; do
+  grep -qx "$f" "$LISTA" || fel "$f saknas i paketet"
+done
+
+TMP="$U/versioner/inkommen.ny"
+mkdir "$TMP" || fel "ingen ny mapp gick att göra, är disken full?"
+tar -xzf "$NY" -C "$TMP" --no-same-owner --no-same-permissions || fel "paketet gick inte att packa upp"
+chmod -R u+rwX,go+rX "$TMP"
+rm -f "${NY:?}" "${LISTA:?}"
+case "$(cat "$TMP/motor/ver.txt")" in ''|*[!0-9]*|?????*) fel "motor/ver.txt är inget tal" ;; esac
+
+# Id:t räknas på innehållet, inte på paketet: samma kod ger samma id och ingen omstart, även om den packats om.
+ID=$(cd "$TMP" && find . -type f | sort | xargs $SHA | $SHA | cut -c1-12)
+V="$U/versioner/$ID"
+if [ -d "$V" ]; then rm -rf "${TMP:?}"; else mv "$TMP" "$V"; fi
+TMP=
+
+# Raden i nasta är id:t och tiden. Samma id som redan väntar behåller sin tid (annars börjar väntan om), men en
+# version som har misslyckats får en ny tid och prövas igen.
+RAD=$(cat "$U/nasta" 2> /dev/null || true)
+FORE=${RAD%% *}
+if [ "$FORE" != "$ID" ] || [ "$RAD" = "$(cat "$DIR/misslyckad" 2> /dev/null || true)" ]; then
+  { echo "$ID $(date +%s)" > "$U/nasta.tmp" && mv -f "$U/nasta.tmp" "$U/nasta"; } || fel "versionen gick inte att anmäla, är disken full?"
+fi
+pekar() { P=$(readlink "$DIR/$1" 2> /dev/null || true); echo "${P##*/}"; }
+if [ "$(pekar aktuell)" = "$ID" ]; then echo "oförändrad ($ID), ingen omstart"; exit 0; fi
+echo "mottagen: $ID"
+
+# Behåll den som går, den förra, den som provas, den som väntade och den nya.
+for v in "$U"/versioner/*; do
+  case " $(pekar aktuell) $(pekar forra) $(pekar prov) $FORE $ID " in
+    *" ${v##*/} "*) ;;
+    *) rm -rf "${v:?}" ;;
+  esac
+done
+
+# Två gånger: höll furstbane-byt redan på när vi frågade, så läste den kanske den förra raden. Är bytet klart gör den
+# andra gången inget. (9>&-: låset ska inte följa med in i det som startas.)
+for _ in 1 2; do $BYT > /dev/null 2>&1 9>&- || true; done
+LAGE=$(cat "$DIR/lage" 2> /dev/null || true)
+if [ "$(pekar aktuell)" = "$ID" ]; then echo "utlagd: $ID"; exit 0; fi
+# ett läge om en äldre version räknas inte
+case "$LAGE" in *"väntar: $ID "*|*"väntar: trafikvakten"*) echo "$LAGE"; exit 0 ;; esac
+echo "fel: $ID lades inte ut (${LAGE:-inget läge})" >&2
+exit 1

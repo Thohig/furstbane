@@ -1,0 +1,53 @@
+[Unit]
+Description=Provstartar en ny version av Furstbane, innan den gamla stoppas
+
+[Service]
+# Startas av furstbane-byt. Samma skydd som furstbane.service (deploy/testa.sh jämför raderna), men inga partier:
+# den nya versionen startar på en ledig port med en tom mapp, svarar på hälsan och stoppas.
+Type=oneshot
+WorkingDirectory=/opt/furstbane/prov
+ExecStart=/usr/bin/node /usr/local/lib/furstbane/prova.mjs
+TimeoutStartSec=40
+
+# Egen tillfällig användare utan rättigheter. Ser inga hem, skriver bara i sin egen mapp och når bara den egna datorn.
+DynamicUser=yes
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# Inte MemoryDenyWriteExecute: Node översätter koden till maskinkod medan den kör och startar inte med den.
+# De andra spelen går före: lägre vikt när processorn är full, högst en av kärnorna, inget växlingsminne,
+# och tar minnet slut på servern är det här spelet som stoppas först.
+Nice=5
+CPUWeight=50
+IOWeight=50
+CPUQuota=100%
+MemoryMax=384M
+MemorySwapMax=0
+OOMScoreAdjust=500
+TasksMax=64
+LimitNOFILE=2048
+LimitCORE=0
+LogRateLimitIntervalSec=30
+LogRateLimitBurst=200

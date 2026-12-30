@@ -1,0 +1,401 @@
+// Öppna spel och väntrum: vem som sitter var, inställningarna, starten och nycklarna till platserna.
+// Filen vet inget om nätet och inget om reglerna. Nätet (index.ts) ger en Klient per förbindelse, och själva
+// partiet kommer från en Partifabrik. Tiden går genom Klocka, så att proven slipper vänta.
+//
+// ---- Gränssnittet mot partiet (parti.ts och lager.ts, steg S2 och S3)
+// Hallen äger nycklarna, namnen och vem som är ansluten. Partiet känner bara spelarnumret p, och 0 är inte speciellt.
+// 1. När någon startar anropas fabrik.skapa(start). Riken är då utdelade och tomma platser är borta eller datorer.
+// 2. Hallen anropar anslut(p) för varje ansluten människa, både vid starten och när någon kommer tillbaka. Partiet
+//    svarar med vy (och marsch, strid, fragor, slut) genom start.ut(p, meddelande). ut till någon som inte är
+//    ansluten försvinner tyst. anslut(p) kan komma två gånger utan bruten(p) emellan, när en ny flik tar över platsen.
+// 3. bruten(p) när förbindelsen bryts. ta(p, m) för varje meddelande, redan kontrollerat till formen. lamna kommer
+//    också den vägen, och efter det är p inte ansluten.
+// 4. start.klar() när partiet ska glömmas: nycklarna slutar gälla.
+// 5. Sparade partier läggs in med hall.aterta(). Då behövs Partiplats.namn och nyckelhash från filen. Servern anropar
+//    fabrik.aterta(hall) en gång, innan den börjar lyssna. Nycklar till partier från en äldre version går till hall.gamla().
+import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { ledigtNamn } from '../delat/namn.ts';
+import type { FranKlient, FranServer, In, Kod, Langd, Namn, Tomma } from '../delat/protokoll.ts';
+import type { Granser, Tider } from '../delat/tal.ts';
+
+export interface Klocka { nu(): number; /** svarar med en funktion som avbryter */ om(ms: number, f: () => void): () => void }
+
+/** En förbindelse som har sagt hej. send stänger själv efter hejda. */
+export interface Klient {
+  /** bara i minnet, för gränserna */
+  ip: string;
+  namn: Namn;
+  send(m: FranServer): void;
+}
+
+export type TillParti = Exclude<FranKlient, { t: 'hej' | 'skapa' | 'ga-in' | 'rike' | 'val' | 'starta' }>;
+export interface Partiplats { typ: 'manniska' | 'ai'; rike: number; namn: Namn | null; nyckelhash: string | null }
+export interface Utgang { ut(p: number, m: FranServer): void; klar(): void }
+export interface Partistart extends Utgang {
+  id: string;
+  installning: { antal: number; tomma: Tomma; langd: Langd };
+  /** i spelarordning: platser[p] */
+  platser: Partiplats[];
+}
+export interface Parti {
+  readonly pausad: boolean;
+  anslut(p: number): void;
+  bruten(p: number): void;
+  ta(p: number, m: TillParti): void;
+  /** servern stänger: spara och stanna klockorna */
+  stang(): void | Promise<void>;
+}
+export interface Partifabrik {
+  /** motorns VER */
+  readonly ver: number;
+  skapa(start: Partistart): Parti;
+  /** läs in de sparade partierna */
+  aterta?(hall: Pick<Hall, 'aterta' | 'gamla'>): void;
+}
+
+export interface Listrad { id: string; vard: Namn; antal: number; inne: number; tomma: Tomma; langd: Langd }
+
+/** Högst max gånger per tid och adress. Räknar bara det som släpps igenom. */
+export class Takt {
+  private tider = new Map<string, number[]>();
+  private max: number; private ms: number; private nu: () => number;
+  private stadat = 0;
+  constructor(max: number, ms: number, nu: () => number) { this.max = max; this.ms = ms; this.nu = nu; }
+  ta(vem: string): boolean {
+    const nu = this.nu(), kvar = (l: number[]) => l.filter(t => t > nu - this.ms);
+    // högst en städning per period, annars kostar varje anrop mer ju fler adresser som kommer
+    if (nu - this.stadat > this.ms) { this.stadat = nu; for (const [k, l] of this.tider) if (!kvar(l).length) this.tider.delete(k); }
+    const l = kvar(this.tider.get(vem) ?? []);
+    this.tider.set(vem, l);
+    if (l.length >= this.max) return false;
+    l.push(nu);
+    return true;
+  }
+}
+
+interface Plats {
+  hem: Rum | Pagaende;
+  namn: Namn; hash: string; ip: string;
+  klient: Klient | null;
+  /** bara i väntrummet */
+  rike: number | null;
+  avbrytBort: (() => void) | null;
+}
+interface Rum {
+  slag: 'rum'; id: string; skapare: string;
+  antal: number; tomma: Tomma; langd: Langd;
+  platser: (Plats | null)[];
+  vard: Plats;
+  start: { nar: number; avbryt: () => void } | null;
+  avbrytStilla: () => void;
+}
+interface Pagaende { slag: 'parti'; id: string; platser: (Plats | null)[]; parti: Parti }
+
+export interface Hallval { fabrik: Partifabrik; klocka: Klocka; tider: Tider; granser: Granser; logg(text: string): void }
+
+const sha = (nyckel: string) => createHash('sha256').update(nyckel).digest('hex');
+const TECKEN = 'abcdefghijklmnopqrstuvwxyz0123456789';
+const blanda = <T>(l: T[]): T[] => { for (let i = l.length - 1; i > 0; i--) { const j = randomInt(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+
+export class Hall {
+  private val: Hallval;
+  private rum = new Map<string, Rum>();
+  private partier = new Map<string, Pagaende>();
+  private nycklar = new Map<string, Plats>();
+  /** nycklar till partier som inte går att fortsätta sedan reglerna ändrades */
+  private uppdaterade = new Set<string>();
+  /** alla som har sagt hej, och platsen de sitter på */
+  private klienter = new Map<Klient, { plats: Plats | null; avbryt: (() => void) | null }>();
+  private skapade: Takt;
+  private stanger = false;
+
+  constructor(val: Hallval) {
+    this.val = val;
+    this.skapade = new Takt(val.granser.skapadePerTimme, 60 * 60_000, val.klocka.nu);
+  }
+
+  // ---- utåt
+  get antalKlienter(): number { return this.klienter.size; }
+  rakna(): { partier: number; rum: number; pausade: number } {
+    const pausade = [...this.partier.values()].filter(p => p.parti.pausad).length;
+    return { partier: this.partier.size - pausade, rum: this.rum.size, pausade };
+  }
+  /** De öppna spelen, det senaste först. Fulla rum, och rum där ingen är ansluten, står inte med. */
+  lista(): Listrad[] {
+    return [...this.rum.values()].reverse()
+      .filter(r => r.platser.includes(null) && r.platser.some(x => x?.klient))
+      .map(r => ({ id: r.id, vard: r.vard.namn, antal: r.antal, inne: inne(r).length, tomma: r.tomma, langd: r.langd }));
+  }
+
+  hej(k: Klient, nyckel?: string): void {
+    if (this.stanger) { k.send({ t: 'hejda', kod: 'omstart' }); return; }
+    const plats = nyckel === undefined ? undefined : this.nycklar.get(sha(nyckel));
+    if (nyckel !== undefined && !plats && this.uppdaterade.has(sha(nyckel))) { k.send({ t: 'hejda', kod: 'uppdaterad' }); return; }
+    this.klienter.set(k, { plats: null, avbryt: null });
+    if (nyckel !== undefined && !plats) k.send({ t: 'nej', kod: 'nyckel' });
+    if (!plats) {
+      k.namn = this.nyttNamn(k);
+      this.utanPlats(k);
+      k.send({ t: 'valkommen', namn: k.namn, parti: null });
+      return;
+    }
+    if (plats.klient) {
+      const gammal = plats.klient;
+      this.klienter.delete(gammal);
+      gammal.send({ t: 'hejda', kod: 'annan-flik' });
+    }
+    k.namn = plats.namn;
+    this.satt(k, plats);
+    k.send({ t: 'valkommen', namn: k.namn, parti: plats.hem.id });
+    if (plats.hem.slag === 'rum') this.andrat(plats.hem); else plats.hem.parti.anslut(plats.hem.platser.indexOf(plats));
+  }
+
+  /** förbindelsen är bruten */
+  bort(k: Klient): void {
+    const har = this.klienter.get(k);
+    if (!har) return;
+    har.avbryt?.();
+    this.klienter.delete(k);
+    const plats = har.plats;
+    if (!plats) return;
+    plats.klient = null;
+    if (plats.hem.slag === 'parti') { plats.hem.parti.bruten(plats.hem.platser.indexOf(plats)); return; }
+    plats.avbrytBort = this.val.klocka.om(this.val.tider.rumBruten, () => this.lamnaRum(plats));
+    this.andrat(plats.hem);
+  }
+
+  /** ett meddelande som redan är kontrollerat till formen, allt utom hej */
+  ta(k: Klient, m: Exclude<FranKlient, { t: 'hej' }>): void {
+    const plats = this.klienter.get(k)?.plats, nej = (kod: Kod) => k.send({ t: 'nej', kod });
+    if (!this.klienter.has(k)) return;
+    if (!plats) {
+      this.utanPlats(k);
+      const kod = m.t === 'skapa' ? this.skapa(k, m) : m.t === 'ga-in' ? this.gaIn(k, m.id) : 'fas';
+      if (kod) nej(kod);
+      return;
+    }
+    const hem = plats.hem;
+    if (hem.slag === 'parti') {
+      const p = hem.platser.indexOf(plats);
+      switch (m.t) {
+        case 'skapa': case 'ga-in': case 'rike': case 'val': case 'starta': nej('fas'); return;
+        case 'lamna': plats.klient = null; this.utanPlats(k); break;
+      }
+      hem.parti.ta(p, m);
+      return;
+    }
+    const varden = hem.vard === plats;
+    switch (m.t) {
+      case 'rike':
+        if (m.rike !== null && inne(hem).some(x => x !== plats && x.rike === m.rike)) return nej('rike');
+        plats.rike = m.rike;
+        break;
+      case 'val': {
+        if (!varden) return nej('vard');
+        const med = inne(hem);
+        if (m.antal < med.length) return nej('fullt');
+        // färre platser: de som sitter längst bak flyttar fram, annars sitter alla kvar
+        if (hem.platser.slice(m.antal).some(Boolean)) hem.platser = med;
+        hem.platser = Array.from({ length: m.antal }, (_, i) => hem.platser[i] ?? null);
+        hem.antal = m.antal; hem.tomma = m.tomma; hem.langd = m.langd;
+        break;
+      }
+      case 'starta': {
+        if (!varden) return nej('vard');
+        const kod = this.starta(hem);
+        if (kod) nej(kod);
+        return;
+      }
+      case 'lamna': this.lamnaRum(plats); return;
+      default: return nej('fas');
+    }
+    this.andrat(hem);
+  }
+
+  /** Lägg in ett sparat parti. Alla är frånkopplade tills de kommer med sin nyckel. */
+  aterta(id: string, platser: Partiplats[], skapa: (u: Utgang) => Parti): void {
+    this.laggIn(id, hem => platser.map(x => (x.namn && x.nyckelhash
+      ? { hem, namn: x.namn, hash: x.nyckelhash, ip: '', klient: null, rike: x.rike, avbrytBort: null } : null)), skapa);
+  }
+
+  /** SHA-256 av nycklarna. Den som kommer med en sådan får veta att partiet är från en äldre version */
+  gamla(hashar: readonly string[]): void { for (const x of hashar) this.uppdaterade.add(x); }
+
+  async stang(): Promise<void> {
+    this.stanger = true;
+    for (const r of this.rum.values()) {
+      r.start?.avbryt(); r.avbrytStilla();
+      for (const x of inne(r)) { x.avbrytBort?.(); x.klient?.send({ t: 'nej', kod: 'borta' }); }
+    }
+    this.rum.clear();
+    // alla får veta genast, och ingen order tas emot medan partierna sparas
+    for (const [k, har] of [...this.klienter]) { har.avbryt?.(); this.klienter.delete(k); k.send({ t: 'hejda', kod: 'omstart' }); }
+    await Promise.all([...this.partier.values()].map(async p => {
+      try { await p.parti.stang(); } catch (e) { this.val.logg(`Partiet ${p.id} gick inte att stänga: ${felText(e)}`); }
+    }));
+  }
+
+  // ---- väntrummet
+  private skapa(k: Klient, m: In<'skapa'>): Kod | null {
+    const g = this.val.granser;
+    if (this.rum.size >= g.rum || this.fulltMedPartier()) return 'server-full';
+    if ([...this.rum.values()].filter(r => r.skapare === k.ip).length >= g.oppnaPerAdress) return 'manga';
+    if (!this.skapade.ta(k.ip)) return 'manga';
+    const r = {
+      slag: 'rum', id: this.nyttId(), skapare: k.ip, antal: m.antal, tomma: m.tomma, langd: m.langd,
+      platser: Array<Plats | null>(m.antal).fill(null), start: null, avbrytStilla: () => {},
+    } as Omit<Rum, 'vard'> as Rum;
+    this.rum.set(r.id, r);
+    r.vard = this.nyPlats(k, r, 0);
+    r.vard.rike = m.rike;
+    this.andrat(r);
+    return null;
+  }
+
+  private gaIn(k: Klient, id: string): Kod | null {
+    if (this.partier.has(id)) return 'startat';
+    const r = this.rum.get(id);
+    if (!r) return 'borta';
+    const ledig = r.platser.indexOf(null);
+    if (ledig < 0) return 'fullt';
+    if (inne(r).filter(x => x.ip === k.ip).length >= this.val.granser.platserPerAdress) return 'manga';
+    // bara när alla namn är slut kan någon därinne heta likadant
+    if (inne(r).some(x => lika(x.namn, k.namn))) k.namn = ledigtNamn(inne(r).map(x => x.namn), randomInt);
+    this.nyPlats(k, r, ledig);
+    this.andrat(r);
+    return null;
+  }
+
+  private nyPlats(k: Klient, r: Rum, i: number): Plats {
+    const nyckel = randomBytes(16).toString('hex');
+    const plats: Plats = { hem: r, namn: k.namn, hash: sha(nyckel), ip: k.ip, klient: null, rike: null, avbrytBort: null };
+    r.platser[i] = plats;
+    this.nycklar.set(plats.hash, plats);
+    this.satt(k, plats);
+    k.send({ t: 'valkommen', namn: k.namn, nyckel, parti: r.id });
+    return plats;
+  }
+
+  private lamnaRum(plats: Plats): void {
+    const r = plats.hem;
+    if (r.slag !== 'rum') return;
+    plats.avbrytBort?.();
+    this.nycklar.delete(plats.hash);
+    if (plats.klient) this.utanPlats(plats.klient);
+    const i = r.platser.indexOf(plats);
+    r.platser[i] = null;
+    // rollen går till nästa i ordning, helst en som är ansluten
+    const nasta = [...r.platser.slice(i), ...r.platser.slice(0, i)].filter(x => x !== null);
+    if (!nasta.length) { this.stangRum(r); return; }
+    if (r.vard === plats) r.vard = nasta.find(x => x.klient) ?? nasta[0];
+    this.andrat(r);
+  }
+
+  /** något hände i rummet: nedräkningen rättas och alla får veta */
+  private andrat(r: Rum): void {
+    const { klocka, tider } = this.val;
+    r.avbrytStilla();
+    r.avbrytStilla = klocka.om(tider.rumStilla, () => this.stangRum(r));
+    const fullt = !r.platser.includes(null);
+    if (!fullt) { r.start?.avbryt(); r.start = null; }
+    else if (!r.start) this.raknaNed(r);
+    const platser = r.platser.map(x => ({ namn: x?.namn ?? null, rike: x?.rike ?? null, ansluten: !!x?.klient }));
+    r.platser.forEach((x, jag) => x?.klient?.send({
+      t: 'rum', id: r.id, jag, vard: r.platser.indexOf(r.vard), antal: r.antal, tomma: r.tomma, langd: r.langd,
+      kvar: r.start ? Math.max(0, Math.ceil(r.start.nar - klocka.nu())) : null, platser,
+    }));
+  }
+  private raknaNed(r: Rum): void {
+    const { klocka, tider } = this.val;
+    r.start = { nar: klocka.nu() + tider.autostart, avbryt: klocka.om(tider.autostart, () => {
+      r.start = null;
+      const kod = this.starta(r);
+      if (!kod) return;
+      for (const x of inne(r)) x.klient?.send({ t: 'nej', kod });
+      this.andrat(r); // försöker igen om en stund
+    }) };
+  }
+  private stangRum(r: Rum): void {
+    r.start?.avbryt(); r.avbrytStilla();
+    this.rum.delete(r.id);
+    for (const x of inne(r)) {
+      x.avbrytBort?.();
+      this.nycklar.delete(x.hash);
+      if (x.klient) { x.klient.send({ t: 'nej', kod: 'borta' }); this.utanPlats(x.klient); }
+    }
+  }
+
+  // ---- starten
+  private starta(r: Rum): Kod | null {
+    if (inne(r).length < 2) return 'ensam';
+    if (this.fulltMedPartier()) return 'server-full';
+    const lediga = blanda([0, 1, 2, 3].filter(f => !inne(r).some(x => x.rike === f)));
+    const med = r.tomma === 'tom' ? inne(r) : r.platser;
+    const platser = med.map((x): Partiplats => ({
+      typ: x ? 'manniska' : 'ai', rike: x?.rike ?? lediga.pop()!, namn: x?.namn ?? null, nyckelhash: x?.hash ?? null,
+    }));
+    let p: Pagaende;
+    try {
+      p = this.laggIn(r.id, () => med, u => this.val.fabrik.skapa({
+        ...u, id: r.id, installning: { antal: r.antal, tomma: r.tomma, langd: r.langd }, platser,
+      }));
+    } catch (e) {
+      this.val.logg(`Partiet gick inte att skapa: ${felText(e)}`);
+      return 'server-full';
+    }
+    r.start?.avbryt(); r.avbrytStilla();
+    this.rum.delete(r.id);
+    for (const x of inne(r)) { x.avbrytBort?.(); x.avbrytBort = null; x.hem = p; }
+    med.forEach((x, i) => {
+      if (!x?.klient) return;
+      try { p.parti.anslut(i); } catch (e) { this.val.logg(`Partiet ${p.id} gav fel: ${felText(e)}`); } // de andra ska med ändå
+    });
+    return null;
+  }
+
+  private laggIn(id: string, platser: (hem: Pagaende) => (Plats | null)[], skapa: (u: Utgang) => Parti): Pagaende {
+    const p = { slag: 'parti', id, platser: [] as (Plats | null)[] } as Omit<Pagaende, 'parti'> as Pagaende;
+    p.platser = platser(p);
+    p.parti = skapa({
+      ut: (i, m) => p.platser[i]?.klient?.send(m),
+      klar: () => {
+        if (!this.partier.delete(id)) return;
+        for (const x of p.platser) if (x) { this.nycklar.delete(x.hash); if (x.klient) this.utanPlats(x.klient); x.klient = null; }
+      },
+    });
+    this.partier.set(id, p);
+    for (const x of p.platser) if (x) this.nycklar.set(x.hash, x);
+    return p;
+  }
+
+  // ---- smått
+  private satt(k: Klient, plats: Plats): void {
+    const har = this.klienter.get(k)!;
+    har.avbryt?.(); har.avbryt = null; har.plats = plats;
+    plats.avbrytBort?.(); plats.avbrytBort = null;
+    plats.klient = k; plats.ip = k.ip;
+  }
+  /** klienten har ingen plats, och kopplas ned om den inte skaffar en */
+  private utanPlats(k: Klient): void {
+    const har = this.klienter.get(k);
+    if (!har) return;
+    har.avbryt?.();
+    har.plats = null;
+    har.avbryt = this.val.klocka.om(this.val.tider.utanPlats, () => { this.klienter.delete(k); k.send({ t: 'hejda', kod: 'stilla' }); });
+  }
+  private fulltMedPartier(): boolean { return this.rakna().partier >= this.val.granser.partier; }
+  private nyttNamn(ny: Klient): Namn {
+    const andra = [...this.klienter.keys()].filter(k => k !== ny).map(k => k.namn);
+    return ledigtNamn([...andra, ...[...this.nycklar.values()].map(x => x.namn)], randomInt);
+  }
+  private nyttId(): string {
+    for (;;) {
+      const id = Array.from({ length: 6 }, () => TECKEN[randomInt(TECKEN.length)]).join('');
+      if (!this.rum.has(id) && !this.partier.has(id)) return id;
+    }
+  }
+}
+
+const inne = (r: Rum): Plats[] => r.platser.filter(x => x !== null);
+const lika = (a: Namn, b: Namn) => a[0] === b[0] && a[1] === b[1];
+export const felText = (e: unknown): string => (e instanceof Error ? e.message : String(e));

@@ -1,0 +1,5 @@
+[
+  {"t":"strid","tur":5,"i":123,"runda":1,"ord":{"1":{"target":6},"2":{"to":16}},"magi":{"s":"ljus","t":1}},
+  {"t":"strid","tur":5,"i":123,"runda":2,"ord":{},"magi":{"s":"skalv"}},
+  {"t":"strid","tur":5,"i":123,"runda":3,"ord":{}}
+]

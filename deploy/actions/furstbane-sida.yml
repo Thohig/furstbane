@@ -1,0 +1,67 @@
+# Lägger ut spelsidan på GitHub Pages, med serverns adress insatt.
+#
+# Startas bara för hand (Actions, Furstbanes sida, Run workflow), och bara från main. Lägg ut servern först.
+# Det som körs är deploy/sida.mjs, deploy/par.mjs och deploy/svarar.mjs. De provas av deploy/testa-sida.sh.
+#
+# Hemlighet, i miljön (Environment) furstbane-server:
+#   FURSTBANE_SERVER            serverns namn på webben, utan https:// och utan väg. Samma som serverns flöde använder
+# Loggen är publik. Adressen skrivs aldrig i den eller i repot, men den står i den färdiga sidan, som webbläsaren måste kunna läsa.
+#
+# Kräver: Settings, Pages, Source "GitHub Actions", och att miljön github-pages släpper fram main. Se steg 9 i deploy/STEG.md.
+name: Furstbanes sida
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# En utläggning i taget, och den avbryts aldrig mitt i.
+concurrency:
+  group: furstbane-sida
+  cancel-in-progress: false
+
+jobs:
+  bygg:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: furstbane-server
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Texterna
+        run: node spel/kolla.js spel
+      - name: Bygg sidan med serverns adress
+        env:
+          FURSTBANE_SERVER: ${{ secrets.FURSTBANE_SERVER }}
+        run: node deploy/sida.mjs ut
+      - name: Sidan och servern hör ihop
+        run: |
+          sh deploy/packa.sh furstbane.tgz
+          node deploy/par.mjs kolla ut furstbane.tgz
+      - name: Servern kör redan den versionen
+        env:
+          FURSTBANE_SERVER: ${{ secrets.FURSTBANE_SERVER }}
+        run: node deploy/svarar.mjs furstbane.tgz
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ut
+
+  publicera:
+    needs: bygg
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicera.outputs.page_url }}
+    steps:
+      - id: publicera
+        uses: actions/deploy-pages@v5

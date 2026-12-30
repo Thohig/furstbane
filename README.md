@@ -4,7 +4,7 @@
 
 Ett turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty och Warlords. Du leder ett av fyra riken på en slumpad hexkarta, värvar hjältar, tar städer, köper trupper och letar bitar av en skattkarta. Alla furstar drar samtidigt, och striderna avgörs på ett eget slagfält.
 
-Spelet är under utveckling. I dag spelar en människa mot tre datorstyrda furstar. Texterna finns på svenska och engelska och följer webbläsarens språk.
+Spelet är under utveckling. Du spelar ensam mot tre datorstyrda furstar, eller mot andra över nätet: 2–4 furstar, människor och datorer i valfri blandning, utan konton. Texterna finns på svenska och engelska och följer webbläsarens språk.
 
 ## Spela på din egen dator
 
@@ -22,6 +22,11 @@ python3 -m http.server 8000
 | Mapp | Innehåll |
 | --- | --- |
 | `spel/` | Spelet. `engine.js` är reglerna, utan koppling till sidan. `index.html` är klienten |
+| `server/`, `delat/` | Flerspelets server och det den delar med klienten. Node 22 kör TypeScript som det är, utan byggsteg och utan paket |
+| `ts-foremal/` | Regelmotorn i TypeScript, samma regler som `spel/engine.js`. `node ts-foremal/bygg.mjs` bygger den |
+| `prov/` | Serverns prov |
+| `deploy/` | Utläggningen av servern och sidan, se `deploy/STEG.md` |
+| `verktyg/sida/` | Vilka filer i `spel/` som läggs ut |
 | `koncept/` | Skript som målar och tecknar bilderna, med prov och granskningsbilder |
 | `blender/` | Blender-skript som bygger figurer, hus och landskap |
 | `artefakter/` | Tidigare skisser och prov, sparade som de var |
@@ -31,7 +36,12 @@ Regler och texter provas med Node:
 ```sh
 node spel/test.js          # spelar många partier utan människa och kontrollerar reglerna
 node spel/kolla.js spel    # kontrollerar språktabellerna
+bash prov/kor.sh           # serverns prov, Node 22.18 eller senare
+sh deploy/testa.sh         # utläggningen, på den egna datorn
+sh deploy/testa-sida.sh    # bygget av sidan, med en påhittad serveradress
 ```
+
+Serverns adress står aldrig i repot. I `spel/index.html` är den tom, och då finns inte knappen "Spela med andra". Adressen sätts in när sidan byggs för utläggning.
 
 ## Så görs bilderna
 
@@ -56,7 +66,7 @@ MIT, se `LICENSE`. Typsnitten Alegreya Sans och Grenze Gotisch i `spel/typsnitt/
 
 ## In English
 
-Furstbane is a turn-based fantasy strategy game for the browser, inspired by King's Bounty and Warlords. You lead one of four realms on a random hex map, hire heroes, capture cities, buy troops and search for pieces of a treasure map. It is a work in progress. One human currently plays against three computer-controlled rulers. The game is available in Swedish and English and follows the browser's language.
+Furstbane is a turn-based fantasy strategy game for the browser, inspired by King's Bounty and Warlords. You lead one of four realms on a random hex map, hire heroes, capture cities, buy troops and search for pieces of a treasure map. It is a work in progress. Play alone against three computer-controlled rulers, or online with 2–4 rulers, human or computer, without accounts. The game is available in Swedish and English and follows the browser's language.
 
 To run it locally, start a web server in `spel/` (`python3 -m http.server 8000`) and open `http://localhost:8000/?sprak=en`. The painted map needs WebGL 2. Code comments and documentation are in Swedish.
 

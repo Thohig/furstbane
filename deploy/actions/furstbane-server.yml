@@ -1,0 +1,104 @@
+# Lägger ut Furstbanes server på den gemensamma servern.
+#
+# GitHub kör bara filer i .github/workflows/. Källan ligger i deploy/actions/, se steg 6 i deploy/STEG.md.
+# Startas bara för hand (Actions, Furstbanes server, Run workflow). Aldrig av en push, ett schema eller en pull request.
+#   prova      kör alla prov med Node 22, som servern har. Behöver inga hemligheter och rör ingen server
+#   lägg ut    samma prov, och sedan utläggningen
+#
+# Hemligheter, i miljön (Environment) furstbane-server. Loggen är publik, därför är också namnet en hemlighet:
+#   FURSTBANE_SSH_HOST          servern, som ssh når den
+#   FURSTBANE_SSH_KEY           den privata nyckeln, som bara får köra furstbane-deploy
+#   FURSTBANE_SSH_KNOWN_HOSTS   raden med serverns egen nyckel
+#   FURSTBANE_SERVER            serverns namn på webben, utan https:// och utan väg
+name: Furstbanes server
+
+on:
+  workflow_dispatch:
+    inputs:
+      gor:
+        description: Vad ska göras?
+        type: choice
+        options: [prova, lägg ut]
+        default: prova
+
+permissions:
+  contents: read
+
+# En utläggning i taget, och den avbryts aldrig mitt i.
+concurrency:
+  group: furstbane-server
+  cancel-in-progress: false
+
+jobs:
+  prov:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Serverns prov
+        run: bash prov/kor.sh
+      - name: Utläggningens prov
+        run: sh deploy/testa.sh
+      - name: Sidans flöde, med en påhittad adress
+        run: sh deploy/testa-sida.sh
+      - name: Packa
+        run: sh deploy/packa.sh furstbane.tgz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: furstbane-server
+          path: furstbane.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  utlaggning:
+    if: inputs.gor == 'lägg ut' && github.ref == 'refs/heads/main'
+    needs: prov
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Miljön bör kräva att ägaren godkänner varje körning (Settings, Environments, Required reviewers).
+    environment: furstbane-server
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: furstbane-server
+      - name: Skicka
+        shell: bash # pipefail: ett fel i furstbane-deploy syns genom tee
+        env:
+          SSH_HOST: ${{ secrets.FURSTBANE_SSH_HOST }}
+          SSH_KEY: ${{ secrets.FURSTBANE_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.FURSTBANE_SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_KEY" ] || [ -z "$SSH_KNOWN_HOSTS" ]; then
+            echo "::error::Hemligheterna saknas i miljön furstbane-server"; exit 1
+          fi
+          D=$(mktemp -d); trap 'rm -rf "${D:?}"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$D/nyckel"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$D/kanda"
+          chmod 600 "$D/nyckel" "$D/kanda"
+          ssh -T -i "$D/nyckel" -o UserKnownHostsFile="$D/kanda" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 "furstbane-deploy@$SSH_HOST" \
+            < furstbane.tgz 2> "$D/fel" | tee svar.txt || {
+            # ssh skriver ibland serverns IP-adress, som inte döljs när hemligheten är ett namn: visa bara våra egna rader
+            grep '^fel: ' "$D/fel" || echo "fel: ssh kom inte fram. Fel nyckel, fel värdnyckel eller ingen kontakt med servern."
+            echo "::error::Versionen lades inte ut"; exit 1; }
+          cat svar.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Svarar utifrån
+        shell: bash
+        env:
+          SERVER: ${{ secrets.FURSTBANE_SERVER }}
+        run: |
+          case "$SERVER" in ''|*[!A-Za-z0-9.-]*) echo "::error::FURSTBANE_SERVER ska bara vara serverns namn"; exit 1 ;; esac
+          # Caddy svarar 200 på okända vägar: kontrollera att det är Furstbanes hälsa.
+          # Fel från curl visas inte, de kan innehålla adressen.
+          curl -fs -m 10 "https://$SERVER/furstbane/halsa" | tee halsa.txt || { echo "::error::hälsan svarar inte utifrån"; exit 1; }
+          echo
+          grep -q '"spelare"' halsa.txt || { echo "::error::vägen /furstbane går inte till Furstbane"; exit 1; }
+          # En WebSocket från en annan sida än spelets ska nekas.
+          KOD=$(curl -s -m 10 --http1.1 -o /dev/null -w '%{http_code}' -H 'Origin: https://example.org' -H 'Connection: Upgrade' \
+            -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' "https://$SERVER/furstbane" || true)
+          [ "$KOD" = 403 ] || { echo "::error::fel Origin gav $KOD, inte 403"; exit 1; }

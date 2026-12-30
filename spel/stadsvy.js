@@ -41,14 +41,15 @@ async function rita(cv, t, f) {
 // ---- innehållet på högerkanten. h är det som annars hade visats i rutan
 function kort(l, c, t) {
   const {S, E, a} = l, m = a ? E.buyMax(S, a, t) : 0, n = Math.floor(c.stock[t]), f = l.skills(t);
-  return `<div class="buy svk${a && m < 1 ? ' svej' : ''}"><span class="svfig" data-kop="${t}"><canvas data-fig="${t}"></canvas><canvas data-s="${t}" hidden></canvas></span><div class="svt g"><span class="svn"><b>${l.truppnamn(t)}</b><small><em>${txt('stadsvy.pris', {g:E.price(t)})}</em> <i>${txt('stadsvy.lager', {n})}</i> <i>${txt('stadsvy.led', {l:E.U[t].lead})}</i></small>${f ? `<small class="svf">${f}</small>` : ''}</span>${a ? `<span class="svb"><button data-b="${t}" data-n="1" aria-label="${txt('aria.kop', {trupper:l.trupper(1, t)})}" ${m < 1 ? 'disabled' : ''}>1</button><button data-b="${t}" data-n="${m}" aria-label="${txt('stad.max', {n:m})}: ${l.truppnamn(t)}" ${m < 1 ? 'disabled' : ''}>${txt('stad.max', {n:m})}</button></span>` : ''}</div></div>`;
+  const vild = root.Handel.kortrad(l, t);
+  return `<div class="buy svk${vild ? ' svlego' : ''}${a && m < 1 ? ' svej' : ''}"><span class="svfig" data-kop="${t}"><canvas data-fig="${t}"></canvas><canvas data-s="${t}" hidden></canvas></span><div class="svt g"><span class="svn"><b>${l.truppnamn(t)}</b><small><em>${txt('stadsvy.pris', {g:E.price(t)})}</em> <i>${txt('stadsvy.lager', {n})}</i> <i>${txt('stadsvy.led', {l:E.U[t].lead})}</i></small>${f ? `<small class="svf">${f}</small>` : ''}${vild}</span>${a ? `<span class="svb"><button data-b="${t}" data-n="1" aria-label="${txt('aria.kop', {trupper:l.trupper(1, t)})}" ${m < 1 ? 'disabled' : ''}>1</button><button data-b="${t}" data-n="${m}" aria-label="${txt('stad.max', {n:m})}: ${l.truppnamn(t)}" ${m < 1 ? 'disabled' : ''}>${txt('stad.max', {n:m})}</button></span>` : ''}</div></div>`;
 }
 function panel(h, l) {
   nu = l; if (!pa(l)) { if (!l.sel || l.sel.i !== oppen) oppen = null; if (lamnad != null && (!l.sel || l.sel.i !== lamnad || !l.a)) lamnad = null; visaBild(false); return lamnad != null && !l.flik && l.varv == null ? '' : h; }
   visaBild(true); const {S, E, jag, a} = l, c = E.cityAt(S, oppen), q = S.players[jag];
   if (l.varv === oppen) return `<section class="g svInfo svVal">${h}</section>`;
   const g = E.garrison(S, jag, c.i), pris = E.hireCost(S, jag), fullt = q.heroes.length >= E.MAXH;
-  return `<section class="g svInfo"><h2>${c.name}</h2><p>${txt('stad.inkomst', {g:Math.floor(c.inc * (q.fac === 0 ? 1.2 : 1))})}</p><p class="svvakt">${g ? txt('stad.vakt', {trupper:l.list(g.units)}) : txt('stad.ovaktad')}</p>${a ? '' : `<p class="svutan">${txt('stad.utan')}</p>`}<button id="kH" ${fullt || q.gold < pris ? 'disabled' : ''}>${fullt ? txt('stad.fullt', {n:E.MAXH}) : txt('stad.varva', {g:pris})}</button></section><div class="svKop" role="group" aria-label="${txt('stad.kopkort', {stad:c.name})}">${c.can.map(t => kort(l, c, t)).join('')}</div>`;
+  return `<section class="g svInfo"><h2>${c.name}</h2><p>${txt('stad.inkomst', {g:Math.floor(c.inc * (q.fac === 0 ? 1.2 : 1))})}</p><p class="svvakt">${g ? txt('stad.vakt', {trupper:l.list(g.units)}) : txt('stad.ovaktad')}</p>${a ? '' : `<p class="svutan">${txt('stad.utan')}</p>`}<div class="svkn"><button id="kH" ${fullt || q.gold < pris ? 'disabled' : ''}>${fullt ? txt('stad.fullt', {n:E.MAXH}) : txt('stad.varva', {g:pris})}</button>${root.Handel.knappar(l)}</div></section><div class="svKop" role="group" aria-label="${txt('stad.kopkort', {stad:c.name})}">${c.can.map(t => kort(l, c, t)).join('')}</div>`;
 }
 // när panel() har satt sina knappar
 function efter() {
@@ -56,7 +57,7 @@ function efter() {
   if (!ppa) { // på kartan: vägen in till staden där den valda hjälten står
     const c = l.plan && l.a && egen(l, l.a.i); if (!c || saknas(l.S.players[l.jag].fac) || l.flik || l.varv != null) return;
     const b = document.createElement('button'); b.className = 'svin'; b.textContent = txt('stadsvy.in', {stad:c.name}); b.onclick = e => { if (!oppna(c.i)) return; l.panel(); if (!e.detail) $('#svUt').focus({preventScroll:true}); };
-    if (s.hidden) { let r = $('#kVald .row'); if (!r) { r = document.createElement('div'); r.className = 'row'; $('#kVald').append(r); } r.append(b); } else s.querySelector('h2').after(b); return; }
+    if (s.hidden || s.lastElementChild.classList.contains('hdr')) { let r = $('#kVald .row'); if (!r) { r = document.createElement('div'); r.className = 'row'; $('#kVald').append(r); } r.append(b); } else s.querySelector('h2').after(b); return; }
   const info = s.querySelector('.svInfo'), x = $('#kX2'); if (info && x) { info.prepend(x); if (l.varv == null) { x.setAttribute('aria-label', txt('stadsvy.karta')); x.onclick = stang; } }
   for (const p of document.querySelectorAll('#kVald>p.mut')) if (p.textContent === txt('order.peka')) p.remove(); // målet pekas ut på kartan
   const f = l.S.players[l.jag].fac; s.querySelectorAll('[data-fig]').forEach(c => rita(c, c.dataset.fig, f));

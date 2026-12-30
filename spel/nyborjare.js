@@ -9,10 +9,11 @@ const SETT = 1500, PAUS = 700;                  // så länge måste ett tips so
 const MAL = ['kop', 'stad', 'hjalte', 'bit'];
 
 // ---- vad spelaren ser. chans är klientens förhandsbesked, som bara räknar på synliga trupper
-function syn({S, V, jag, E, sel, varv, upp, chans}) {
+function syn({S, V, jag, E, sel, varv, handel, upp, chans}) {
   const q = S.players[jag], egna = S.armies.filter(a => a.owner === jag && a.hero), namn = a => E.hero(S, a.hero).name, vald = sel && sel.a != null ? egna.find(a => a.id === sel.a) : null;
   const stad = vald && S.cities.find(c => c.i === vald.i && c.owner === jag), mal = a => a.path[a.path.length - 1];
-  return {tur:S.turn, fred:E.FRED, brutit:!!S.brott[jag], guld:q.gold, maxH:E.MAXH, bitar:q.pieces.length, allaBitar:E.DIG, finns:E.PIECES, varvar:varv != null, sel:sel ? sel.i : null,
+  const hd = root.Handel ? root.Handel.tips({S, E, jag}) : {vakt:[], kopman:null, lego:[]}; // stadsvakten, köpmannen och legoknektarna
+  return {handel:hd, lista:handel || null, tur:S.turn, fred:E.FRED, brutit:!!S.brott[jag], guld:q.gold, maxH:E.MAXH, bitar:q.pieces.length, allaBitar:E.DIG, finns:E.PIECES, varvar:varv != null, sel:sel ? sel.i : null,
     hjaltar:q.heroes.length, pris:E.hireCost(S, jag), stader:S.cities.filter(c => c.owner === jag).map(c => c.i),
     fangar:q.heroes.filter(h => h.by != null && h.back > 1).map(h => ({id:h.id, namn:h.name})),
     vald:vald && {id:vald.id, i:vald.i, gar:vald.path.length > 0, kan:!!stad && stad.can.some(t => E.buyMax(S, vald, t) > 0)},
@@ -44,6 +45,10 @@ const KARTA = [
   {id:'foremal', gjort:(L, d) => L.vald && L.vald.id === d.id, nar:L => { const a = L.egna.find(a => a.bar); return ja(a && !(L.vald && L.vald.id === a.id), a); }, mal:(L, d) => [{el:`#kHj [data-h="${d.id}"]`}]},
   {id:'tva', nar:L => ja(L.tur > 1 && L.hjaltar === 1 && L.guld >= L.pris && L.stader.length && !L.varvar), mal:L => [{el:'#kH'}, ...L.stader.map(i => ({hex:i}))]},
   {id:'uppdrag', gjort:L => L.uppdrag.includes(L.sel), nar:L => ja(L.uppdrag.length && !L.vald && !L.uppdrag.includes(L.sel)), mal:L => L.uppdrag.map(i => ({hex:i, upp:1}))},
+  // guldet: när det finns pengar över efter fredens första turer, och när något går att köpa
+  {id:'vakt', gjort:L => L.lista === 'vakt', nar:L => ja(L.tur >= 5 && L.guld >= 400 && L.handel.vakt.length && !L.lista && !L.varvar), mal:L => [{el:'#kV'}, ...L.handel.vakt.map(i => ({hex:i}))]},
+  {id:'kopman', gjort:L => L.sel === L.handel.kopman, nar:L => ja(L.tur >= 3 && L.handel.kopman != null && L.sel !== L.handel.kopman), mal:L => [{hex:L.handel.kopman}]},
+  {id:'lego', gjort:L => L.handel.lego.includes(L.sel), nar:L => ja(L.tur >= 2 && L.handel.lego.length && !L.handel.lego.includes(L.sel)), mal:L => L.handel.lego.map(i => ({hex:i}))},
   {id:'still', gjort:(L, d) => L.vald && L.vald.id === d.id, nar:L => { const a = L.egna.find(a => a.ledig && a.trupper); return ja(a && (L.egna.some(b => b.till != null) || L.tur > 1 && L.egna.length === 1) && !(L.vald && L.vald.id === a.id), a); }, mal:(L, d) => [{el:`#kHj [data-h="${d.id}"]`}]},
 ];
 const STRID = [
@@ -144,7 +149,7 @@ function folj() {
 }
 
 function gang() {
-  const l = o && o(); if (!l || minne.av) return; ritaMalen(l); if (!l.S || !$('#dlg').hidden || !$('#start').hidden || document.hidden) return gom();
+  const l = o && o(); if (!l || minne.av) return; ritaMalen(l); if (!l.S || $('.sv.fler') || !$('#dlg').hidden || !$('#start').hidden || document.hidden) return gom();
   const strid = !!l.F, L = strid ? synStrid(l) : l.phase === 'plan' ? syn({...l, chans:(a, i) => chans(l, a, i)}) : null; if (akt && (!L || akt.strid !== strid)) { if (!L && strid === akt.strid && strid && l.F && !l.F.busy && !l.F.auto) return gom(); klart(); } if (!L) return gom();
   if (akt) { const d = akt.t.nar(L); if (!d) return klart(!!(akt.t.gjort && akt.t.gjort(L, akt.d))); if (strid && (l.F.hjo != null || l.F.fire)) return gom(); akt.d = d; akt.L = L; const p = hitta(l, L, d, akt.t, hinder(l)); return p ? visa(l, p) : gom(); }
   if (nu() - senast < PAUS || strid && (l.F.hjo != null || l.F.fire)) return; // spelaren väljer en magi eller läser om hjälten

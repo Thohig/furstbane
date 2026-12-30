@@ -224,7 +224,7 @@ function orden() {
   const nara = S.cities.reduce((a, c) => E.dist(c.i, relik) < E.dist(a.i, relik) ? c : a), d = {vem:namn(vinnare), stad:nara.name, tur:slutTur, n:antalet(slutAgare, vinnare), alla:S.cities.length};
   const poang = p => antalet(slutAgare, p) + (S.players[p].pieces || []).length, delad = tid && platser.some(p => p !== vinnare && poang(p) >= poang(vinnare));
   el.rubrik.textContent = T(seger ? 'slutvy.vinst' : tid ? 'slutvy.tid' : 'slutvy.forlust'); el.hur.textContent = T(`slutvy.${satt}.${seger ? 'jag' : 'annan'}${delad ? '.lika' : ''}`, d) + (!seger && minBorg >= 0 && !fallen ? ' ' + T('slutvy.borgkvar') : '');
-  el.nytt.textContent = T('slutvy.nytt'); el.karta.textContent = T('slutvy.karta'); el.ater.textContent = T('slutvy.ater'); el.ater.setAttribute('aria-description', T('slutvy.kartan')); el.turrub.textContent = T('slutvy.forlopp'); el.ruta.setAttribute('aria-label', T('slutvy.stallning')); if (!klar) el.vanta.textContent = T('slutvy.vanta');
+  el.nytt.textContent = opt.nyttText || T('slutvy.nytt'); el.karta.textContent = T('slutvy.karta'); el.ater.textContent = T('slutvy.ater'); el.ater.setAttribute('aria-description', T('slutvy.kartan')); el.turrub.textContent = T('slutvy.forlopp'); el.ruta.setAttribute('aria-label', T('slutvy.stallning')); if (!klar) el.vanta.textContent = T('slutvy.vanta');
 }
 function listan(A) {
   const rad = platser.map(p => ({p, n:antalet(A, p), b:(S.players[p].pieces || []).length})).sort((a, b) => (b.p === vinnare) - (a.p === vinnare) || b.n + b.b - a.n - a.b); el.furstar.textContent = '';
@@ -250,7 +250,7 @@ async function kartan() { // en gång per parti: samma karta som i spelet, utan 
   const w = DX * MW * Q + 240, h = DY * MH * Q * K + 190, tak = matchMedia('(pointer:coarse)').matches ? 9e6 : 16e6, z = Math.min(kl(L.s(L.H) * .92, .5, 1.25), Math.sqrt(tak / (w * h)) / L.d), cv = el.duk; cv.style.width = w * z + 'px'; cv.style.height = h * z + 'px';
   try {
     if (opt.enkel) throw Error('reservkartan vald'); if (!root.Kartvy) await skript(opt.kartvy ?? 'kartvy.js'); if (!root.Kartvy.delar) await root.Kartvy.ladda(delar); if (slut) return;
-    vy = root.Kartvy.ny(cv, S, {linjer:false, namn:false, vaj:false, fana:2.5, under, minz:z, maxz:z, skarpa:L.d}); vy.kamera.z = z; vy.storlek(); await vy.forbered(f => { el.vanta.textContent = `${T('slutvy.vanta')}, ${Math.round(f * 100)} %`; });
+    vy = root.Kartvy.ny(cv, S, {motor:E, linjer:false, namn:false, vaj:false, fana:2.5, under, minz:z, maxz:z, skarpa:L.d}); vy.kamera.z = z; vy.storlek(); await vy.forbered(f => { el.vanta.textContent = `${T('slutvy.vanta')}, ${Math.round(f * 100)} %`; });
   } catch (e) { console.warn('Slutskärmen använder reservkartan.', e.message); if (vy && vy.slut) try { vy.slut(); } catch (e2) {} if (slut) return; const c = document.createElement('canvas'); c.className = cv.className; c.style.cssText = cv.style.cssText; cv.replaceWith(c); el.duk = c; vy = enkelKarta(c, S, {W:MW, H:MH, mitt, under, z, skarpa:L.d}); vy.rita(); }
 }
 const bilder = () => { const d = L.d, s = p => p * d > 540 ? 'stor/' : 'liten/', h = k => bild(mapp + k + '.webp').catch(e => (console.warn(e.message), null)), v = L.fig.w / FIGUR[VK].b, k = L.kna ? L.kna.w / FIGUR[MK].b : 0; return Promise.all([h(ton === 1 ? 'himmel-forlust' : 'himmel-seger'), h(s(v) + VK), ...(seger ? [] : [h('borg-' + minR), h(s(k) + MK), h(s(k) + BK), h((L.W * d > 2100 ? 'stor/' : 'liten/') + 'mark')])]).then(([himmel, vinnare_, borg, kna, baner, mark_]) => { B = {himmel, vinnare:vinnare_, borg, kna, baner, mark:mark_}; }); };

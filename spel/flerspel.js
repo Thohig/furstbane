@@ -1,0 +1,151 @@
+// Skärmarna före partiet i flerspel: de öppna spelen på startskärmen, listan, skapa ett spel och väntrummet (PLAN.md avsnitt 11).
+//   const vy = Flerspel.bygg({rot:$('start'), app:$('app'), oppna:k => …, farger:[[ljus, mörk], …]})   null när sidan saknar serverns adress: då läggs inget till och ingen server kontaktas
+//   vy.visa(text)             öppnar listan, med ett meddelande om det behövs
+//   Flerspel.namn([a, b])     spelarens slumpade namn på sidans språk
+// Adressen är en inställning i sidan: <meta name="furstbane-server" content="wss://…/furstbane">.
+// Listan hämtas med vanlig HTTP var tionde sekund medan startskärmen syns. En WebSocket öppnas först när spelaren går in i ett spel, skapar ett eller fortsätter sitt parti.
+// Svarar inte servern ser startskärmen ut som förut, och det sägs först när spelaren har bett om flerspel.
+(root => {
+'use strict';
+const txt = (...a) => root.Sprak.t(...a), namn = n => txt('namn.a.' + n[0]) + ' ' + txt('namn.b.' + n[1]);
+const HAMTA = 10000, IGEN = 30000, TAK = 7000, FAS = 'data-f';
+const NAT = {bruten:'nat.bruten', omstart:'nat.omstart', annanflik:'nat.annanflik', laddaom:'nat.laddaom', uppdaterad:'nat.uppdaterad', stilla:'nat.stilla', gammalt:'nat.gammalt', nere:'fler.nere'};
+const NEJ = {fullt:'nej.fullt', borta:'nej.borta', startat:'nej.startat', rike:'nej.rike', 'server-full':'nej.serverfull', manga:'nej.manga', ensam:'rum.ensam', nyckel:'nat.gammalt'};
+const heltal = (x, a, b) => Number.isInteger(x) && x >= a && x <= b, arNamn = n => Array.isArray(n) && n.length === 2 && n.every(x => heltal(x, 0, 23));
+// bara rader som ser ut som avtalet säger visas
+const giltig = r => r && /^[a-z0-9]{6}$/.test(r.id) && arNamn(r.vard) && heltal(r.antal, 2, 4) && heltal(r.inne, 1, 3) && /^(ai|tom)$/.test(r.tomma) && /^(normal|kort)$/.test(r.langd);
+
+function bygg({rot, app, oppna, farger}) {
+  const meta = document.querySelector('meta[name="furstbane-server"]'), adress = (meta && meta.content || '').trim().replace(/\/+$/, '');
+  if (!/^wss?:\/\/./.test(adress)) return null;
+  const Koppling = root.Koppling, q = (e, s) => e.querySelector(s); Koppling.adress = adress;
+
+  // ---- startskärmen: knappen och de tre senaste spelen ovanför den
+  const knapp = document.createElement('button'), remsa = document.createElement('section'), nav = q(rot, 'nav');
+  knapp.id = 's4'; knapp.dataset.txt = 'fler.knapp'; nav.insertBefore(knapp, q(nav, '#s3')); remsa.id = 'oppna'; remsa.dataset.aria = 'fler.rubrik'; remsa.hidden = true; nav.before(remsa);
+  knapp.onclick = () => visa();
+  // ---- rutan
+  const ruta = document.createElement('div'); ruta.className = 'ov'; ruta.id = 'fler'; ruta.hidden = true;
+  for (const [k, v] of [['role', 'dialog'], ['aria-modal', 'true'], ['aria-labelledby', 'fRub']]) ruta.setAttribute(k, v);
+  ruta.innerHTML = '<div><div id="fIn"></div><p id="fLage"></p><p id="fSag" role="status"></p><div class="row" id="fKnp"></div></div>'; rot.after(ruta);
+  const inne = q(ruta, '#fIn'), sag = q(ruta, '#fSag'), knp = q(ruta, '#fKnp'), rad = q(ruta, '#fLage');
+
+  let vy = null, lista = null, besked = '', K = null, forst = null, varRum = false, timer = 0, hamtar = 0, efter = null; // lista: null innan den har hämtats, false när servern inte svarar
+  const val = {antal:4, tomma:'ai', langd:'normal', rike:null}; let motor = null; // motorn ger talen i texten om partiets längd. Hämtas först när någon skapar ett spel eller står i ett väntrum
+
+  // ---- listan
+  const serStart = () => !rot.hidden && !document.hidden && (!vy || vy === 'lista');
+  async function hamta() {
+    clearTimeout(timer); if (!serStart()) return; const nr = ++hamtar; let ny = false;
+    try {
+      const s = new AbortController(), t = setTimeout(() => s.abort(), TAK);
+      try { const r = await fetch(adress.replace(/^ws/, 'http') + '/lista', {signal:s.signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'}); if (r.ok) ny = root.Sprak.rensa(await r.json()); } finally { clearTimeout(t); }
+      ny = Array.isArray(ny) && ny.filter(giltig);
+    } catch (e) { ny = false; }
+    if (nr !== hamtar) return; lista = ny; if (ny && besked === 'fler.nere') besked = ''; ritaStart(); if (vy === 'lista') rita(); clearTimeout(timer); if (serStart()) timer = setTimeout(hamta, ny ? HAMTA : IGEN);
+  }
+  const platsText = r => `${txt('fler.rad', {n:r.inne, av:r.antal})}`, tomText = t => txt(t === 'ai' ? 'fler.tomma.ai' : 'fler.tomma.tom'), langdText = l => txt(l === 'kort' ? 'fler.langd.kort' : 'fler.langd.normal');
+  function ritaStart() {
+    const p = Koppling.plats(), L = lista || [], h = [];
+    if (p && lista) h.push(`<button class="go" ${FAS}="s-fortsatt"><b>${txt('fler.fortsatt')}</b>${arNamn(p.namn) ? `<small>${namn(p.namn)}</small>` : ''}</button>`);
+    for (const r of L.slice(0, 3 - h.length)) h.push(`<button data-id="${r.id}" ${FAS}="s-${r.id}"><b>${namn(r.vard)}</b><small>${platsText(r)}<br>${langdText(r.langd)}</small><em>${txt('fler.gain')}</em></button>`);
+    byt(remsa, h.length ? `<h2>${L.length ? txt('fler.oppna.antal', {n:L.length}) : txt('fler.knapp')}</h2><div>${h.join('')}</div>` : ''); remsa.hidden = !h.length;
+  }
+  remsa.onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.id ? gaIn(b.dataset.id) : fortsatt(); };
+
+  // Byter innehåll utan att tappa tangentbordets plats. Knappar och val känns igen på data-f
+  function byt(e, html) { if (e.nu !== html) { const a = document.activeElement, f = e.contains(a) ? a.getAttribute(FAS) : null; e.innerHTML = e.nu = html; if (f) { const b = q(e, `[${FAS}="${f}"]:not(:disabled)`); if (b) b.focus({preventScroll:true}); } } }
+  const knappar = L => L.filter(Boolean).map(([id, k, go, av]) => `<button ${FAS}="${id}" class="${go ? 'go' : ''}" ${av ? 'disabled' : ''}>${txt(k)}</button>`).join('');
+  // val med riktiga radioknappar: piltangenter, skärmläsare och en synlig prick kommer med
+  const radio = (grupp, varde, vald, text, av, mer = '') => `<label class="fVal ${vald ? 'pa' : ''} ${av ? 'av' : ''}"><input type="radio" name="f-${grupp}" value="${varde}" ${FAS}="${grupp}-${varde}" ${vald ? 'checked' : ''} ${av ? 'disabled' : ''}>${mer}<span>${text}</span></label>`;
+  const falt = (rub, kl, h) => `<fieldset class="${kl}"><legend>${txt(rub)}</legend>${h}</fieldset>`;
+  const antalVal = (n, minst) => falt('fler.antal', 'fRad', [2, 3, 4].map(x => radio('antal', x, x === n, x, x < minst)).join(''));
+  const tomVal = t => falt('fler.tomma', 'fRad', ['ai', 'tom'].map(x => radio('tomma', x, x === t, tomText(x))).join(''));
+  function langdRad(l, antal) { // beskrivningen med talen för så många furstar
+    if (!motor) { Koppling.flermotor().then(M => { motor = M; if (vy === 'skapa' || vy === 'rum') rita(); }, () => {}); return ''; }
+    const R = motor.motorForAntal(antal, l === 'kort' ? 'kort' : undefined); return txt(`langd.${l}.text`, {n:R.MAXT, bitar:R.DIG});
+  }
+  const langdVal = (l, antal) => falt('start.langd', 'fLangd', ['normal', 'kort'].map(x => radio('langd', x, x === l, `<b>${txt('langd.' + x)}</b><small>${langdRad(x, antal)}</small>`)).join(''));
+  const rikeVal = (vald, tagna) => falt('rum.rike', 'fRiken', [0, 1, 2, 3].map(f => radio('rike', f, f === vald, `<b>${txt('rike.' + f)}</b><small>${tagna[f] ? tagna[f] : txt(`rike.${f}.drag`)}</small>`, !!tagna[f], `<img src="img/rike/${f}.webp" width="900" height="420" alt="">`)).join('') + radio('rike', 'x', vald == null, `<b>${txt('rum.rike.lottas')}</b>`, false));
+
+  // ---- vyerna. Varje ger [innehåll, knappar, raden ovanför knapparna]
+  const VY = {
+    lista() {
+      const p = Koppling.plats(), L = lista || [];
+      return [`<h2 id="fRub">${txt('fler.rubrik')}</h2>` + (p ? `<button class="fRadk go" ${FAS}="fortsatt"><b>${txt('fler.fortsatt')}</b>${arNamn(p.namn) ? `<small>${namn(p.namn)}</small>` : ''}</button>` : '')
+        + (lista === null ? `<p>${txt('fler.ansluter')}</p>` : lista === false ? besked === 'fler.nere' ? '' : `<p>${txt('fler.nere')}</p>` : !L.length ? `<p>${txt('fler.inga')}</p>`
+        : `<ul class="fSpel">${L.map(r => `<li><span><b>${namn(r.vard)}</b><small>${platsText(r)}. ${tomText(r.tomma)}. <b class="fL ${r.langd}">${langdText(r.langd)}</b></small></span><button data-id="${r.id}" ${FAS}="in-${r.id}" aria-label="${txt('fler.gain')}: ${namn(r.vard)}">${txt('fler.gain')}</button></li>`).join('')}</ul>`),
+      knappar([besked === 'nat.laddaom' && ['nyladd', 'nat.laddaom.knapp', true], lista && ['skapa', 'fler.skapa', !p], ['stang', 'fler.tillbaka']])];
+    },
+    skapa:() => [`<h2 id="fRub">${txt('fler.skapa')}</h2>${antalVal(val.antal, 2)}${tomVal(val.tomma)}${langdVal(val.langd, val.antal)}${rikeVal(val.rike, {})}`, knappar([['skapa-ja', 'fler.skapa', true], ['lista', 'fler.tillbaka']])],
+    byter:() => [`<h2 id="fRub">${txt('fler.byter')}</h2><p>${txt('fler.byter.text')}</p>`, knappar([['fortsatt', 'fler.fortsatt', true], ['byter-ja', 'fler.byter.ja'], ['lista', 'fler.tillbaka']])],
+    ansluter:() => [`<h2 id="fRub">${txt('fler.knapp')}</h2><p>${txt('fler.ansluter')}</p>`, knappar([['avbryt', 'fler.tillbaka']])],
+    rum() {
+      const r = K.rum, L = r.platser, jag = L[r.jag], vard = r.vard === r.jag, med = L.filter(x => x.namn).length, tagna = {}; for (const x of L) if (x !== jag && x.namn && x.rike != null) tagna[x.rike] = namn(x.namn);
+      const sate = (x, i) => x.namn ? `<li class="${i === r.jag ? 'jag' : ''}"><i ${x.rike == null ? 'class="lott"' : `style="background:${farger[x.rike][0]}"`}></i><span><b>${namn(x.namn)}${i === r.jag ? ` (${txt('rum.du')})` : ''}</b><small>${x.rike == null ? txt('rum.rike.lottas') : txt('rike.' + x.rike)}${i === r.vard ? ` · ${txt('rum.vard')}` : ''}${x.ansluten ? '' : ` · ${txt('rum.borta')}`}</small></span></li>` : `<li class="ledig"><i></i><span><b>${txt('rum.ledig')}</b><small>${txt(r.tomma === 'ai' ? 'rum.ledig.ai' : 'rum.ledig.tom')}</small></span></li>`;
+      const lage = r.frist != null ? '<b id="fNed" role="timer"></b>' : med < 2 ? txt('rum.ensam') : vard ? '' : txt('rum.vantarvard', {namn:namn(L[r.vard].namn)});
+      return [`<h2 id="fRub">${txt('rum.rubrik')}</h2><p>${txt('rum.dittnamn', {namn:`<b>${namn(jag.namn)}</b>`})}</p>${vard ? '' : `<p class="fLangdrad"><b>${langdText(r.langd)}.</b> ${langdRad(r.langd, r.antal)}</p>`}<ul class="fPlatser">${L.map(sate).join('')}</ul>${rikeVal(jag.rike, tagna)}${vard ? antalVal(r.antal, Math.max(2, med)) + tomVal(r.tomma) + langdVal(r.langd, r.antal) : ''}`,
+        knappar([vard && ['starta', 'rum.starta', true, med < 2], ['lamna', 'rum.lamna']]), lage];
+    },
+  };
+  function rita(ny) {
+    if (!vy) return; const [a, b, c = ''] = VY[vy](); byt(inne, a); byt(knp, b); byt(rad, c); const n = K && vy === 'rum' && K.nat.lage !== 'pa' ? NAT[K.nat.lage] || 'nat.bruten' : besked, t = n ? txt(n) : ''; if (sag.textContent !== t) sag.textContent = t; ruta.dataset.vy = vy; ned();
+    if (ny) { ruta.scrollTop = ruta.firstElementChild.scrollTop = 0; } if (!ruta.contains(document.activeElement)) { const f = q(ruta, '.go:not(:disabled)') || q(ruta, 'button:not(:disabled)'); if (f) f.focus({preventScroll:true}); }
+  }
+  function ga(v, text = '') { const bytt = vy !== v; vy = v; besked = text; if (ruta.hidden) { ruta.hidden = false; rot.inert = app.inert = true; } if (bytt && document.activeElement) document.activeElement.blur(); rita(bytt); if (bytt && v === 'lista') hamta(); }
+  function visa(text) { slapp(); ga('lista', text); }
+  function dolj(tillStart) { vy = null; ruta.hidden = true; rot.inert = app.inert = false; for (const e of [inne, knp, rad]) { e.nu = null; e.innerHTML = ''; } if (tillStart) { ritaStart(); hamta(); knapp.focus({preventScroll:true}); } }
+  const ned = () => { const e = q(rad, '#fNed'); if (e && K && K.rum && K.rum.frist != null) e.textContent = txt('rum.startar', {n:Math.max(0, Math.ceil((K.rum.frist - performance.now()) / 1000))}); };
+  setInterval(ned, 250);
+
+  // ---- förbindelsen fram till att partiet börjar. Därefter sköter index.html den
+  function slapp() { const k = K; K = null; forst = null; varRum = false; if (k) k.stang(); }
+  function anslut(meddelande, nyckel) { // meddelande: skapa eller ga-in. nyckel: platsen som ska fortsätta, null för en ny
+    slapp(); const k = K = Koppling.server({nyckel}); forst = meddelande; ga('ansluter');
+    const pa = (n, f) => k.pa(n, (...a) => { if (k === K) f(...a); });
+    pa('anslutning', nat => {
+      if (nat.lage === 'pa') { if (forst) { const m = forst; forst = null; k.sag(m); } else if (varRum) rita(); return; }
+      if (nat.lage === 'ansluter' || varRum && /^(bruten|omstart)$/.test(nat.lage)) { if (varRum) rita(); return; } // ett avbrott i väntrummet: platsen finns kvar en minut
+      visa(NAT[nat.lage] === 'nat.bruten' ? 'fler.nere' : NAT[nat.lage] || 'fler.nere'); if (nat.lage === 'nere' || nat.lage === 'bruten') { lista = false; rita(); }
+    });
+    pa('rum', () => { varRum = true; ga('rum'); });
+    pa('nej', kod => {
+      if (vy === 'rum' && !/^(borta|nyckel)$/.test(kod)) { besked = NEJ[kod] || 'nej.order'; return rita(); }
+      const rum = varRum; if (rum) k.glom(); visa(rum && kod === 'nyckel' ? 'nej.borta' : NEJ[kod] || 'nej.order');
+    });
+    k.redo.then(() => { if (k !== K) return; K = null; varRum = false; dolj(); }); oppna(k); // partiet har börjat
+  }
+  const fortsatt = () => { const p = Koppling.plats(); if (p) { anslut(null, p.nyckel); const k = K; k.redo.then(() => { if (k.jagLage.taget) k.har(true); }); } }; // den som väljer att fortsätta vill ha platsen, och ska inte behöva säga det en gång till
+  // En webbläsare har en plats i taget. Den gamla lämnas ordentligt, så att de andra slipper vänta på den
+  function ny(meddelande) { if (Koppling.plats()) { efter = meddelande; return ga('byter'); } anslut(meddelande, null); }
+  const gaIn = id => ny({t:'ga-in', id});
+  // ger true när den gamla platsen är lämnad. Går servern inte att nå finns platsen kvar
+  function lamnaGamla() {
+    slapp(); const k = K = Koppling.server({nyckel:Koppling.plats().nyckel}); ga('ansluter');
+    return new Promise(r => {
+      const klar = (ok, text) => { clearTimeout(t); if (k !== K) return r(false); k.stang(); K = null; if (ok) k.glom(); else visa(text); r(ok); }, t = setTimeout(() => klar(false, 'fler.nere'), TAK);
+      k.pa('anslutning', n => { if (n.lage === 'pa') { k.sag({t:'lamna'}); klar(true); } else if (/^(gammalt|uppdaterad)$/.test(n.lage)) klar(true); else if (n.lage !== 'ansluter') klar(false, n.lage === 'bruten' ? 'fler.nere' : NAT[n.lage]); });
+    });
+  }
+
+  const GOR = {
+    stang:() => { slapp(); dolj(true); }, lista:() => visa(), avbryt:() => visa(), skapa:() => ga('skapa'), fortsatt,
+    'skapa-ja':() => ny({t:'skapa', antal:val.antal, tomma:val.tomma, langd:val.langd, rike:val.rike}),
+    'byter-ja':async () => { const m = efter; if (!Koppling.plats() || await lamnaGamla()) anslut(m, null); }, nyladd:() => location.reload(),
+    starta:() => { besked = ''; K.sag({t:'starta'}); },
+    lamna:() => { K.sag({t:'lamna'}); K.glom(); visa(); },
+  };
+  ruta.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.id) gaIn(b.dataset.id); else GOR[b.getAttribute(FAS)](); });
+  ruta.addEventListener('change', e => {
+    const [g, v] = e.target.getAttribute(FAS).split('-'), x = g === 'antal' ? +v : g === 'rike' ? v === 'x' ? null : +v : v;
+    if (vy === 'skapa') { val[g] = x; return rita(); } if (vy !== 'rum') return; besked = '';
+    const {antal, tomma, langd} = K.rum; if (!K.sag(g === 'rike' ? {t:'rike', rike:x} : {t:'val', antal, tomma, langd, [g]:x})) { inne.nu = null; rita(); } // utan förbindelse gäller det servern senast sade
+    else inne.nu = null; // valet syns redan. Säger servern nej ritas det gamla tillbaka
+  });
+  // Escape går ett steg tillbaka, men lämnar aldrig ett väntrum
+  ruta.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && (e.repeat || e.target.type === 'radio')) e.preventDefault(); /* annars trycker samma tangent ned knappen i nästa vy */ if (e.key === 'Enter' && !e.repeat && e.target.type === 'radio') { const g = q(knp, '.go:not(:disabled)'); if (g && vy === 'skapa') g.click(); } if (e.key === 'Escape' && vy !== 'rum') { e.preventDefault(); GOR[vy === 'lista' ? 'stang' : 'lista'](); } });
+  document.addEventListener('visibilitychange', hamta); new MutationObserver(() => { if (!rot.hidden) { ritaStart(); hamta(); } else clearTimeout(timer); }).observe(rot, {attributes:true, attributeFilter:['hidden']}); hamta();
+  return {visa, get vy() { return vy; }, get lista() { return lista; }, get K() { return K; }};
+}
+root.Flerspel = {bygg, namn};
+})(globalThis);

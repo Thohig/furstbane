@@ -1,0 +1,20 @@
+/* köpmannen, legoknektarna och stadsvakten. Laddas efter stadsvy.css */
+.hdr{display:grid;gap:8px;align-content:start}.hdr h2{padding-right:46px;line-height:1.05}.hdr>h2{min-height:38px}.hdr>h2+p{padding-right:44px}.hdr h3{margin:4px 0 0;padding-top:9px;border-top:1px solid var(--kl);font-size:19px;color:var(--go);line-height:1.15}.hdr p{font-size:15px;line-height:1.3}
+.hdh{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:end;border-bottom:1px solid var(--kl)}.hdh img{display:block;width:104px;height:99px;object-fit:cover;object-position:50% 0}.hdh>div{align-self:center;padding-bottom:4px}.hdh h2{padding-right:44px}.hdh:not(:has(img)){grid-template-columns:minmax(0,1fr)}
+.hdv{display:grid;grid-template-columns:44px minmax(0,1fr) auto minmax(62px,auto);gap:2px 9px;align-items:center}.hdv canvas{width:44px;height:44px}.hdt b{display:block;line-height:1.15}.hdt small{display:block;color:var(--mut);font-size:14px;line-height:1.2;font-weight:500}.hdv em{font-style:normal;font-weight:700;color:var(--go);white-space:nowrap}.hdv button{min-width:62px;min-height:44px;padding:4px 9px}
+.hdv.tagen{border-left:4px solid var(--go);padding-left:7px}.hdv.sald{color:var(--mut)}.hdv.sald>.hdt:first-child{grid-column:1/-1;padding:6px 0}.hdv.sald canvas{filter:grayscale(.7) brightness(.8)}
+.hdv:not(:has(button)){grid-template-columns:44px minmax(0,1fr) auto}.hdg{grid-template-columns:44px minmax(0,1fr) 44px 74px;gap:2px 6px}.hdg button{min-width:44px;padding:4px 5px}
+/* varför det inte går, och varningen om moralen */
+.hdr .hdn{color:#ffb9a3;font-weight:500}.hdr .hdn::before{content:"";display:inline-block;width:8px;height:8px;margin:0 8px 1px 1px;background:#e2735c;transform:rotate(45deg)}
+.hdr .hdm,#kVald .hdb{border-left:4px solid #b5653a;background:rgba(120,52,26,.34);padding:5px 9px;font-size:15px;line-height:1.25}
+.hdl canvas,.svlego .svfig canvas{border-radius:6px}.hdl canvas.ikon{outline:2px solid #b5653a;outline-offset:-1px}
+/* vaktens styrka: det gula strecket är så långt det går att köpa */
+.hdvm{position:relative;height:9px;border-radius:5px;background:rgba(0,0,0,.4);border:1px solid var(--kl)}.hdvm i{display:block;height:100%;border-radius:4px;background:var(--ok)}.hdvm s{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--go)}
+/* vilda trupper bland rikets egna i stadens köplista */
+.svlego .svt{border-color:#b5653a;background:linear-gradient(rgba(84,38,20,.94),rgba(48,20,18,.92))}.svt .hdm,.buy .hdm{color:#ffc09a;font-size:13px;line-height:1.15;border:0}.buy.svlego:not(.svk){border-left:4px solid #b5653a;padding-left:6px}
+.svkn{display:grid;gap:5px;margin-top:3px}
+@media(max-width:1000px){.hdv{column-gap:7px}.hdh{grid-template-columns:78px minmax(0,1fr)}.hdh img{width:78px;height:74px}}
+@media(max-height:620px) and (min-width:681px){.hdr{gap:4px}.hdr p,.svpa .hdr p{font-size:13.5px;line-height:1.2}.hdh{grid-template-columns:52px minmax(0,1fr)}.hdh img{width:52px;height:49px}.hdv canvas{width:36px;height:36px}.hdv{grid-template-columns:36px minmax(0,1fr) auto minmax(58px,auto)}.hdg{grid-template-columns:36px minmax(0,1fr) 44px 74px}.svkn{grid-column:1/-1;display:flex;gap:5px}.svkn button{flex:1 1 auto;padding:3px 7px;font-size:14px;line-height:1.1}.hdr h3{padding-top:5px;font-size:17px}.svpa .svt .hdm{font-size:11.5px;line-height:1.05}}
+@media(max-width:680px){.hdr{gap:6px}.hdr p{font-size:14px;line-height:1.25}.hdh{grid-template-columns:64px minmax(0,1fr)}.hdh img{width:64px;height:61px}.svInfo:not(.svVal)>.svkn{grid-column:2;grid-row:1/6;margin:0;gap:4px}.svkn button{padding:3px 6px;font-size:14px;line-height:1.1;min-height:44px}.svt .hdm{font-size:12.5px}}
+/* liten liggande telefon: läget överst ska rymmas på en rad bredvid stadens ruta, annars trycks hjältarna ihop */
+@media(max-height:480px) and (min-width:681px) and (max-width:900px){.svpa .svInfo:not(.svVal){max-width:290px}.svpa .svVal:has(.hdr){width:290px}.svkn button{padding:3px 5px;font-size:13px}.svkn #kHm{flex:none}}

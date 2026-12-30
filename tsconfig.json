@@ -1,0 +1,20 @@
+{
+  // Bara typkontroll. Node kör filerna som de är, så typerna måste gå att stryka (erasableSyntaxOnly).
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "es2023",
+    "lib": ["es2023"],
+    "types": [],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "erasableSyntaxOnly": true,
+    "noUnusedLocals": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["delat/*.ts", "server/*.ts", "prov/*.ts"]
+}

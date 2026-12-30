@@ -1,10 +1,10 @@
 # Furstarnas bane (på engelska Furstbane)
 
-Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty och Warlords. I dag spelar en människa mot tre datorstyrda furstar. Målet är 2–4 spelare över nätet. Anteckningarna är till för den som ändrar i koden, människa eller AI. Skriv på svenska.
+Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty och Warlords. En människa spelar mot tre datorstyrda furstar, eller 2–4 furstar över nätet genom servern i `server/`. Anteckningarna är till för den som ändrar i koden, människa eller AI. Skriv på svenska.
 
 ## Spelets regler i korthet
 
-- Alla furstar drar samtidigt, och alla strider spelas samtidigt.
+- Alla furstar drar samtidigt. Har en spelare flera strider samma tur väljer spelaren en, och datorn avgör resten.
 - En furste har högst tre hjältar samtidigt. Trupper kan inte finnas utan hjälte.
 - Städer ger guld som hjältarna köper trupper för.
 - När en hjälte förlorar kan trupper desertera eller gå över till fienden. Hjälten kan tas till fånga och lösas ut.
@@ -16,6 +16,7 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 - **Motorn är ren.** `spel/engine.js` känner inte till sidan. Samma frö och samma order ska alltid ge samma parti. Använd aldrig `Math.random` eller klockan i den.
 - **Flera spelare.** Ny kod får inte utgå från att människan är spelare 0. Motorn skickar händelser med data, aldrig färdiga texter. En spelare får aldrig se dold information, till exempel frö, relikens plats eller motståndarens mana.
 - **Två språk.** Skriv aldrig text direkt i koden. Lägg den i `spel/texter-sv.js` och `spel/texter-en.js` och kör `node spel/kolla.js spel`, som ska svara "Rent". Språket följer webbläsaren. Bilder får inte innehålla text.
+- **Server och sida hör ihop.** Ändras motorn eller protokollet: kör `node deploy/par.mjs skriv spel` och sedan `bash prov/kor.sh`. Lägg alltid ut servern före sidan.
 - **Prova reglerna** med `node spel/test.js`, som ska sluta med "regler ok".
 - **Enheter i ordning:** dator, iPad, telefon. Telefonens prestanda får inte hindra grafiken på dator. Den målade kartan kräver WebGL 2.
 - Skriv aldrig `//`-kommentarer mitt i långa rader.
@@ -27,6 +28,9 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 | Mapp | Innehåll |
 | --- | --- |
 | `spel/` | Spelet. `engine.js` är reglerna, `index.html` klienten, `stridsvy.js` striden, `kartvy.js` och `varldskarta.js` kartan, `startvy.js` och `slutvy.js` start och slut, `ljud.js` ljudet |
+| `server/`, `delat/`, `prov/` | Flerspelets server, det den delar med klienten och proven. Servern bestämmer allt, klienten får bara sin egen vy |
+| `ts-foremal/` | Motorn i TypeScript. Den används av servern och av `spel/flermotor.js`, och ska ha samma regler som `spel/engine.js`: ändra båda |
+| `deploy/`, `verktyg/sida/` | Utläggningen, se `deploy/STEG.md` |
 | `koncept/` | Skript som målar och tecknar bilderna, med prov och granskningsbilder |
 | `blender/` | Blender-skript. Kör dem genom `rendera.py`, se överst i filen |
 | `artefakter/` | Tidigare skisser, sparade som de var |

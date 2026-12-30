@@ -22,9 +22,12 @@
 //   opt.skarpa   högsta antal bildpunkter per px
 //   vy.sikt      {c, w, h, x0, y0, hex, tackt}: rutnät i kartans enhet, tackt = 1 där marken är osedd. Dimman ritas av den som använder kartan (opt.under)
 //   vy.lankar[i] = Set med de grannhexar som vägen ritas till
+//   Flerspel: S.map har '?' där spelaren inte har varit. När nysikt() ser att något av det har blivit känt räknas landskapet om där (nymark) i en egen tråd, och först därefter lättar dimman.
+//                Resultatet blir detsamma som om kartan öppnades på nytt med samma kunskap. I ensamspelet är hela kartan känd från början och inget räknas om
 //   vy.agare()   läser om S.cities och S.sites efter ett ägarbyte; marken byggs inte om
 //   vy.vag(i, j) punkter [x, y] i meter längs vägen mellan två grannhexar (genom hexen emellan om den raka länken är borttagen, men aldrig genom en stad; annars rakt över marken om väg saknas); vy.plats(i) = där en hjälte står; vy.punkt(x, y) = [X, Y] på kartan, i markens höjd
 (root => {
+const FIL = typeof document === 'undefined' ? '' : (document.currentScript || {}).src || 'kartvy.js';
 const S3 = Math.sqrt(3), R = .95, Q = 96, K = Math.SQRT1_2, DX = R * S3, DY = R * 1.5, B = 512, NIV = [.5, 1, 2], G = 16, KANT = 2.4;
 const slump = n => { let a = (n | 0) + 0x6D2B79F5 | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const hash = (a, b, c) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 2147483647) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -369,8 +372,8 @@ async function miljobilder(S, W = root.Engine.W, H = root.Engine.H) {
 }
 
 // ---- terrängen: andel skog, berg, vatten, kulle och höjden i ett rutnät, G punkter per meter
-function terrang(S, W, H, NB, nat, hus, glant) {
-  const x0 = -KANT, y0 = -KANT, w = Math.ceil((DX * (W - .5) + 2 * KANT) * G), h = Math.ceil((DY * (H - 1) + 2 * KANT) * G), A = new Uint8Array(w * h * 4), Z0 = new Float32Array(w * h), sd = S.seed | 0, ox = hash(sd, 1, 2) * 200, oy = hash(sd, 3, 4) * 200;
+function terrang(S, W, H, NB, nat, hus, glant, fon) {
+  const {x0, y0, w, h} = fon || {x0:-KANT, y0:-KANT, w:Math.ceil((DX * (W - .5) + 2 * KANT) * G), h:Math.ceil((DY * (H - 1) + 2 * KANT) * G)}, A = new Uint8Array(w * h * 4), Z0 = new Float32Array(w * h), sd = S.seed | 0, ox = hash(sd, 1, 2) * 200, oy = hash(sd, 3, 4) * 200;
   const typ = (c, r) => S.map[kl(r, 0, H - 1) * W + kl(c, 0, W - 1)], KOD = {f:0, m:1, w:2, h:3};
   // bergens stomme: en topp per hex, kammar mellan grannar och åsar som delar sig nedåt; det ger raviner med ljusa och mörka sidor
   const till = {}, seg = [];
@@ -603,14 +606,24 @@ function siktlager(S, T, W, H, sedd, ram) {
   for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) hx[o] = hexat(x0 + (i + .5) / G, y0 + (j + .5) / G, true);
   const c = 6, gw = Math.ceil((ram[2] - ram[0]) / c), gh = Math.ceil((ram[3] - ram[1]) / c), hex = new Int16Array(gw * gh), tackt = new Uint8Array(gw * gh).fill(1);
   for (let j = 0, o = 0; j < gh; j++) for (let i = 0; i < gw; i++, o++) hex[o] = hexat((ram[0] + (i + .5) * c) / Q, (ram[1] + (j + .5) * c) / Q / K);
-  const sikt = {c, w:gw, h:gh, x0:ram[0], y0:ram[1], hex, tackt, sett, visad:new Uint8Array(N), version:0, rader:null};
+  const sikt = {c, w:gw, h:gh, x0:ram[0], y0:ram[1], hex, tackt, sett, visad:new Uint8Array(N), version:0, rader:null, bytta:[], hexat};
+  // lägger in ett omräknat stycke U. in_ = [i0, j0, i1, j1] är den del av det som gäller, (a, b) hörnet av U i hela rutnätet. Redan sedda hexar där något märkbart ändrades läggs i andrade
+  sikt.byt = (U, a, b, in_, andrade) => {
+    const [i0, j0, i1, j1] = in_;
+    for (let j = j0; j <= j1; j++) for (let i = i0, o = j * w + i0; i <= i1; i++, o++) { const m = hx[o]; if (!sett[m] || andrade.has(m)) continue; const p = (j - b) * U.w + i - a, q = (j - b) * 2 * U.w2 + (i - a) * 2, z = j * 2 * w2 + i * 2; let s = Math.abs(Z0[z] - U.Z[q]) > .008 || Math.abs(V0[z * 4] - U.V[q * 4]) > 4 || Math.abs(V0[z * 4 + 1] - U.V[q * 4 + 1]) > 4 || Math.abs(V0[z * 4 + 2] - U.V[q * 4 + 2]) > 4; for (let n = 0; n < 4 && !s; n++) s = Math.abs(A0[o * 4 + n] - U.A[p * 4 + n]) > 4 || Math.abs(T.M[o * 4 + n] - U.M[p * 4 + n]) > 8; if (s) andrade.add(m); }
+    for (const [till, fran, st, g] of [[A0, U.A, 4, 1], [T.M, U.M, 4, 1], [Z0, U.Z, 1, 2], [B0, U.BA, 1, 2], [V0, U.V, 4, 2], ...['Z1', 'Z2', 'BA1', 'BA2'].filter(n => T[n]).map(n => [T[n], U[n], 1, 2])]) for (let j = j0 * g; j < (j1 + 1) * g; j++) { const p = ((j - b * g) * U.w * g + (i0 - a) * g) * st; till.set(fran.subarray(p, p + (i1 - i0 + 1) * g * st), (j * w * g + i0 * g) * st); }
+    for (let j = j0 * 2; j < (j1 + 1) * 2; j++) for (let i = i0 * 2, o = (j * w2 + i) * 4 + 2; i < (i1 + 1) * 2; i++, o += 4) T.V[o] = V0[o]; // vägskälen: las() rör dem inte
+    sikt.bytta.push(in_);
+  };
+  // f körs med hela marken som den är, utan dimma
+  sikt.hel = f => { const L = [[T.A, A0], [T.Z, Z0], [T.BA, B0], [T.V, V0]], b = L.map(q => q[0].slice()); for (const [t, hela] of L) t.set(hela); f(); L.forEach(([t], n) => t.set(b[n])); };
   sikt.las = () => {
-    const nya = []; for (let i = 0; i < N; i++) if (!sett[i] && sedd(i)) { sett[i] = 1; nya.push(i); } if (!nya.length && sikt.version) return nya; const allt = !sikt.version++;
+    const nya = []; for (let i = 0; i < N; i++) if (!sett[i] && sedd(i)) { sett[i] = 1; nya.push(i); } if (!nya.length && !sikt.bytta.length && sikt.version) return nya; const allt = !sikt.version++;
     // avstånd i meter till närmaste osedda mark
     const e = 1 / G, f = 1.414 / G; for (let o = 0; o < w * h; o++) D_[o] = sett[hx[o]] ? 9 : 0;
     for (let j = 1; j < h; j++) for (let i = 1, o = j * w + 1; i < w - 1; i++, o++) { const d = Math.min(D_[o - 1] + e, D_[o - w] + e, D_[o - w - 1] + f, D_[o - w + 1] + f); if (d < D_[o]) D_[o] = d; }
     for (let j = h - 1; j--;) for (let i = w - 2, o = j * w + i; i > 0; i--, o--) { const d = Math.min(D_[o + 1] + e, D_[o + w] + e, D_[o + w + 1] + f, D_[o + w - 1] + f); if (d < D_[o]) D_[o] = d; }
-    let i0 = 0, i1 = w - 1, j0 = 0, j1 = h - 1; if (!allt) { i0 = j0 = 1e9; i1 = j1 = 0; for (const k of nya) { const r = k / W | 0, x = (DX * (k % W + .5 * (r & 1)) - x0) * G, y = (DY * r - y0) * G; i0 = Math.min(i0, x - 36); i1 = Math.max(i1, x + 36); j0 = Math.min(j0, y - 36); j1 = Math.max(j1, y + 36); } if (nya.some(k => k < W || k >= N - W || k % W === 0 || k % W === W - 1)) { i0 = j0 = 0; i1 = w - 1; j1 = h - 1; } i0 = Math.max(0, i0 | 0); j0 = Math.max(0, j0 | 0); i1 = Math.min(w - 1, i1 | 0); j1 = Math.min(h - 1, j1 | 0); }
+    let i0 = 0, i1 = w - 1, j0 = 0, j1 = h - 1; if (!allt) { i0 = j0 = 1e9; i1 = j1 = 0; for (const k of nya) { const r = k / W | 0, x = (DX * (k % W + .5 * (r & 1)) - x0) * G, y = (DY * r - y0) * G; i0 = Math.min(i0, x - 36); i1 = Math.max(i1, x + 36); j0 = Math.min(j0, y - 36); j1 = Math.max(j1, y + 36); } if (nya.some(k => k < W || k >= N - W || k % W === 0 || k % W === W - 1)) { i0 = j0 = 0; i1 = w - 1; j1 = h - 1; } for (const [a, b, c, d] of sikt.bytta) { i0 = Math.min(i0, a); j0 = Math.min(j0, b); i1 = Math.max(i1, c); j1 = Math.max(j1, d); } sikt.bytta = []; i0 = Math.max(0, i0 | 0); j0 = Math.max(0, j0 | 0); i1 = Math.min(w - 1, i1 | 0); j1 = Math.min(h - 1, j1 | 0); }
     // utlöpare från osedda berg och kullar når nästan en meter in på grannhexen: höjden tonas därför ut längre, utom där hexen själv är berg eller kulle
     for (let j = j0; j <= j1; j++) for (let i = i0, o = j * w + i0; i <= i1; i++, o++) F3[o] = sett[hx[o]] && /[mh]/.test(S.map[hx[o]]) ? 1 : steg(.5, 1.05, D_[o]);
     for (let j = j0; j <= j1; j++) for (let i = i0, o = j * w + i0; i <= i1; i++, o++) { const a = i > i0 + 1 ? o - 2 : o, b = i < i1 - 1 ? o + 2 : o, c = j > j0 + 1 ? 2 * w : 0, d = j < j1 - 1 ? 2 * w : 0; F2[o] = (F3[o] + F3[a] + F3[b] + F3[o - c] + F3[o + d] + F3[a - c] + F3[b - c] + F3[a + d] + F3[b + d]) / 9; }
@@ -628,12 +641,13 @@ function siktlager(S, T, W, H, sedd, ram) {
 }
 
 function ny(cv, S, opt = {}) {
-  const E = root.Engine, W = E.W, H = E.H, NB = E.NB, c2 = cv.getContext('2d', {alpha:false}); opt = {linjer:true, namn:true, vaj:true, bergdelar:false, minz:.35, maxz:1.6, ...opt};
+  const E = opt && opt.motor || root.Engine, W = E.W, H = E.H, NB = E.NB, c2 = cv.getContext('2d', {alpha:false}); opt = {linjer:true, namn:true, vaj:true, bergdelar:false, minz:.35, maxz:1.6, ...opt};
   if (!D) throw new Error('Kör Kartvy.ladda först'); if (!startaGL()) throw new Error('Webbläsaren saknar WebGL 2');
+  const klar = Uint8Array.from(S.map, t => t !== '?'), vaxer = klar.includes(0);
   const t0 = performance.now(), hus = husen(S, W), glant = [...hus, ...gladen(S, W, H, hus)], nat = vagnat(S, W, H, NB, hus), utan = ATTA.filter(k => hamtad[k] !== 1), okand = S.map.includes('?'), miljotext = () => root.Miljo && root.Miljo.tvang || (typeof S.miljo === 'string' ? S.miljo : okand && root.Miljo ? root.Miljo.for(S, W, H) : undefined), T = terrang({...S, utan, miljo:miljotext()}, W, H, NB, nat, hus, glant); T.berg_ = opt.bergdelar; if (opt.bergdelar) T.Z = T.Z.map(z => Math.min(z, .2));
-  const t1 = performance.now(), P = plantera(S, T, W, H, NB, opt, glant), t2 = performance.now();
+  const t1 = performance.now(); let P = plantera(S, T, W, H, NB, opt, glant), t2 = performance.now(); const nyatrad = () => sikt.hel(() => { P = plantera({...S, map:S.map.map((t, i) => klar[i] ? t : '?')}, T, W, H, NB, opt, glant); });
   const X0 = -DX / 2 * Q - 125, X1 = DX * W * Q + 115, Y0 = -(R + 1) * Q * K - 12, Y1 = (DY * (H - 1) + R) * Q * K + 50;
-  const sikt = opt.sedd ? siktlager(S, T, W, H, opt.sedd, [X0, Y0, X1, Y1]) : null; if (sikt) { sikt.las(); sikt.visad.set(sikt.sett); }
+  const sikt = opt.sedd ? siktlager(S, T, W, H, i => opt.sedd(i) && klar[i], [X0, Y0, X1, Y1]) : null; if (sikt) { sikt.las(); sikt.visad.set(sikt.sett); }
   // träden syns när hexen de står i är sedd; en dunge täcker flera hexar och väntar på alla
   const strandsikt = () => {
     if (!T.RG.rutor || T.RG.text.includes('?') || !T.RG.text.includes('k') || utan.includes(KUST) || S.map.includes('?')) return; const t = root.Miljo.strand(T.RG.text, S.map, W, H, i => sikt.sett[i]), f = T.strand; if (t === f) return; T.strand = t; T.M2.set(miljofalt({...T.RG, rutor:tillrutor(t)}, S.seed | 0, T.x0, T.y0, T.w, T.h).M2); for (const k of utan) if (k > 3) for (let o = k & 3; o < T.M2.length; o += 4) T.M2[o] = 0; T.nykust = true;
@@ -651,7 +665,7 @@ function ny(cv, S, opt = {}) {
     gl.uniform4f(U.uG, T.x0, T.y0, G / T.w, G / T.h); gl.uniform2f(U.uGn, T.w, T.h); gl.uniform2f(U.uHx, W, H); gl.uniform1f(U.uL, opt.linjer ? 1 : 0);
   }
   // hexlinjer som skymtar genom skogen, en gång per sida och bara där marken är låg
-  const skogslinjer = []; for (let h = 0; h < W * H; h++) if (S.map[h] === 'f') { const r = h / W | 0, mx = DX * (h % W + .5 * (r & 1)), my = DY * r; for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 6, b = a + Math.PI / 3, p = [mx + R * Math.cos(a), my + R * Math.sin(a)], q = [mx + R * Math.cos(b), my + R * Math.sin(b)], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; const gr = NB[h].find(n => S.map[n] === 'f' && Math.hypot(DX * (n % W + .5 * ((n / W | 0) & 1)) + mx - 2 * x, DY * (n / W | 0) + my - 2 * y) < .1); if (k > 2 || gr === undefined) continue; if ([p, [x, y], q].some(([a, b]) => T.hojd(a, b) > .28 || T.hojd(a, b + .5) > .55)) continue; const v = []; for (let t = 0; t <= 14; t++) { const a = p[0] + (q[0] - p[0]) * t / 14, b = p[1] + (q[1] - p[1]) * t / 14; v.push([(a - (brus(a * 4, b * 4) - .5) * .07 - (brus(a * 13, b * 13) - .5) * .022) * Q, (b - (brus(a * 4 + 50, b * 4 + 50) - .5) * .07 - (brus(a * 13 + 50, b * 13 + 50) - .5) * .022) * Q * K]); } v.par = [h, gr]; skogslinjer.push(v); } }
+  const skogslinjer = [], skoglinje = () => { skogslinjer.length = 0; for (let h = 0; h < W * H; h++) if (S.map[h] === 'f') { const r = h / W | 0, mx = DX * (h % W + .5 * (r & 1)), my = DY * r; for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 6, b = a + Math.PI / 3, p = [mx + R * Math.cos(a), my + R * Math.sin(a)], q = [mx + R * Math.cos(b), my + R * Math.sin(b)], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; const gr = NB[h].find(n => S.map[n] === 'f' && Math.hypot(DX * (n % W + .5 * ((n / W | 0) & 1)) + mx - 2 * x, DY * (n / W | 0) + my - 2 * y) < .1); if (k > 2 || gr === undefined) continue; if ([p, [x, y], q].some(([a, b]) => T.hojd(a, b) > .28 || T.hojd(a, b + .5) > .55)) continue; const v = []; for (let t = 0; t <= 14; t++) { const a = p[0] + (q[0] - p[0]) * t / 14, b = p[1] + (q[1] - p[1]) * t / 14; v.push([(a - (brus(a * 4, b * 4) - .5) * .07 - (brus(a * 13, b * 13) - .5) * .022) * Q, (b - (brus(a * 4 + 50, b * 4 + 50) - .5) * .07 - (brus(a * 13 + 50, b * 13 + 50) - .5) * .022) * Q * K]); } v.par = [h, gr]; skogslinjer.push(v); } } }; skoglinje();
   // höjden där blicken genom markpunkten (x,y) träffar terrängen
   const traff = (x, y) => { let a = 2.4; for (let z = 2.35; z > 0; z -= .05) { if (T.hojd(x, y + z) >= z) { let b = z; for (let k = 0; k < 5; k++) { const c = (a + b) / 2; if (T.hojd(x, y + c) >= c) b = c; else a = c; } return b; } a = z; } return 0; };
   // hexens kant lagd över terrängen; delar som göms bakom ett berg ritas svagt
@@ -681,7 +695,7 @@ function ny(cv, S, opt = {}) {
   const husplats = () => { for (const h of hus) { h.X = h.x * Q; h.Y = (h.y - T.hojd(h.x, h.y)) * Q * K; h.a = h.X - h.d.ax * qh; h.b = h.Y - h.d.ay * qh; h.w = h.d.w * qh; h.h = h.d.h * qh; h.topp = (h.d.topp || h.d.ay) * qh; } }; husplats(); tradsikt();
   const fk = h => Math.max(h.cap ? 1.2 : 1.4, Math.min(2, 1.05 / kamera.z)), stang = (h, q, k) => (q.l || 0) * qh * k * (h.cap ? 1 : 1.3); // fanor och stänger växer när man zoomar ut
   const fantopp = h => (h.d.flaggor || []).reduce((m, q) => Math.max(m, h.Y - (h.b + (q.y + (q.l || 0)) * qh - stang(h, q, fk(h)))), h.topp);
-  for (const p of P) { const n = Math.floor(p.gy); (hylla[n] = hylla[n] || []).push(p); }
+  const hyll = () => { for (const n in hylla) delete hylla[n]; for (const p of P) { const n = Math.floor(p.gy); (hylla[n] = hylla[n] || []).push(p); } }; hyll();
   // träden framför en punkt som når in i rutan (a, b, w, h) på kartan
   const framfor = (gy, a, b, w, h) => { const o = []; for (let n = Math.floor(gy); n < gy + 3 + h / Q; n++) for (const p of hylla[n] || []) { if (p.dold || p.gy <= gy) continue; const d = p.d, q = p.s, x = p.X - d.ax * q, y = p.Y - d.ay * q; if (x < a + w && x + d.w * q > a && y < b + h && y + d.h * q > b) o.push(p); } return o; };
   // skär bort det som träden täcker; träden själva är redan målade i bitarna
@@ -729,11 +743,40 @@ function ny(cv, S, opt = {}) {
   const husvid = (X, Y) => { for (let n = hus.length; n--;) { const h = hus[n], x = (X - h.a) / qh / 4 | 0, y = (Y - h.b) / qh / 4 | 0; if (X < h.a || Y < h.b || !kvarhus(h)) continue; const m = mask(h.d); if (x < m.w && y < m.h && m.o[y * m.w + x]) return h.i; } return -1; };
   // ritar det som finns och bygger det som saknas inom några ms per bildruta
   function rita(budget, bara) { try { rita_(budget, bara); } catch (e) { if (!opt.fel) throw e; if (!slut) { slut = true; opt.fel(e); } } }
+  // ---- nymark: hexar som var '?' har blivit kända. Husen, vägnätet och gläntorna görs om direkt, och marken räknas om i stycken runt det som är nytt, i en egen tråd.
+  // Under tiden ligger dimman kvar över det nya. Svarar sant medan uträkningen pågår. Ruiner som har varit kända får ligga kvar i marken även när de har försvunnit ur läget
+  const RAM = 34; // så många punkter utanför stycket räknas med men används inte: kanten av en uträkning blir fel
+  const kand = Uint8Array.from(klar), ruiner = new Map(); for (const q of S.sites || []) if (q.kind === 'ruin') ruiner.set(q.i, q); let trad0 = null, raknar = false, trad = null;
+  function nymark() {
+    if (!vaxer || raknar) return raknar; const nya = []; for (let i = 0; i < W * H; i++) if (!kand[i] && S.map[i] !== '?') { kand[i] = 1; nya.push(i); } if (!nya.length) return false;
+    const t = performance.now(), gamla = new Map(hus.map(h => [h.i, h])), fore = nat.lank, gren = nat.gren.map(String), berg = i => S.map[i] === 'm', L = []; for (const q of S.sites) if (q.kind === 'ruin') ruiner.set(q.i, q);
+    const nh = husen({...S, sites:[...ruiner.values()]}, W).map(h => Object.assign(gamla.get(h.i) || h, h)); hus.splice(0, hus.length, ...nh); husplats(); glant.splice(0, glant.length, ...hus, ...gladen(S, W, H, hus)); Object.assign(nat, vagnat(S, W, H, NB, hus));
+    // stycken i punkter. Berg når längre än annan mark, och en vägbit som har flyttat sig tar med marken omkring
+    const ruta = (a, b, c, d) => L.push([a, b, c, d].map((v, n) => kl(Math.round((v + KANT) * G), 0, (n & 1 ? T.h : T.w) - 1)));
+    for (const i of nya) { const [x, y] = hexmitt(i), X = x / Q, Y = y / Q / K, r = berg(i) || NB[i].some(berg) ? 3.4 : NB[i].length < 6 ? 3.2 : 2.4; ruta(X - r, Y - r, X + r, Y + r); }
+    for (const n of new Set([...Object.keys(fore), ...Object.keys(nat.lank)])) { const a = fore[n], b = nat.lank[n]; if (a && b && a.every((p, k) => p[0] === b[k][0] && p[1] === b[k][1])) continue; const p = [...a || [], ...b || []], xs = p.map(q => q[0]), ys = p.map(q => q[1]); ruta(Math.min(...xs) - .7, Math.min(...ys) - .7, Math.max(...xs) + .7, Math.max(...ys) + 1.2); }
+    for (const q of new Set([...gren, ...nat.gren.map(String)])) if (gren.includes(q) !== nat.gren.some(g => String(g) === q)) { const [x, y] = q.split(',').map(Number); ruta(x - .6, y - .6, x + .6, y + .6); } // vägskäl som har kommit till eller försvunnit
+    // stycken läggs ihop så länge det blir mindre att räkna
+    const yta = ([a, b, c, d]) => (Math.min(T.w, c + RAM) - Math.max(0, a - RAM)) * (Math.min(T.h, d + RAM) - Math.max(0, b - RAM)), ihop = (p, q) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])];
+    for (;;) { let b = null; for (let i = 1; i < L.length; i++) for (let j = 0; j < i; j++) { const u = ihop(L[i], L[j]), v = yta(L[i]) + yta(L[j]) - yta(u); if (v >= 0 && (!b || v > b.v)) b = {v, i, j, u}; } if (!b) break; L.splice(b.i, 1); L[b.j] = b.u; }
+    const D_ = L.map(in_ => { const a = Math.max(0, in_[0] - RAM), b = Math.max(0, in_[1] - RAM); return {in_, a, b, fon:{x0:-KANT + a / G, y0:-KANT + b / G, w:Math.min(T.w, in_[2] + RAM + 1) - a, h:Math.min(T.h, in_[3] + RAM + 1) - b}}; });
+    // bara det som terrang läser, och inget som inte går att skicka till en tråd
+    const m = {S:{map:[...S.map], road:[...S.road], seed:S.seed, seen:[], miljo:miljotext(), utan}, W, H, NB, nat:{lank:nat.lank, gren:nat.gren}, hus:hus.map(q => ({i:q.i, x:q.x, y:q.y, fram:q.fram, stad:q.stad, d:{b:q.d.b}})), glant:glant.map(q => ({i:q.i})), fon:D_.map(q => q.fon)};
+    raknar = true; vy.tid.nymark = {rutor:nya.length, stycken:L.length, andel:L.reduce((s, q) => s + yta(q), 0) / T.w / T.h, start:performance.now() - t}; const t1 = performance.now(), sjalv = () => { if (trad) trad.terminate(); trad = false; fardig(stycken(m)); };
+    const fardig = U => { if (slut || !raknar) return; const t2 = performance.now(), andrade = new Set(); trad0 = synligatrad(); D_.forEach((q, n) => sikt.byt(U[n], q.a, q.b, q.in_, andrade)); for (const i of nya) klar[i] = 1; nyatrad(); raknar = false; const t3 = performance.now(); nysikt(andrade); Object.assign(vy.tid.nymark, {terrang:t2 - t1, trad:t3 - t2, sikt:performance.now() - t3, sist:performance.now() - t2, malasom:andrade.size, egentrad:!!trad}); nymark(); };
+    if (trad === null) try { trad = new Worker(FIL); } catch (e) { trad = false; }
+    if (trad) { trad.onmessage = e => { if (e.data.fel) sjalv(); else fardig(e.data.U); }; trad.onerror = e => { e.preventDefault(); sjalv(); }; trad.postMessage(m); } else setTimeout(sjalv); return true;
+  }
+  // de träd som syns, för att hitta dem som har bytts när marken intill ändrades
+  const synligatrad = () => new Map(P.filter(p => !p.dold).map(p => [p.gx + ':' + p.gy, p])), trad_ = (a, b) => a && b && a.d === b.d && a.s === b.s && a.v === b.v && a.m === b.m && Math.abs(a.Y - b.Y) < .5;
   // mer har blivit sett: marken målas om där den ändrats, och först när bitarna är klara (eller efter 1,2 s) lättar dimman och hus och namn visas
-  function nysikt() {
-    if (!sikt) return false; const nya = sikt.las(); if (!nya.length) return false; tomma.clear(); for (const k in kanter) delete kanter[k]; mittar.length = 0; husplats(); tradsikt(); for (const h of hus) if (nya.some(i => { const [x, y] = hexmitt(i); return Math.abs(x - h.X) < 330 && Math.abs(y - h.Y) < 330; })) h.bild = h.mork = null;
+  function nysikt(andrade) { // andrade: från nymark, sett land som har ändrats
+    if (!sikt || !andrade && nymark()) return false; const nya = sikt.las(); if (!nya.length) return false; tomma.clear(); for (const k in kanter) delete kanter[k]; mittar.length = 0; husplats(); tradsikt(); if (andrade) grannar(); for (const h of hus) if (nya.some(i => { const [x, y] = hexmitt(i); return Math.abs(x - h.X) < 330 && Math.abs(y - h.Y) < 330; })) h.bild = h.mork = null;
     const P_ = nya.map(hexmitt); for (const [k, o] of bitar) { const [n, i, j] = k.split(':').map(Number), v = B / NIV[n], x = X0 + i * v, y = Y0 + j * v; if (P_.some(([a, b]) => a > x - 270 && a < x + v + 115 && b > y - 70 && b < y + v + 190)) o.g = true; }
     vantar = performance.now(); be(); return true;
+    function grannar() { // sett land som ändrades när hexen intill blev känd målas också om
+      hyll(); skoglinje(); const nu = synligatrad(); for (const [k, p] of [...trad0, ...nu]) if (!trad_(trad0.get(k), nu.get(k))) { const i = sikt.hexat(p.gx, p.gy, true); if (i >= 0) andrade.add(i); } for (const i of andrade) if (!nya.includes(i)) nya.push(i);
+    }
   }
   function rita_(budget = 9, bara = false) {
     bild_ = 0; if (slut || !cw) return; if (flyg) { const u = kl((performance.now() - flyg.t) / (flyg.d || 450)), e = u * u * (3 - 2 * u); kamera.x = flyg.x + (flyg.X - flyg.x) * e; kamera.y = flyg.y + (flyg.Y - flyg.y) * e; if (u >= 1) flyg = null; }
@@ -759,9 +802,9 @@ function ny(cv, S, opt = {}) {
   const be = () => { helt = true; if (!bild_ && !slut) bild_ = requestAnimationFrame(() => rita()); };
   const ner = [], av = (m, t, f, o) => { m.addEventListener(t, f, o); ner.push(() => m.removeEventListener(t, f, o)); };
   const vy = {
-    miljotext:T.RG.text, kamera, byggda:0, kvar:0, sikt, nysikt, klam, kant, dra, Q, K, get cw() { return cw; }, get ch() { return ch; }, get dpr() { return dpr; }, get fore() { return fore; },
+    miljotext:T.RG.text, kamera, byggda:0, kvar:0, sikt, nysikt, get raknar() { return raknar; }, klam, kant, dra, Q, K, get cw() { return cw; }, get ch() { return ch; }, get dpr() { return dpr; }, get fore() { return fore; },
     // glid: kameran till en punkt på kartan på d ms. stanna: avbryter
-    glid(X, Y, d) { flyg = {t:performance.now(), x:kamera.x, y:kamera.y, X, Y, d}; be(); }, stanna() { flyg = null; }, nyaskyltar() { skyltar = null; }, delar:P.length, planterat:P, tid:{terrang:t1 - t0, plantering:t2 - t1}, rita, be, terrang:T,
+    glid(X, Y, d) { flyg = {t:performance.now(), x:kamera.x, y:kamera.y, X, Y, d}; be(); }, stanna() { flyg = null; }, nyaskyltar() { skyltar = null; }, get delar() { return P.length; }, get planterat() { return P; }, tid:{terrang:t1 - t0, plantering:t2 - t1}, rita, be, terrang:T,
     storlek() { const r = cv.getBoundingClientRect(); dpr = Math.min(root.devicePixelRatio || 1, opt.skarpa || 2); cw = r.width; ch = r.height; const w = Math.round(cw * dpr), h = Math.round(ch * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } hall(); },
     // allt som behövs för första bilden, med framsteg
     async forbered(steg_ = () => {}) { const t = performance.now(), n = niva(), l = [...alla(0).map(a => [0, ...a]), ...(n ? syns(n).map(a => [n, ...a]) : [])].filter(a => !tomt(...a)); let v = performance.now(); for (let k = 0; k < l.length && !slut; k++) { if (!bitar.has(l[k].join(':'))) while (!bygg(...l[k]) && !slut); if (performance.now() - v > 60) { steg_(k / l.length); await new Promise(r => setTimeout(r)); v = performance.now(); } } rita(); await gpuklar(); vy.tid.bitar = performance.now() - t; steg_(1); },
@@ -771,7 +814,7 @@ function ny(cv, S, opt = {}) {
     hex(x, y) { y += traff(x, y); const q = Math.round(y / DY); let b = -1, bd = R * R; for (let j = q - 1; j <= q + 1; j++) { const f = .5 * (j & 1), c = Math.round(x / DX - f), d = (x - DX * (c + f)) ** 2 + (y - DY * j) ** 2; if (d < bd) { bd = d; b = j < 0 || c < 0 || j >= H || c >= W ? -1 : j * W + c; } } return b; },
     // hexens mitt på skärmen, i markens höjd
     mitt(i) { const r = cv.getBoundingClientRect(), [x, y] = hexmitt(i), z = T.hojd(x / Q, y / Q / K) * Q * K; return {x:(x - kamera.x) * kamera.z + cw / 2 + r.left, y:(y - z - kamera.y) * kamera.z + ch / 2 + r.top}; },
-    lankar:nat.lankar, vag:nat.vag, plats:nat.plats, punkt:(x, y) => [x * Q, (y - T.hojd(x, y)) * Q * K], hus,
+    get lankar() { return nat.lankar; }, get vag() { return nat.vag; }, get plats() { return nat.plats; }, punkt:(x, y) => [x * Q, (y - T.hojd(x, y)) * Q * K], hus,
     // läser om ägare och genomsökta ruiner; ett nytt spelläge för samma karta kan skickas med
     agare(n) { if (n) S = n; be(); },
     markera(i) { if (mark !== i) { mark = i; be(); } },
@@ -787,9 +830,12 @@ function ny(cv, S, opt = {}) {
       av(cv, 'pointerup', upp); av(cv, 'pointercancel', upp); av(cv, 'pointerleave', e => { if (!f.size && e.pointerType === 'mouse') { vy.markera(null); over(-1); } });
       av(cv, 'wheel', e => { e.preventDefault(); vy.zooma(Math.exp(-kl(e.deltaY * (e.deltaMode ? 16 : 1), -120, 120) * (e.ctrlKey ? .01 : .0022)), e.clientX, e.clientY); }, {passive:false});
     },
-    slut() { slut = true; cancelAnimationFrame(bild_); ner.forEach(f => f()); for (const b of bitar.values()) b.k.width = 0; bitar.clear(); if (glT && glT.gl === gl) { gl.deleteTexture(glT.a); gl.deleteTexture(glT.h); gl.deleteTexture(glT.v); gl.deleteTexture(glT.m); gl.deleteTexture(glT.m2); } clearTimeout(vajar); }
+    slut() { slut = true; if (trad) trad.terminate(); cancelAnimationFrame(bild_); ner.forEach(f => f()); for (const b of bitar.values()) b.k.width = 0; bitar.clear(); if (glT && glT.gl === gl) { gl.deleteTexture(glT.a); gl.deleteTexture(glT.h); gl.deleteTexture(glT.v); gl.deleteTexture(glT.m); gl.deleteTexture(glT.m2); } clearTimeout(vajar); }
   };
   vy.storlek(); return vy;
 }
+// marken i de stycken som nymark ber om. Bara fälten: funktionerna i svaret från terrang går inte att skicka
+const stycken = m => m.fon.map(f => { const T = terrang(m.S, m.W, m.H, m.NB, m.nat, m.hus, m.glant, f), U = {w:T.w, h:T.h, w2:T.w2, h2:T.h2}; for (const n of ['A', 'Z', 'BA', 'V', 'M', 'Z1', 'Z2', 'BA1', 'BA2']) if (T[n]) U[n] = T[n]; return U; });
+if (!FIL) root.onmessage = e => { try { const U = stycken(e.data); root.postMessage({U}, U.flatMap(u => Object.values(u).filter(v => v.buffer).map(v => v.buffer))); } catch (f) { root.postMessage({fel:String(f && f.stack || f)}); } };
 root.Kartvy = {ladda, ny, miljobilder, miljoforhand, visar, flagga, fbm, Q, K, get delar() { return D; }};
-})(window);
+})(typeof window !== 'undefined' ? window : self);

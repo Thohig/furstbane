@@ -1,0 +1,9 @@
+[Unit]
+Description=Byter till den version av Furstbane som väntar
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/furstbane-byt
+# Ett byte med återgång tar som mest knappt fem minuter, om hälsan hänger varje gång. Avbryts det ändå gör nästa körning klart det.
+TimeoutStartSec=420

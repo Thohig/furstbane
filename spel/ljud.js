@@ -2,7 +2,7 @@
 //   Ljud.hor(namn)            ett ljud ur Ljudval.KARTA: 'valj', 'order', 'fel' …
 //   Ljud.tur(S, jag)          turen är klar. Sparar läget så att plan() kan höra vad som hände
 //   Ljud.marsch({S, jag, armeer, steg, strider, syns, lugn})   arméerna går, och striderna är kända: hämtar det de behöver
-//   Ljud.plan(S, jag)         ny tur att planera
+//   Ljud.plan(S, jag, E)       ny tur att planera
 //   Ljud.runda(nr)            en runda spelas upp. 0 = klar
 //   Ljud.slag(fart, vad, …)   en händelse i stridsvyn. magi, lakt och slar får med hur långt efter anropet verkan syns, i stridsvyns tid
 //   Ljud.tysta()              rundan hoppas över
@@ -87,7 +87,8 @@ function tick() {
 
 // ---- bakgrunden: en svag slinga efter marken. Följer effekternas volym
 let bak = null, bakVill = null, platsKarta = null, platsStrid = null;
-function mark(S, i) { const E = root.Engine, c = E.cityAt(S, i); if (c) return c.owner >= 0 && S.players[c.owner].fac === 2 ? 'miljo-dodsriket' : 'miljo-stad'; const n = {'miljo-skog':0, 'miljo-berg':0, 'miljo-slatt':0}; for (const k of [i, i, ...E.NB[i]]) n[S.map[k] === 'f' ? 'miljo-skog' : /[hm]/.test(S.map[k]) ? 'miljo-berg' : 'miljo-slatt']++; return Object.keys(n).sort((a, b) => n[b] - n[a])[0]; }
+let motor = null; // motorn för partiets kartstorlek
+function mark(S, i) { const E = motor || root.Engine, c = E.cityAt(S, i); if (c) return c.owner >= 0 && S.players[c.owner].fac === 2 ? 'miljo-dodsriket' : 'miljo-stad'; const n = {'miljo-skog':0, 'miljo-berg':0, 'miljo-slatt':0}; for (const k of [i, i, ...E.NB[i]]) n[S.map[k] === 'f' ? 'miljo-skog' : /[hm]/.test(S.map[k]) ? 'miljo-berg' : 'miljo-slatt']++; return Object.keys(n).sort((a, b) => n[b] - n[a])[0]; }
 const miljo = trygg(async () => {
   const vill = spar || !val.effekter || val.av ? null : scen === 'karta' ? platsKarta : scen === 'strid' ? platsStrid || platsKarta : null; if (vill === bakVill) return; bakVill = vill;
   const buf = vill && await hamta(efil(vill)); if (bakVill !== vill) return; if (bak) { const b = bak; bak = null; mot(b.g.gain, 0, 3); b.kalla.stop(ctx.currentTime + 6); b.kalla.onended = () => b.g.disconnect(); }
@@ -118,17 +119,18 @@ function tur(S, jag) {
   fore = {S, tur:S.turn, stader:mina(S, jag), fynd:S.sites.filter(x => !x.done && x.kind !== 'villain').map(x => x.i)}; hor('tur');
   if (ctx && val.musik && !val.av && S.turn > 7) for (const n of SLUTBIT) hamta(mfil(n)); // små filer som måste vara framme när partiet tar slut
 }
-function plan(S, jag) {
-  harPlan = true; over = null; const a = S.armies.find(a => a.owner === jag && a.hero) || S.cities.find(c => c.owner === jag); if (a) platsKarta = mark(S, a.i); snart();
+function plan(S, jag, E) {
+  if (E) motor = E; harPlan = true; over = null; const a = S.armies.find(a => a.owner === jag && a.hero) || S.cities.find(c => c.owner === jag); if (a) platsKarta = mark(S, a.i); snart();
   const f = fore; fore = null; if (!f || f.S !== S || !ctx) return; const nya = mina(S, jag); let t = .2;
   for (const [namn, ja] of [['forlorad', f.stader.some(i => !nya.includes(i))], ['tagen', nya.some(i => !f.stader.includes(i))], ...['ruin', 'chest'].map(k => [k === 'ruin' ? 'ruin' : 'kista', !(k === 'chest' && f.kista) && S.sites.some(x => x.done && x.kind === k && f.fynd.includes(x.i) && S.armies.some(a => a.owner === jag && a.i === x.i))])]) if (ja) { hor(namn, t); t += 1.3; }
   if (t < 1) hor('rapport', t);
 }
-function marsch({S, jag, armeer, steg, strider, syns, lugn}) {
+function marsch({S, E:M, jag, armeer, steg, strider, syns, lugn}) {
+  if (M) motor = M;
   if (strider.length) { const b = strider.find(b => b.ao === jag || b.dp === jag) || strider[0]; platsStrid = mark(S, b.i); } if (!ctx || val.av) return;
   if (steg.some(q => syns[q.to] || armeer.some(a => a.id === q.a && a.owner === jag))) { hor('marsch', .3); if (!lugn) { hor('marsch', 1.5); mot(mSank.gain, db(-3), .4); setTimeout(trygg(() => { if (!runda) mot(mSank.gain, 1, 1); }), 2600); } }
   if (!strider.length) return; if (val.musik) { hamta(mfil('strid-lugn')); hamta(mfil('strid-full')); }
-  if (val.effekter) { const E = root.Engine, magi = strider.flatMap(b => [b.ao, b.dp].flatMap((p, z) => p >= 0 && b.hero[z] > 0 ? E.spellsOf(S.players[p].fac) : [])); V.behov(new Set(strider.flatMap(b => b.st.map(q => q.t))), new Set(magi)).forEach(n => hamta(efil(n))); }
+  if (val.effekter) { const E = motor || root.Engine, magi = strider.flatMap(b => [b.ao, b.dp].flatMap((p, z) => p >= 0 && b.hero[z] > 0 ? E.spellsOf(S.players[p].fac) : [])); V.behov(new Set(strider.flatMap(b => b.st.map(q => q.t))), new Set(magi)).forEach(n => hamta(efil(n))); }
 }
 function rundan(nr) { runda = nr; if (!ctx) return; const s = nr ? db(-4) : 1; mot(mSank.gain, s, .6); mot(bSank.gain, s, .6); if (bit && bit.vad === 'strid' && bit.lager[1]) mot(bit.lager[1].gain, nr ? 1 : 0, nr ? 1 : 2); if (nr) lista(V.val.runda(nr)); }
 function slag(fart, vad, T, x, U) {

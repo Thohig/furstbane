@@ -1,0 +1,175 @@
+#!/bin/sh
+# Byter version av Furstbane. Körs som root av furstbane-byt.service: direkt av furstbane-deploy, och var femte minut.
+#
+#   furstbane-byt            byter till versionen i /opt/furstbane/utlagg/nasta, om den inte redan går
+#   furstbane-byt tillbaka   går tillbaka till den förra versionen, även om någon spelar
+#
+# 1. Samma VER i motorn: byt direkt. Partierna sparas och fortsätter. Ny VER: vänta tills ingen är ansluten, högst ett dygn.
+# 2. Provstarta den nya (furstbane-prov.service). Går det inte rörs aldrig den som går.
+# 3. Stoppa, kopiera partierna, byt pekaren och starta. Räcker inte disken till kopian stoppas aldrig den som går.
+# 4. Svarar inte rätt version på hälsan inom 30 s: tillbaka till den förra, med partierna från före bytet.
+# Skriptet rör bara tjänsten furstbane, /opt/furstbane och /var/lib/furstbane. Läget står i /opt/furstbane/lage.
+#
+# utlagg skrivs av furstbane-deploy: härifrån läses bara id, tid och VER, som kontrolleras.
+# Variablerna FURSTBANE_* är till för deploy/testa.sh.
+set -eu
+export LC_ALL=C
+DIR="${FURSTBANE_OPT:-/opt/furstbane}"
+U="$DIR/utlagg"
+STATE="${FURSTBANE_STATE:-/var/lib/furstbane}"
+HALSA="${FURSTBANE_HALSA:-http://127.0.0.1:8804/furstbane/halsa}"
+SYSTEMCTL="${FURSTBANE_SYSTEMCTL:-systemctl}"
+STOPPADE="${FURSTBANE_STOPPADE:-/var/lib/servertrafik/stoppade}"
+DYGN=86400
+
+if command -v sha256sum > /dev/null; then SHA=sha256sum; else SHA="shasum -a 256"; fi
+umask 077
+if command -v flock > /dev/null; then exec 9> "$DIR/.las"; flock -w 280 9 || { echo "fel: ett annat byte pågår" >&2; exit 1; }; fi
+
+lage() {
+  # samma läge igen (väntan) fyller inte loggen
+  [ "$(cut -d' ' -f2- "$DIR/lage" 2> /dev/null || true)" = "$1" ] && return 0
+  printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%MZ)" "$1" > "$DIR/lage.tmp"
+  chmod 644 "$DIR/lage.tmp"
+  mv -f "$DIR/lage.tmp" "$DIR/lage"
+  echo "$1"
+}
+fel() { lage "fel: $1"; exit 1; }
+# furstbane-deploy läser raden, så att en ny utläggning av samma version prövas igen
+# (går den inte att skriva, till exempel för att disken är full, ska återgången ändå fortsätta)
+minns() { { echo "$1" > "$DIR/misslyckad" && chmod 644 "$DIR/misslyckad"; } 2> /dev/null || echo "misslyckad gick inte att skriva" >&2 || true; }
+styr() { $SYSTEMCTL "$@" 9>&-; }
+peka() { if [ -n "$2" ]; then ln -sfn "$U/versioner/$2" "$DIR/$1"; else rm -f "${DIR:?}/${1:?}"; fi; }
+pekar() { P=$(readlink "$DIR/$1" 2> /dev/null || true); echo "${P##*/}"; }
+arid() { case "$1" in *[!0-9a-f]*) return 1 ;; esac; [ "${#1}" -eq 12 ]; }
+finns() { arid "$1" && [ -d "$U/versioner/$1" ] && [ ! -L "$U/versioner/$1" ] && [ -f "$U/versioner/$1/server/index.ts" ]; }
+halsa() { curl -fsS -m 2 "$HALSA" 2> /dev/null || true; }
+falt() { printf '%s' "$1" | sed -n "s/.*\"$2\":\([0-9][0-9]*\)[,}].*/\1/p"; }
+
+# Rätt version ska svara tre gånger i rad. Samma tal som servern räknar ut om sin egen kod (server/index.ts).
+svarar() {
+  VILL=$(cd "$U/versioner/$1" && cat delat/*.ts server/*.ts motor/engine.mjs | $SHA | cut -c1-10)
+  I=0; IRAD=0
+  while [ "$I" -lt 30 ]; do
+    sleep 1
+    case "$(halsa)" in *"\"version\":\"$VILL\""*) IRAD=$((IRAD + 1)) ;; *) IRAD=0 ;; esac
+    [ "$IRAD" -ge 3 ] && return 0
+    I=$((I + 1))
+  done
+  return 1
+}
+# Bara vanliga filer: aldrig genom en länk som tjänsten kan ha lagt i sin mapp.
+kopiera() {
+  mkdir -p "$2" || return 1
+  for f in "$1"/*.json "$1"/*.trasig; do
+    { [ -f "$f" ] && [ ! -L "$f" ]; } || continue
+    cp -p "$f" "$2/" || return 1
+  done
+}
+# Kopian av partierna och 20 MB till ska få plats.
+plats() {
+  BEHOV=$(du -sk "$STATE/" 2> /dev/null | cut -f1 || true)
+  LEDIGT=$(df -Pk "$DIR" 2> /dev/null | awk 'NR == 2 { print $4 }' || true)
+  [ "${LEDIGT:-0}" -ge $((${BEHOV:-0} + 20480)) ]
+}
+starta() { styr reset-failed furstbane > /dev/null 2>&1 || true; styr start furstbane || true; }
+
+# Tillbaka till det som gällde före bytet. $1 ny, $2 förra, $3 den som var forra då, $4 tiden i nasta, eller -
+aterga() {
+  [ "$4" = - ] || minns "$1 $4"
+  styr stop furstbane || true
+  if [ -d "$DIR/fore-byte" ] && [ -d "$STATE" ]; then
+    rm -f "${STATE:?}"/*.json "${STATE:?}"/*.trasig "${STATE:?}"/*.tmp || true
+    if kopiera "$DIR/fore-byte" "$STATE"; then
+      # den tillfälliga användaren kan ha fått ett annat nummer sedan kopian togs
+      chown --reference="$STATE/." "$STATE"/*.json "$STATE"/*.trasig 2> /dev/null || true
+    else
+      # nästa byte tar bort fore-byte, så kopian får ett eget namn
+      RADDAT="$DIR/partier-$(date +%s)"
+      mv "$DIR/fore-byte" "$RADDAT" || true
+      echo "Alla partier gick inte att lägga tillbaka. De ligger i $RADDAT" >&2 || true
+    fi
+  fi
+  peka aktuell "$2"
+  peka forra "$3"
+  # sist: avbryts vi före den här raden startar nästa körning tjänsten
+  [ -z "$2" ] || starta
+  rm -f "${DIR:?}/pagar"
+  [ -n "$2" ] || fel "$1 svarade inte, och det finns ingen förra. Tjänsten är stoppad"
+  svarar "$2" || fel "$1 svarade inte, och $2, som är tillbaka, svarar inte heller"
+  fel "$1 svarade inte. $2 är tillbaka, med partierna från före bytet"
+}
+klart() {
+  # kopian innehåller partiernas nycklar och behövs inte mer
+  rm -rf "${DIR:?}/pagar" "${DIR:?}/fore-byte"
+  [ "$2" = - ] || rm -f "${DIR:?}/misslyckad"
+  lage "utlagd: $1"
+}
+streck() { [ "$1" = - ] || echo "$1"; }
+
+if grep -qx furstbane "$STOPPADE" 2> /dev/null; then lage "väntar: trafikvakten har stoppat tjänsten"; exit 0; fi
+
+# Ett byte som avbröts mitt i, till exempel av att servern startade om. Raden skrivs innan tjänsten stoppas, och pekaren
+# byts när kopian av partierna är hel. Pekar aktuell på den förra är partierna alltså rätt: de har kanske spelats sedan dess.
+if [ -f "$DIR/pagar" ]; then
+  read -r N F G TID < "$DIR/pagar" || true
+  if [ "$(pekar aktuell)" != "$N" ]; then
+    peka forra "$(streck "$G")"
+    starta
+    rm -f "${DIR:?}/pagar"
+  elif svarar "$N"; then klart "$N" "$TID"
+  else aterga "$N" "$(streck "$F")" "$(streck "$G")" "$TID"; fi
+fi
+
+FORRA=$(pekar aktuell)
+RAD=
+if [ -f "$U/nasta" ] && [ ! -L "$U/nasta" ]; then RAD=$(head -c 64 "$U/nasta" | head -n 1); fi
+if [ "${1:-}" = tillbaka ]; then
+  NY=$(pekar forra); TID=-
+  finns "$NY" || { echo "Det finns ingen förra version att gå tillbaka till." >&2; exit 1; }
+  # annars lägger nästa körning ut den nya igen
+  [ -z "$RAD" ] || minns "$RAD"
+elif [ -n "${1:-}" ]; then echo "okänt: $1" >&2; exit 1
+else
+  [ -n "$RAD" ] || exit 0
+  NY=${RAD%% *}; TID=${RAD#* }
+  case "$TID" in ''|*[!0-9]*|???????????*) fel "nasta är inget id" ;; esac
+  { arid "$NY" && [ "$RAD" = "$NY $TID" ]; } || fel "nasta är inget id"
+  [ "$FORRA" != "$NY" ] || exit 0
+  [ "$(cat "$DIR/misslyckad" 2> /dev/null || true)" != "$RAD" ] || exit 0
+  finns "$NY" || fel "version $NY saknas"
+  VER=$(head -c 8 "$U/versioner/$NY/motor/ver.txt" || true)
+  case "$VER" in ''|*[!0-9]*) fel "version $NY har inget VER" ;; esac
+  H=$(halsa); GAMMAL=$(falt "$H" ver); INNE=$(falt "$H" spelare)
+  if [ -n "$GAMMAL" ] && [ "$GAMMAL" != "$VER" ] && [ "${INNE:-0}" -gt 0 ] && [ $(($(date +%s) - TID)) -lt "$DYGN" ]; then
+    lage "väntar: $NY har nya regler (VER $GAMMAL till $VER) och läggs ut när ingen spelar, senast ett dygn efter att den kom"
+    exit 0
+  fi
+fi
+
+rm -rf "${DIR:?}/fore-byte.ny"
+plats || fel "disken är nästan full, så partierna går inte att kopiera. Inget är bytt, ${FORRA:-ingen version} går som förut"
+
+ln -sfn "$U/versioner/$NY" "$DIR/prov"
+if ! styr start furstbane-prov; then
+  [ "$TID" = - ] || minns "$RAD"
+  fel "$NY klarade inte provstarten. ${FORRA:-Ingen version} går som förut (journalctl -u furstbane-prov)"
+fi
+
+GAMLA=$(pekar forra)
+rm -rf "${DIR:?}/fore-byte"
+if ! echo "$NY ${FORRA:--} ${GAMLA:--} $TID" > "$DIR/pagar.tmp" || ! mv "$DIR/pagar.tmp" "$DIR/pagar"; then
+  fel "bytet gick inte att påbörja, är disken full? Inget är bytt"
+fi
+styr stop furstbane || true
+# sync: stannar datorn just efter bytet ska kopian finnas på disken
+if ! kopiera "$STATE" "$DIR/fore-byte.ny" || ! mv "$DIR/fore-byte.ny" "$DIR/fore-byte" || ! sync; then
+  rm -rf "${DIR:?}/fore-byte.ny"
+  [ -z "$FORRA" ] || starta
+  rm -f "${DIR:?}/pagar"
+  fel "partierna gick inte att kopiera, är disken full? Inget är bytt"
+fi
+peka aktuell "$NY"
+[ -z "$FORRA" ] || peka forra "$FORRA"
+starta
+if svarar "$NY"; then klart "$NY" "$TID"; else aterga "$NY" "$FORRA" "$GAMLA" "$TID"; fi

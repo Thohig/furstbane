@@ -1,0 +1,28 @@
+#!/bin/sh
+# Packar servern till utläggningen: package.json, delat/, server/ och den byggda motorn i motor/. Provstartar paketet.
+#
+#   sh deploy/packa.sh furstbane.tgz
+#
+# Motorn tas därifrån delat/motor.ts hämtar den, läggs i motor/engine.mjs, och sökvägen skrivs om i paketet.
+# motor/ver.txt får motorns VER, så att servern vet om ett byte måste vänta tills ingen spelar.
+set -eu
+UT="${1:?ange filen, till exempel furstbane.tgz}"
+case "$UT" in /*) ;; *) UT="$PWD/$UT" ;; esac
+HAR=$(cd "$(dirname "$0")" && pwd)
+cd "$HAR/.."
+P=$(mktemp -d)
+trap 'rm -rf "${P:?}"' EXIT
+mkdir "$P/motor" "$P/delat" "$P/server"
+cp package.json "$P/"
+cp delat/*.ts "$P/delat/"
+cp server/*.ts "$P/server/"
+VAG=$(sed -n "s/^export { Engine } from '\([^']*\)';\$/\1/p" delat/motor.ts)
+[ -n "$VAG" ] && [ -f "delat/$VAG" ] || { echo "fel: hittar inte motorn som delat/motor.ts pekar på" >&2; exit 1; }
+cp "delat/$VAG" "$P/motor/engine.mjs"
+grep -Eq "^(import|export) .*from '" "$P/motor/engine.mjs" && { echo "fel: motorn hämtar andra filer, och de följer inte med" >&2; exit 1; }
+sed "s#from '$VAG'#from '../motor/engine.mjs'#" delat/motor.ts > "$P/delat/motor.ts"
+chmod -R u+rwX,go+rX "$P"
+( cd "$P" && node --input-type=module -e "import { Engine } from './motor/engine.mjs'; console.log(Engine.VER)" > motor/ver.txt && node "$HAR/prova.mjs" )
+# (macOS tar: inga utökade attribut i paketet)
+COPYFILE_DISABLE=1 tar -czf "$UT" -C "$P" package.json motor delat server
+echo "$(basename "$UT"): $(wc -c < "$UT" | tr -d ' ') byte, VER $(cat "$P/motor/ver.txt")"

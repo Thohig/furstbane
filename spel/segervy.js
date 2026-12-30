@@ -149,7 +149,7 @@ function handelser(r) {
 }
 
 // ---- skärmen
-function visa(r, {pic, lugn = matchMedia('(prefers-reduced-motion:reduce)').matches} = {}) {
+function visa(r, {pic, yttre, lugn = matchMedia('(prefers-reduced-motion:reduce)').matches} = {}) {
   return new Promise(klar => {
     const d = document.createElement('div'), app = document.getElementById('app'), oppnad = performance.now(), K = handelser(r); let stopp = null, slut = false;
     d.className = `sv ${r.utfall}${lugn ? ' lugn' : ''}`; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'svH'); d.setAttribute('aria-describedby', 'svO');
@@ -164,9 +164,9 @@ function visa(r, {pic, lugn = matchMedia('(prefers-reduced-motion:reduce)').matc
     const B = d.querySelector('.sv-b'), mer = () => d.classList.toggle('rull', [B, d].some(e => e.scrollHeight - e.clientHeight - e.scrollTop > 6)); for (const e of [B, d]) e.addEventListener('scroll', mer, {passive:true});
     const obs = new ResizeObserver(() => { mat(); mer(); }); mat(); mer(); obs.observe(d); if (root.Stridsvy && Stridsvy.klar && Stridsvy.figur) try { stopp = scen(d.firstChild, r, lugn); } catch (e) { console.warn('Scenen gick inte att rita.', e.message); }
     // spärren hindrar att trycket som avslutade striden också stänger den här skärmen
-    const stang = () => { if (slut || performance.now() - oppnad < 500) return; slut = true; removeEventListener('keydown', tangent, true); obs.disconnect(); if (stopp) stopp(); if (app) app.inert = false; d.remove(); klar(); };
+    const stang = genast => { if (slut || genast !== true && performance.now() - oppnad < 500) return; slut = true; removeEventListener('keydown', tangent, true); obs.disconnect(); if (stopp) stopp(); if (app) app.inert = false; d.remove(); klar(); };
     const tangent = e => { const lp = document.getElementById('ljudpanel'); if (lp && !lp.hidden || e.key !== 'Escape' && document.activeElement && document.activeElement.closest('.ljk')) return; if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) stang(); } };
-    addEventListener('keydown', tangent, true); d.addEventListener('click', stang); d.querySelector('button').focus({preventScroll:true});
+    if (yttre) yttre(() => stang(true)); addEventListener('keydown', tangent, true); d.addEventListener('click', stang); d.querySelector('button').focus({preventScroll:true});
   });
 }
 // ramen i Stridshjaltes porträtt väljs med lägets namn

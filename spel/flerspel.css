@@ -1,0 +1,45 @@
+/* Flerspel: de öppna spelen på startskärmen, rutan med listan och väntrummet, klockan och listan över furstar. Läggs bara på sådant som flerspelet själv skapar */
+/* ---- startskärmen. Remsan ligger i underkanten ovanför knapparna och täcker inga ansikten */
+#oppna{position:relative;margin:auto 0 14px;width:min(860px,calc(100% - 32px))}#oppna h2{font:700 clamp(20px,2.6vh,28px)/1.1 "Grenze Gotisch","Old English Text MT",serif;margin:0 0 7px;text-shadow:0 1px 0 #0d0710,0 0 .4em #0d0710,0 0 .8em #0d0710}
+#oppna div{display:flex;gap:10px;justify-content:center}#start.fv #oppna button{flex:0 1 276px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;align-items:center;text-align:left;font-size:18px;min-height:58px;padding:7px 14px;background:#160a12cc}
+#start.fv #oppna button.go{background:#2b0f1bdd}#oppna b{grid-column:1;line-height:1.1}#oppna small{grid-column:1}#oppna small{font-weight:500;font-size:15px;color:#e6cfc4}#oppna em{grid-area:1/2/3/3;font-style:normal;color:var(--sg);text-decoration:underline;text-underline-offset:3px}
+#start.fv.hog #oppna{width:min(100% - 32px,460px);margin-bottom:10px}#start.fv.hog #oppna div{flex-direction:column;gap:6px}#start.fv.hog #oppna button{flex:0 0 auto;min-height:48px;padding:4px 12px;font-size:17px}
+#start.fv.hog nav #s4{flex-basis:100%}
+@media(max-height:560px){#oppna h2{display:none}#oppna{margin-bottom:8px}#start.fv #oppna button{min-height:46px;padding:3px 12px;font-size:16px}#oppna small{font-size:14px}}
+/* ---- rutan */
+#fler{z-index:7;display:flex;padding:14px;background:rgba(18,7,13,.42)}#fler[hidden]{display:none}
+#fler>div{margin:auto;width:min(620px,100%);max-height:100%;display:flex;flex-direction:column;gap:12px;background:rgba(40,14,26,.94);border:2px solid var(--go);border-radius:10px;padding:clamp(14px,3vw,28px);overflow:hidden}#fler[data-vy=rum]>div,#fler[data-vy=skapa]>div{width:min(800px,100%)}
+#fIn{display:grid;gap:12px;overflow-y:auto;min-height:0;padding:3px;margin:-3px;scrollbar-width:thin}#fIn>*{min-width:0}#fler h2{font-size:clamp(28px,5vw,40px)}#fSag{color:#ffd9a0;font-weight:700}#fSag:empty{display:none}
+#fKnp{flex:none}#fKnp button{min-height:52px;font-size:18px}
+#fler button:disabled{opacity:1;color:#b9958f;background:rgba(40,16,27,.8);border:1px dashed var(--line)}
+.fRadk{display:grid;gap:2px;text-align:left;padding:10px 14px;font-size:19px}.fRadk small{font-size:15px;font-weight:500}
+.fSpel,.fPlatser{list-style:none;margin:0;padding:0;display:grid;gap:7px}.fSpel li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 8px 7px 14px;background:rgba(74,28,48,.6);border:1px solid var(--kl);border-radius:8px}.fSpel span,.fPlatser span{display:grid;gap:1px}.fSpel b,.fPlatser b{font-size:18px;line-height:1.15}.fSpel small,.fPlatser small{font-size:15px;color:var(--mut)}.fSpel button{flex:none;min-width:88px}
+.fPlatser{grid-template-columns:repeat(2,minmax(0,1fr))}.fPlatser li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px;align-items:center;padding:7px 12px;min-height:54px;background:rgba(74,28,48,.6);border:1px solid var(--kl);border-radius:8px}.fPlatser i{width:16px;height:22px;border:1px solid #120910;outline:1px solid var(--kl);clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}.fPlatser i.lott{clip-path:none;border:0;outline:0;font:700 20px/22px "Alegreya Sans",sans-serif;text-align:center;color:var(--go)}.fPlatser i.lott::before{content:"?"}.fPlatser .ledig i{border:0;outline:1px dashed var(--kl);clip-path:none}.fPlatser .jag{border:2px solid var(--go);padding:6px 11px}.fPlatser .ledig{border-style:dashed;background:none}
+#fler fieldset{border:0;margin:0;padding:0;display:grid;gap:7px}#fler legend{font-weight:700;padding:0;margin-bottom:6px}
+#fler .fRad{display:flex;flex-wrap:wrap}.fVal{position:relative;display:flex;align-items:center;gap:9px;min-height:44px;padding:6px 14px 6px 11px;font-weight:700;line-height:1.15;background:var(--glas2);border:1px solid var(--kl);border-radius:7px;cursor:pointer}.fVal input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--go)}.fVal.pa{border-color:var(--go);box-shadow:inset 0 0 0 1px var(--go)}.fVal.av{cursor:default;color:#c9a9a2;border-style:dashed;background:rgba(40,16,27,.8)}.fVal:has(input:focus-visible){outline:3px solid var(--go);outline-offset:2px}.fVal input:focus-visible{outline:none}
+#fler .fRiken{grid-template-columns:repeat(4,minmax(0,1fr))}#fler .fRiken legend{grid-column:1/-1}.fRiken .fVal{align-items:start;align-content:start;display:grid;grid-template-columns:18px minmax(0,1fr);padding:0 10px 9px;gap:5px 8px;overflow:hidden}.fRiken input{grid-area:2/1;margin-top:2px}.fRiken .fVal>span{grid-area:2/2}.fRiken img{grid-area:1/1/2/3;display:block;width:calc(100% + 20px);max-width:none;height:auto;margin:0 -10px;border-radius:6px 6px 0 0}.fRiken .av img{filter:grayscale(.8) brightness(.6)}.fRiken span{display:grid;gap:2px}.fRiken small{font-weight:500;font-size:14px;color:var(--mut)}.fRiken .fVal:last-child input{grid-row:1}.fRiken .fVal:last-child>span{grid-row:1}.fRiken .fVal:last-child{grid-column:1/-1;align-items:center;align-content:center;padding:9px 10px;justify-self:start;padding-right:16px}
+#fler .fLangd{grid-template-columns:repeat(2,minmax(0,1fr))}#fler .fLangd legend{grid-column:1/-1}.fLangd .fVal{align-items:start}.fLangd .fVal input{margin-top:2px}.fLangd .fVal>span{display:grid;gap:2px}.fLangd small{font-weight:500;font-size:15px;line-height:1.25;color:var(--mut)}.fLangdrad{margin:0}.fSpel .fL{display:inline;font-size:15px}.fSpel .fL.kort{color:var(--go)}
+@media(max-width:480px){#fler .fLangd{grid-template-columns:minmax(0,1fr)}}
+#fLage{font-weight:700}#fLage b{color:var(--go)}#fLage:empty{display:none}
+@media(max-width:680px){#fler{padding:8px}#fler>div{gap:10px}#fler .fRiken{grid-template-columns:repeat(2,minmax(0,1fr))}.fRiken .fVal:not(:last-child) small{display:none}.fRiken .av:not(:last-child) small{display:block}.fPlatser{grid-template-columns:minmax(0,1fr)}.fPlatser li{min-height:48px;padding:4px 10px}.fPlatser .jag{padding:3px 9px}.fSpel b,.fPlatser b{font-size:17px}}
+@media(max-height:620px){#fler>div{gap:8px;padding:12px 16px}#fler h2{font-size:26px}#fIn{gap:8px}.fRiken img{display:none}.fRiken .fVal{padding-top:8px}}
+/* ---- i partiet: tiden bredvid knappen, och vem som är klar */
+#fTid{display:grid;place-content:center;justify-items:center;min-width:76px;padding:2px 10px;font-weight:700;font-size:21px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--go);pointer-events:none}#fTid small{font-size:13px;font-weight:500;color:var(--ink)}#fTid.brad{background:#fbeedb;color:#6e151d;border:2px solid #ff8f7d}#fTid.brad small{color:#6e151d}#fTid[hidden]{display:none}
+.lord.fl{align-items:start;padding:3px 0}.lord.fl i{margin-top:3px}.lord.fl small{display:block;font-weight:500;line-height:1.25}.lord.fl em{display:block;font-style:normal;font-size:15px;line-height:1.3}.lord.fl em.klar{color:var(--ok)}
+@media(max-width:680px){#fTid{min-width:64px;padding:2px 7px;font-size:19px}#bknapp #fTid{min-width:56px}}
+/* stående telefon: texten för skärmläsare hör till sin knapp, annars blir ytan bredare än fönstret (samma sak i ensamspelet: arbete/flerspel-kop/smafel) */
+body[data-fler="1"] #kHj button{position:relative}
+/* liggande telefon: långa meddelanden når inte in över hjälteraden */
+@media(min-width:681px) and (max-width:1000px){body:has(#nat):has(#btw[hidden]):has(#dlg[hidden]) #toast{max-width:calc(100% - 360px)}}
+/* iPad: raden om förbindelsen når in över de första målen när en ruta är öppen till höger. Målen göms så länge, som på telefonen */
+@media(min-width:681px) and (max-width:1319px){body:has(#nat:not([hidden]):not(.over)):has(#kSida:not([hidden]):not(:empty)) #nyMal{visibility:hidden}}
+/* på iPad når köpmannens ruta längre in än stadens */
+@media(min-width:1001px) and (max-width:1319px){body:has(#nat):has(#kSida:not([hidden]):not(:empty)):has(#btw[hidden]):has(#dlg[hidden]) #toast#toast{max-width:calc(100% - 604px)}}
+/* ett köp som är på väg till servern */
+.hdr button[aria-busy=true]{opacity:1;color:var(--go);border:1px solid var(--go);box-shadow:inset 0 0 0 1px var(--go)}
+/* spelarens namn gör stridens rubrik längre: den får inte nå meddelandet i mitten */
+@media(min-width:1320px) and (max-width:1520px){body:has(#nat) #bLage{max-width:calc(50vw - 332px)}}
+/* mellanbredd: när panelen till höger är öppen ligger raden och meddelandet mellan hjältarna och panelen */
+@media(min-width:681px) and (max-width:1319px){body:has(#nat):has(#kSida:not([hidden]):not(:empty)):has(#btw[hidden]):has(#dlg[hidden]) :is(#nat,#toast){left:calc(50% - 90px);max-width:calc(100% - 500px)}}
+/* i striden ligger meddelandet lägre på mellanbredd, så raden får vika undan */
+@media(min-width:681px) and (max-width:1319px){body:has(#btw:not([hidden])) #nat{top:calc(max(var(--ma),env(safe-area-inset-top)) + 134px)}}

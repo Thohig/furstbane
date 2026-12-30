@@ -1,0 +1,9 @@
+[Unit]
+Description=Ser efter om en ny version av Furstbane väntar på att ingen ska spela
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=5min
+
+[Install]
+WantedBy=timers.target

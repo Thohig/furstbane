@@ -30,6 +30,12 @@ artefakter/teknisk-struktur/
 .env*
 *.pem
 *.key
+# det som deploy/ och verktyg/sida bygger. Den färdiga sidan har serverns adress
+/verktyg/sida/pages/
+/verktyg/sida/pages*.txt
+/furstbane.tgz
+/ut/
+
 # halvfärdigt arbete som väntar på ihopslagning
 /arbete/
 # mellanbilder från startskärmens skript
