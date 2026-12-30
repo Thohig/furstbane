@@ -57,9 +57,11 @@ function molnbild() {
   return c;
 }
 let moln = null;
-function dimman(vy, lugn) {
-  const {c, w, h, x0, y0, hex, tackt} = vy.sikt, n = w * h, D = new Float32Array(n), brus = new Float32Array(n), hal = duk(w, h), dunkel = duk(w, h), hg = hal.getContext('2d'), dg = dunkel.getContext('2d'), hb = hg.createImageData(w, h), db = dg.createImageData(w, h);
+function dimman(vy, lugn, ram) {
+  const {c, w, h, x0, y0, hex, tackt} = vy.sikt, n = w * h, D = new Float32Array(n), brus = new Float32Array(n), nara = new Float32Array(n), hal = duk(w, h), dunkel = duk(w, h), hg = hal.getContext('2d'), dg = dunkel.getContext('2d'), hb = hg.createImageData(w, h), db = dg.createImageData(w, h);
   for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) brus[o] = root.Kartvy.fbm(i * .085, j * .12) * 1.5 - .25;
+  // intill kartans kant når dimman lite längre in över den sedda marken: där finns ingen rad utanför som kan dölja hur osedd mark färgar av sig. ram: kartans yta
+  for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) { const x = x0 + (i + .5) * c, y = y0 + (j + .5) * c; nara[o] = 1 - steg(70, 170, Math.min(x - ram[0], y - ram[1], ram[2] - x, ram[3] - y)); }
   // hal: 0 = tät dimma, 1 = fri. dunkel: 1 = utforskad mark som inte syns just nu
   let A = [new Float32Array(n), new Float32Array(n)], M = null, start = null, u = 1, nr = 0, nyckel = '', lager = null; const tmp = new Float32Array(n);
   const oskarp = (F, r) => { for (let v = 0; v < 2; v++) { for (let j = 0; j < h; j++) { let s = 0; for (let i = -r; i <= r; i++) s += F[j * w + kl(i, 0, w - 1)]; for (let i = 0; i < w; i++) { tmp[j * w + i] = s / (2 * r + 1); s += F[j * w + Math.min(w - 1, i + r + 1)] - F[j * w + Math.max(0, i - r)]; } } for (let i = 0; i < w; i++) { let s = 0; for (let j = -r; j <= r; j++) s += tmp[kl(j, 0, h - 1) * w + i]; for (let j = 0; j < h; j++) { F[j * w + i] = s / (2 * r + 1); s += tmp[Math.min(h - 1, j + r + 1) * w + i] - tmp[Math.max(0, j - r) * w + i]; } } } };
@@ -68,7 +70,7 @@ function dimman(vy, lugn) {
     for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) { let d = D[o]; if (i) d = Math.min(d, D[o - 1] + 1); if (j) { d = Math.min(d, D[o - w] + 1); if (i) d = Math.min(d, D[o - w - 1] + 1.41); if (i < w - 1) d = Math.min(d, D[o - w + 1] + 1.41); } D[o] = d; }
     for (let j = h - 1, o = n - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--, o--) { let d = D[o]; if (i < w - 1) d = Math.min(d, D[o + 1] + 1); if (j < h - 1) { d = Math.min(d, D[o + w] + 1); if (i < w - 1) d = Math.min(d, D[o + w + 1] + 1.41); if (i) d = Math.min(d, D[o + w - 1] + 1.41); } D[o] = d; }
     // den osedda rutan och rutan intill är alltid helt täta, så att utjämningen vid förstoring inte kan släppa igenom något
-    for (let o = 0; o < n; o++) { const d = (D[o] - 1.5) * c; hf[o] = d <= 0 ? 0 : steg(0, 26, d - kl(brus[o], 0, 1) * 17); }
+    for (let o = 0; o < n; o++) { const d = (D[o] - 1.5) * c - 42 * nara[o]; hf[o] = d <= 0 ? 0 : steg(0, 26, d - kl(brus[o], 0, 1) * 17); }
     oskarp(df, 3); return [hf, df];
   }
   function lagg() {
@@ -99,6 +101,7 @@ const HR = 91.2, HB = HR * Math.sqrt(3), BLAD = 80, SKUGGA = 82, PL = 2200, PH =
 const slumpfro = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const tal = (i, n) => slumpfro(Math.imul(i, 374761393) + Math.imul(n, 668265263) | 0)(), vag1 = n => t => { const i = Math.floor(t), f = t - i; return tal(i, n) + (tal(i + 1, n) - tal(i, n)) * f * f * (3 - 2 * f); };
 let plankor = null;
+const kartyta = (W, H, k) => [-HB / 2, -HR * k, HB * W, (1.5 * (H - 1) + 1) * HR * k]; // vänster, topp, höger, botten
 function plankark(d) {
   if (plankor && plankor.d === d) return plankor; if (plankor) plankor.width = 0;
   const c = duk(PL * d, PN * PH * d), g = c.getContext('2d'), r = slumpfro(4711); g.scale(d, d); g.lineCap = 'round';
@@ -116,18 +119,19 @@ function plankark(d) {
   c.d = d; return plankor = c;
 }
 function kartblad(W, H, k, d) {
-  const V = [-HB / 2, -HR * k, HB * W, (1.5 * (H - 1) + 1) * HR * k], [vx, vy, hx, hy] = V, r = slumpfro(20261230 + W * 64 + H), S4 = 4;
+  const [vx, vy, hx, hy] = kartyta(W, H, k), r = slumpfro(20261230 + W * 64 + H), S4 = 4;
   // ---- kartans kant, en mjuk linje strax utanför hexarna. Hacken mellan raderna fylls till en del, men linjen går aldrig in på en hex
   const topp = x => { let m = 1e9; for (const j of [0, 1]) { const c = kl(Math.round(x / HB - .5 * j), 0, W - 1), u = Math.abs(x - HB * (c + .5 * j)) / HB; if (u <= .501) m = Math.min(m, 1.5 * j * HR * k - HR * k * (1 - u)); } return m; };
   const sida = (y, ho) => { let m = 1e9; const q = Math.round(y / (1.5 * HR * k)); for (let j = Math.max(0, q - 1); j <= Math.min(H - 1, q + 1); j++) { const v = Math.abs(y - 1.5 * j * HR * k) / k; if (v <= HR * 1.001) m = Math.min(m, (ho ? .5 * (1 - (j & 1)) : .5 * (j & 1)) * HB - Math.min(HB / 2, (HR - v) * Math.sqrt(3))); } return m; };
   const mjuk = (a, b, f, w, nr) => { const n = Math.ceil((b - a) / S4) + 1, A = Array.from({length:n}, (_, i) => f(kl(a + i * S4, a + 40, b - 40))), m = Math.round(w / S4), sm = Math.round(w * .92 / S4), e = A.map((_, i) => { let v = 1e9; for (let j = -m; j <= m; j++) v = Math.min(v, A[kl(i + j, 0, n - 1)]); return v; }), v1 = vag1(nr), v2 = vag1(nr + 1), ut = e.map((_, i) => { let s = 0, t = 0; for (let j = -sm; j <= sm; j++) { const q = 1 + Math.cos(Math.PI * j / (sm + 1)); s += e[kl(i + j, 0, n - 1)] * q; t += q; } return s / t - 5 - 6 * v1(i * S4 / 46) - 3 * v2(i * S4 / 13); }); return t => { const u = kl((t - a) / S4, 0, n - 1.001), i = u | 0; return ut[i] + (ut[i + 1] - ut[i]) * (u - i); }; };
-  const T_ = mjuk(vx - 40, hx + 40, x => topp(kl(x, vx + 1, hx - 1)), 38, 11), jamn = H & 1, B_ = mjuk(vx - 40, hx + 40, x => topp(jamn ? kl(x, vx + 1, hx - 1) : kl(hx + vx - x, vx + 1, hx - 1)), 38, 21), L_ = mjuk(vy - 40, hy + 40, y => sida(kl(y, vy + 1, hy - 1), false), 47, 31), R_ = mjuk(vy - 40, hy + 40, y => sida(kl(y, vy + 1, hy - 1), true), 47, 41);
+  const sw = Math.max(47, 66 * k), T_ = mjuk(vx - 40, hx + 40, x => topp(kl(x, vx + 1, hx - 1)), 38, 11), jamn = H & 1, B_ = mjuk(vx - 40, hx + 40, x => topp(jamn ? kl(x, vx + 1, hx - 1) : kl(hx + vx - x, vx + 1, hx - 1)), 38, 21), L_ = mjuk(vy - 40, hy + 40, y => sida(kl(y, vy + 1, hy - 1), false), sw, 31), R_ = mjuk(vy - 40, hy + 40, y => sida(kl(y, vy + 1, hy - 1), true), sw, 41);
   const upp = x => T_(x), ned = x => hy + vy - B_(x), van = y => L_(y), hog = y => hx + vx - R_(y), inre = [];
-  for (let x = vx - 40; x <= hx + 40; x += S4) { const y = upp(x); if (x >= van(y) && x <= hog(y)) inre.push([x, y]); } for (let y = vy - 40; y <= hy + 40; y += S4) { const x = hog(y); if (y >= upp(x) && y <= ned(x)) inre.push([x, y]); }
-  for (let x = hx + 40; x >= vx - 40; x -= S4) { const y = ned(x); if (x >= van(y) && x <= hog(y)) inre.push([x, y]); } for (let y = hy + 40; y >= vy - 40; y -= S4) { const x = van(y); if (y >= upp(x) && y <= ned(x)) inre.push([x, y]); }
+  // varje sida tar vid där den förra slutade, så att linjen aldrig går tillbaka över sig själv i ett snett hörn
+  for (let x = vx - 40; x <= hx + 40; x += S4) { const y = upp(x); if (x >= van(y) && x <= hog(y)) inre.push([x, y]); } let sist = inre.at(-1)[1]; for (let y = vy - 40; y <= hy + 40; y += S4) { const x = hog(y); if (y > sist && y <= ned(x)) inre.push([x, y]); }
+  sist = inre.at(-1)[0]; for (let x = hx + 40; x >= vx - 40; x -= S4) { const y = ned(x); if (x < sist && x >= van(y)) inre.push([x, y]); } sist = inre.at(-1)[1]; for (let y = hy + 40; y >= vy - 40; y -= S4) { const x = van(y); if (y < sist && y > inre[0][1]) inre.push([x, y]); }
   // ---- bladets rivna ytterkant: långa vågor, fina flikar, några revor och nötta hörn
   const ytter = [], kant = (x0, y0, x1, y1, nx, ny, nr) => { const l = Math.hypot(x1 - x0, y1 - y0), a = vag1(nr), b = vag1(nr + 1), c = vag1(nr + 2), e = vag1(nr + 3), revor = []; for (let t = 180 + r() * 260; t < l - 160; t += 300 + r() * 560) revor.push([t, 10 + r() * 18, 9 + r() * 10]);
-    for (let t = 0; t < l; t += 4.5) { let u = (a(t / 170) - .5) * 24 + (b(t / 44) - .5) * 13 + (c(t / 13) - .5) * 7 + (e(t / 5) - .5) * 3; for (const [m, dj, br] of revor) { const q = Math.abs(t - m); if (q < br) u -= dj * (1 - q / br); } const h = Math.min(t, l - t); u -= 30 * Math.exp(-h / 34); ytter.push([x0 + (x1 - x0) * t / l + nx * u, y0 + (y1 - y0) * t / l + ny * u]); } };
+    for (let t = 0; t < l; t += 4.5) { let u = (a(t / 170) - .5) * 24 + (b(t / 44) - .5) * 13 + (c(t / 13) - .5) * 7 + (e(t / 5) - .5) * 3; const h = Math.min(t, l - t); if (h < 24) continue; u *= .3 + .7 * steg(20, 120, h); for (const [m, dj, br] of revor) { const q = Math.abs(t - m); if (q < br) u -= dj * (1 - q / br); } u -= 30 * Math.exp(-h / 34); ytter.push([x0 + (x1 - x0) * t / l + nx * u, y0 + (y1 - y0) * t / l + ny * u]); } };
   const X0 = vx - BLAD, Y0 = vy - BLAD, X1 = hx + BLAD, Y1 = hy + BLAD; kant(X0, Y0, X1, Y0, 0, -1, 51); kant(X1, Y0, X1, Y1, 1, 0, 61); kant(X1, Y1, X0, Y1, 0, 1, 71); kant(X0, Y1, X0, Y0, -1, 0, 81);
   const bana = l => { const p = new Path2D(); for (const [x, y] of l) p.lineTo(x, y); p.closePath(); return p; }, inP = bana(inre), utP = bana(ytter), E = SKUGGA, in_ = HR * k * .5 + 14, s_ = HB / 2 + 14;
   const ram = (m, v) => { const p = new Path2D(), n = vag1(90 + m), l = []; const drag = (x0, y0, x1, y1, a, b) => { const L = Math.hypot(x1 - x0, y1 - y0); for (let t = 0; t <= L; t += 40) { const u = (n((t + a * 9000 + b * 5000) / 130) - .5) * v; l.push([x0 + (x1 - x0) * t / L + b * u, y0 + (y1 - y0) * t / L + a * u]); } }; drag(vx - m, vy - m, hx + m, vy - m, 1, 0); drag(hx + m, vy - m, hx + m, hy + m, 0, 1); drag(hx + m, hy + m, vx - m, hy + m, 1, 0); drag(vx - m, hy + m, vx - m, vy - m, 0, 1); l.forEach(q => p.lineTo(...q)); p.closePath(); return p; };
@@ -163,15 +167,17 @@ function kartblad(W, H, k, d) {
   // Bara det som spelaren har sett och som dimman har släppt (fri) kommer med. Stenar och tuvor utanför kanten täcks av bladet
   let tagna = new Map(); const former = new Map(), fria = [vx + s_, vy + in_, hx - s_, hy - in_];
   const form = q => { let c = former.get(q); if (!c) { c = duk(q.w, q.h); const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(q.b_, q.x || 0, q.y || 0, q.w, q.h, 0, 0, q.w, q.h); const a = g.getImageData(0, 0, c.width, c.height); for (let i = 3; i < a.data.length; i += 4) a.data[i] = 255 * steg(.55, .9, a.data[i] / 255); g.putImageData(a, 0, 0); former.set(q, c); } return c; };
+  // skuggan fortsätter mjukt ut på bladet i stället för att ta slut vid kartans kant. Själva bilden ritas utanför remsan, så att bara skuggan syns
+  const skugga = (g, c, x, y, w, h, a) => { const bort = 9000; g.save(); g.globalCompositeOperation = 'source-atop'; g.shadowColor = `rgba(16,11,12,${a})`; g.shadowBlur = 20 * d; g.shadowOffsetX = (bort + 13) * d; g.shadowOffsetY = 7 * d; g.drawImage(c, x - bort, y, w, h); g.restore(); };
   function oppna(vy_, S, fri) {
     const {sikt, terrang, Q, K} = vy_, ny = new Map(), sett = i => i >= 0 && sikt.visad[i];
-    for (const p of vy_.planterat) { if (p.dold) continue; const q = p.d, a = p.X - q.ax * p.s, b = p.Y - q.ay * p.s, w = q.w * p.s, h = q.h * p.s; if (a > fria[0] && b > fria[1] && a + w < fria[2] && b + h < fria[3]) continue; if (h < 46 && (p.X < van(p.Y) || p.X > hog(p.Y) || p.Y < upp(p.X) || p.Y > ned(p.X))) continue; if (fri(p.X, p.Y - 8) < .6 || fri(p.X, p.Y - q.ay * p.s * .7) < .6) continue; ny.set('t' + p.X.toFixed(1) + ',' + p.Y.toFixed(1), () => { const c = form(q); return [c, a, b, w, h]; }); }
+    for (const p of vy_.planterat) { if (p.dold) continue; const q = p.d, a = p.X - q.ax * p.s, b = p.Y - q.ay * p.s, w = q.w * p.s, h = q.h * p.s; if (a > fria[0] && b > fria[1] && a + w < fria[2] && b + h < fria[3]) continue; if (h < 46 && (p.X < van(p.Y) || p.X > hog(p.Y) || p.Y < upp(p.X) || p.Y > ned(p.X))) continue; if (fri(p.X, p.Y - 8) < .6 || fri(p.X, p.Y - q.ay * p.s * .7) < .6) continue; ny.set('t' + p.X.toFixed(1) + ',' + p.Y.toFixed(1), () => { const c = form(q); return [c, a, b, w, h, .30]; }); }
     for (let i = 0; i < W * H; i++) { const j = i / W | 0, l = i % W; if (j > 1 && l && j < H - 1 && l < W - 1 || !sett(i)) continue; const o = j & 1 ? 1 : -1, hojer = [i, l ? i - 1 : i, l < W - 1 ? i + 1 : i, i - W, i + W, i - W + o, i + W + o].filter(sett); if (!hojer.some(q => /[mh]/.test(S.map[q]))) continue; const X = HB * (l + .5 * (j & 1)), Y = 1.5 * HR * k * j, n = hojer.length;
       ny.set('b' + i + ',' + n, () => { const c = 3, x0 = X - HB / 2 - 66, y0 = Math.max(sikt.y0 + 3, Y - HR * k - 150), w = Math.ceil((HB + 132) / c), h = Math.ceil((Y + HR * k + 40 - y0) / c), m = duk(w, h), g = m.getContext('2d'), a = g.createImageData(w, h); let nagon = false;
         for (let v = 0, o = 3; v < h; v++) for (let u = 0; u < w; u++, o += 4) { const px = x0 + (u + .5) * c, py = y0 + (v + .5) * c; const x = px / Q, y = py / Q / K; let z = 2.35; while (z > .1 && terrang.hojd(x, y + z) < z) z -= .04; if (z <= .1) continue; const b = sikt.hexat(x, y + z, true); if (b !== i) continue; const f = steg(.14, .34, z) * steg(1.24, 1.02, Math.hypot(x - X / Q, y + z - Y / Q / K)) * steg(.45, .8, fri(px, py)); if (f) { a.data[o] = 255 * f; nagon = true; } }
-        if (!nagon) return null; g.putImageData(a, 0, 0); return [m, x0, y0, w * c, h * c]; }); }
+        if (!nagon) return null; g.putImageData(a, 0, 0); return [m, x0, y0, w * c, h * c, .62]; }); }
     for (const n of tagna.keys()) if (n[0] === 't' && !ny.has(n)) { mala(); tagna = new Map(); break; }
-    for (const [n, f] of ny) { if (tagna.has(n)) continue; tagna.set(n, 1); const q = f(); if (!q) continue; const [c, x, y, w, h] = q; for (const e of remsor) if (x < e.x + e.w && x + w > e.x && y < e.y + e.h && y + h > e.y) { e.g.globalCompositeOperation = 'destination-out'; e.g.imageSmoothingQuality = 'high'; e.g.drawImage(c, x, y, w, h); e.g.globalCompositeOperation = 'source-over'; } }
+    for (const [n, f] of ny) { if (tagna.has(n)) continue; tagna.set(n, 1); const q = f(); if (!q) continue; const [c, x, y, w, h, sk] = q, id = 's' + (n[0] === 'b' ? n.split(',')[0] : n), ny_ = !tagna.has(id); tagna.set(id, 1); for (const e of remsor) if (x < e.x + e.w && x + w > e.x && y < e.y + e.h && y + h > e.y) { if (ny_) skugga(e.g, c, x, y, w, h, sk); e.g.globalCompositeOperation = 'destination-out'; e.g.imageSmoothingQuality = 'high'; e.g.drawImage(c, x, y, w, h); e.g.globalCompositeOperation = 'source-over'; } }
   }
   return {
     oppna,
@@ -349,7 +355,7 @@ function ny(opt) {
         await m.hamta(); if (root.Kartvy.miljobilder) await root.Kartvy.miljobilder(S, E.W, E.H);
         if (nr !== jobb) return false; framsteg(.5); await paus(); await paus(); if (nr !== jobb) return false; const t1 = performance.now();
         vy = root.Kartvy.ny(cv, S, zoomram({motor:E, sedd, synlig:i => !L || !!L.V[i], agare, foremal, under, over, lyft, marg:opt.marg, vaj:!opt.lugn && !telefon, skarpa:telefon ? 1.500 : 2, fel:e => reserv(e, TEXT.tappad)}));
-        L = opt.lage(); forraV = L.V; dim = dimman(vy, opt.lugn); dim.byt(L.V, true); blad = kartblad(E.W, E.H, K, telefon ? .8 : kl((devicePixelRatio || 1) * .7, 1, 1.4)); blad.oppna(vy, S, dim.fri); const b = ruta.clientWidth; vy.kamera.z = b < 600 ? .55 : kl(b / 2060, .6, 1.1); placera(mal, true); await vy.forbered(f => framsteg(.6 + f * .4)); if (nr !== jobb) return false;
+        L = opt.lage(); forraV = L.V; dim = dimman(vy, opt.lugn, kartyta(E.W, E.H, K)); dim.byt(L.V, true); blad = kartblad(E.W, E.H, K, telefon ? .8 : kl((devicePixelRatio || 1) * .7, 1, 1.4)); blad.oppna(vy, S, dim.fri); const b = ruta.clientWidth; vy.kamera.z = b < 600 ? .55 : kl(b / 2060, .6, 1.1); placera(mal, true); await vy.forbered(f => framsteg(.6 + f * .4)); if (nr !== jobb) return false;
         lage = 'pa'; vanta.hidden = true; m.tid = {bilder:t1 - t0, ...vy.tid, totalt:performance.now() - t0}; if (mal != null) placera(mal, true); mal = null; m.rita(); return true;
       } catch (e) { if (nr === jobb) reserv(e, e.saknas ? TEXT.saknas : /WebGL/.test(e.message) ? TEXT.utanWebgl : TEXT.tappad); return false; }
     },

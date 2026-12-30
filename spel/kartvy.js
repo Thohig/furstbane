@@ -12,7 +12,7 @@
 //                S.miljoval (frivillig, från servern): tecknen för de miljöer som finns i partiet, så att bara de hämtas. Kusten visas först när vattnet intill är sett (strandsikt)
 //                Miljön är bara utseende och beror aldrig på terrängen. vy.miljotext är texten som marken målades efter. await Kartvy.miljobilder(S) före ny() hämtar bilderna som partiet behöver
 //   opt.namn, opt.linjer, opt.vaj (fanorna rör sig)
-// Tillägg för spelet (görs av bygg/kartvy.py):
+// Tillägg för spelet. Den här filen är källan och ändras här: koncept/kartprov/kartvy.js är det äldre provet och saknar tilläggen:
 //   opt.sedd     styr nu även marken: osedda hexar är platta och tomma i höjdfältet, så att varken berg, skuggor, stränder, träd eller vägar röjer dem. vy.nysikt() läser om den.
 //   opt.synlig   i => sant om hexen syns just nu; annars ritas husen mörkare
 //   opt.agare    stadens nummer => ägare (under marschen gäller läget före)

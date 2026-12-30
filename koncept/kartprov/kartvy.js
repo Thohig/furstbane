@@ -1,3 +1,4 @@
+// Det här är kartprovets ritare. Spelets egen, spel/kartvy.js, har vuxit ifrån den (sikt, miljöer, flerspel, kartblad) och ändras direkt i spel/. Skriv aldrig över den med den här filen.
 // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
 // Mått: mark i meter (x åt höger, y nedåt = söderut, z uppåt). Kartans enhet är px vid zoom 1: X = x*Q, Y = (y - z)*Q*K.
 //
