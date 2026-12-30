@@ -10,7 +10,7 @@
 // Serverns adress skrivs aldrig ut: allt som skrivs går genom skriv(), som byter den mot <servern>.
 import { execFile } from 'node:child_process';
 import { closeSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
 export const HJALP = `node lagg-ut.mjs server|sida|allt [--godkand=<commit>] [--utan-snabbt]
@@ -28,7 +28,8 @@ Utan --godkand startas inget. Då görs alla kontroller, och det som skulle hän
 
 Avbryts kommandot fortsätter det som redan är startat på GitHub, men inget mer godkänns. Kör samma kommando igen, så fortsätter det där det var.
 
-Kräver gh, inloggat som ägaren, och samma Node som flödena. Serverns namn läses ur den sida som ligger ute.
+Kräver gh, inloggat som ägaren, och samma Node som flödena. De snabba proven kräver dessutom TypeScript (TSC), Python med Playwright
+och filen .kolla-privat, se prov/PROVA.md. Serverns namn läses ur den sida som ligger ute.
 Finns det inte där (första gången): sätt FURSTBANE_SERVER i skalet. Det skrivs aldrig ut.
 
 Koder: 0 klart, eller genomgånget utan att något startades.  1 stoppat.  130 avbrutet.`;
@@ -48,7 +49,7 @@ const program = (cwd, signal) => (fil, a, { inmat, miljo, tid = 20 * 60_000 } = 
 
 /** det som går att byta i proven, även ett färdigt bygge. Från skalet används alltid de riktiga */
 export function riktiga(rot, signal) {
-  return { rot, signal, gh: ['gh'], repo: REPO, sida: SIDA, halsobas: null, skrivrad: t => console.log(t), puls: 15_000, tak: { start: 120_000, prov: 60 * 60_000, ut: 30 * 60_000, byte: 180_000, natet: 15 * 60_000 }, kontroller: null, fardigt: null };
+  return { rot, signal, gh: ['gh'], repo: REPO, sida: SIDA, halsobas: null, skrivrad: t => console.log(t), puls: 15_000, tak: { start: 120_000, prov: 60 * 60_000, ut: 30 * 60_000, byte: 180_000, natet: 15 * 60_000 }, las: join(homedir(), '.furstbane-lagg-ut.las'), kontroller: null, fardigt: null };
 }
 
 export async function korFranSkalet(argv, { rot }) {
@@ -59,7 +60,8 @@ export async function korFranSkalet(argv, { rot }) {
 /** Hela kommandot. Svarar med koden */
 export async function laggUt(argv, m) {
   let hemligt = [], adress = null, las = null, startat = ''; const T = mkdtempSync(join(tmpdir(), 'furstbane-lagg-ut-')), kor = program(m.rot, m.signal);
-  const rensa = t => hemligt.reduce((s, h) => s.replaceAll(h, '<servern>'), String(t)), skriv = t => m.skrivrad(rensa(t));
+  // namnet byts oavsett stora och små bokstäver, och alltid innan en text kortas: annars kan början av det bli kvar vid snittet
+  const rensa = t => hemligt.reduce((s, h) => s.replace(new RegExp(h.replaceAll('.', '\\.'), 'gi'), '<servern>'), String(t)), skriv = t => m.skrivrad(rensa(t)), korta = (t, n = 200) => rensa(t).trim().slice(...(n < 0 ? [n] : [0, n]));
   const stopp = t => { throw new Stopp(t); }, avbruten = () => m.signal?.aborted, kolla = () => { if (avbruten()) throw new Stopp('avbrutet'); };
   const vila = ms => new Promise(r => { if (avbruten()) return r(); const t = setTimeout(klar, ms); function klar() { clearTimeout(t); m.signal?.removeEventListener('abort', klar); r(); } m.signal?.addEventListener('abort', klar); });
 
@@ -74,7 +76,7 @@ export async function laggUt(argv, m) {
     for (let n = 1; ; n++) {
       const r = await gh(['api', `repos/${m.repo}/${vag}`]); kolla();
       if (r.kod === 0) try { return JSON.parse(r.ut); } catch { r.fel = 'svaret är inte JSON'; }
-      if (n === 3) stopp(`GitHub svarar inte på ${vag.split('?')[0]}: ${r.fel.trim().split('\n')[0].slice(0, 200)}`);
+      if (n === 3) stopp(`GitHub svarar inte på ${vag.split('?')[0]}: ${korta(r.fel.trim().split('\n')[0])}`);
       await vila(m.puls / 3);
     }
   };
@@ -87,7 +89,7 @@ export async function laggUt(argv, m) {
   const hamta = async (url, tid = 20_000) => { try { const r = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.any([AbortSignal.timeout(tid), ...(m.signal ? [m.signal] : [])]) }); return { kod: r.status, data: Buffer.from(await r.arrayBuffer()) }; } catch { return { kod: 0, data: Buffer.alloc(0) }; } };
   const halsa = async () => { if (!adress) return null; const r = await hamta(`${m.halsobas ?? `https://${adress}`}/furstbane/halsa`, 10_000); if (r.kod !== 200) return null; try { const h = JSON.parse(r.data.toString()); return Number.isInteger(h?.spelare) && h.spelare >= 0 ? h : null; } catch { return null; } };
   // ett namn med bara tillåtna tecken, så att det går att byta ut säkert i allt som skrivs
-  const lagg = n => { if (!n || !/^[a-z0-9][a-z0-9.-]{3,252}$/i.test(n) || n === PAHITTAD) return false; if (!hemligt.includes(n)) hemligt.push(n); return true; };
+  const lagg = n => { if (!n || !/^[a-z0-9][a-z0-9.-]{3,252}$/i.test(n) || n === PAHITTAD) return false; if (!hemligt.includes(n)) hemligt = [...hemligt, n].sort((a, b) => b.length - a.length); return true; };
   const ADRESS = /(<meta name="furstbane-server" content="wss:\/\/)([^"\/]+)(\/furstbane">)/;
 
   try {
@@ -98,12 +100,12 @@ export async function laggUt(argv, m) {
     const ute = await hamta(`${m.sida}index.html?${Date.now()}`); const dar = ADRESS.exec(ute.data.toString())?.[2]; if (lagg(dar)) adress ??= dar; kolla();
 
     // ---- 1: rätt commit
-    const git = async (...a) => { const r = await kor('git', a); if (r.kod) stopp(`git ${a[0]} gick inte: ${r.fel.trim().slice(0, 200)}`); return r.ut.trim(); };
+    const git = async (...a) => { const r = await kor('git', a); if (r.kod) stopp(`git ${a[0]} gick inte: ${korta(r.fel)}`); return r.ut.trim(); };
     const commit = await git('rev-parse', 'HEAD'), smuts = await git('status', '--porcelain'); if (smuts) stopp(`arbetskopian är inte ren:\n${smuts.split('\n').slice(0, 10).join('\n')}`);
     if (godkand !== null && !/^[0-9a-f]{40}$/.test(godkand)) stopp('--godkand ska vara hela committen, 40 tecken');
     if (godkand !== null && godkand !== commit) stopp(`godkänd är ${kort(godkand)}, men här ligger ${kort(commit)}. Ett ja gäller bara den commit det gavs för`);
-    // låset delas av alla arbetskopior av repot, så att två aldrig lägger ut samtidigt härifrån
-    const gemensam = await git('rev-parse', '--path-format=absolute', '--git-common-dir'); las = ta(join(gemensam, 'furstbane-lagg-ut.las'), stopp);
+    // låset ligger i hemmappen och gäller alla arbetskopior och kloner här på datorn. Mot en annan dator skyddar kontrollen före godkännandet i folj()
+    las = ta(m.las, stopp);
     const pa = await huvudet(); if (pa !== commit) stopp(`här ligger ${kort(commit)}, men main på GitHub är ${kort(pa)}. Hämta eller pusha först`);
     const flodesnod = /node-version: *([\d.]+)/.exec(readFileSync(join(m.rot, '.github/workflows', FLODEN.server.fil), 'utf8'))?.[1]; if (flodesnod !== process.versions.node) stopp(`flödena har Node ${flodesnod} och den här är ${process.versions.node}. Versionen räknas på filer som kan bli olika, så kör med samma`);
     skriv(`Commit ${commit}\nren, och samma som main på GitHub${godkand ? '. Godkänd av ägaren enligt --godkand' : ''}`);
@@ -113,7 +115,7 @@ export async function laggUt(argv, m) {
     skriv('\nKontroller');
     for (const [namn, fil, a] of kontroller) { const r = await kor(fil, a); kolla(); if (r.kod) stopp(`${namn} gick inte igenom:\n${`${r.ut}${r.fel}`.trim().split('\n').slice(-25).join('\n')}`); skriv(`  ok    ${namn}`); }
     const { paket, byggd } = m.fardigt ?? { paket: join(T, 'furstbane.tgz'), byggd: join(T, 'sida') };
-    if (!m.fardigt) for (const [namn, fil, a, miljo] of [['serverns paket', 'sh', ['deploy/packa.sh', paket]], ['sidan', process.execPath, ['deploy/sida.mjs', byggd], { FURSTBANE_SERVER: PAHITTAD }], ['sidan och servern hör ihop', process.execPath, ['deploy/par.mjs', 'kolla', byggd, paket]]]) { const r = await kor(fil, a, { miljo }); kolla(); if (r.kod) stopp(`${namn}: ${`${r.ut}${r.fel}`.trim().slice(-600)}`); skriv(`  ok    ${namn}`); }
+    if (!m.fardigt) for (const [namn, fil, a, miljo] of [['serverns paket', 'sh', ['deploy/packa.sh', paket]], ['sidan', process.execPath, ['deploy/sida.mjs', byggd], { FURSTBANE_SERVER: PAHITTAD }], ['sidan och servern hör ihop', process.execPath, ['deploy/par.mjs', 'kolla', byggd, paket]]]) { const r = await kor(fil, a, { miljo }); kolla(); if (r.kod) stopp(`${namn}: ${korta(`${r.ut}${r.fel}`, -600)}`); skriv(`  ok    ${namn}`); }
 
     // ---- läget på nätet
     const filer = (function ga(d) { return readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? ga(p) : [relative(byggd, p)]; }); })(byggd).sort();
@@ -130,7 +132,17 @@ export async function laggUt(argv, m) {
     const plan = vad === 'server' ? ['server'] : vad === 'sida' ? ['sida'] : ['server', 'sida'];
     /** den körning som redan är igång, eller null. Någon annans, eller en annan commits, stoppar */
     const igang = async f => { const L = (await korningar(f)).filter(r => AKTIVA.includes(r.status)); if (L.length > 1) stopp(`${L.length} körningar av ${f.namn} är redan igång: ${L.map(r => r.id).join(', ')}. Avsluta dem på GitHub först`); if (L[0] && L[0].head_sha !== commit) stopp(`en körning av ${f.namn} med en annan commit är redan igång: ${L[0].id}, ${kort(L[0].head_sha)}. Den godkänns inte härifrån`); return L[0] ?? null; };
-    const provade = async () => { for (const r of (await korningar(FLODEN.prova)).filter(r => r.head_sha === commit && r.status === 'completed').slice(0, 10)) if ((await jobb(r.id, 'prov'))?.conclusion === 'success') return r.id; return null; };
+    /** Den senaste provkörningen för committen, eller null. Bara den avgör: en äldre grön säger inget när en senare är röd. En omkörning räknas från när den startade om.
+     *  Med vanta väntas en som pågår in, tills den är klar eller står och väntar på godkännande, för då är proven klara */
+    const provade = async (vanta = false) => {
+      for (let sagt = null, slut = Date.now() + m.tak.prov; ;) {
+        const nar = r => r.run_started_at ?? r.created_at ?? '', r = (await korningar(FLODEN.prova)).filter(r => r.head_sha === commit).sort((a, b) => nar(a) < nar(b) ? 1 : nar(a) > nar(b) ? -1 : b.id - a.id)[0]; if (!r) return null;
+        const pagar = !['completed', 'waiting'].includes(r.status); if (!pagar || !vanta) return { id: r.id, klar: r.status === 'completed', pagar, gron: !pagar && (await jobb(r.id, 'prov'))?.conclusion === 'success' };
+        if (sagt !== r.id) skriv(`  väntar in provkörning ${sagt = r.id}, som redan pågår`);
+        if (Date.now() > slut) stopp(`provkörning ${r.id} blev inte klar i tid. Kör samma kommando igen om en stund`);
+        await vila(m.puls); kolla();
+      }
+    };
 
     if (!godkand) {
       const h = await halsa(), gront = await provade(); skriv('\nLäget');
@@ -139,7 +151,7 @@ export async function laggUt(argv, m) {
       for (const p of plan) { const r = await igang(FLODEN[p]); skriv(`  ${FLODEN[p].namn}: ${r ? `körning ${r.id} med den här committen är igång, och skulle fortsättas` : 'ingen körning igång'}`); }
       skriv('\nDet här skulle hända'); let n = 0; const steg = t => skriv(`  ${++n}. ${t}`);
       if (plan.includes('server')) { steg('Furstbanes server startas med "lägg ut", och proven på GitHub väntas in'); steg('ingen får spela. Sedan godkänns körningen, om dess commit är den godkända'); steg('serverns hälsa ska visa den nya versionen'); }
-      if (plan.includes('sida')) { if (!plan.includes('server')) { steg('servern ska redan köra versionen som sidan hör ihop med'); steg(gront ? `proven på GitHub är redan gröna för committen, körning ${gront}` : 'proven startas på GitHub och väntas in'); } steg('Furstbanes sida startas och godkänns, om dess commit är den godkända'); steg(`${filer.length} filer på nätet jämförs med den byggda sidan`); steg('serverns hälsa frågas en sista gång'); }
+      if (plan.includes('sida')) { if (!plan.includes('server')) { steg('servern ska redan köra versionen som sidan hör ihop med'); steg(gront?.gron ? `proven på GitHub är redan gröna för committen, körning ${gront.id}` : gront?.pagar ? `proven körs redan på GitHub, körning ${gront.id}, och väntas in` : `${gront ? `den senaste provkörningen, ${gront.id}, är inte grön. Proven` : 'proven'} startas på GitHub och väntas in`); } steg('Furstbanes sida startas och godkänns, om dess commit är den godkända'); steg(`${filer.length} filer på nätet jämförs med den byggda sidan`); steg('serverns hälsa frågas en sista gång'); }
       skriv(`\nINGET ÄR STARTAT. När ägaren har sagt ja till just ${commit}:\n  node lagg-ut.mjs ${vad} --godkand=${commit}`); return 0;
     }
 
@@ -147,7 +159,7 @@ export async function laggUt(argv, m) {
     const starta = async f => {
       const redan = await igang(f); if (redan) { startat = `${f.namn}, körning ${redan.id}`; skriv(`  fortsätter körning ${redan.id}, som redan är igång`); return redan.id; }
       const fore = new Set((await korningar(f)).map(r => r.id)); if (await huvudet() !== commit) stopp('main på GitHub har ändrats under tiden. Inget är startat');
-      kolla(); const r = await skicka(`actions/workflows/${f.fil}/dispatches`, { ref: 'main', ...(f.inputs && { inputs: f.inputs }) }); startat = f.namn; if (r.kod) stopp(`${f.namn} gick inte att starta: ${r.fel.trim().slice(0, 200)}`);
+      kolla(); const r = await skicka(`actions/workflows/${f.fil}/dispatches`, { ref: 'main', ...(f.inputs && { inputs: f.inputs }) }); startat = f.namn; if (r.kod) stopp(`${f.namn} gick inte att starta: ${korta(r.fel)}`);
       for (const slut = Date.now() + m.tak.start; Date.now() < slut;) {
         await vila(m.puls / 5); kolla(); const nya = (await korningar(f)).filter(r => !fore.has(r.id)); if (!nya.length) continue;
         // startade någon annan samtidigt går det inte att veta vilken som är vår
@@ -164,6 +176,7 @@ export async function laggUt(argv, m) {
         const r = await api(`actions/runs/${id}`); if (r.head_sha !== commit) stopp(`körning ${id} har commit ${kort(r.head_sha)}, inte ${kort(commit)}. Den godkänns inte`);
         if (r.status !== sagt) { sagt = r.status; skriv(`  ${{ queued: 'står i kö', in_progress: 'körs', waiting: 'väntar på godkännande', completed: `klar: ${r.conclusion}` }[r.status] ?? r.status}`); }
         if (r.status === 'completed') {
+          startat = ''; // inget fortsätter på GitHub längre
           if (r.conclusion !== 'success') { const L = (await api(`actions/runs/${id}/jobs?per_page=50`)).jobs.filter(j => j.conclusion && !['success', 'skipped'].includes(j.conclusion)); stopp(`${f.namn}, körning ${id}, slutade med ${r.conclusion}${L.length ? ` (${L.map(j => j.name).join(', ')})` : ''}. ${godkanda.size ? 'Den var godkänd, så läs loggen på GitHub innan du gör något mer' : 'Inget är utlagt av den'}`); }
           if (f.ut) { const j = await jobb(id, f.ut); if (j?.conclusion !== 'success') stopp(`körning ${id} var bara prov och lade inte ut något. Kör samma kommando igen`); }
           return;
@@ -174,10 +187,12 @@ export async function laggUt(argv, m) {
           if (vantar.some(x => x.current_user_can_approve === false)) stopp(`gh är inte inloggat som någon som får godkänna körning ${id}`);
           if (f.prov) { const j = await jobb(id, f.prov); if (j?.conclusion !== 'success') stopp(`körning ${id} väntar på godkännande, men proven är inte gröna (${j?.conclusion ?? 'saknas'}). Den godkänns inte`); skriv('  proven på GitHub är gröna'); }
           await fore(); kolla();
+          // har någon på en annan dator startat en till av samma flöde skulle samma sak läggas ut två gånger
+          const till = (await korningar(f)).filter(r => r.id !== id && AKTIVA.includes(r.status)); if (till.length) stopp(`${f.namn} är igång mer än en gång: ${[id, ...till.map(r => r.id)].join(', ')}. Ingen av dem godkänns. Avbryt alla utom en på GitHub och kör igen`);
           // allra sist, direkt före godkännandet: är det fortfarande rätt commit?
           const igen = await api(`actions/runs/${id}`); if (igen.head_sha !== commit || igen.head_sha !== godkand) stopp(`körning ${id} har commit ${kort(igen.head_sha)}, som inte är godkänd`);
           const ids = vantar.map(x => x.environment.id), g = await skicka(`actions/runs/${id}/pending_deployments`, { environment_ids: ids, state: 'approved', comment: `Godkänd av ägaren för ${commit}, genom lagg-ut.mjs` });
-          if (g.kod) { kolla(); const kvar = (await api(`actions/runs/${id}/pending_deployments`)).some(x => ids.includes(x.environment.id)); if (kvar) stopp(`körning ${id} gick inte att godkänna: ${g.fel.trim().slice(0, 200)}`); }
+          if (g.kod) { kolla(); const kvar = (await api(`actions/runs/${id}/pending_deployments`)).some(x => ids.includes(x.environment.id)); if (kvar) stopp(`körning ${id} gick inte att godkänna: ${korta(g.fel)}`); }
           for (const x of ids) godkanda.add(x); skriv(`  godkänd: ${vantar.map(x => x.environment.name).join(', ')}, commit ${kort(commit)}`); slut = Date.now() + m.tak.ut;
         }
         if (Date.now() > slut) stopp(`körning ${id} blev inte klar i tid. Den fortsätter på GitHub: kör samma kommando igen`);
@@ -189,8 +204,10 @@ export async function laggUt(argv, m) {
     if (plan.includes('server')) {
       skriv('\nServern'); if (!adress) stopp('serverns namn är okänt, så det går inte att se om någon spelar. Sätt FURSTBANE_SERVER i skalet');
       const redan = await svarar();
-      if (redan.ja && await provade()) skriv('  kör redan den här versionen, och proven är gröna för committen. Inget att lägga ut');
+      const prov = redan.ja ? await provade(true) : null;
+      if (prov?.gron && prov.klar) skriv('  kör redan den här versionen, och proven är gröna för committen. Inget att lägga ut');
       else {
+        if (prov?.klar) skriv(`  kör redan den här versionen, men den senaste provkörningen, ${prov.id}, är inte grön. Proven körs igen, och servern byts efteråt`);
         await spelar('före starten'); await folj(FLODEN.server, await starta(FLODEN.server), () => spelar('före bytet')); startat = '';
         let s; for (const slut = Date.now() + m.tak.byte; !(s = await svarar()).ja;) { if (Date.now() > slut) stopp(`flödet är klart, men ${s.text}. Bytet kan vänta på att ingen är ansluten. Se deploy/STEG.md${plan.includes('sida') ? '. Sidan är inte utlagd' : ''}`); await vila(m.puls); kolla(); }
         skriv(`  ${s.text}`);
@@ -201,7 +218,7 @@ export async function laggUt(argv, m) {
     if (plan.includes('sida')) {
       skriv('\nSidan'); if (!adress) stopp('serverns namn är okänt, så det går inte att se om servern kör rätt version. Sätt FURSTBANE_SERVER i skalet');
       const ratt = async () => { const s = await svarar(); if (!s.ja) stopp(`sidan läggs inte ut: ${s.text}`); }; await ratt();
-      const gront = await provade(); if (gront) skriv(`  proven på GitHub är gröna för committen, körning ${gront}`); else { skriv('  proven är inte körda på GitHub för den här committen'); const id = await starta(FLODEN.prova); await folj({ ...FLODEN.prova, ut: null }, id, async () => stopp(`körning ${id} är en utläggning av servern och väntar på godkännande. Kör  node lagg-ut.mjs allt  i stället`)); startat = ''; }
+      const gront = await provade(true); if (gront?.gron) skriv(`  proven på GitHub är gröna för committen, körning ${gront.id}`); else { skriv(gront ? `  den senaste provkörningen för committen, ${gront.id}, är inte grön. Proven körs igen` : '  proven är inte körda på GitHub för den här committen'); const id = await starta(FLODEN.prova); await folj({ ...FLODEN.prova, ut: null }, id, async () => stopp(`körning ${id} är en utläggning av servern och väntar på godkännande. Kör  node lagg-ut.mjs allt  i stället`)); startat = ''; }
       await folj(FLODEN.sida, await starta(FLODEN.sida), ratt); startat = '';
       // ---- 6: är det rätt sida som ligger ute? Nätet kan ha kvar gamla filer i tio minuter
       let kvar = filer; for (const slut = Date.now() + m.tak.natet; (kvar = await jamfor(kvar)).length;) { if (Date.now() > slut) stopp(`${kvar.length} av ${filer.length} filer på nätet är inte som de byggda efter ${minuter(m.tak.natet)}: ${kvar.slice(0, 8).join(', ')}`); skriv(`  ${kvar.length} filer är inte bytta på nätet än`); await vila(m.puls * 2); kolla(); }
@@ -213,7 +230,7 @@ export async function laggUt(argv, m) {
   } catch (e) {
     const brutet = avbruten();
     skriv(`\n${brutet ? 'AVBRUTET' : 'STOPP'}${brutet ? '' : `: ${e instanceof Stopp ? e.message : `oväntat fel: ${e?.stack ?? e}`}`}`);
-    if (startat) skriv(`Startat på GitHub: ${startat}. Det fortsätter där. Inget mer godkänns härifrån förrän samma kommando körs igen, och då fortsätter det där det var`); else if (brutet) skriv('Inget är igång på GitHub härifrån');
+    if (startat) skriv(`Igång på GitHub: ${startat}. Det fortsätter där. Inget mer godkänns härifrån förrän samma kommando körs igen, och då fortsätter det där det var`); else if (brutet) skriv('Inget är igång på GitHub härifrån');
     return brutet ? 130 : 1;
   } finally { las?.(); rmSync(T, { recursive: true, force: true }); }
 }

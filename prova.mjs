@@ -50,6 +50,9 @@ export function slutsats(resultat, valda) {
 /** Hur många processer som får plats. Datorn kan ha annat för sig, därför räknas belastningen av */
 export function platser({ karnor, last, minne }) { return Math.max(2, Math.min(karnor - 2, Math.ceil(karnor - last / 2), Math.floor((minne - 1000) / 450))); }
 
+/** Hur länge ett prov får ta, i sekunder. De korta får åtta gånger sin tid, för de drabbas mest av annat på datorn. De långa får tre gånger, så att ett som hänger inte tar timmar */
+export function tak(sek) { return Math.max(120, Math.min(sek * 8, 180 + sek * 3)); }
+
 /** ledigt minne i MB. På Mac räknar Node bara det helt oanvända, så där frågas systemet */
 export function ledigtMinne() {
   if (process.platform === 'darwin') try {
@@ -60,8 +63,11 @@ export function ledigtMinne() {
 }
 
 /** Kör proven i jobb-ordning, högst så många som får plats, och sedan om det som föll, ett i taget.
- *  kora(prov, om) svarar {hur, varfor}. minneNu() är ledigt minne i MB. sag(text) skriver */
-export async function korAlla(jobb, { max, maxWebb, kora, minneNu = () => Infinity, sag = () => {}, stopp = () => false }) {
+ *  kora(prov, om) svarar {hur, varfor}. minneNu() är ledigt minne i MB. sag(text) skriver, och har det varit tyst i puls ms skrivs vad som körs.
+ *  hogtNu() svarar med en text om datorn är överlastad just nu, annars '' */
+export async function korAlla(jobb, { max, maxWebb, kora, minneNu = () => Infinity, sag: skriv = () => {}, stopp = () => false, puls = 60_000, hogtNu = () => '' }) {
+  let senast = Date.now(); const nu = new Map(), sag = t => { senast = Date.now(); skriv(t); };
+  const klocka = setInterval(() => { if (nu.size && Date.now() - senast >= puls) sag(`…      körs: ${[...nu].map(([p, t]) => `${p.namn} ${Math.round((Date.now() - t) / 1000)} s (högst ${tak(p.sek)})`).join(', ')}`); }, Math.min(puls, 5000)); klocka.unref?.();
   const ko = [...jobb].sort((a, b) => b.sek - a.sek), igang = new Map(), svar = []; let fall = [], klara = 0;
   const visa = (tecken, p, sek, mer = '') => sag(`${tecken.padEnd(6)} ${p.namn.padEnd(34)} ${String(sek).padStart(4)} s  (${klara}/${jobb.length})${mer ? '  ' + mer : ''}`);
   while ((ko.length && !stopp()) || igang.size) {
@@ -70,8 +76,8 @@ export async function korAlla(jobb, { max, maxWebb, kora, minneNu = () => Infini
     const i = stopp() ? -1 : ko.findIndex(p => !igang.size || (upptagna + (p.karnor ?? 1) <= max && !(p.webb && webbar >= maxWebb) && minneNu() > (p.minne ?? 300) + 500));
     if (i >= 0) {
       const p = ko.splice(i, 1)[0], t = Date.now();
-      igang.set(p, kora(p, false).then(r => {
-        igang.delete(p); klara++; const sek = Math.round((Date.now() - t) / 1000);
+      nu.set(p, t); igang.set(p, kora(p, false).then(r => {
+        igang.delete(p); nu.delete(p); klara++; const sek = Math.round((Date.now() - t) / 1000);
         if (r.hur === 'fel') { fall.push({ p, r }); visa('FÖLL', p, sek, `${r.varfor}. Körs om ensamt`); } else { svar.push({ namn: p.namn, hur: r.hur, varfor: r.varfor, sek }); visa(r.hur === 'rätt' ? 'ok' : 'INTE', p, sek, r.varfor); }
       }));
       continue;
@@ -82,11 +88,11 @@ export async function korAlla(jobb, { max, maxWebb, kora, minneNu = () => Infini
   fall = fall.sort((a, b) => a.p.sek - b.p.sek); if (fall.length && !stopp()) sag(`\nKör om ${fall.length} som föll, ett i taget`);
   for (const { p, r } of fall) {
     if (stopp()) break;
-    const t = Date.now(), r2 = await kora(p, true), sek = Math.round((Date.now() - t) / 1000); if (stopp()) break;
+    const t = Date.now(); nu.set(p, t); const r2 = await kora(p, true), hogt = hogtNu(); nu.delete(p); const sek = Math.round((Date.now() - t) / 1000); if (stopp()) break;
     const hur = r2.hur === 'fel' ? 'föll två gånger' : r2.hur === 'rätt' ? 'föll under belastning' : 'gick inte';
-    svar.push({ namn: p.namn, hur, varfor: hur === 'föll under belastning' ? r.varfor : r2.varfor, sek }); sag(`${(hur === 'föll två gånger' ? 'FEL' : hur === 'gick inte' ? 'INTE' : 'last').padEnd(6)} ${p.namn.padEnd(34)} ${String(sek).padStart(4)} s  ${hur}`);
+    svar.push({ namn: p.namn, hur, varfor: hur === 'föll under belastning' ? r.varfor : r2.varfor, sek, hogt }); sag(`${(hur === 'föll två gånger' ? 'FEL' : hur === 'gick inte' ? 'INTE' : 'last').padEnd(6)} ${p.namn.padEnd(34)} ${String(sek).padStart(4)} s  ${hur}${hogt ? `. ${hogt}` : ''}`);
   }
-  return svar;
+  clearInterval(klocka); return svar;
 }
 
 /** Raderna som säger vad som gick fel, för den som inte vill öppna loggen */
@@ -188,18 +194,19 @@ async function main(argv) {
     const env = { ...grundmiljo, PORT, ...p.miljo };
     // utan ägare till tangentbordet och i en egen grupp, så att allt som provet har startat kan stängas
     const b = spawn(program, argument, { cwd: ROT, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }); barn.add(b); b.stdout.pipe(ut, { end: false }); b.stderr.pipe(ut, { end: false });
-    const tak = Math.max(120, p.sek * 8); let sent = '';
-    const klocka = setTimeout(() => { sent = `tog mer än ${tak} s och stoppades`; try { process.kill(-b.pid, 'SIGTERM'); } catch { /* hann bli klart */ } setTimeout(() => { try { process.kill(-b.pid, 'SIGKILL'); } catch { /* borta */ } }, 5000).unref(); }, tak * 1000);
+    const hogst = tak(p.sek); let sent = '';
+    const klocka = setTimeout(() => { sent = `tog mer än ${hogst} s och stoppades`; try { process.kill(-b.pid, 'SIGTERM'); } catch { /* hann bli klart */ } setTimeout(() => { try { process.kill(-b.pid, 'SIGKILL'); } catch { /* borta */ } }, 5000).unref(); }, hogst * 1000);
     const kod = await new Promise(r => { b.on('error', e => { ut.write(`\n${e.message}\n`); r(127); }); b.on('close', (k, signal) => r(k ?? signal)); });
     clearTimeout(klocka); try { process.kill(-b.pid, 'SIGKILL'); } catch { /* inget var kvar */ } barn.delete(b); await new Promise(r => { ut.end(r); });
     return dom(p, kod, readFileSync(fil, 'utf8'), sent);
   }
 
-  const t0 = Date.now(), svar = await korAlla(valda, { max, maxWebb, kora, minneNu: ledigtMinne, sag: t => console.log(t), stopp: () => avbruten });
+  const t0 = Date.now(), svar = await korAlla(valda, { max, maxWebb, kora, minneNu: ledigtMinne, sag: t => console.log(t), stopp: () => avbruten, hogtNu: () => loadavg()[0] > karnor ? `Datorn var överlastad under omkörningen (belastning ${loadavg()[0].toFixed(1)} på ${karnor} kärnor)` : '' });
   const fel = svar.filter(r => r.hur === 'föll två gånger'), last = svar.filter(r => r.hur === 'föll under belastning'), inte = svar.filter(r => r.hur === 'gick inte'), aldrig = valda.filter(p => !svar.some(r => r.namn === p.namn));
   console.log(`\n${Math.round((Date.now() - t0) / 1000)} s`);
   const visa = (rubrik, L, om) => { if (!L.length) return; spara = true; console.log(`\n${rubrik}`); for (const r of L) { const p = valda.find(p => p.namn === r.namn), f = loggfil(p, om); console.log(`  ${r.namn}: ${r.varfor}\n    ${f}`); for (const rad of utdrag(readFileSync(f, 'utf8'))) console.log(`      ${rad}`); } };
-  visa('FÖLL TVÅ GÅNGER, även ensamt. Det är ett riktigt fel, eller ett trasigt prov:', fel, true); visa('FÖLL BARA UNDER BELASTNING, gick igenom ensamt. Oftast en tidsgräns i provet, men läs loggen:', last, false);
+  visa('FÖLL TVÅ GÅNGER, även ensamt. Det är ett riktigt fel, eller ett trasigt prov:', fel, true); if (fel.some(r => r.hogt)) console.log(`\nOBS: datorn var överlastad av annat när ${fel.filter(r => r.hogt).map(r => r.namn).join(', ')} kördes om. Beror felet på en tidsgräns kan det vara därför: kör om när datorn är lugn. Det räknas ändå som fel`);
+  visa('FÖLL BARA UNDER BELASTNING, gick igenom ensamt. Oftast en tidsgräns i provet, men läs loggen:', last, false);
   if (inte.length) { console.log('\nGICK INTE ATT KÖRA, och räknas inte som rätt:'); for (const r of inte) console.log(`  ${r.namn}: ${r.varfor}`); }
   if (aldrig.length) console.log(`\nHANN INTE KÖRAS: ${aldrig.map(p => p.namn).join(', ')}`);
   const delvis = svar.filter(r => r.hur === 'rätt').flatMap(r => [...new Set(readFileSync(loggfil(valda.find(p => p.namn === r.namn), false), 'utf8').split('\n').filter(x => /^EJ PROVAT|hoppas över/.test(x)))].map(x => `  ${r.namn}: ${x.slice(0, 200)}`));

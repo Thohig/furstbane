@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROV, REGLER, berorda } from '../lista.mjs';
-import { dom, korAlla, platser, slutsats } from '../../prova.mjs';
+import { dom, korAlla, platser, slutsats, tak } from '../../prova.mjs';
 
 const ROT = fileURLToPath(new URL('../../', import.meta.url)), T = mkdtempSync(join(tmpdir(), 'furstbane-prova-prov-')); after(() => rmSync(T, { recursive: true, force: true }));
 const namn = (...filer) => berorda(filer).valda.map(p => p.namn), har = (L, borjan) => L.some(n => n.startsWith(borjan));
@@ -43,6 +43,11 @@ test('kön: aldrig fler än det får plats, och det som föll körs om ensamt', 
     return p.namn === 'p7' ? { hur: 'fel', varfor: 'x' } : p.namn === 'p8' && !om ? { hur: 'fel', varfor: 'y' } : p.namn === 'p9' ? { hur: 'gick inte', varfor: 'z' } : { hur: 'rätt', varfor: '' };
   } });
   assert.equal(svar.length, 25); assert(mest <= 5, `${mest}`); assert(mestwebb <= 2); assert.deepEqual(omkorda, ['p7', 'p8']); const h = Object.fromEntries(svar.map(r => [r.namn, r.hur])); assert.equal(h.p7, 'föll två gånger'); assert.equal(h.p8, 'föll under belastning'); assert.equal(h.p9, 'gick inte');
+});
+test('taket: gott om tid för de korta, men inget prov får hänga i en timme', () => { assert.equal(tak(1), 120); assert.equal(tak(20), 160); for (const p of PROV) { assert(tak(p.sek) >= p.sek * 3, p.namn); assert(tak(p.sek) <= 1800, `${p.namn}: ${tak(p.sek)}`); } });
+test('är det tyst länge skrivs vad som körs, och överlast vid omkörningen syns', async () => {
+  const rader = [], svar = await korAlla([{ namn: 'segt', sek: 1 }], { max: 2, maxWebb: 1, puls: 20, sag: t => rader.push(t), hogtNu: () => 'Datorn var överlastad', kora: async () => { await new Promise(r => setTimeout(r, 120)); return { hur: 'fel', varfor: 'x' }; } });
+  const kor = rader.map((r, k) => /körs: segt \d+ s \(högst 120\)/.test(r) ? k : -1).filter(k => k >= 0), om = rader.findIndex(r => /Kör om/.test(r)); assert(kor[0] < om && kor.at(-1) > om, rader.join('\n')); assert.equal(svar[0].hur, 'föll två gånger'); assert.equal(svar[0].hogt, 'Datorn var överlastad'); assert.match(rader.at(-1), /föll två gånger\. Datorn var överlastad/);
 });
 test('platserna följer kärnor, belastning och minne', () => { assert.equal(platser({ karnor: 10, last: 0, minne: 16000 }), 8); assert.equal(platser({ karnor: 10, last: 12, minne: 16000 }), 4); assert.equal(platser({ karnor: 10, last: 0, minne: 2500 }), 3); assert.equal(platser({ karnor: 2, last: 9, minne: 500 }), 2); });
 

@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HJALP, laggUt, riktiga } from '../../deploy/lagg-ut.mjs';
 
-const ROT = fileURLToPath(new URL('../../', import.meta.url)), T = mkdtempSync(join(tmpdir(), 'furstbane-lagg-prov-')), HEMLIG = 'hemlig-server-7.example.test'; delete process.env.FURSTBANE_SERVER;
+const ROT = fileURLToPath(new URL('../../', import.meta.url)), T = mkdtempSync(join(tmpdir(), 'furstbane-lagg-prov-')), HEMLIG = 'hemlig-server-7.example.test', LAS = join(T, 'las'); delete process.env.FURSTBANE_SERVER;
 after(() => rmSync(T, { recursive: true, force: true }));
 
 // en egen kopia av repot med en egen commit, så att provet går även när arbetskopian har ändringar
@@ -62,8 +62,8 @@ function Varld(mer = {}) {
 }
 const klar = (v, fil, gor, sha = COMMIT) => Object.assign(v.ny(fil, gor, sha), { status: 'completed', conclusion: 'success', steg: 9 });
 async function kor(argv, v = Varld(), mer = {}) {
-  varld = v; const rader = [], kod = await laggUt(argv, { ...riktiga(rot, mer.signal), gh: [process.execPath, fileURLToPath(new URL('gh-lats.mjs', import.meta.url))], sida: `${BAS}/sida/`, halsobas: BAS, puls: 20, tak: { start: 5000, prov: 20000, ut: 20000, byte: 300, natet: 300 }, kontroller: [], fardigt: { paket: join(T, 'p.tgz'), byggd: NY }, skrivrad: t => rader.push(t), ...mer }), ut = rader.join('\n');
-  assert(!ut.includes(HEMLIG), 'adressen skrevs ut'); assert(!existsSync(join(rot, '.git/furstbane-lagg-ut.las')) || mer.lasKvar, 'låset ligger kvar'); return { kod, ut, v };
+  varld = v; const rader = [], kod = await laggUt(argv, { ...riktiga(rot, mer.signal), gh: [process.execPath, fileURLToPath(new URL('gh-lats.mjs', import.meta.url))], sida: `${BAS}/sida/`, halsobas: BAS, las: LAS, puls: 20, tak: { start: 5000, prov: 20000, ut: 20000, byte: 300, natet: 300 }, kontroller: [], fardigt: { paket: join(T, 'p.tgz'), byggd: NY }, skrivrad: t => rader.push(t), ...mer }), ut = rader.join('\n');
+  assert(!/hemlig-serv/i.test(ut), 'adressen skrevs ut, eller en del av den'); assert(!existsSync(LAS) || mer.lasKvar, 'låset ligger kvar'); return { kod, ut, v };
 }
 const JA = `--godkand=${COMMIT}`, inget = r => { assert.deepEqual(r.v.starter, []); assert.deepEqual(r.v.godkannanden, []); assert(!r.v.anrop.some(a => a.startsWith('POST'))); };
 let RATT = ''; { varld = Varld(); const t = await new Promise(r => { const b = spawn(process.execPath, ['deploy/svarar.mjs', join(T, 'p.tgz')], { cwd: rot, env: { ...process.env, FURSTBANE_BAS: BAS } }); let u = ''; b.stderr.on('data', d => { u += d; }); b.on('close', () => r(u)); }); RATT = /hör ihop med ([0-9a-f]{10})/.exec(t)[1]; }
@@ -109,7 +109,7 @@ test('två samtidigt här på datorn: den andra stoppas', async () => {
   const v = Varld(); let andra = null; v.fore = vag => { if (vag.endsWith('dispatches')) andra ??= kor(['server', JA], v, { lasKvar: true }); };
   const r = await kor(['server', JA], v); assert.equal(r.kod, 0, r.ut); const b = await andra; assert.equal(b.kod, 1); assert.match(b.ut, /en annan utläggning pågår redan/); assert.equal(v.starter.length, 1); assert.equal(v.godkannanden.length, 1);
 });
-test('ett lås efter en krasch tas över', async () => { const f = join(rot, '.git/furstbane-lagg-ut.las'), dod = execFileSync(process.execPath, ['-p', 'process.pid'], { encoding: 'utf8' }); writeFileSync(f, dod); execFileSync('touch', ['-t', '202001010000', f]); const r = await kor(['server']); assert.equal(r.kod, 0, r.ut); });
+test('ett lås efter en krasch tas över', async () => { const f = LAS, dod = execFileSync(process.execPath, ['-p', 'process.pid'], { encoding: 'utf8' }); writeFileSync(f, dod); execFileSync('touch', ['-t', '202001010000', f]); const r = await kor(['server']); assert.equal(r.kod, 0, r.ut); });
 test('någon annan startade samtidigt på GitHub: ingen av dem godkänns', async () => { const r = await kor(['server', JA], Varld({ dubbelt: true })); assert.equal(r.kod, 1); assert.deepEqual(r.v.godkannanden, []); assert.match(r.ut, /startade samtidigt/); });
 test('en körning med en annan commit är redan igång', async () => { const v = Varld(); v.ny('furstbane-server.yml', 'lägg ut', ANNAN); const r = await kor(['server', JA], v); assert.equal(r.kod, 1); inget(r); });
 test('en okänd miljö, och en som inte får godkänna', async () => { for (const [mer, text] of [[{ miljonamn: 'annat' }, /hör inte hit|inte hör hit/], [{ far: false }, /får godkänna/]]) { const r = await kor(['server', JA], Varld(mer)); assert.equal(r.kod, 1); assert.deepEqual(r.v.godkannanden, []); assert.match(r.ut, text); } });
@@ -121,6 +121,30 @@ test('bara sidan: proven körs först om de inte är körda för committen', asy
   v = Varld({ version: RATT }); klar(v, 'furstbane-server.yml', 'prova'); r = await kor(['sida', JA], v); assert.equal(r.kod, 0, r.ut); assert.deepEqual(v.starter, ['furstbane-sida.yml']);
   v = Varld({ version: RATT, prov: 'failure' }); r = await kor(['sida', JA], v); assert.equal(r.kod, 1); assert.deepEqual(v.starter, ['furstbane-server.yml prova']);
 });
+test('bara den senaste provkörningen för committen räknas', async () => {
+  // en äldre grön och en senare röd: sidan läggs inte ut på den gröna, utan proven körs igen, och är de röda stannar det
+  const rod = (v, mer) => Object.assign(klar(v, 'furstbane-server.yml', 'prova'), { conclusion: 'failure', provdom: 'failure', ...mer });
+  let v = Varld({ version: RATT, prov: 'failure' }); klar(v, 'furstbane-server.yml', 'prova').provdom = 'success'; rod(v); let r = await kor(['sida'], v); assert.match(r.ut, /den senaste provkörningen, 102, är inte grön/); r = await kor(['sida', JA], v); assert.equal(r.kod, 1); assert.deepEqual(v.starter, ['furstbane-server.yml prova']); assert.deepEqual(v.godkannanden, []); assert.doesNotMatch(r.ut, /proven på GitHub är gröna/);
+  v = Varld({ version: RATT }); klar(v, 'furstbane-server.yml', 'prova'); rod(v); r = await kor(['server', JA], v); assert.equal(r.kod, 0, r.ut); assert.deepEqual(v.starter, ['furstbane-server.yml lägg ut']); assert.doesNotMatch(r.ut, /Inget att lägga ut/);
+  // en äldre röd stör inte en senare grön. En gammal som har körts om räknas som den senaste
+  v = Varld({ version: RATT }); rod(v); klar(v, 'furstbane-server.yml', 'prova'); r = await kor(['sida', JA], v); assert.equal(r.kod, 0, r.ut); assert.deepEqual(v.starter, ['furstbane-sida.yml']);
+  v = Varld({ version: RATT, prov: 'failure' }); rod(v, { run_started_at: '2026-12-30T12:00:00Z' }); klar(v, 'furstbane-server.yml', 'prova').run_started_at = '2026-12-30T11:00:00Z'; r = await kor(['sida', JA], v); assert.equal(r.kod, 1); assert.deepEqual(v.godkannanden, []);
+});
+test('en provkörning som pågår väntas in, även när en äldre är grön', async () => {
+  for (const dom of ['success', 'failure']) for (const vad of ['sida', 'server']) {
+    const v = Varld({ version: RATT }); klar(v, 'furstbane-server.yml', 'prova'); const k = v.ny('furstbane-server.yml', 'prova', COMMIT, { status: 'in_progress', steg: 3, provdom: null, last: true }); let n = 0;
+    v.fore = vag => { if (vag.includes('server.yml/runs') && ++n === 4) Object.assign(k, { status: 'completed', conclusion: dom, provdom: dom, steg: 9 }); if (vag.endsWith('dispatches')) v.prov = 'failure'; };
+    const r = await kor([vad, JA], v); assert.match(r.ut, /väntar in provkörning 102/); assert.equal(r.kod, dom === 'success' ? 0 : 1, r.ut); if (dom === 'failure') { assert.deepEqual(v.godkannanden, []); assert.deepEqual(v.starter, [vad === 'sida' ? 'furstbane-server.yml prova' : 'furstbane-server.yml lägg ut']); } else assert.deepEqual(v.starter, vad === 'sida' ? ['furstbane-sida.yml'] : []);
+  }
+});
+test('en körning till startas från en annan dator medan proven körs: ingen av dem godkänns', async () => { const v = Varld(); let gjort = false; v.fore = vag => { if (!gjort && /\/runs\/\d+\/jobs/.test(vag)) { gjort = true; v.ny('furstbane-server.yml', 'lägg ut', COMMIT, { status: 'pending', last: true }); } }; const r = await kor(['server', JA], v); assert.equal(r.kod, 1); assert.deepEqual(v.godkannanden, []); assert.match(r.ut, /igång mer än en gång: 101, 102/); });
+test('två kloner här på datorn delar lås', async () => { assert.equal(riktiga('/en').las, riktiga('/en/annan').las); assert(!riktiga('/en').las.startsWith('/en')); });
+test('någon annans körning som bara är prov: stoppas, och det sägs inte att den fortsätter', async () => { const v = Varld(); v.ny('furstbane-server.yml', 'prova'); const r = await kor(['server', JA], v); assert.equal(r.kod, 1); assert.deepEqual(v.godkannanden, []); assert.match(r.ut, /var bara prov/); assert.doesNotMatch(r.ut, /fortsätter där|på GitHub: Furst/); });
+test('adressen skrivs aldrig ut, inte ens början av den eller med andra bokstäver', async () => {
+  // feltexten kortas vid 200 tecken: adressen läggs så att snittet hamnar mitt i den
+  for (const n of [172, 185, 199]) { const v = Varld(); v.gh = async () => [500, 'x'.repeat(n - 4) + HEMLIG]; const r = await kor(['server', JA], v); assert.equal(r.kod, 1); assert.match(r.ut, /GitHub svarar inte/); }
+  process.env.FURSTBANE_SERVER = HEMLIG.toUpperCase(); try { const r = await kor(['server', JA], Varld({ sida: join(T, 'finns-inte') }), { kontroller: [['texterna', 'sh', ['-c', `echo ${HEMLIG}; exit 1`]]] }); assert.equal(r.kod, 1); assert.match(r.ut, /<servern>/); } finally { delete process.env.FURSTBANE_SERVER; }
+});
 test('en fil på nätet blir aldrig rätt', async () => { const v = Varld({ version: RATT, saknas: vag => vag.endsWith('/ljud.js') }); klar(v, 'furstbane-server.yml', 'prova'); const r = await kor(['sida', JA], v); assert.equal(r.kod, 1); assert.match(r.ut, /1 av \d+ filer på nätet är inte som de byggda.*ljud\.js/); });
 test('GitHub hickar', async () => { const r = await kor(['server', JA], Varld({ ghNere: 2 })); assert.equal(r.kod, 0, r.ut); const b = await kor(['server', JA], Varld({ ghNere: 9 })); assert.equal(b.kod, 1); inget(b); });
 test('godkännandet svarar fel men gick fram: det görs inte två gånger', async () => { const r = await kor(['server', JA], Varld({ godkannandeSvar: [502, 'Bad Gateway'] })); assert.equal(r.kod, 0, r.ut); assert.equal(r.v.godkannanden.length, 1); });
@@ -128,6 +152,6 @@ test('kommandot i roten: hjälp, och avbrott med en riktig signal', async () => 
   const h = execFileSync(process.execPath, [join(ROT, 'lagg-ut.mjs'), '--hjalp'], { encoding: 'utf8' }); assert.equal(h.trim(), HJALP); assert.throws(() => execFileSync(process.execPath, [join(ROT, 'lagg-ut.mjs')], { stdio: 'pipe' }));
   // ett gh i sökvägen som aldrig svarar, så att signalen kommer mitt i. Når aldrig det riktiga
   const bin = join(T, 'bin'); mkdirSync(bin); writeFileSync(join(bin, 'gh'), `#!/bin/sh\ntouch "${T}/anropad"\nexec sleep 60\n`, { mode: 0o755 }); cpSync(join(ROT, 'lagg-ut.mjs'), join(rot, 'lagg-ut.mjs')); git('add', '-A'); git('commit', '-q', '-m', 'mer');
-  const b = spawn(process.execPath, ['lagg-ut.mjs', 'server'], { cwd: rot, env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } }); let ut = ''; b.stdout.on('data', d => { ut += d; }); const slut = new Promise(r => { b.on('close', r); });
-  for (let n = 0; n < 100 && !existsSync(join(T, 'anropad')); n++) await new Promise(r => setTimeout(r, 50)); b.kill('SIGINT'); assert.equal(await slut, 130); assert.match(ut, /AVBRUTET/); assert(!existsSync(join(rot, '.git/furstbane-lagg-ut.las')));
+  const b = spawn(process.execPath, ['lagg-ut.mjs', 'server'], { cwd: rot, env: { ...process.env, HOME: T, PATH: `${bin}:${process.env.PATH}` } }); let ut = ''; b.stdout.on('data', d => { ut += d; }); const slut = new Promise(r => { b.on('close', r); });
+  for (let n = 0; n < 100 && !existsSync(join(T, 'anropad')); n++) await new Promise(r => setTimeout(r, 50)); b.kill('SIGINT'); assert.equal(await slut, 130); assert.match(ut, /AVBRUTET/); assert(!existsSync(join(T, '.furstbane-lagg-ut.las')));
 });

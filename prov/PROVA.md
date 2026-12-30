@@ -23,7 +23,9 @@ Den sista raden är svaret, och koden följer den:
 | `INGET PROVAT: …` | 2 | inget är ändrat, eller namnet finns inte |
 | `OSÄKERT: …` | 3 | något föll när flera kördes, men gick igenom ensamt. Oftast en tidsgräns, men läs loggen |
 
-Används datorn till annat samtidigt: `--samtidigt=5 --webblasare=2`. Webbläsarproven har tidsgränser och faller om datorn är överlastad.
+Används datorn till annat samtidigt: `--samtidigt=5 --webblasare=2`. Webbläsarproven har tidsgränser och faller om datorn är överlastad. Var datorn överlastad även när ett prov kördes om står det i svaret. Det räknas ändå som fel: kör om när datorn är lugn.
+
+Ett prov som hänger stoppas. De korta får åtta gånger sin vanliga tid och minst två minuter, de längsta ungefär tre gånger, som mest en halvtimme per försök. Har inget skrivits på en minut står det vilka prov som körs och hur länge de har hållit på. Tiden för varje prov är `sek` i `prov/lista.mjs`.
 
 **Behövs:** Node 22.18 eller nyare från nodejs.org, helst samma som i `.github/workflows/`. För webbläsarproven Python 3 med Playwright och dess Chromium, Firefox och WebKit, och för `--lika` även `opencv-python`. För typkontrollen TypeScript, som pekas ut med `TSC=<filen tsc>`. Kommandot letar efter Python i `PYTHON`, i `.venv` här eller i en mapp ovanför, och sist `python3`. Det hämtar aldrig något själv.
 
@@ -60,10 +62,12 @@ node lagg-ut.mjs allt --godkand=<hela committen>
 
 **Flaggan sätts bara efter ägarens ja till just den committen.** Kommandot godkänner då körningarna på GitHub i ägarens namn. Ett tidigare ja, eller ett ja till ändringen i allmänhet, räcker inte. Kommer det en commit till behövs ett nytt ja.
 
-Så går det till: arbetskopian ska vara ren och samma som `main` på GitHub, och kontrollerna här gå igenom. Flödet startas, proven på GitHub väntas in, och servern byts bara om ingen spelar. En körning godkänns bara om dess commit är den godkända. Sidan läggs ut efter servern, aldrig före. Till sist jämförs varje fil på nätet med den byggda sidan, och hälsan frågas.
+Så går det till: arbetskopian ska vara ren och samma som `main` på GitHub, och kontrollerna här gå igenom. Flödet startas, proven på GitHub väntas in, och servern byts bara om ingen spelar. En körning godkänns bara om dess commit är den godkända. Den senaste provkörningen för committen avgör om proven är gröna: en som pågår väntas in, och är den senaste röd körs proven igen, även om en äldre var grön. Sidan läggs ut efter servern, aldrig före. Till sist jämförs varje fil på nätet med den byggda sidan, och hälsan frågas.
 
 **Stannar det** står skälet sist. Spelar någon står körningen kvar på GitHub och väntar. Kör samma kommando igen, så fortsätter det med den i stället för att starta en ny. Detsamma gäller efter Ctrl-C: det som redan är godkänt fortsätter på GitHub, men inget mer godkänns.
 
-**Behövs:** `gh`, inloggat som ägaren, och exakt den Node som står i flödena. Serverns namn läses ur sidan som ligger ute. Finns det inte där sätts `FURSTBANE_SERVER` i skalet. Det skrivs aldrig ut.
+**Två samtidigt:** här på datorn stoppas den andra av ett lås i hemmappen, även från en annan klon. Startas en till från en annan dator syns den före godkännandet, och då godkänns ingen av dem.
+
+**Behövs:** `gh`, inloggat som ägaren, och exakt den Node som står i flödena. Kontrollerna här kör `node prova.mjs snabbt`, så även det som de snabba proven kräver: TypeScript i `TSC`, Python med Playwright och Chromium, och filen `.kolla-privat`, som inte följer med i en ny klon. Saknas något stannar utläggningen med `INTE KLART` innan något är startat. Med `--utan-snabbt` hoppas de över, men `.kolla-privat` behövs ändå. Serverns namn läses ur sidan som ligger ute. Finns det inte där sätts `FURSTBANE_SERVER` i skalet. Det skrivs aldrig ut.
 
 Servern visar bara antalet anslutna. Har motorn fått ett nytt `VER` väntar bytet på servern dessutom självt tills ingen är ansluten, se `deploy/STEG.md`. Då stannar `allt` innan sidan läggs ut.

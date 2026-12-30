@@ -5,7 +5,7 @@
 //   grupp    allman, motor, server, utlaggning, verktyg, webb eller lika
 //   kor      kommandot, utan skal. 'node' och 'python' byts mot de program som prova.mjs har hittat
 //   miljo    egna miljövariabler. PORT, BAS och SPEL sätts alltid av prova.mjs
-//   sek      ungefär hur länge det tar ensamt. Bestämmer ordningen, och tidsgränsen är åtta gånger så lång
+//   sek      ungefär hur länge det tar ensamt. Bestämmer ordningen och tidsgränsen, se tak() i prova.mjs
 //   kvitto   text som måste finnas i utskriften för att provet ska räknas som rätt, utöver koden 0
 //   kraver   python, playwright, chromium, firefox, webkit, cv2, tsc, openssl eller .kolla-privat. Saknas något körs provet inte, och det syns
 //   karnor   hur många processer det använder (förvalt 1, webbprov 2)    minne  MB (förvalt 300, webbprov 900)
