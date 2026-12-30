@@ -33,7 +33,7 @@ LAGE = r"""(sort) => { const E = Engine, S = E.newGame(4711, 2), led = (i, s = S
     const F = Object.keys(E.FOREMAL), h = q.heroes; H[1].i = hem; H[1].path = []; h[0].fm = F.slice(0, 3); h[1].fm = F.slice(3, 4); S.fynd.push({p:0, h:h[0].id, f:F[5]}, {p:0, h:h[0].id, f:F[6]}); q.heroes.length > 2 && (h[2].fm = []);
     const k = S.upp.find(x => x.typ === 'karavan'), u = S.upp.find(x => x.typ === 'skurk'), v = u && S.armies.find(x => x.vill === u.namn); if (k) { k.i = hem; k.kand[0] = hem; } if (v) { H[2].i = E.NB[v.i].find(n => led(n)); H[2].path = []; } window.__upp = [!!k, !!v]; }
   S.players.forEach((_, p) => E.vis(S, p).forEach((v, i) => { if (v) S.seen[p][i] = 1; })); localStorage.setItem('baner-relik-5', JSON.stringify({S, report:[{p:0, k:'h.kista', d:{g:120}, i:n}]})); }"""
-NYTT = r"""([kort, fac]) => { const S = Engine.motorForAntal(4, kort ? 'kort' : 'normal').newGame(1700000004242 % 2147483647, fac); localStorage.setItem('baner-relik-5', JSON.stringify({S:window.Miljo ? Miljo.nytt(S, Engine.W, Engine.H) : S, report:[]})); }"""
+NYTT = r"""([kort, fac]) => { const S = Engine.motorForAntal(4, kort ? 'kort' : 'normal').newGame(1700000004242 % 2147483647, fac); localStorage.setItem('baner-relik-5', JSON.stringify({S, report:[]})); }"""
 FORB = ('laget', 'slut', 'foremal')
 
 if NYB: SNAP = SNAP.replace("q.querySelectorAll('script')", "q.querySelectorAll('script,[id^=ny]')").replace('text:document.body.innerText', "text:''").replace("Object.keys(localStorage)", "Object.keys(localStorage).filter(k => k !== 'furstbane-tips')")
@@ -73,7 +73,7 @@ def kor(p, mapp):
     malad = lambda: s.wait_for_function("!spel.MK || spel.MK.lage === 'pa' || spel.MK.lage === 'reserv'", timeout=60000)
     s.goto(adr); s.wait_for_function('window.spel && spel.S')
     s.evaluate(LAGE, SORT) if SORT in FORB else s.evaluate(NYTT, [os.environ.get('KORT') == '1', 0 if SPRAK == 'sv' else 3]); s.reload(); s.wait_for_function('window.spel && spel.S')
-    s.evaluate(LJUD); s.wait_for_timeout(300); malad() if SORT in FORB else None; snap('start')
+    s.evaluate(LJUD); s.wait_for_timeout(300); malad(); snap('start')
     if SORT in FORB: tryck('#s1')
     else:
         s.evaluate('() => __toastslut()'); s.wait_for_function("() => document.getElementById('toast').hidden", timeout=30000) # släcks av en klocka
@@ -124,7 +124,7 @@ def kor(p, mapp):
             f = s.evaluate("""() => { const v = id => !document.getElementById(id).hidden; return {seger:!!document.querySelector('.sv'), plan:spel.phase === 'plan' && !v('dlg'), dlg:v('dlg'), over:!!document.querySelector('.slutvy') && spel.phase === 'over', strid:!!spel.F, busy:!!(spel.F && spel.F.busy), auto:!!(spel.F && spel.F.auto), slut:!!spel.F && spel.F.L.every(x => x.b.done), ctl:!!(spel.F && spel.F.act && spel.F.act.ctl), nyss:!!spel.F && performance.now() - (spel.F.slutade || -1e9) < 460}; }""")
             if f['over']:
                 s.wait_for_timeout(3500); logg.append(('slutskärmen', {'text':s.evaluate('() => document.body.innerText'), 'S':s.evaluate('() => JSON.stringify(spel.S)'), 'spar':s.evaluate("() => localStorage.getItem('baner-relik-5')"), 'ljud':s.evaluate('() => JSON.stringify(__ljud)')})); klar = True
-                s.evaluate("() => document.querySelector('.slutvy .sl-nytt').click()"); s.wait_for_selector('#dlg .fac'); snap('nytt parti efter slutet'); s.locator('#dlg .fac').nth(2).click(); malad(); break
+                s.evaluate("() => document.querySelector('.slutvy .sl-nytt').click()"); s.wait_for_selector('#dlg .fac, #fler [data-f=igen]'); s.wait_for_timeout(500); snap('nytt parti efter slutet'); break # utan server säger den nya versionen att det inte går
             if f['seger']: s.wait_for_timeout(560); snap(f'tur {t} segervyn', t < 2 and SORT != 'rorelse'); segrar += 1; s.locator('.sv button').first.click(); s.wait_for_timeout(60); continue
             if f['dlg']:
                 d = snap(f'tur {t} dialog'); len(logg) > 1 and logg[-2][0] == logg[-1][0] and logg[-2][1]['html'] == d['html'] and logg.pop(); n = s.locator('#dlg [data-v]').count(); kista = s.locator('#dlg [data-v=l]').count(); kistor += bool(kista); val += not kista
