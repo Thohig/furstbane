@@ -1,0 +1,71 @@
+# Balansverktyget
+
+Spelar många partier där datorn styr alla furstar, med en eller två versioner av spelmotorn, och skriver en tabell med felmarginaler. Behöver bara Node 20 eller nyare, inga paket.
+
+```sh
+node verktyg/balans/balans.js main:spel/engine.js spel/engine.js --partier 4000
+```
+
+Raden jämför motorn på `main` (A) med den i arbetsmappen (B). En motor är en fil eller en git-referens. Tabellen skrivs ut och sparas som `tabell.md`, siffrorna som `resultat.json`. Fyra processorer spelar ungefär 10 partier i sekunden, så 4 000 per version tar runt 13 minuter.
+
+| Val | Betydelse |
+| --- | --- |
+| `--partier 2000` | antal per version. Välj jämna fyrtal, så får rikena lika många partier på varje plats (24 med tre furstar, 12 med två) |
+| `--langd kort` | kort parti. Annars normalt |
+| `--furstar 3` | 2, 3 eller 4, om motorn kan |
+| `--fro 1` | första fröet. Partierna får fröna därefter, samma i A och B |
+| `--processer 4` | ändrar bara tiden, aldrig siffrorna |
+| `--ut mapp` | var allt sparas. Annars en mapp i `verktyg/balans/ut/`, som git hoppar över |
+| `--ateranvand mapp` | hämtar partier som en tidigare körning redan har spelat med samma version, längd och första frö. Halverar tiden när flera förslag jämförs med samma utgångsläge |
+| `--regler-b '{"bitar":7}'` | ändrar tal i motorns `REGEL` utan att röra filen. `--karta-b` gör samma sak med kartans mått. Finns även för A |
+| `--strategi varva:krigare` | en furste i B spelar annorlunda, se nedan |
+| `--mal 23-27` | målet för varje rike i procent |
+| `--rapport mapp` | skriver tabellen igen från sparade partier |
+
+Avbryts körningen: kör samma kommando igen, så fortsätter den. Färdiga partier sparas i block om 20.
+
+## Så läses tabellen
+
+- **±** är 95 % felmarginal. För skillnaden räknas den inom varje par av partier med samma frö, inte från de två marginalerna var för sig.
+- **SKILLNAD** är säker och stor nog att märkas. *Säker men liten* finns, men är under 1 procentenhet eller 2 % av värdet.
+- *Osäker* betyder utanför sin egen marginal. Tabellen har ett femtiotal mått, så ett par sådana väntas av ren slump. Mät igen med nya frön (`--fro 100001`) innan du tror på dem.
+- *För liten för att betyda något* bevisar inte att versionerna är lika. Marginalen visar hur stor en skillnad fortfarande kan vara.
+- Bestäm antalet partier i förväg. Den som spelar vidare tills något blir säkert får falska larm.
+- Med 4 000 partier är marginalen ungefär ±1,3 procentenheter för ett rike och ±1,8 för skillnaden mellan två versioner.
+
+## En furste som spelar annorlunda
+
+En furste i B får en strategi. Fursten byter plats och rike mellan partierna, och samma furste mäts i A, där den spelar som vanligt. Vinner den säkert mer med alla riken är valet för bra.
+
+```sh
+node verktyg/balans/balans.js main:spel/engine.js --strategi varva:krigare
+node verktyg/balans/balans.js main:spel/engine.js --strategi vikter:aiStad=90,aiHuvud=160
+```
+
+`varva` värvar alltid en viss klass. `vikter` ändrar hur datorn värderar saker. En egen strategi är en fil i `strategier/`, eller var som helst om sökvägen anges:
+
+```js
+module.exports = text => ({
+  // text är det som står efter kolon
+  order({E, s, p, dator, minne}) { dator(); },
+  strid({E, s, b, sida, p, dator, minne}) { return dator(); },
+});
+```
+
+Båda är valfria. `dator()` gör det som datorn annars hade gjort, och `minne` följer med genom partiet. Använd aldrig `Math.random`.
+
+## Nya mått och nya funktioner i spelet
+
+- **Ett nytt mått** läggs till i `matt.js`, ingen annanstans. Överst i filen står vad ett mått består av.
+- **En ny funktion i spelet** läggs till i `kannAv` och `NAMN` i `motor.js`. Måttet frågar efter den med `finns`.
+- Saknar en version något skrivs "saknas", och måtten listas under tabellen. Går ett mått inte att räkna faller bara det.
+- Köp av stadsvakt, köpman och legoknektar finns inte i den publika motorn än. Måtten bygger därför på vad som händer när datorn ger sina order: guld som försvinner, vakter som växer, föremål och trupper som inte kommer från staden. Namnen som verktyget letar efter är gissade och kan behöva rättas i `kannAv`.
+- Listan över händelser i motorns logg, längst ned i tabellen, visar även sådant som inte har något eget mått.
+
+## Prov
+
+```sh
+node verktyg/balans/prov/prov.js [sökväg till engine.js]
+```
+
+Ska sluta med "balansverktyget ok". Tar ungefär en minut.
