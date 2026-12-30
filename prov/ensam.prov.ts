@@ -161,14 +161,14 @@ test('gränsen för pågående partier: tydligt nej, och partier med flera männ
 });
 
 test('gränserna per adress: tjugo nya i timmen, och en adress fyller bara på bekostnad av sina egna sparade partier', () => {
-  const h = hus({ ensamStartadePerTimme: 6, ensammaPerAdress: 3 }), k = h.in_(undefined, '10.9.9.9'), annan = h.ensam('10.8.8.8'); h.hall.ta(annan, { t: 'lamna' });
+  const h = hus({ ensamStartadePerTimme: 6, ensammaPerAdress: 3 }), k = h.in_(undefined, '127.9.9.9'), annan = h.ensam('127.8.8.8'); h.hall.ta(annan, { t: 'lamna' });
   const nycklar: string[] = [];
   for (let i = 0; i < 6; i++) { h.hall.ta(k, ENSAM); nycklar.push(k.nyckel); h.hall.ta(k, { t: 'lamna' }); }
   assert.equal(h.fabrik.partier.size, 4); assert.deepEqual(k.koder(), []); h.hall.ta(k, ENSAM); assert.deepEqual(k.koder(), ['manga']);
   assert.deepEqual(nycklar.map(n => h.in_(n).koder().length), [1, 1, 1, 0, 0, 0], 'de äldsta är borta'); assert.deepEqual(h.in_(annan.nyckel).koder(), []);
   h.klocka.ga(TIM * 1000 + 1); h.hall.ta(k, ENSAM); assert.equal(k.koder().length, 1, 'efter en timme går det igen');
   // när alla på adressen spelas samtidigt tas inget bort
-  const g = hus({ ensammaPerAdress: 2 }); g.ensam('10.9.9.9'); g.ensam('10.9.9.9'); assert.deepEqual(g.ensam('10.9.9.9').koder(), ['manga']); assert.equal(g.fabrik.partier.size, 2);
+  const g = hus({ ensammaPerAdress: 2 }); g.ensam('127.9.9.9'); g.ensam('127.9.9.9'); assert.deepEqual(g.ensam('127.9.9.9').koder(), ['manga']); assert.equal(g.fabrik.partier.size, 2);
 });
 
 test('lagret: sparade partier mot datorn tar aldrig bort ett parti med flera människor, och tvärtom', med(mapp => {
