@@ -2,7 +2,7 @@
 //
 //   node server/index.ts
 //
-//   GET /furstbane/halsa   {"spelare":0,"partier":0,"rum":0,"pausade":0,"version":"…","ver":4}. Ändrar inget
+//   GET /furstbane/halsa   {"spelare":0,"partier":0,"ensamma":0,"rum":0,"pausade":0,"version":"…","ver":5}. partier har flera människor, ensamma är mot datorn. Ändrar inget
 //   GET /furstbane/lista   de öppna spelen, det senaste först
 //   WebSocket /furstbane   meddelandena i delat/protokoll.ts
 //

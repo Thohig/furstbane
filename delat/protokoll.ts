@@ -8,8 +8,8 @@ import type { Kontroll, Typ } from './kontroll.ts';
 import { ORD } from './namn.ts';
 import type { Namn } from './namn.ts';
 
-/** 2: föremål, klasser och uppdrag. 3: kort parti, miljöer och segerskärmen. 4: köpen och uppdragens högre belöningar */
-export const PROTOKOLL = 4;
+/** 2: föremål, klasser och uppdrag. 3: kort parti, miljöer och segerskärmen. 4: köpen och uppdragens högre belöningar. 5: partier mot datorn */
+export const PROTOKOLL = 5;
 
 // ---- grunder
 const plats = heltal(0, 3);
@@ -87,11 +87,14 @@ const trupporder = nagon(objekt({ target: truppId }), objekt({ to: bradruta }));
 const IN = {
   hej: objekt({ v: heltal(0, 1_000_000), ver: heltal(0, 1_000_000), nyckel: valfri(nyckel) }),
   skapa: objekt({ antal: antalFurstar, tomma, langd, rike: rikeEllerNull }),
+  /** ett parti med en enda människa. Börjar direkt, utan väntrum, och syns inte för andra */
+  'mot-datorn': objekt({ antal: antalFurstar, langd, rike: rikeEllerNull }),
   'ga-in': objekt({ id: rumsid }),
   rike: objekt({ rike: rikeEllerNull }),
   val: objekt({ antal: antalFurstar, tomma, langd }),
   starta: objekt({}),
-  lamna: objekt({}),
+  /** kasta: ett parti mot datorn glöms direkt i stället för att sparas. Gör inget i andra partier */
+  lamna: objekt({ kasta: valfri(sant) }),
   o: order,
   klar: objekt({ tur, pa: sant }),
   valj: objekt({ tur, i: ellerNull(ruta) }),
@@ -276,7 +279,7 @@ const lage = objekt({
 });
 
 export const KODER = ['form', 'fas', 'tur', 'fullt', 'borta', 'startat', 'rike', 'vard', 'ensam', 'server-full', 'manga', 'order', 'nyckel'] as const;
-export const HEJDA = ['omstart', 'annan-flik', 'stilla', 'uppdaterad', 'gammalt'] as const;
+export const HEJDA = ['omstart', 'annan-flik', 'stilla', 'uppdaterad', 'gammalt', 'fullt'] as const;
 
 const slutlage = objekt({
   karta, seed: heltal(-(2 ** 31), 2 ** 32), turn: tur, win: vinst, relic: ruta,

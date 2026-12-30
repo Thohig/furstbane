@@ -149,7 +149,7 @@ function folj() {
 }
 
 function gang() {
-  const l = o && o(); if (!l || minne.av) return; ritaMalen(l); if (!l.S || $('.sv.fler') || !$('#dlg').hidden || !$('#start').hidden || document.hidden) return gom();
+  const l = o && o(); if (!l || minne.av) return; ritaMalen(l); if (!l.S || $('.sv') || !$('#dlg').hidden || !$('#start').hidden || document.hidden) return gom();
   const strid = !!l.F, L = strid ? synStrid(l) : l.phase === 'plan' ? syn({...l, chans:(a, i) => chans(l, a, i)}) : null; if (akt && (!L || akt.strid !== strid)) { if (!L && strid === akt.strid && strid && l.F && !l.F.busy && !l.F.auto) return gom(); klart(); } if (!L) return gom();
   if (akt) { const d = akt.t.nar(L); if (!d) return klart(!!(akt.t.gjort && akt.t.gjort(L, akt.d))); if (strid && (l.F.hjo != null || l.F.fire)) return gom(); akt.d = d; akt.L = L; const p = hitta(l, L, d, akt.t, hinder(l)); return p ? visa(l, p) : gom(); }
   if (nu() - senast < PAUS || strid && (l.F.hjo != null || l.F.fire)) return; // spelaren väljer en magi eller läser om hjälten

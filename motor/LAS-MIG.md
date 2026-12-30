@@ -1,6 +1,6 @@
 # Regelmotorn
 
-`engine.ts` är den enda källan för spelets regler. Ensamspelet, flerspelet på sidan och servern kör samma kod. Till och med den 30 december 2026 fanns motorn två gånger, handskriven i JavaScript för ensamspelet och i TypeScript för flerspelet, och varje regeländring gjordes i båda.
+`engine.ts` är den enda källan för spelets regler. Sidan och servern kör samma kod. Där det står ensamspelet nedan menas partier utan platser, som spelades i webbläsaren till och med den 30 december 2026. De som är sparade ska gå att spela klart, så proven av dem gäller fortfarande. Till och med den 30 december 2026 fanns motorn två gånger, handskriven i JavaScript för ensamspelet och i TypeScript för flerspelet, och varje regeländring gjordes i båda.
 
 | Fil | Vad |
 | --- | --- |

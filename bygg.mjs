@@ -4,10 +4,11 @@
 //   node bygg.mjs sida <ny mapp>   bygger och kontrollerar, och gör sedan sidan (deploy/sida.mjs, kräver FURSTBANE_SERVER)
 //   node bygg.mjs paket <fil.tgz>  bygger och kontrollerar, och packar sedan servern (deploy/packa.sh)
 // Byggda filer, som ligger i git och aldrig ändras för hand:
-//   spel/engine.js          sidans motor, ett vanligt skript: window.Engine, och module.exports i Node. Ensamspelet och flerspelet använder samma fil
+//   spel/engine.js          sidans motor, ett vanligt skript: window.Engine, och module.exports i Node. 
+//   spel/flermotor.js       samma fil under det namn som sidan före protokoll 5 ibland hämtar motorn med. En sådan sida som ligger öppen när den nya läggs ut får då beskedet att spelet har uppdaterats, i stället för att servern är nere. Tas bort i utläggningen efter
 //   motor/bygge/engine.mjs  serverns motor, samma kod som ES-modul. Den rör inte globalThis
 //   delat/par.ts            vilken klient servern hör ihop med, skriven av deploy/par.mjs
-// Typerna stryks och resten är oförändrat, så radnumren är desamma i alla tre motorfilerna. Kräver Node 22.13, 23.2 eller nyare.
+// Typerna stryks och resten är oförändrat, så radnumren är desamma i alla fyra motorfilerna. Kräver Node 22.13, 23.2 eller nyare.
 import * as modul from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -37,7 +38,7 @@ function motorn() {
   if (kvar >= 0) slut(`rad ${kvar + 1} i motor/engine.ts har import eller export som blir kvar: ${rader[kvar].trim()}`);
   const js = `${FORST}(function () { 'use strict'; ${kod}\nglobalThis.Engine = Engine;\nif (typeof module !== 'undefined') module.exports = Engine;\n})();\n`;
   try { new Script(js, { filename: 'spel/engine.js' }); } catch (e) { slut('den byggda motorn går inte att läsa: ' + e.message); }
-  return [['spel/engine.js', js], ['motor/bygge/engine.mjs', `${FORST}${kod}\nexport {Engine};\nexport default Engine;\n`]];
+  return [['spel/engine.js', js], ['spel/flermotor.js', js], ['motor/bygge/engine.mjs', `${FORST}${kod}\nexport {Engine};\nexport default Engine;\n`]];
 }
 const par = (...a) => { try { console.log(execFileSync(process.execPath, [join(ROT, 'deploy/par.mjs'), ...a], { cwd: ROT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()); return true; } catch (e) { console.error(`${e.stderr ?? e.message}`.trim()); return false; } };
 const kor = (kommando, a) => { try { execFileSync(kommando, a, { cwd: ROT, stdio: 'inherit' }); } catch (e) { process.exit(e.status || 1); } };

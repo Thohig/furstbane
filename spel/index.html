@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="sv"><head><meta charset="utf-8"><title>Furstarnas bane</title>
-<meta name="claude:search" content="Ett spelbart turbaserat strategispel i klassisk fantasymiljö på svenska. Spelaren leder upp till tre hjältar på en hexkarta, tar städer, köper trupper för städernas guld, samlar bitar av en skattkarta och möter tre datorstyrda furstar. Fyra riken att välja mellan: människor, dvärgar, odöda och alver, med egna trupper. Alla förflyttningar och strider sker samtidigt. Målad vektorgrafik i vinrött och mässing. Påminner om Warlords, King's Bounty och Heroes of Might and Magic.">
+<meta name="claude:search" content="Ett spelbart turbaserat strategispel i klassisk fantasymiljö på svenska. Spelaren leder upp till tre hjältar på en hexkarta, tar städer, köper trupper för städernas guld, samlar bitar av en skattkarta och möter en till tre datorstyrda furstar eller andra människor. Fyra riken att välja mellan: människor, dvärgar, odöda och alver, med egna trupper. Alla förflyttningar och strider sker samtidigt. Målad vektorgrafik i vinrött och mässing. Påminner om Warlords, King's Bounty och Heroes of Might and Magic.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="typsnitt/typsnitt.css">
@@ -41,7 +41,7 @@ button.go{background:var(--go);color:#2b0f1b;border-color:#ffe09a}button.go:hove
 <div id="sma"></div>
 <div class="hand ned" id="bknapp"><button id="bTempo"></button><button id="bAuto" data-txt="knapp.auto"></button><button class="stor" id="bHop" hidden></button><button class="go" id="bRound"></button></div>
 </div><div id="trupp"></div><section id="hjP" class="g" hidden></section><p id="bMsg" class="g med" role="status"></p><div id="bTagg" class="g" aria-hidden="true" hidden></div></div></div>
-<div class="ov" id="start" hidden><header><h1 data-txt="spel.namn"></h1></header><nav data-aria="aria.startmeny"><button class="go" id="s1" data-txt="start.fortsatt"></button><button id="s2"></button><button id="s3" data-txt="knapp.regler"></button></nav></div>
+<div class="ov" id="start" hidden><header><h1 data-txt="spel.namn"></h1></header><nav data-aria="aria.startmeny"><button class="go" id="s1" data-txt="start.fortsatt"></button><button id="s2" data-txt="start.motdatorn"></button><button id="s3" data-txt="knapp.regler"></button></nav></div>
 <div class="ov" id="dlg" role="dialog" aria-modal="true" hidden><div></div></div>
 <script src="sprak.js"></script><script src="texter-sv.js"></script><script src="texter-en.js"></script><script src="engine.js"></script><script src="koppling.js"></script><script src="sprites.js"></script><script src="strid/data.js"></script><script src="strid/hjaltar.js"></script><script src="strid/miljoer.js"></script><script src="strid-hjalte.js"></script><script src="stridsvy.js"></script><script src="texter-slut.js"></script><script src="slutvy.js"></script><script src="miljo.js"></script><script src="kartvy.js"></script><script src="karta/figurer.js"></script><script src="foremalvy.js"></script><script src="foremalbild.js"></script><script src="handel.js"></script><script src="varldskarta.js"></script><script src="startvy.js"></script><script src="flerspel.js"></script><script src="stadsvy.js"></script><script src="ljudval.js"></script><script src="segervy.js"></script><script src="ljud.js"></script><script src="nyborjare.js"></script><script src="pekskydd.js"></script>
 <script>
@@ -59,7 +59,9 @@ const COL = [['#e0423a','#a3222a'],['#3a8bf0','#1f58ad'],['#a066e6','#6b39a8'],[
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wait = ms => new Promise(r => setTimeout(r, ms));
 // namn på det som motorn bara har id för. trupper(5, 'bage') är "5 bågskyttar", smatt är samma namn mitt i en mening utan antal
 const truppnamn = t => txt('trupp.' + t), smatt = t => truppnamn(t).toLowerCase(), trupper = (n, t) => txt(`trupp.${t}.n`, {n}), enh = q => trupper(q.n, q.t);
-const spelarnamn = p => { const x = K && K.fler && K.lage && K.lage.platser.find(z => z.p === p); return x && x.namn ? Flerspel.namn(x.namn) : ''; }, lord = p => txt('furste.' + S.players[p].fac), furste = p => p === jag ? txt('vem.du') : spelarnamn(p) ? txt('plats.furste', {furste:lord(p), namn:spelarnamn(p)}) : lord(p), skurk = v => txt('skurk.' + v), plats = w => typeof w === 'string' ? w : txt(w.k, w.d), magi = k => txt('magi.' + k), magiverkan = (k, b, z) => txt(`magi.${k}.verkan`, {p:E.styrka(b, z, k)});
+// medandra: ett parti med flera människor, med klockor, namn och väntan. Mot datorn går allt i spelarens egen takt, fast servern räknar
+const medandra = () => !!K && !!K.fler && !K.ensam;
+const spelarnamn = p => { const x = medandra() && K.lage && K.lage.platser.find(z => z.p === p); return x && x.namn ? Flerspel.namn(x.namn) : ''; }, lord = p => txt('furste.' + S.players[p].fac), furste = p => p === jag ? txt('vem.du') : spelarnamn(p) ? txt('plats.furste', {furste:lord(p), namn:spelarnamn(p)}) : lord(p), skurk = v => txt('skurk.' + v), plats = w => typeof w === 'string' ? w : txt(w.k, w.d), magi = k => txt('magi.' + k), magiverkan = (k, b, z) => txt(`magi.${k}.verkan`, {p:E.styrka(b, z, k)});
 let S, sel = null, res = null, hov = -1, phase = 'plan', report = [], anim = null, V = [], cam = {x:0, y:0, s:26}, flik = null, terr = null, clock = false, left = 0, cands = null;
 // >>> föremål, klasser och uppdrag: jag är spelarens plats. upp är uppdragen som spelaren känner till, varv är staden där en hjälte väljs
 const FV = Foremalvy; let upp = [], varv = null, lista = 'hjalte' /* vad varv visar: hjalte, vakt eller handel */, sagda = new Set();
@@ -253,7 +255,7 @@ function panel() {
   const sk = S.skatt; cands = sk && sk.synliga; const P = $('kSida'); h = '';
   if (titta && flik === 'rapport') h = `<h2>${txt('rapport.rubrik')}</h2>` + (report.length ? `<ul id="log">${report.map((r, k) => `<li><button data-l="${k}">${Sprak.rad(r)}</button></li>`).join('')}</ul>` : `<p>${txt('rapport.lugn')}</p>`);
   else if (titta && flik === 'skatt') h = `<h2>${txt('skatt.rubrik')}</h2><canvas id="chart" width="440" height="380"></canvas><p>${!q.pieces.length ? txt('skatt.tom') : txt(q.pieces.length >= E.DIG ? 'skatt.grav' : E.DIG < E.PIECES ? 'skatt.fler.nog' : 'skatt.fler', {n:sk && sk.n, av:E.DIG, alla:E.PIECES})}</p>`;
-  else if (titta && flik === 'furstar') h = `<h2>${txt('furstar.rubrik')}</h2>${S.players.map((x, p) => K.fler ? furstrad(x, p) : `<div class="lord"><i style="background:${COL[x.fac][0]}"></i><b>${furste(p)}<small class="mut" style="display:block;font-weight:500">${txt('rike.' + x.fac)}</small></b><span>${tally(p)}</span></div>`).join('')}`;
+  else if (titta && flik === 'furstar') h = `<h2>${txt('furstar.rubrik')}</h2>${S.players.map((x, p) => medandra() ? furstrad(x, p) : `<div class="lord"><i style="background:${COL[x.fac][0]}"></i><b>${furste(p)}<small class="mut" style="display:block;font-weight:500">${txt('rike.' + x.fac)}</small></b><span>${tally(p)}</span></div>`).join('')}`;
   else if (stad && varv === sel.i) h = lista === 'hjalte' ? vemLista() : Handel.lista(hl, lista);
   else if (stad) { const g = E.garrison(S, jag, c.i), hc = E.hireCost(S, jag);
     h = `<h2>${a ? txt('stad.kopkort', {stad:c.name}) : c.name}</h2>` + c.can.map(t => { const m = a ? E.buyMax(S, a, t) : 0, vild = Handel.kortrad(hl, t); return `<div class="buy${vild ? ' svlego' : ''}"><canvas data-s="${t}"></canvas><span><b>${truppnamn(t)}</b><small>${txt('stad.varakort', {g:E.price(t), n:Math.floor(c.stock[t]), l:U[t].lead})}${skills(t) ? '<br>' + skills(t) : ''}</small>${vild}</span>${a ? `<button data-b="${t}" data-n="1" aria-label="${txt('aria.kop', {trupper:trupper(1, t)})}" ${m < 1 ? 'disabled' : ''}>1</button><button data-b="${t}" data-n="${m}" ${m < 1 ? 'disabled' : ''}>${txt('stad.max', {n:m})}</button>` : ''}</div>`; }).join('');
@@ -272,7 +274,7 @@ function panel() {
   on('l', d => { const r = report[d.l], i = r.i, b = r.a && S.armies.find(x => x.id === r.a && x.owner === jag); if (b) select(b.i, b.id); if (i != null) karta.till(b ? b.i : i); });
   // >>> föremål, klasser och uppdrag
   on('u', async d => { if (!(await K.order({o:'uppdrag', a:a.id, val:a.val === d.u ? null : d.u})).ok && K.fler) return; window.Ljud?.hor('order'); done(); const b = $('kVald').querySelector(`[data-u="${d.u}"]`); if (b) b.focus({preventScroll:true}); });
-  on('um', d => order(a, +d.um, d.stad)); on('uo', async () => { if (K.fler && await dialog(`<h2>${txt('uppdrag.overge')}</h2><p>${txt('uppdrag.overge.fraga')}</p><div class="row"><button class="go" data-v="0">${txt('uppdrag.overge.nej')}</button><button data-v="1">${txt('uppdrag.overge')}</button></div>`, K.lage.frist) !== '1') return; if ((await K.order({o:'lamna-uppdrag', a:a.id})).ok) toast(txt('uppdrag.overgiven')); done(); });
+  on('um', d => order(a, +d.um, d.stad)); on('uo', async () => { if (medandra() && await dialog(`<h2>${txt('uppdrag.overge')}</h2><p>${txt('uppdrag.overge.fraga')}</p><div class="row"><button class="go" data-v="0">${txt('uppdrag.overge.nej')}</button><button data-v="1">${txt('uppdrag.overge')}</button></div>`, K.lage.frist) !== '1') return; if ((await K.order({o:'lamna-uppdrag', a:a.id})).ok) toast(txt('uppdrag.overgiven')); done(); });
   on('o', async d => { const m = E.partner(S, a), r = await K.order({o:'foremal', a:a.id, till:m.id, f:d.o}); if (!r.ok && !/^(nat|fas)/.test(r.kod)) toast(E.foremalAv(S, jag, H1(m)).length >= E.MAXF ? txt('ge.fullpackat', {namn:H1(m).name, n:E.MAXF}) : txt('ge.behovs', {namn:H1(a).name, foremal:E.foremalText(d.o).namn})); done(); });
   on('j', async d => { const i = sel.i, vald = sel, r = await K.order({o:'varva', i, namn:d.j}), x = r.ok && S.armies.find(z => z.id === r.ny); if (x) { toast(txt('hjalte.ny', {namn:H1(x).name})); save(); if (sel === vald) select(i, x.id); else panel(); } });
   // <<<
@@ -311,7 +313,7 @@ async function spelaTur(m, k) {
   { const q = typeof mina === 'undefined' ? m.egna : mina; if (q && q.length === 1 && VY && VY.klar && VY.miljo) VY.miljo(stridsmiljo(q[0])); } // miljöns bilder hämtas under marschen
   if (!calm && !m.direkt) await new Promise(r => { const t0 = performance.now(); (function f(n) { if (k !== K) return r(); anim.t = Math.min(1, (n - t0) / (malad() ? 2400 : 1500)); redraw(); anim.t < 1 ? requestAnimationFrame(f) : r(); })(t0); });
   if (k !== K) return; anim.t = 1; redraw(); if (m.clash.length && !m.direkt) await wait(calm ? 0 : 500);
-  if (k.fler) { m.direkt = false; while (await fragorna(k, true)); if (k !== K) return; } // tiden för frågorna går redan
+  m.direkt = false; if (medandra()) { while (await fragorna(k, true)); if (k !== K) return; } // tiden för frågorna går redan
   pavag = false; const val = await valjStrid(m.egna); if (k !== K) return; const styr = await k.valj(val); if (k !== K) return; if (styr) { if (k.fler) stangDialog(); pavag = true; await fight([styr]); if (k === K) pavag = false; } if (k !== K) return;
   if (k.fler) { while (await fragorna(k)); if (k !== K) return; } else { await fragorna(k); await fyndval(k); if (k !== K) return; } /* föremål: frågan måste besvaras före skörden, som annars väljer själv */
   return skorden(k);
@@ -323,15 +325,15 @@ async function fragorna(k, bara) { // ger antalet frågor
 }
 async function skorden(k) {
   const ny = await k.tur(); if (k !== K) return; if (k.fler) { anim = null; V = K.V; redraw(); } if (k.fler) { egna = {rader:ny.slut ? [] : uppRapport(foreVal), lamnat:lamnade}; lamnade = []; report = serverrapport(ny.rapport); } else { report = ny.rapport; if (!ny.slut) report.unshift(...uppRapport(foreVal)); }
-  if (ny.slut) { if (!k.fler) save(); return slutet(k, ny.slut); }
+  if (ny.slut) { if (!k.fler) save(); if (k.ensam) await segerskarm(k); return k === K ? slutet(k, ny.slut) : undefined; } /* mot datorn finns tid att se sin sista seger före slutskärmen */
   startPlan(); if (k.fler) segerskarm(k); const f = fyndval(k); if (!k.fler) await f; /* slingan får inte vänta på svaret när servern går vidare av sig själv */
 }
-// partiet är slut. Det ligger kvar sparat tills ett nytt börjar, så att resultatet går att se igen om sidan laddas om
+// partiet är slut. Det ligger kvar sparat tills spelaren går till startskärmen, så att resultatet går att se igen om sidan laddas om
 async function slutet(k = K, slut = S.win) {
   if (!k.fler) { k.V = Array(N).fill(1); S.seen[jag].fill(1); } V = k.V; phase = 'over'; const p = slut.p, w = p === jag; window.Ljud?.slut(w); panel(); redraw();
     const how = txt(`vinst.${slut.how}.${w ? 'jag' : 'annan'}`, {vem:furste(p), n:E.goal(S)});
-    const klart = () => { if (k !== K) return; if (!k.fler) return begin(null, true); k.glom(); tillStart(); }; stangDialog(); natRita(); if (window.Slutvy && await new Promise(ok => Slutvy.visa({S, E, tittare:jag, ...(k.fler ? {namn:p => p !== jag && spelarnamn(p) ? furste(p) : lord(p), nyttText:txt('slut.tillstart')} : {}), nytt:() => ok(true)}).catch(e => { console.warn('Slutskärmen gick inte att öppna.', e.message); ok(false); }))) return klart();
-    if (await dialog(`<h2>${txt(w ? 'vinst.jag' : 'vinst.annan')}</h2><p>${how}</p>${S.players.map((x, k) => `<div class="lord"><i style="background:${COL[x.fac][0]}"></i><b>${furste(k)}</b><span>${tally(k)}</span></div>`).join('')}<button class="go" data-v="1">${txt(k.fler ? 'slut.tillstart' : 'start.nytt')}</button>`) != null) klart();
+    const klart = () => { if (k !== K) return; k.glom(); tillStart(); if (k.ensam) flerspel.nytt(); }; stangDialog(); natRita(); if (window.Slutvy && await new Promise(ok => Slutvy.visa({S, E, tittare:jag, ...(k.fler ? {namn:p => p !== jag && spelarnamn(p) ? furste(p) : lord(p)} : {}), nyttText:txt(k.ensam ? 'start.nytt' : 'slut.tillstart'), nytt:() => ok(true)}).catch(e => { console.warn('Slutskärmen gick inte att öppna.', e.message); ok(false); }))) return klart();
+    if (await dialog(`<h2>${txt(w ? 'vinst.jag' : 'vinst.annan')}</h2><p>${how}</p>${S.players.map((x, k) => `<div class="lord"><i style="background:${COL[x.fac][0]}"></i><b>${furste(k)}</b><span>${tally(k)}</span></div>`).join('')}<button class="go" data-v="1">${txt(k.ensam ? 'start.nytt' : 'slut.tillstart')}</button>`) != null) klart();
 }
 
 // ---- strider: alla bräden går i takt. stridsvy.js ritar i stil C, bDraw är reserv om bilderna inte går att ladda
@@ -391,7 +393,7 @@ const utfall = b => { if (b.done === 'T' && !b.st.some(q => q.n > 0)) return txt
 function bUi(x) { const p = x.ctl && !F.busy && !F.auto && !x.b.done; Object.assign(x.vy.ui, {sida:x.ctl ? x.side : null, vald:p && x === F.big ? x.pick : null, order:x.ord, satta:x.set, planerar:p, magi:p && x === F.act && F.fire || null}); if (x.b.done && !F.busy && !x.sagt) { x.sagt = 1; x.vy.slut(utfall(x.b), orsak(x.b)); } }
 const orsak = b => b.broke != null ? txt('orsak.moral', {vem:side(b, b.broke)}) : b.done === 'T' ? b.st.some(q => q.n > 0) ? txt('orsak.tid', {n:E.ROUNDS}) : txt('orsak.bada') : txt('orsak.slut', {vem:side(b, b.done === 'A' ? 1 : 0)});
 const forlust = (b, z) => { const L = b.st.filter(q => q.side === z && q.n < q.n0).map(q => txt('slut.forlust', {n:q.n0 - q.n, trupper:trupper(q.n0, q.t)})); return L.length ? L.join(', ') : txt('slut.inga'); };
-const slutrad = x => { const b = x.b, z = x.side; if (!K.fler && Segervy.egen(b, jag)) return `${utfall(b)}. ${orsak(b)}.`; if (b.ao !== jag && b.dp !== jag) return `${plats(b.where)}: ${utfall(b)}. ${orsak(b)}.`; const n = b.broke != null ? ' ' + txt('slut.skingras') : ''; return `${F.L.length > 1 ? plats(b.where) + ': ' : ''}${utfall(b)}. ${orsak(b)}.${n}\n${txt('slut.forluster', {egna:forlust(b, z), fiendens:forlust(b, 1 - z)})}`; };
+const slutrad = x => { const b = x.b, z = x.side; if (!medandra() && Segervy.egen(b, jag)) return `${utfall(b)}. ${orsak(b)}.`; if (b.ao !== jag && b.dp !== jag) return `${plats(b.where)}: ${utfall(b)}. ${orsak(b)}.`; const n = b.broke != null ? ' ' + txt('slut.skingras') : ''; return `${F.L.length > 1 ? plats(b.where) + ': ' : ''}${utfall(b)}. ${orsak(b)}.${n}\n${txt('slut.forluster', {egna:forlust(b, z), fiendens:forlust(b, 1 - z)})}`; };
 const rundrad = x => { if (!x || !x.q || !x.b.round) return ''; const d = [0, 0]; for (const e of x.q) if (e.kill) d[x.b.st.find(q => q.id === e.tid).side] += e.kill; return txt('strid.rundrad', {r:x.b.round, a:d[1 - x.side], b:d[x.side]}) + ' '; };
 function bDraw(x) {
   if (x.vy) return bUi(x);
@@ -420,7 +422,7 @@ function bPlan() {
   const n = Math.max(...F.L.map(x => x.b.round)); $('bH').textContent = over ? txt('strid.over', {n:F.L.length}) : txt('strid.rubrik', {n:F.L.length, r:n + 1, av:E.ROUNDS});
   $('bRound').textContent = txt(over ? 'knapp.fortsatt' : 'knapp.runda'); $('bHop').textContent = txt(F.auto ? 'knapp.slutet' : 'knapp.hoppa'); bLas(); fireBtn(F.act); trupp();
   msg(over ? F.L.map(slutrad).join('\n') : F.auto ? txt('strid.auto') : rundrad(F.act) + (F.act.b.round || Nyborjare.vantar('pilar') ? '' : txt('strid.forslag.kort')), over || F.auto);
-  if (over && !K.fler && F.L.some(x => Segervy.egen(x.b, jag))) { const f = F; setTimeout(() => { if (F === f) bRun(); }, 2400); }
+  if (over && !medandra() && F.L.some(x => Segervy.egen(x.b, jag))) { const f = F; setTimeout(() => { if (F === f) bRun(); }, 2400); }
   if (over || fok) $('bRound').focus();
 }
 const bLas = () => { const over = F.L.every(x => x.b.done) && !F.busy, rullar = !over && (F.busy || F.auto); $('bRound').hidden = rullar; $('bAuto').hidden = over || rullar; $('bHop').hidden = $('bTempo').hidden = !rullar; if (F.busy) bHov(F.big, null); vak(); };
@@ -565,20 +567,21 @@ $('bknapp').addEventListener('click', e => { if (e.detail && F && document.activ
 $('bRound').onclick = () => { if (!nyss()) bRun(); }; /* knappen ligger där Hoppa över nyss låg */ $('bAuto').onclick = () => { if (!F.busy) runAuto(); };
 
 // ---- flerspel. K skickar händelser när servern har gått vidare, och raden överst (#nat) säger vad som väntas
-const NAT = {ansluter:'fler.ansluter', bruten:'nat.bruten', omstart:'nat.omstart', annanflik:'nat.annanflik', laddaom:'nat.laddaom', uppdaterad:'nat.uppdaterad', stilla:'nat.stilla', gammalt:'nat.gammalt', nere:'fler.nere'};
-async function fler(k) { await k.redo; $('start').hidden = true; open(k, true); fyndval(k); }
+const NAT = {ansluter:'fler.ansluter', bruten:'nat.bruten', omstart:'nat.omstart', annanflik:'nat.annanflik', laddaom:'nat.laddaom', uppdaterad:'nat.uppdaterad', stilla:'nat.stilla', gammalt:'nat.gammalt', fullt:'nat.fullt', nere:'fler.nere'};
+async function fler(k, nytt) { await k.redo; $('start').hidden = true; const h = open(k, true); if (nytt && h) { select(h.i, h.id); karta.till(h.i, true); if (!MK && window.Varldskarta && Varldskarta.skal) toast(Varldskarta.skal); } if (k.ensam) await segerskarm(k); if (k === K) fyndval(k); }
 const tillStart = () => { const d = Koppling.sparat(); return begin(d && d.S && d.S.v === E.VER ? d : null); };
 const kvarTid = () => { const f = !K || !K.fler ? null : F ? K.strid && K.strid.frist : K.lage && K.lage.frist; return f == null ? Infinity : Math.max(0, Math.ceil((f - performance.now()) / 1000)); };
 // får spelaren ge order, eller väntar den på de andra?
+let vantarSen = 0;
 function planlage() {
-  if (phase !== 'plan' && phase !== 'vantar') return natRita(); const p = K.far() ? 'plan' : 'vantar'; if (p !== phase) { phase = p; sel = prev = null; flik = null; $('kMal').hidden = true; if (p === 'vantar' && $('toast').textContent === txt('rapport.peka')) $('toast').hidden = true; }
+  if (phase !== 'plan' && phase !== 'vantar') return natRita(); const p = K.far() ? 'plan' : 'vantar'; if (p !== phase) { phase = p; vantarSen = performance.now(); sel = prev = null; flik = null; $('kMal').hidden = true; if (p === 'vantar' && $('toast').textContent === txt('rapport.peka')) $('toast').hidden = true; }
   $('app').classList.toggle('utannat', K.nat.lage !== 'pa'); const k = $('bEnd').firstElementChild; k.dataset.txt = K.kanAngra ? 'fas.angra' : 'knapp.klar'; k.textContent = txt(k.dataset.txt); panel(); redraw(); natRita();
 }
 // Segerskärmen i flerspel: servern skickar utgången av den egna striden med den nya turen. Den ligger ovanpå planeringen, som redan har börjat, så den håller inte upp någon. När turens tid är ute, eller när marschen kommer, stängs den av sig själv
 let segerStang = null; const stangSeger = () => { if (segerStang) segerStang(); };
 async function segerskarm(k) {
-  const r = k.tagSeger(); if (!r || !window.Segervy) return; stangSeger(); stangDialog(); let min = null;
-  const p = Segervy.visa(r, {pic:(c, t, f) => pic(c, t, [f, f]), yttre:f => { segerStang = min = f; }}); document.querySelector('.sv').classList.add('fler'); segerTid(); natRita(); await p; if (segerStang === min) segerStang = null; natRita();
+  const r = k.tagSeger(); if (!r || !window.Segervy) return; const sedd = k.segerSedd(); stangSeger(); stangDialog(); let min = null;
+  const p = Segervy.visa(r, {pic:(c, t, f) => pic(c, t, [f, f]), yttre:f => { segerStang = min = f; }}); if (medandra()) { document.querySelector('.sv').classList.add('fler'); segerTid(); } natRita(); await p; sedd(); if (segerStang === min) segerStang = null; natRita();
 }
 function segerTid() { const f = document.querySelector('.sv footer'), n = phase === 'over' || K.nat.lage !== 'pa' ? Infinity : kvarTid(); if (!f) return; let e = f.querySelector('.sv-tid'); if (!e) { e = document.createElement('b'); e.className = 'sv-tid'; e.setAttribute('aria-hidden', 'true'); f.append(e); } e.textContent = tidText(n); }
 function folj(k) {
@@ -605,11 +608,12 @@ function serverrapport(L) {
   return [...egna.rader, ...ut];
 }
 // raden överst: det partiet väntar på, och hur förbindelsen mår. Medan spelaren själv ger order står tiden bredvid knappen i stället
-const KNAPP = {har:'jag.har', hem:'fler.tillbaka', nyladd:'nat.laddaom.knapp', lamna:'lamna.ja'}, dlgUppe = () => !$('dlg').hidden;
+const KNAPP = {har:'jag.har', hem:'fler.tillbaka', nyladd:'nat.laddaom.knapp', lamna:'lamna.ja', igen:'nat.igen'}, dlgUppe = () => !$('dlg').hidden;
 let pavag = false; // den egna striden är vald och dess bilder hämtas: då är det inte andras strider som väntas ut
 function natRad() {
-  const k = K, l = k.lage, n = k.nat; if (natFel && performance.now() < natFel.till && phase !== 'over') return {t:natFel.t, fel:true, knapp:n.lange ? 'hem' : null}; if (n.lage !== 'pa') return phase === 'over' ? null : {t:txt(NAT[n.lage]), knapp:/^(stilla|annanflik)$/.test(n.lage) ? 'har' : n.lage === 'laddaom' ? 'nyladd' : n.lange || /^(uppdaterad|gammalt|nere)$/.test(n.lage) ? 'hem' : null};
-  if (!l || phase === 'over') return null; const har = k.vantarAter ? null : 'har';
+  const k = K, l = k.lage, n = k.nat; if (natFel && performance.now() < natFel.till && phase !== 'over') return {t:natFel.t, fel:true, knapp:n.lange ? 'hem' : null}; if (n.lage !== 'pa') return phase === 'over' ? null : {t:txt(NAT[n.lage]), knapp:/^(stilla|annanflik)$/.test(n.lage) ? 'har' : n.lage === 'fullt' ? 'igen' : n.lage === 'laddaom' ? 'nyladd' : n.lange || /^(uppdaterad|gammalt|nere)$/.test(n.lage) ? 'hem' : null};
+  if (!l || phase === 'over') return null; if (n.trog) return {t:txt('nat.trog')}; const har = k.vantarAter ? null : 'har';
+  if (k.ensam) return l.fas === 'paus' ? {t:txt('fas.paus'), knapp:har} : performance.now() - (F ? F.vantar || Infinity : phase === 'vantar' ? vantarSen : Infinity) > 1500 ? {t:txt('fas.datorn')} : null; // bara när servern har mycket att göra
   if (F) {
     const x = F.L[0], s = k.strid; if (x.b.done) return null; if (F.auto && !x.ctl && !k.gavUpp) return {t:txt('jag.stridtagen'), knapp:har}; if (s && s.vantar) return {t:txt('fas.vantarmot'), tid:true};
     const mot = x.side ? x.b.ao : x.b.dp, y = l.platser.find(p => p.p === mot); return F.vantar && performance.now() - F.vantar > 400 && y && y.namn && !y.taget ? {t:txt('fas.vantar', {namn:furste(mot)}), tid:true} : null; // den andra människan har inte svarat än
@@ -638,8 +642,8 @@ function vajning() {
 function natRita() {
   let d = $('nat'); if (!d) { if (!K || !K.fler) return; d = document.createElement('div'); d.id = 'nat'; d.className = 'g'; d.innerHTML = '<span role="status"></span><b aria-hidden="true"></b><button></button>'; $('dlg').after(d); const s = document.createElement('p'); s.id = 'fTidSag'; s.className = 'dold'; s.setAttribute('role', 'status'); d.after(s); }
   tidRita(); const r = K && K.fler ? natRad() : null; if (F && F.busy) { const v = !!F.vantar && !!r; if (v || F.dolt) { $('bHop').hidden = $('bTempo').hidden = F.dolt = v; } } /* det finns inget att hoppa över medan den andra spelaren tänker */
-  const n = r && r.tid ? kvarTid() : Infinity, tid = tidText(n); d.hidden = !r || !r.t && !tid || dlgFrist !== undefined && !r.knapp && K.nat.lage === 'pa'; if (d.hidden) return stridsplats(); d.classList.toggle('over', dlgUppe() || !!segerStang); d.classList.toggle('fel', !!r.fel);
-  const [t, b, k] = d.children, namn = r.knapp ? txt(KNAPP[r.knapp]) : ''; if (t.textContent !== r.t) t.textContent = r.t; b.textContent = tid; k.hidden = !namn; k.textContent = namn;
+  const n = r && r.tid ? kvarTid() : Infinity, tid = tidText(n); d.hidden = !r || !r.t && !tid || dlgFrist !== undefined && !r.knapp && K.nat.lage === 'pa'; if (d.hidden) return stridsplats(); d.classList.toggle('over', dlgUppe() || !!segerStang); d.classList.toggle('fel', !!r.fel); d.classList.toggle('trog', !!K.nat.trog);
+  const [t, b, k] = d.children, namn = r.knapp ? txt(KNAPP[r.knapp]) : ''; if (t.textContent !== r.t) t.textContent = r.t; b.textContent = tid; k.hidden = !namn; k.textContent = namn; d.classList.toggle('utanknapp', !namn);
   k.onclick = () => { if (r.knapp === 'hem') return tillStart(); if (r.knapp === 'nyladd') return location.reload(); if (r.knapp === 'lamna') return lamna(); if (K.nat.lage === 'pa') K.har(true); else K.igen(true); natRita(); }; stridsplats();
 }
 // klockan: tiden kvar bredvid Klar med turen och Kör rundan. De sista 15 sekunderna byter den även form, och 30 och 10 läses upp
@@ -655,13 +659,14 @@ function furstrad(x, p) {
   return `<div class="lord fl"><i style="background:${COL[x.fac][0]}"></i><b>${lord(p)}${p === jag ? ` (${txt('rum.du')})` : ''}<small>${y.namn ? d.namn + ' · ' : ''}${txt('rike.' + x.fac)}</small><small class="mut">${tally(p)}</small></b><em class="${ok ? 'klar' : ''}">${ok ? '✓ ' : ''}${t}</em></div>`;
 }
 async function lamna() {
+  if (!medandra()) { if (K.fler) K.sag({t:'lamna'}); return tillStart(); } // partiet står still och går att fortsätta från startskärmen
   const k = K, v = await dialog(`<h2 id="lamnaRub">${txt('lamna.fraga')}</h2><p>${txt('lamna.text')}</p><div class="row"><button class="go" data-v="0">${txt('lamna.nej')}</button><button data-v="1">${txt('lamna.ja')}</button></div>`);
   if (v !== '1' || k !== K) return; k.sag({t:'lamna'}); tillStart(); // nyckeln finns kvar, så platsen går att ta tillbaka från startskärmen
 }
 // Escape stänger reglerna och frågan om att lämna. Tiden går, så det ska gå fort att komma tillbaka till kartan
 addEventListener('keydown', e => { const d = $('dlg'), b = e.key === 'Escape' && K && K.fler && !d.hidden && d.querySelector('[data-v=lamna],#lamnaRub') && d.querySelector('.go'); if (b) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); } }, true);
 setInterval(() => {
-  if (!K || !K.fler) return; if (segerStang && /^(plan|vantar)$/.test(phase) && kvarTid() <= 1) stangSeger(); if (segerStang) segerTid(); natRita(); const n = dlgFrist == null ? null : Math.ceil((dlgFrist - performance.now()) / 1000), d = $('dlgTid');
+  if (!K || !K.fler) return; if (segerStang && /^(plan|vantar)$/.test(phase) && kvarTid() <= 1) stangSeger(); if (segerStang && medandra()) segerTid(); natRita(); const n = dlgFrist == null ? null : Math.ceil((dlgFrist - performance.now()) / 1000), d = $('dlgTid');
   if (n != null) { if (n <= 0) stangDialog(); else if (d) d.textContent = tidText(n); }
   const x = F && !F.busy && !F.auto && F.L[0]; if (x && !x.b.done && K.finnsRunda(x.b.i)) bRun(true); else if (x && x.ctl && !x.b.done && kvarTid() <= 1 && (Object.keys(x.set).length || x.ord.spell)) bRun(); // har spelaren rört något gäller det som är satt, annars datorns förslag
 }, 250);
@@ -672,33 +677,44 @@ for (const e of ['pointerdown', 'keydown']) addEventListener(e, h => { if (K && 
 // ---- start
 const side4 = f => `<button class="fac" data-v="${f}" style="--k:${COL[f][0]}"><img src="img/rike/${f}.webp" width="900" height="420" alt=""><b>${txt('rike.' + f)}</b><small>${E.FAC[f].units.map(smatt).join(', ')}</small><small>${txt(`rike.${f}.drag`)}</small><small>${txt('rike.magi', {lista:E.spellsOf(f).map(k => magi(k).toLowerCase()).join(', ')})}</small></button>`;
 // partiets längd väljs i samma ruta som riket. Normal är alltid förvald
-const langdval = () => `<fieldset class="langd"><legend>${txt('start.langd')}</legend>${['normal', 'kort'].map(k => `<label><input type="radio" name="langd" value="${k}" ${k === 'normal' ? 'checked' : ''}><span><b>${txt('langd.' + k)}</b><small>${txt(`langd.${k}.text`, {n:Engine.motorForAntal(4, k).MAXT, bitar:Engine.motorForAntal(4, k).DIG})}</small></span></label>`).join('')}</fieldset>`;
-function choose() { const p = dialog(`<div class="valhuvud"><h2>${txt('start.valj')}</h2><button data-v="nej">${txt('start.avbryt')}</button></div><p>${txt('start.valj.text')}</p>${langdval()}<div class="facs">${[0,1,2,3].map(side4).join('')}</div>`); return p.then(f => ({f:f == null ? NaN : +f, langd:$('dlg').querySelector('[name=langd]:checked')?.value})); }
+const langdtext = (k, antal) => { const M = Engine.motorForAntal(antal, k === 'kort' ? k : undefined); return txt(`langd.${k}.text`, {n:M.MAXT, bitar:M.DIG}); };
+const langdval = () => `<fieldset class="langd"><legend>${txt('start.langd')}</legend>${['normal', 'kort'].map(k => `<label><input type="radio" name="langd" value="${k}" ${k === 'normal' ? 'checked' : ''}><span><b>${txt('langd.' + k)}</b><small data-langd="${k}">${langdtext(k, 4)}</small></span></label>`).join('')}</fieldset>`;
+// hur många furstar datorn styr. Tre är förvalt, som i det gamla ensamspelet
+const datorval = () => `<div class="langd datorer" role="radiogroup" aria-labelledby="dRub"><b id="dRub">${txt('start.datorer')}</b>${[1, 2, 3].map(n => `<label><input type="radio" name="datorer" value="${n}" ${n === 3 ? 'checked' : ''}><span><b>${n}</b></span></label>`).join('')}</div>`;
+function choose() {
+  const p = dialog(`<div class="valhuvud"><h2>${txt('start.valj')}</h2><button data-v="nej">${txt('start.avbryt')}</button></div><p>${txt('start.valj.text')}</p>${datorval()}${langdval()}<div class="facs">${[0,1,2,3].map(side4).join('')}</div>`), d = $('dlg'), vald = n => d.querySelector(`[name=${n}]:checked`)?.value, antal = () => 1 + +(vald('datorer') || 3);
+  d.querySelectorAll('[name=datorer]').forEach(e => e.onchange = () => d.querySelectorAll('[data-langd]').forEach(s => { s.textContent = langdtext(s.dataset.langd, antal()); })); // partiets längd beror på antalet
+  return p.then(f => f == null || f === 'nej' ? null : {t:'mot-datorn', antal:antal(), langd:vald('langd') || 'normal', rike:+f});
+}
+// Ett nytt parti mot datorn börjar direkt. Ett som redan pågår kastas först när det nya är i gång
+const nyttMotDatorn = async () => { const fore = K, m = await choose(); if (m && K === fore) flerspel.motDatorn(m); else if (!$('start').hidden) $('s2').focus({preventScroll:true}); };
 // Escape avbryter valet av rike
 addEventListener('keydown', e => { const b = e.key === 'Escape' && !$('dlg').hidden && $('dlg').querySelector('.valhuvud [data-v]'); if (b) { e.stopImmediatePropagation(); b.click(); } });
-const help = first => dialog(`<picture id="dcan"><source media="(max-width:560px)" srcset="img/regler-liten.webp"><img src="img/regler.webp" alt=""></picture><h2>${txt('spel.namn')}</h2><p>${K.fler ? txt('hjalp.fler.ingress', {n:S.players.length - 1}) : txt('hjalp.ingress')}</p>${Nyborjare.flikar({vinna:[txt('hjalp.vinn', {n:E.goal(S), av:S.cities.length, tur:E.MAXT}), txt(E.DIG < E.PIECES ? 'hjalp.bitar.nog' : 'hjalp.bitar', {n:E.DIG, alla:E.PIECES, tur:E.REGEL.gravFran}), txt(K.fler ? 'hjalp.fler.fred' : 'hjalp.fred', {n:E.FRED}), ...(K.fler ? [txt('hjalp.fler.tid')] : [])], kartan:[txt('hjalp.order'), txt('hjalp.stader'), txt('hjalp.odemark'), ...(E.REGEL.uppOppna ? [txt('hjalp.uppdrag')] : [])], striden:[txt('hjalp.strid'), txt('hjalp.fart'), txt('hjalp.flank'), txt('hjalp.magi'), txt('hjalp.forstarkning'), txt('hjalp.moral')], hjaltar:[txt('hjalp.hjaltar', {n:E.MAXH}), txt('hjalp.klasser', {n:E.MP}), txt('hjalp.foremal', {n:E.MAXF}), txt('hjalp.fangar')], guldet:[txt('hjalp.guld.trupper'), txt('hjalp.guld.vakt', {a:E.REGEL.vaktPris, b:E.REGEL.vaktKop, c:E.REGEL.vaktKopHuvud}), txt('hjalp.guld.kopman', {n:E.REGEL.kopByte}), txt('hjalp.guld.lego', {n:E.REGEL.legoFolk, g:E.REGEL.legoPris, t:E.REGEL.legoVila}), txt('hjalp.guld.moral', {p:Math.round((1 - E.REGEL.legoMoral) * 100), q:Math.round((1 - E.REGEL.legoMoralDod) * 100)})]})}<label class="chk"><input type="checkbox" id="kP" ${sprite.paint !== false ? 'checked' : ''}>${txt('hjalp.malade')}</label>${Nyborjare.val()}<div class="row"><button class="go" data-v="1">${txt(first ? 'hjalp.tillbaka' : 'hjalp.tillspelet')}</button>${K.fler ? `<button data-v="lamna">${txt('lamna.ja')}</button>` : first ? '' : `<button data-v="n">${txt('start.nytt')}</button>`}</div>`);
+const help = first => dialog(`<picture id="dcan"><source media="(max-width:560px)" srcset="img/regler-liten.webp"><img src="img/regler.webp" alt=""></picture><h2>${txt('spel.namn')}</h2><p>${medandra() || K.ensam && S.players.length < 4 ? txt('hjalp.fler.ingress', {n:S.players.length - 1}) : txt('hjalp.ingress')}</p>${Nyborjare.flikar({vinna:[txt('hjalp.vinn', {n:E.goal(S), av:S.cities.length, tur:E.MAXT}), txt(E.DIG < E.PIECES ? 'hjalp.bitar.nog' : 'hjalp.bitar', {n:E.DIG, alla:E.PIECES, tur:E.REGEL.gravFran}), txt(medandra() ? 'hjalp.fler.fred' : 'hjalp.fred', {n:E.FRED}), ...(K.fler ? [txt(K.ensam ? 'hjalp.ensam.paus' : 'hjalp.fler.tid')] : [])], kartan:[txt('hjalp.order'), txt('hjalp.stader'), txt('hjalp.odemark'), ...(E.REGEL.uppOppna ? [txt('hjalp.uppdrag')] : [])], striden:[txt('hjalp.strid'), txt('hjalp.fart'), txt('hjalp.flank'), txt('hjalp.magi'), txt('hjalp.forstarkning'), txt('hjalp.moral')], hjaltar:[txt('hjalp.hjaltar', {n:E.MAXH}), txt('hjalp.klasser', {n:E.MP}), txt('hjalp.foremal', {n:E.MAXF}), txt('hjalp.fangar')], guldet:[txt('hjalp.guld.trupper'), txt('hjalp.guld.vakt', {a:E.REGEL.vaktPris, b:E.REGEL.vaktKop, c:E.REGEL.vaktKopHuvud}), txt('hjalp.guld.kopman', {n:E.REGEL.kopByte}), txt('hjalp.guld.lego', {n:E.REGEL.legoFolk, g:E.REGEL.legoPris, t:E.REGEL.legoVila}), txt('hjalp.guld.moral', {p:Math.round((1 - E.REGEL.legoMoral) * 100), q:Math.round((1 - E.REGEL.legoMoralDod) * 100)})]})}<label class="chk"><input type="checkbox" id="kP" ${sprite.paint !== false ? 'checked' : ''}>${txt('hjalp.malade')}</label>${Nyborjare.val()}<div class="row"><button class="go" data-v="1">${txt(first ? 'hjalp.tillbaka' : 'hjalp.tillspelet')}</button>${first ? '' : (K.ensam ? `<button data-v="n">${txt('start.nytt')}</button>` : '') + `<button data-v="lamna">${txt(medandra() ? 'lamna.ja' : 'slut.tillstart')}</button>`}</div>`);
 function poster() { Nyborjare.koppla($('dlg')); $('kP').onchange = e => { sprite.paint = e.target.checked; try { localStorage.setItem(KEY + '-m', +e.target.checked); } catch (x) {} repaint(); }; }
 const repaint = () => { if (!S) return; if (phase === 'plan' || phase === 'over') panel(); redraw(); if (F) F.L.forEach(bDraw); };
 try { sprite.paint = localStorage.getItem(KEY + '-m') !== '0'; } catch (e) {}
 let rt; addEventListener('spritar', () => { clearTimeout(rt); rt = setTimeout(repaint, 60); });
 const startvy = Startvy.bygg($('start'), {mapp:'img/start/'});
-startvy.bild.dataset.aria = 'aria.startbild'; Flerspel.bygg({rot:$('start'), app:$('app'), oppna:fler, farger:COL}); oversatt();
+startvy.bild.dataset.aria = 'aria.startbild'; const flerspel = Flerspel.bygg({rot:$('start'), app:$('app'), oppna:fler, nytt:nyttMotDatorn, farger:COL}); oversatt();
 let startText = () => {};
-function start(old) { $('start').hidden = false; $('s1').hidden = !old; $('s2').className = old ? '' : 'go'; startText = () => { $('s1').textContent = txt(S && S.win ? 'start.resultat' : 'start.fortsatt'); $('s2').textContent = txt(old ? 'start.nytt' : 'start.borja'); }; startText(); return new Promise(r => { $('s1').onclick = () => { $('start').hidden = true; r(1); }; $('s2').onclick = () => { $('start').hidden = true; r(0); }; $('s3').onclick = () => { help(true); poster(); }; }); }
-const open = (k, mala) => { if (K) K.stang(); rivStrid(); stangDialog(); stangSeger(); Handel.nytt(); K = k; ({S, E, jag} = k); ({W, H, N} = E); report = k.rapport; anim = null; if (k.fler) folj(k); $('bClock').hidden = !!k.fler; document.body.dataset.fler = +!!k.fler; natRita(); fit(); cam.s = startS(); if (!malad()) drawTerr(); startPlan(); const h = E.heroes(S, jag)[0], i = h ? h.i : K.hem; karta.till(i, true); if (malad()) mala ? MK.oppna(S, jag, i) : MK.hamta().catch(() => {}); slinga(k); return h; };
-async function begin(d, again) {
+// Startskärmen. old: ett parti som sparades i webbläsaren före servern ligger bakom den. Löftet blir klart när spelaren fortsätter det
+function start(old) {
+  $('start').hidden = false; $('s1').hidden = !old; $('s1').dataset.pagar = old && !S.win ? 1 : ''; $('s2').className = old ? '' : 'go';
+  startText = () => { $('s1').textContent = txt(S && S.win ? 'start.resultat' : Koppling.plats() ? 'start.gamla' : 'start.fortsatt'); }; startText();
+  $('s2').onclick = () => flerspel.nytt(); $('s3').onclick = () => { help(true); poster(); };
+  return new Promise(r => { $('s1').onclick = () => { $('start').hidden = true; r(); }; });
+}
+const open = (k, mala) => { if (K) K.stang(); rivStrid(); stangDialog(); stangSeger(); Handel.nytt(); K = k; ({S, E, jag} = k); ({W, H, N} = E); report = k.rapport; anim = null; if (k.fler) folj(k); $('bClock').hidden = medandra(); document.body.dataset.fler = +medandra(); natRita(); fit(); cam.s = startS(); if (!malad()) drawTerr(); startPlan(); const h = E.heroes(S, jag)[0], i = h ? h.i : K.hem; karta.till(i, true); if (malad()) mala ? MK.oppna(S, jag, i) : MK.hamta().catch(() => {}); slinga(k); return h; };
+async function begin(d) {
   if (d) open(Koppling.lokal({S:d.S, rapport:d.report || [], jag:d.jag || 0}), true);
   if (!S || K.fler) { open(Koppling.lokal({S:Engine.newGame((Date.now() % 2147483647) | 0)})); K.glom(); } // bara en bakgrund till startskärmen
-  let v; for (;;) { // det sparade partiet skrivs över först när ett rike är valt. Avbryter spelaren är allt som förut: partiet, resultatet eller startskärmen
-    if (d) { if (d.hot || await start(true)) { left = 90; return S.win ? slutet() : fyndval(); } } else if (!again) await start(false);
-    const fore = K; v = await choose(); if (K !== fore) return; if (v.f >= 0) break; if (again && !d) { if (!S.win) return cv.focus({preventScroll:true}); d = {S, report}; }
-  }
-  const {f, langd} = v, h = open(Koppling.lokal({S:Miljo.nytt(Engine.motorForAntal(4, langd).newGame((Date.now() % 2147483647) | 0, f), Engine.W, Engine.H)}), true); if (h) { select(h.i, h.id); karta.till(h.i, true); } if (!MK && window.Varldskarta && Varldskarta.skal) toast(Varldskarta.skal);
+  if (!d || !d.hot) await start(!!d); left = 90; return S.win ? slutet() : fyndval();
 }
-$('bHelp').onclick = async () => { if (phase !== 'plan' && phase !== 'vantar') return; const p = help(false); poster(); const v = await p; if (v === 'n') begin(null, true); if (v === 'lamna') lamna(); };
+$('bHelp').onclick = async () => { if (phase !== 'plan' && phase !== 'vantar') return; const p = help(false); poster(); const v = await p; if (v === 'n') nyttMotDatorn(); if (v === 'lamna') lamna(); };
 let planklar; /* när den nya turen syntes på skärmen. Ett tryck på Klar som började före det eller strax efteråt hör till förra turen */ $('bEnd').onclick = e => { if ((e.detail ? Pekskydd.tryckt : e.timeStamp) - planklar >= 400) endTurn(); }; $('zi').onclick = () => karta.zooma(1.25); $('zo').onclick = () => karta.zooma(.8);
 $('bClock').onclick = e => { clock = !clock; left = F ? 20 : 90; e.target.setAttribute('aria-pressed', clock); e.target.textContent = clock ? txt('klocka.kvar', {n:left}) : txt('knapp.klocka'); toast(txt(clock ? 'klocka.pa' : 'klocka.av')); };
-setInterval(() => { if (!clock || K && K.fler || !$('dlg').hidden || !$('start').hidden || (phase !== 'plan' && !(F && !F.busy && !F.auto))) return; $('bClock').textContent = txt('klocka.kvar', {n:--left}); if (F) $('bRound').textContent = F.L.every(x => x.b.done) ? txt('knapp.fortsatt') : txt('knapp.rundakvar', {n:left}); if (left <= 0) F ? bRun() : endTurn(); }, 1000);
+setInterval(() => { if (!clock || medandra() || !$('dlg').hidden || !$('start').hidden || (phase !== 'plan' && !(F && !F.busy && !F.auto))) return; $('bClock').textContent = txt('klocka.kvar', {n:--left}); if (F) $('bRound').textContent = F.L.every(x => x.b.done) ? txt('knapp.fortsatt') : txt('knapp.rundakvar', {n:left}); if (left <= 0) F ? bRun() : endTurn(); }, 1000);
 // Piltangenterna rullar kartan så länge de hålls nere, två samtidigt ger snett.
 const pilar = new Set(), PIL = {ArrowLeft:[1, 0], ArrowRight:[-1, 0], ArrowUp:[0, 1], ArrowDown:[0, -1]}; let pilT = 0, pilFart = 0, pilGar = false;
 const pilFri = () => S && !F && $('dlg').hidden && $('start').hidden;
@@ -726,6 +742,6 @@ const hot = window.claude && window.claude.hot; const kept = Koppling.sparat();
 if (hot && hot.snapshot) hot.snapshot(() => phase === 'plan' && K ? K.spar() : {});
 const boot = d => begin(d && d.S && d.S.v === E.VER ? {...d, hot:1} : kept && kept.S && kept.S.v === E.VER ? kept : null);
 hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data);
-window.spel = {get S() { return S; }, get K() { return K; }, get jag() { return jag; }, fler, natRad, get dlgOppen() { return !!dlgStang; }, get F() { return F; }, get phase() { return phase; }, tap, endTurn, bRun, center, bytSprak, karta, friyta, zoner, get cam() { return cam; }, plats:i => karta.plats(i), MK, get sel() { return sel; }};
+window.spel = {flerspel, get S() { return S; }, get K() { return K; }, get jag() { return jag; }, fler, natRad, get dlgOppen() { return !!dlgStang; }, get F() { return F; }, get phase() { return phase; }, tap, endTurn, bRun, center, bytSprak, karta, friyta, zoner, get cam() { return cam; }, plats:i => karta.plats(i), MK, get sel() { return sel; }};
 }
 </script></body></html>

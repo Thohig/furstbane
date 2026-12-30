@@ -4,25 +4,25 @@
 
 Ett turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty och Warlords. Du leder ett av fyra riken på en slumpad hexkarta, värvar hjältar, tar städer, köper trupper och letar bitar av en skattkarta. Alla furstar drar samtidigt, och striderna avgörs på ett eget slagfält.
 
-Spelet är under utveckling. Du spelar ensam mot tre datorstyrda furstar, eller mot andra över nätet: 2–4 furstar, människor och datorer i valfri blandning, utan konton. Texterna finns på svenska och engelska och följer webbläsarens språk.
+Spelet är under utveckling. Du spelar ensam mot en till tre datorstyrda furstar, i din egen takt och utan klocka, eller tillsammans med andra: 2–4 furstar, människor och datorer i valfri blandning. Båda går genom spelets server, utan konton. Det finns inget läge utan server. Texterna finns på svenska och engelska och följer webbläsarens språk.
 
 ## Spela på din egen dator
 
-Allt som behövs ligger färdigt i `spel/`, men sidan måste öppnas genom en webbserver:
+Det behövs två saker: spelets server, som kräver Node 22.18 eller senare, och en webbserver för sidan. Inga paket behöver installeras. Skriv först in den egna datorn som serverns adress i `spel/index.html`, `<meta name="furstbane-server" content="ws://127.0.0.1:8804/furstbane">`, och låt bli att spara den ändringen i git. Kör sedan, i var sitt fönster:
 
 ```sh
-cd spel
-python3 -m http.server 8000
+FURSTBANE_LOKALT=1 node server/index.ts
+python3 -m http.server 8000 --directory spel
 ```
 
-Öppna sedan `http://localhost:8000`. Lägg till `?sprak=sv` eller `?sprak=en` för att tvinga språket. Den målade kartan kräver WebGL 2, annars visas en enklare karta.
+Öppna `http://localhost:8000`. Partierna glöms när servern stoppas, om inte `FURSTBANE_DATA` pekar på en mapp. Lägg till `?sprak=sv` eller `?sprak=en` för att tvinga språket. Den målade kartan kräver WebGL 2, annars visas en enklare karta.
 
 ## Mappar
 
 | Mapp | Innehåll |
 | --- | --- |
 | `spel/` | Spelet. `engine.js` är reglerna, utan koppling till sidan, och byggs ur `motor/`. `index.html` är klienten |
-| `server/`, `delat/` | Flerspelets server och det den delar med klienten. Node 22 kör TypeScript som det är, utan byggsteg och utan paket |
+| `server/`, `delat/` | Spelets server och det den delar med klienten. Node 22 kör TypeScript som det är, utan byggsteg och utan paket |
 | `motor/` | Regelmotorn i TypeScript, den enda källan för reglerna. `node bygg.mjs` bygger `spel/engine.js` och serverns motor ur den |
 | `prov/` | Serverns prov |
 | `deploy/` | Utläggningen av servern och sidan, se `deploy/STEG.md` |
@@ -44,7 +44,7 @@ sh deploy/testa-paket.sh   # serverns prov mot det packade paketet, utan TypeScr
 sh deploy/testa-sida.sh    # bygget av sidan, med en påhittad serveradress
 ```
 
-Serverns adress står aldrig i repot. I `spel/index.html` är den tom, och då finns inte knappen "Spela med andra". Adressen sätts in när sidan byggs för utläggning.
+Serverns adress står aldrig i repot. I `spel/index.html` är den tom, och då säger startskärmen att servern inte svarar. Adressen sätts in när sidan byggs för utläggning.
 
 ## Så görs bilderna
 
@@ -69,9 +69,9 @@ MIT, se `LICENSE`. Typsnitten Alegreya Sans och Grenze Gotisch i `spel/typsnitt/
 
 ## In English
 
-Furstbane is a turn-based fantasy strategy game for the browser, inspired by King's Bounty and Warlords. You lead one of four realms on a random hex map, hire heroes, capture cities, buy troops and search for pieces of a treasure map. It is a work in progress. Play alone against three computer-controlled rulers, or online with 2–4 rulers, human or computer, without accounts. The game is available in Swedish and English and follows the browser's language.
+Furstbane is a turn-based fantasy strategy game for the browser, inspired by King's Bounty and Warlords. You lead one of four realms on a random hex map, hire heroes, capture cities, buy troops and search for pieces of a treasure map. It is a work in progress. Play alone against one to three computer-controlled rulers, at your own pace, or with others: 2–4 rulers, human or computer. Both run through the game's server, without accounts. There is no offline mode. The game is available in Swedish and English and follows the browser's language.
 
-To run it locally, start a web server in `spel/` (`python3 -m http.server 8000`) and open `http://localhost:8000/?sprak=en`. The painted map needs WebGL 2. Code comments and documentation are in Swedish.
+To run it locally you need Node 22.18 or later. Put your own machine in `spel/index.html` as `<meta name="furstbane-server" content="ws://127.0.0.1:8804/furstbane">` (do not commit that), start the server with `FURSTBANE_LOKALT=1 node server/index.ts` and a web server with `python3 -m http.server 8000 --directory spel`, and open `http://localhost:8000/?sprak=en`. The painted map needs WebGL 2. Code comments and documentation are in Swedish.
 
 The graphics are built with Blender scripts, turned into inked figures by Python, and painted by a small brush program written in C.
 

@@ -19,6 +19,33 @@ export const nyKlocka = (logg: (text: string) => void): Klocka => ({
   },
 });
 
+/**
+ * Datorns planering i alla partier, en furste i taget, och starten av partier mot datorn, som tar ungefär lika lång tid. Det finns plats för
+ * det som kommer över nätet emellan. Partier med flera människor går före dem mot datorn. Annars skulle servern stå still medan den tänkte för alla som sade klar samtidigt.
+ */
+export class Tankeko {
+  private klocka: Klocka;
+  private ko: (() => void)[][] = [[], []];
+  private gar = false;
+  constructor(klocka: Klocka) { this.klocka = klocka; }
+  /** svarar med en funktion som avbryter */
+  om(ensam: boolean, f: () => void): () => void {
+    const l = this.ko[+ensam], jobb = () => f();
+    l.push(jobb); this.nasta();
+    return () => { const i = l.indexOf(jobb); if (i >= 0) l.splice(i, 1); };
+  }
+  private nasta(): void {
+    if (this.gar || !this.ko.some(l => l.length)) return;
+    this.gar = true;
+    this.klocka.om(0, () => {
+      this.gar = false;
+      const f = this.ko[0].shift() ?? this.ko[1].shift();
+      this.nasta(); // före jobbet: ett fel i ett parti stoppar inte de andra
+      f?.();
+    });
+  }
+}
+
 /** namn → [millisekunder, vad som händer när tiden är ute] */
 export type Onskade = Map<string, readonly [number, () => void]>;
 

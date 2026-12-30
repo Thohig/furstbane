@@ -2,7 +2,6 @@
 // Samma fil används av klienten (window.Miljo) och av en server i Node (require eller import). Se arbete/miljoer/ihop/MILJO.md.
 // Texten har ett tecken per ruta, rad för rad: o öken, t träsk, s tät skog, n snö, a askland, g gammalt slagfält, r ruinstad, k kust, . vanligt land, ? okänt
 //   Miljo.ny(tal, karta, W, H) texten till ett nytt parti, med alla åtta miljöerna. karta är S.map. Bara kusten läser kartan, och bara var det finns vatten
-//   Miljo.nytt(S, W, H)        lägger texten i S.miljo på ett parti som just har skapats och svarar med partiet (ensamspel)
 //   Miljo.rutor(frö, W, H)     texten som partier utan S.miljo har, bara de fyra första. Ändras aldrig: äldre sparade partier behåller sina miljöer
 //   Miljo.dolj(text, sedd)     samma text med ? på de rutor där sedd(i) är falskt
 //   Miljo.strand(text, karta, W, H, sedd)  samma text, men en kustruta är vanligt land tills den och vattnet intill är sedda. Körs före dolj
@@ -88,7 +87,6 @@ function nyText(tal, karta, W, H) {
   const omr = T.map(t => t === 'k'), strand = new Set(); for (const s of RG.sj) if (s.land.filter(i => omr[i]).length * 3 >= s.land.length) for (const i of [...s.v, ...s.land]) if (T[i] === 'k' || T[i] === '.') strand.add(i);
   for (let i = 0; i < T.length; i++) if (omr[i]) T[i] = '.'; for (const i of strand) T[i] = 'k'; return T.join('');
 }
-const nytt = (S, W, H) => { S.miljo = nyText(S.seed, S.map, W, H); return S; };
 const strand = (text, karta, W, H, sedd) => text.includes('k') ? Array.from(text, (t, i) => t !== 'k' || sedd(i) && (karta[i] === 'w' || grannar(i, W, H).some(j => karta[j] === 'w' && text[j] === 'k' && sedd(j))) ? t : '.').join('') : text;
 const valda = text => Array.from(TECKEN).filter(t => text.includes(t)).join('');
 const dolj = (text, sedd) => Array.from(text, (t, i) => sedd(i) ? t : '?').join('');
@@ -98,5 +96,5 @@ const tvang = (/[?&]miljo=(oken|trask|tat|sno|aska|slagfalt|ruinstad|kust|ingen)
 let sist = null;
 function forS(S, W, H) { if (giltig(S.miljo, W * H)) return S.miljo; const k = (S.seed | 0) + ':' + W + 'x' + H; if (!sist || sist.k !== k) sist = {k, t:rutor(S.seed, W, H)}; return sist.t; }
 const pa = (S, i, W, H) => tvang ? tvang === 'ingen' ? '' : tvang : NAMN[TECKEN.indexOf(forS(S, W, H)[i])] || '';
-return {NAMN, TECKEN, KUST, SKILDA, KLIMAT:KLIMAT2, tvang, regioner, vid, rutor, ny:nyText, nytt, strand, val:valda, grannar, dolj, giltig, for:forS, pa};
+return {NAMN, TECKEN, KUST, SKILDA, KLIMAT:KLIMAT2, tvang, regioner, vid, rutor, ny:nyText, strand, val:valda, grannar, dolj, giltig, for:forS, pa};
 });

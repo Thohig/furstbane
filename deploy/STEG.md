@@ -47,7 +47,7 @@ Skripten, tjänstfilerna, nyckelfilen och raden i sudoers skrivs över. Använda
 
 ## Vad som läggs ut
 
-Den här versionen har guldets tre köp och uppdragens högre belöningar. Server, sida och motor hör ihop: **protokoll 4, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
+Den här versionen ersätter ensamspelet med **Mot datorn**: man spelar ensam genom servern, utan klocka. Den har också guldets tre köp och uppdragens högre belöningar. Server, sida och motor hör ihop: **protokoll 5, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
 
 Paketet är vanlig JavaScript, och `version` räknas på de filer som faktiskt körs.
 
@@ -197,7 +197,7 @@ Den gör en användare som bara får lägga ut Furstbane, och lägger in filerna
 | `/usr/local/lib/furstbane/` | provstarten och utläggningsanvändarens nyckelfil |
 | `/etc/sudoers.d/furstbane-deploy` | den användaren får starta bytet, inget annat |
 | `/opt/furstbane/` | versionerna, högst fyra, och läget i filen `lage` |
-| `/var/lib/furstbane/` | partierna, högst 200 filer och 60 MB |
+| `/var/lib/furstbane/` | partierna: högst 200 filer och 60 MB med flera människor, och 200 filer och 40 MB mot datorn |
 
 ## 6. Koden, flödena och hemligheterna (JA)
 
@@ -269,7 +269,7 @@ Först när steg 8 är klart. Flödet "Furstbanes sida" (`.github/workflows/furs
 
 Adressen skrivs aldrig i loggen, inte heller vid fel. Den står däremot i den utlagda sidan, och i sidans paket under körningen, eftersom webbläsaren måste kunna läsa den.
 
-**Klart när** `https://thohig.github.io/furstbane/` visar "Spela med andra" och två webbläsarfönster kan spela mot varandra. Ladda om en gång om knappen saknas: webbläsaren kan ha kvar den gamla sidan i tio minuter.
+**Klart när** `https://thohig.github.io/furstbane/` visar "Mot datorn" och "Spela med andra", ett parti mot datorn går att börja, och två webbläsarfönster kan spela mot varandra. Ladda om en gång om knappen saknas: webbläsaren kan ha kvar den gamla sidan i tio minuter.
 
 **Tillbaka till sidan utan flerspel:** Settings, Pages, Source: "Deploy from a branch", grenen `gh-pages`, mappen `/ (root)`, Save. Efter någon minut är den gamla sidan ute igen. Servern behöver inte röras. Grenen `gh-pages` uppdateras inte av flödet, så den visar sidan som den var när den senast ändrades för hand.
 
@@ -297,11 +297,37 @@ Den versionen gäller tills något nytt läggs ut. Partier som den kan läsa for
 
 **Undantag: en version utan köpen.** Köpen ändrade inte `VER` eller partiformatet, så att äldre partier kan fortsätta. Åt andra hållet går det inte: en server från före köpen skulle läsa in de nya partierna fast den inte känner till köpmannens varor, och inget stoppar det. Gäller bara om en sådan version någon gång har lagts ut före den här. Stoppa då spelet, flytta undan partifilerna i `/var/lib/furstbane` och gå sedan tillbaka.
 
+**Undantag: en version före Mot datorn (protokoll 4).** Partiformatet är detsamma, så att pågående partier följer med in i den nya. Går man tillbaka läser den gamla servern även partierna mot datorn, men som vanliga partier: med klocka, och datorn tar över den som är borta. De räknas dessutom in i dess 200 filer, så är det många försvinner de äldsta. Den nya sidan kan inte prata med den gamla servern och ber spelaren ladda om, så backa sidan också.
+
 **Stoppa:** `systemctl stop furstbane`. Partierna sparas. En utläggning startar den igen, så stäng också av `furstbane-byt.timer` om den ska vara stoppad länge.
 
 **Ändrad tjänstfil eller ändrat skript i `deploy/`** följer inte med utläggningen. Gör steg 5 igen med en ny mapp på servern, och `systemctl restart furstbane` när ingen spelar.
 
 **Ta bort allt:** `sh avinstallera.sh`. Partierna och versionerna ligger kvar tills ägaren tar bort dem.
+
+## Bytet till Mot datorn
+
+Serverns tjänstfil har bara fått nya kommentarer, så steg 5 behöver inte göras om. Lägg ut servern och sedan sidan direkt efter, i samma stund: däremellan finns bara den gamla sidan, och den kan inte prata med den nya servern.
+
+- **Pågående partier** på version `1c05fc51ce` fortsätter. Provat med den versionens paket och sida: partiet avbröts i tur 2 och fortsatte i samma läge.
+- **Den som har den gamla sidan öppen** i ett parti får den nya sidan av sig själv så snart den är utlagd. Den som öppnar "Spela med andra" får också den nya, eller beskedet att spelet har uppdaterats. Därför läggs `spel/flermotor.js` ut en gång till. Ta bort den ur `bygg.mjs` och `verktyg/sida/pages.js` i utläggningen efter.
+- **Partier som sparades i webbläsaren** av det gamla ensamspelet går att spela klart på samma dator. Inga nya sådana kan startas.
+- **När servern är nere går spelet inte att spela.** Startskärmen säger det, med en knapp för att försöka igen. Kolla `sh deploy/halsa.sh` efter varje utläggning.
+
+**Gränserna** står i `delat/tal.ts`. Högst 40 partier med flera människor, som förut, och vid sidan av dem 60 mot datorn. Den som har ett pausat parti mot datorn får fortsätta tills 80 är igång. En adress får börja 20 i timmen, ha 6 som pågår samtidigt och ha 20 sparade. Blir det fler sparade försvinner det som är slut eller har vilat längst. Flera spelare bakom samma adress delar på de platserna. Datorns furstar tänker i en enda kö där partier med flera människor alltid går först, och nya partier mot datorn skapas i samma kö, ett i taget. När ett parti mot datorn är slut stänger servern förbindelsen efter fem minuter, så att glömda slutskärmar inte tar plats. Resultatet går ändå att se igen i en timme. Partierna mot datorn har egna filer att fylla, så de kan aldrig tränga ut de andra.
+
+Mätt med robotar på ägarens dator, med samma minnesgräns som servern (`prov/matning.ts`):
+
+| Läge | En kärna | Från Klar till marsch, mot datorn | Minne |
+| --- | --- | --- | --- |
+| 40 partier med flera människor | 10 % | | 164 MB |
+| 40 och 60 mot datorn, där alla 60 trycker Klar samtidigt var åttonde sekund | 27 % | 0,1 s, högst 0,3 s | 194 MB |
+| 40 och 80 mot datorn, på en halverad kärna | 40 % | 0,4 s, högst 5 s | 199 MB |
+| 40 med fyra människor och 80 mot datorn, 280 sparade filer, orimligt snabba spelare | 76 % | 0,01 s, högst 11 s | 292 av 384 MB |
+
+Många starter på en gång: tio adresser som startade och kastade 190 partier efter varandra fick en order i ett parti med två människor att vänta högst 0,14 s. När 60 spelare tryckte på samma gång började det sista partiet efter ungefär 2 s.
+
+`ensamma` i hälsan är antalet pågående partier mot datorn. Titta på det och på minnet första kvällen.
 
 ## Provat och inte provat
 
