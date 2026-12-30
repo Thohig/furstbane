@@ -474,8 +474,13 @@ function bHov(x, e) {
   const i = e && F && !F.busy && x === F.big && !x.b.done && x.vy ? x.vy.ruta(e.clientX, e.clientY) : -1; if (F && x.vy) x.vy.ui.hover = i; const q = i >= 0 && paBen(x.b, i); if (x.cv) x.cv.style.cursor = e && F.busy ? 'pointer' : i >= 0 && x.ctl && !F.auto && !x.b.obs.includes(i) ? 'pointer' : '';
   const n = q ? q.id : null; if (F && F.hov !== n) { F.hov = n; kort(); }
 }
-// korten nere till vänster: vald trupp med sin order, och bredvid den trupp man pekar på eller har som mål
+// korten nere till vänster. Byter truppen namn eller order börjar kortet om uppifrån, så att ordern syns. data-mer säger att det finns värden kvar att rulla fram
 function kort() {
+  const v = $('bVald'), las = () => ['b', 'em'].map(k => v.querySelector(k)?.textContent).join('|'), fore = las(), mer = () => { v.dataset.mer = +(!v.hidden && v.scrollHeight - v.clientHeight - v.scrollTop > parseFloat(getComputedStyle(v).paddingBottom) + 1); };
+  kortText(); if (las() !== fore) v.scrollTop = 0; v.onscroll = mer; mer();
+}
+// vald trupp med sin order, och bredvid den trupp man pekar på eller har som mål
+function kortText() {
   const v = $('bVald'), m = $('bMal'), x = F.act || F.big, over = !F.busy && F.L.every(z => z.b.done); v.classList.toggle('slut', over); v.hidden = m.hidden = true; if (over) { v.hidden = false; v.textContent = F.L.map(slutrad).join('\n'); return; }
   tagg(null); if (F.busy || F.auto || !x.ctl || x.b.done) return; const b = x.b, V = b.st.find(z => z.id === x.pick && z.n > 0), o = V && x.ord[V.id] || {}, y = o.target && b.st.find(z => z.id === o.target && z.n > 0), rad = (q, k) => { const u = U[q.t], r = b.round, f = [q.bless > r && 'bless', q.stone > r && 'stone', q.curse > r && 'curse', q.hold > r && 'hold', q.root && 'root'].filter(Boolean).map(k => txt('lage.' + k)), s = skills(q.t); return `${txt('kort.rad', {hp:q.hp, av:u.hp, d:spann(...u.d), s:u.spd})}${k && s ? ', ' + s : ''}${f.length ? '. ' + txt('kort.lage', {lista:f.join(', ')}) : ''}.`; };
   if (V) { const sk = U[V.t].shot, still = !y && o.to === V.pos, t = y ? txt('kort.anfaller', {fiende:enh(y)}) : txt(still ? (sk ? 'kort.skjuter' : 'kort.forsvar') : o.to != null ? 'kort.gar' : 'kort.ingen'); const fok = document.activeElement && document.activeElement.id === 'bForsv';
