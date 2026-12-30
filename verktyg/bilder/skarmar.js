@@ -11,6 +11,7 @@
 // maska    väljare för sådant som rör sig och inte ska jämföras, med ett skäl: [['.eld', 'lågorna är olika varje gång']]
 // adress   läggs till i adressen, sida är en annan sida än index.html, forbered(page) körs före laddningen (till exempel en låtsad server för flerspel)
 // fler     flerspel: namnet på en uppställning i flerserver.mjs. En lokal server startas för bilden, och s.gor(namn, arg) låter något hända hos den eller de andra spelarna
+// kraver   ett meddelande som servern måste kunna, till exempel 'mot-datorn'. Kan versionens server inte det saknas skärmen där
 // synas    väljare för det som måste synas utan att rulla, till exempel klockan i en fråga: ['#dlgTid']
 // tung     true: ritar med WebGL, körs en i taget
 //
@@ -32,12 +33,15 @@ const sv = (w, sprak) => sprak === 'sv';
 const liten = w => w.w <= 1000;
 
 module.exports = [
-  // ---- start
-  {id:'start', namn:'Startskärmen, första gången'},
-  {id:'start-sparat', namn:'Startskärmen med ett sparat parti', lage:'mitt', fortsatt:false},
-  {id:'rike', namn:'Val av rike', steg:async s => { await s.klick('#s2'); }},
-  {id:'rike-nere', namn:'Val av rike, rullat längst ned', steg:async s => { await s.klick('#s2'); await s.js(() => { const d = document.querySelector('#dlg'); d.scrollTop = d.scrollHeight; }); }},
-  {id:'ljud', namn:'Ljudpanelen från startskärmen', steg:s => s.klick('#start .ljk')},
+  // ---- start. Startskärmen har en server, som på nätet: utan den går det inte att börja ett parti, och det visas i start-nere och rike-utan
+  {id:'start', namn:'Startskärmen, första gången', fler:'tomt', steg:oppnalistan},
+  {id:'start-nere', namn:'Startskärmen när servern inte svarar', steg:s => s.ga(1500)},
+  {id:'start-sparat', namn:'Startskärmen med ett sparat parti från det gamla ensamspelet', lage:'mitt', fortsatt:false, fler:'tomt', steg:oppnalistan},
+  {id:'start-plats', namn:'Startskärmen med ett parti mot datorn att fortsätta', fler:'ensam', kraver:'mot-datorn', steg:s => s.vanta(() => document.querySelector('[data-f="s-fortsatt"]'), 'knappen Fortsätt')},
+  {id:'rike', namn:'Nytt parti mot datorn: val av rike', fler:'tomt', steg:rike},
+  {id:'rike-utan', namn:'Nytt parti när servern inte svarar', steg:async s => { await s.klick('#s2'); await s.ga(2500); }},
+  {id:'rike-nere', namn:'Val av rike, rullat längst ned', fler:'tomt', steg:async s => { await rike(s); await s.js(() => { const d = document.querySelector('#dlg'); d.scrollTop = d.scrollHeight; }); }},
+  {id:'ljud', namn:'Ljudpanelen från startskärmen', fler:'tomt', steg:async s => { await oppnalistan(s); await s.klick('#start .ljk'); }},
   {id:'regler-vinna', namn:'Regler: Vinna', steg:flik(0)}, {id:'regler-kartan', namn:'Regler: Kartan', steg:flik(1)}, {id:'regler-striden', namn:'Regler: Striden', steg:flik(2)}, {id:'regler-hjaltar', namn:'Regler: Hjältar', steg:flik(3)},
   {id:'regler-nere', namn:'Regler i ett parti, rullat längst ned', lage:'mitt', steg:async s => { await verktyg(s, '#bHelp'); await s.js(() => { const d = document.querySelector('#dlg'); d.scrollTop = d.scrollHeight; }); }},
   // ---- kartan
@@ -87,6 +91,18 @@ module.exports = [
   {id:'forlust', namn:'Slutskärmen, förlust', lage:'forlust', webgl:sv, tung:true, steg:s => slutet(s)},
   {id:'tidslut', namn:'Slutskärmen, tiden är ute', lage:'tidslut', webgl:false, sprak:['sv'], steg:s => slutet(s)},
   {id:'slut-karta', namn:'Slutskärmen, Se kartan', lage:'vinst', webgl:false, sprak:['sv'], steg:async s => { await slutet(s); await s.klick('.sl-karta'); }},
+  // ---- partier mot datorn, mot en lokal server. Skärmarna ovan med lage visar samma paneler i ett parti från det gamla ensamspelet, som fortfarande går att spela klart
+  {id:'ensam-karta', namn:'Mot datorn, ge order', fler:'ensam', kraver:'mot-datorn', steg:iparti},
+  {id:'ensam-malad', namn:'Mot datorn, den målade kartan', fler:'ensam', kraver:'mot-datorn', malad:true, sprak:['sv'], steg:async s => { await iparti(s); await malade(s); }},
+  {id:'ensam-hjalte', namn:'Mot datorn, vald hjälte', fler:'ensam', kraver:'mot-datorn', steg:async s => { await iparti(s); await hjalte(s); }},
+  {id:'ensam-regler', namn:'Mot datorn, regler och Till startskärmen', fler:'ensam', kraver:'mot-datorn', steg:async s => { await iparti(s); await verktyg(s, '#bHelp'); }},
+  {id:'ensam-rapport', namn:'Mot datorn, nästa tur', fler:'ensam', kraver:'mot-datorn', steg:async s => { await iparti(s); await klarmed(s); await s.vanta(() => spel.phase === 'plan' && spel.S.turn === 2, 'nästa tur', 60000); await s.ga(600); }},
+  {id:'ensam-kista', namn:'Mot datorn, kistfrågan utan klocka', fler:'ensam-kista', kraver:'mot-datorn', steg:async s => { await iparti(s); await klarmed(s); await s.vanta(() => document.querySelector('#dlg:not([hidden]) [data-v=l], #dlg:not([hidden]) [data-v=folk]'), 'kistan'); await s.ga(400); }},
+  {id:'ensam-strid', namn:'Mot datorn, egen strid utan klocka', fler:'ensam-strid', kraver:'mot-datorn', steg:async s => { await iparti(s); await klarmed(s); await s.vanta(() => spel.F && !spel.F.busy, 'striden'); await s.ga(600); }},
+  {id:'ensam-paus', namn:'Mot datorn, pausat efter en lång stund utan att spelaren gör något', fler:'ensam', kraver:'mot-datorn', steg:async s => { await iparti(s); await s.gor('hejda', 'stilla'); await natrad(s); }},
+  {id:'ensam-omstart', namn:'Mot datorn, servern startar om', fler:'ensam', kraver:'mot-datorn', steg:async s => { await iparti(s); await s.gor('omstart'); await natrad(s); }},
+  {id:'ensam-bruten', namn:'Mot datorn, förbindelsen bröts med en vald hjälte', fler:'ensam', kraver:'mot-datorn', steg:async s => { await iparti(s); await hjalte(s); await s.gor('bruten'); await natrad(s); }},
+  {id:'ensam-slut', namn:'Mot datorn, slutskärmen', fler:'ensam-slut', kraver:'mot-datorn', webgl:false, sprak:['sv'], steg:async s => { await iparti(s); await klarmed(s); await s.vanta(() => { const b = document.querySelector('.sv button.go'); if (b) b.click(); const d = document.querySelector('.slutvy'); return d && d.querySelector('.sl-nytt') && d.querySelector('.sl-vanta.klar'); }, 'slutskärmen', 90000); await s.ga(300); }},
   // ---- flerspel, mot en lokal server. fler är namnet på en uppställning i flerserver.mjs
   {id:'fler-start', namn:'Startskärmen med öppna spel', fler:'oppna', steg:s => s.vanta(() => document.querySelectorAll('#oppna button').length >= 3, 'de öppna spelen')},
   {id:'fler-lista', namn:'Spela med andra: öppna spel i listan', fler:'oppna', steg:lista},
@@ -99,10 +115,14 @@ module.exports = [
   {id:'fler-rum-nere', namn:'Väntrummet, rullat längst ned', fler:'tomt', steg:async s => { await egetRum(s); await s.gor('gast', 1); await nederst(s); }},
   {id:'fler-uppdaterat', namn:'Spelet har uppdaterats', fler:'gammal', steg:async s => { await lista(s); await s.klick('#fler .fSpel button'); await s.vanta(() => document.querySelector('#fler [data-f="nyladd"]'), 'beskedet'); await s.ga(300); }},
   {id:'fler-karta', namn:'Flerspel, ge order med klocka', fler:'order', steg:iparti},
+  {id:'fler-malad', namn:'Flerspel, den målade kartan', fler:'order', malad:true, sprak:['sv'], steg:async s => { await iparti(s); await malade(s); }},
   {id:'fler-furstar', namn:'Flerspel, furstarna', fler:'order', steg:async s => { await iparti(s); await verktyg(s, '#bFurst'); }},
   {id:'fler-vantar', namn:'Flerspel, väntan på andra', fler:'order', steg:async s => { await iparti(s); await klarmed(s); await natrad(s); }},
   {id:'fler-regler-andrade', namn:'Flerspel, reglerna har ändrats under partiet', fler:'order', steg:async s => { await iparti(s); await s.gor('hejda', 'uppdaterad'); await natrad(s); }},
   {id:'fler-omstart', namn:'Flerspel, servern startar om', fler:'order', steg:async s => { await iparti(s); await s.gor('omstart'); await natrad(s); }},
+  {id:'fler-bruten', namn:'Flerspel, förbindelsen bröts', fler:'order', steg:async s => { await iparti(s); await s.gor('bruten'); await natrad(s); }},
+  {id:'fler-bruten-hjalte', namn:'Flerspel, förbindelsen bröts med en vald hjälte', fler:'order', steg:async s => { await iparti(s); await hjalte(s); await s.gor('bruten'); await natrad(s); }},
+  {id:'fler-omstart-strid', namn:'Flerspel, servern startar om under en strid', fler:'strid', steg:async s => { await flerstrid(s); await s.gor('omstart'); await natrad(s); }},
   {id:'fler-paus', namn:'Flerspel, partiet är pausat', fler:'tva', steg:async s => { await iparti(s); await s.gor('paus'); await natrad(s); }},
   {id:'fler-kista', namn:'Flerspel, kistfrågan med klocka', fler:'kista', synas:['#dlgTid'], steg:async s => { await iparti(s); await klarmed(s); await s.gor('andraklar'); await s.vanta(() => document.querySelector('#dlg:not([hidden]) [data-v=l], #dlg:not([hidden]) [data-v=folk]'), 'kistan'); await s.ga(400); }},
   {id:'fler-stridsval', namn:'Flerspel, val mellan flera strider med klocka', fler:'val', synas:['#dlgTid'], steg:async s => { await iparti(s); await klarmed(s); await s.gor('andraklar'); await s.vanta(() => document.querySelector('#dlg:not([hidden]) .stridsval'), 'valet'); await s.ga(400); }},
@@ -110,6 +130,10 @@ module.exports = [
   {id:'fler-strid-vantar', namn:'Flerspel, väntan på motståndaren i striden', fler:'strid', steg:async s => { await flerstrid(s); await s.klick('#bRound'); await natrad(s); }},
 ];
 // ---- flerspel
+// startskärmen har fått sitt svar från servern. Utan öppna spel visas ingen rad, men svarar servern inte står det där
+async function oppnalistan(s) { await s.ga(1500); await s.vanta(() => !document.querySelector('[data-f="s-igen"]'), 'svaret från servern'); }
+async function rike(s) { await oppnalistan(s); await s.klick('#s2'); await s.vanta(() => document.querySelector('#dlg:not([hidden]) .fac'), 'valet av rike'); await s.ga(300); }
+async function malade(s) { await s.vanta(() => spel.MK && spel.MK.lage === 'pa', 'den målade kartan', 90000); await s.ga(1500); }
 async function lista(s) { await s.klick('#s4'); await s.vanta(() => document.querySelector('#fler [data-f="skapa"]'), 'listan'); await s.ga(400); }
 async function nederst(s) { await s.js(() => { for (const e of [document.querySelector('#fler'), document.querySelector('#fler').firstElementChild, document.querySelector('#fIn')]) e.scrollTop = e.scrollHeight; }); await s.ga(300); }
 async function egetRum(s) { await lista(s); await s.klick('[data-f="skapa"]'); await s.klick('[data-f="skapa-ja"]'); await s.vanta(() => document.querySelector('#fler[data-vy=rum]'), 'väntrummet'); await s.ga(400); }

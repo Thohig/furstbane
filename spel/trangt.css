@@ -40,3 +40,7 @@
 @media(max-height:620px) and (min-width:600px){#dlg>div:has(.stridsval),#dlg>div:has(#dlgTid):has(.vemlista){max-width:800px}#dlg>div:has(.stridsval) h2,#dlg>div:has(#dlgTid):has(.vemlista) h2{font-size:28px}.stridsval,#dlg:has(#dlgTid) .vemlista{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* valet av rike går att avbryta */
 #dlg .valhuvud{display:flex;justify-content:space-between;align-items:center;gap:12px}
+/* stående telefon: står den valda hjälten i en stad och har ett uppdrag delar de två panelerna på höjden som finns. Den övre krymper och rullar i stället för att hamna under stadens */
+@media(max-width:680px){#app .hud{grid-template-rows:auto auto auto minmax(0,1fr) auto minmax(0,auto) auto auto}#app .nere{max-height:100%}}
+/* stående telefon: hjältens ruta når ned över meddelandet, som annars sticker fram kapat under den. Det väntar tills rutan stängs, och läses ändå upp */
+@media(max-width:680px){#btw:has(#hjP:not([hidden])) #bMsg{opacity:0}}

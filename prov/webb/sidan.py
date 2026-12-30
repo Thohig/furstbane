@@ -1,7 +1,7 @@
 """python3 sidan.py      Det som faktiskt läggs ut: sidan byggd av deploy/sida.mjs med en påhittad adress, mot servern ur paketet från deploy/packa.sh.
 Adressen nås genom en egen proxy med TLS på 127.0.0.1, som lämnar vidare till servern. Inget går utanför datorn, och provet säger ifrån om sidan försöker.
-Två spelare skapar, går in, spelar, laddar om och är med när servern stängs och startas igen. Ensamspelet går med servern nere.
-Sidan ur repot, utan adress, har ingen knapp. En sida med ett äldre protokoll laddas om en gång och ber sedan spelaren ladda om.
+Två spelare skapar, går in, spelar, laddar om och är med när servern stängs och startas igen. En tredje spelar mot datorn, och partiet fortsätter efter omstarten.
+Med servern nere, och i sidan ur repot utan adress, säger startskärmen att det inte går att spela. En sida med ett äldre protokoll laddas om en gång och ber sedan spelaren ladda om.
 Miljö: WL och PORT (sex portar i rad). Kräver openssl. BILDER=<mapp> sparar bilder."""
 import filecmp, functools, http.server, os, re, shutil, socket, ssl, subprocess, sys, tarfile, tempfile, threading, time
 sys.dont_write_bytecode = True; HAR = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.abspath(f'{HAR}/../..'); sys.path.insert(0, HAR); import webbl
@@ -72,7 +72,7 @@ try:
             s.on('pageerror', lambda e: sidfel.append(str(e)[:300])); s.on('console', lambda m: sidfel.append('konsol ' + m.text[:200]) if m.type == 'error' else None); s.goto(f'http://127.0.0.1:{port}/index.html'); s.locator('#start').wait_for(); s.wait_for_timeout(1200); return s
         f = lambda s, n: s.locator(f'#fler [data-f="{n}"]')
         bild = lambda s, n: BILDER and s.screenshot(path=f'{BILDER}/sidan-{WL}-{n}.png')
-        u = flik(1440, 900, 'sv', TOM); kolla(u.locator('#s4').count() == 0, 'utan adress finns ingen knapp för flerspel'); u.context.close()
+        u = flik(1440, 900, 'sv', TOM); kolla(u.locator('#oppna p').inner_text() == u.evaluate("() => Sprak.t('fler.nere')"), 'utan adress säger startskärmen att det inte går att spela'); u.context.close()
 
         x, y = flik(1440, 900, 'sv'), flik(844, 390, 'en'); kolla(x.locator('#s4').is_visible() and y.locator('#s4').is_visible(), f"knappen: {x.locator('#s4').inner_text()!r} / {y.locator('#s4').inner_text()!r}"); bild(x, 'start')
         x.locator('#s4').click(); f(x, 'skapa').click(); f(x, 'antal-2').check(force=True); f(x, 'skapa-ja').click(); f(x, 'starta').wait_for(); k = y.locator('#oppna button[data-id]').first; k.wait_for(timeout=30000); kolla(True, 'spelet syns hos den andra genom wss och https'); k.click()
@@ -84,15 +84,19 @@ try:
             for s in (x, y): s.wait_for_function('t => spel.S.turn >= t', arg=t, timeout=60000)
         kolla(True, 'båda är i tur 3'); y.reload(); y.wait_for_timeout(1500); g = y.locator('#oppna [data-f=s-fortsatt]'); g.wait_for(); g.click(); y.wait_for_function("() => spel.K && spel.K.fler && spel.S.turn === 3"); kolla(True, 'den andra laddar om och fortsätter')
 
+        # mot datorn
+        m = flik(390, 844, 'sv'); m.locator('#s2').click(); m.locator('#dlg .fac').first.wait_for(); m.wait_for_timeout(400); m.locator('#dlg .fac').first.click(); m.wait_for_function("() => spel.K.ensam && spel.phase === 'plan' && document.getElementById('start').hidden", timeout=60000)
+        m.wait_for_timeout(700); m.locator('#bEnd').click(); m.wait_for_function("() => spel.S.turn === 2 && spel.phase === 'plan'", timeout=60000); kolla(m.evaluate('() => spel.S.players.length') == 4, 'ett parti mot datorn är i tur 2'); bild(m, 'motdatorn')
+
         # klienten med ett äldre protokoll
         g = flik(1440, 900, 'sv', GAMMAL); laddat = []; g.on('load', lambda *_: laddat.append(1))
         def skapa(): g.locator('#s4').click(); g.wait_for_timeout(500); f(g, 'skapa').click(); g.wait_for_timeout(500); f(g, 'skapa-ja').click(); g.wait_for_timeout(4000)
         skapa(); kolla(len(laddat) == 1 and g.locator('#start').is_visible(), f'ett äldre protokoll: sidan laddas om en gång ({len(laddat)})'); skapa(); t = ' '.join(g.locator('#fler').inner_text().split()); kolla(g.evaluate("() => Sprak.t('nat.laddaom')") in t and len(laddat) == 1, f'andra gången visas beskedet: {t[:120]}'); bild(g, 'fel-version'); g.context.close()
 
         kolla(not sidfel, f'inga fel på sidorna medan servern var uppe {sidfel[:3]}'); srv.terminate(); srv.wait(20); x.wait_for_timeout(1500); print('       raden när servern är nere:', x.locator('#nat').inner_text().replace('\n', ' | '))
-        z = flik(390, 844, 'sv'); z.locator('#s4').click(); z.wait_for_timeout(3500); print('       listan när servern är nere:', z.locator('#fler').inner_text()[:200].replace('\n', ' | ')); f(z, 'stang').click(); z.locator('#s2').click(); z.locator('#dlg .fac').first.click()
-        z.wait_for_function("() => spel.phase === 'plan' && document.getElementById('start').hidden"); z.wait_for_timeout(700); z.locator('#bEnd').click(); z.wait_for_function('() => spel.S.turn === 2', timeout=30000); kolla(True, 'ensamspelet går med servern nere')
-        server(); x.wait_for_function("() => spel.K.nat.lage === 'pa'", timeout=60000); kolla(x.evaluate('() => spel.S.turn') == 3, 'servern uppe igen: partiet fortsätter i tur 3'); w.close()
+        z = flik(390, 844, 'sv'); z.locator('#s4').click(); z.wait_for_timeout(3500); print('       listan när servern är nere:', z.locator('#fler').inner_text()[:200].replace('\n', ' | ')); f(z, 'stang').click(); kolla(z.locator('#oppna p').inner_text() == z.evaluate("() => Sprak.t('fler.nere')"), 'startskärmen säger att servern är nere'); z.locator('#s2').click(); f(z, 'igen').wait_for(); kolla(z.locator('#dlg .fac').count() == 0, 'och inget nytt parti kan börjas'); bild(z, 'nere')
+        server(); x.wait_for_function("() => spel.K.nat.lage === 'pa'", timeout=60000); kolla(x.evaluate('() => spel.S.turn') == 3, 'servern uppe igen: partiet fortsätter i tur 3'); m.wait_for_function("() => spel.K.nat.lage === 'pa'", timeout=60000); m.wait_for_timeout(500); m.locator('#bEnd').click(); m.wait_for_function('() => spel.S.turn === 3', timeout=60000); kolla(True, 'partiet mot datorn går vidare till tur 3')
+        f(z, 'igen').click(); z.locator('#dlg .fac').first.wait_for(); kolla(True, 'Försök igen leder till valet av rike'); w.close()
     kolla(not utanfor, f'inga anrop någon annanstans: {utanfor}')
 except Exception as e: kolla(False, 'avbrutet: ' + str(e)[:900])
 finally:

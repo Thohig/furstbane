@@ -46,6 +46,11 @@ function parti({andra, mer, antal = 2} = {}) {
   const a = skapa(0, mer), id = rummet(), L = []; for (let i = 1; i < antal; i++) L.push(in_(id, i)); a.sag({t:'starta'}); const p = fabrik.partier.get(id); if (!p) throw new Error('partiet startade inte: ' + JSON.stringify(a.alla.at(-1)));
   if (andra) { const {l} = p.d; andra(l.S, Engine.motorFor(l.S)); borjaTur(l); } return {a, L, b:L[0], p, S:p.d.l.S, E:Engine.motorFor(p.d.l.S), h:new Slump(p.d.nyckel), klar:k => k.sag({t:'klar', tur:p.d.l.S.turn, pa:true})};
 }
+// ett parti mot datorn: sidan är enda människan och har Kungariket
+async function ensamt(andra) {
+  const a = new Annan().sag({t:'mot-datorn', antal:4, langd:'normal', rike:0}); for (let i = 0; i < 50 && !a.plats; i++) await ga(100); const p = a.plats && fabrik.partier.get(a.plats.id); if (!p) throw new Error('partiet mot datorn startade inte: ' + JSON.stringify(a.alla.at(-1)));
+  const {l} = p.d, E = Engine.motorFor(l.S); if (andra) { andra(l.S, E); borjaTur(l); } return {a, L:[], p, S:l.S, E, h:new Slump(p.d.nyckel)};
+}
 const marsch = (P, k, p, a, till) => k.sag({t:'o', nr:1, tur:P.S.turn, o:'marsch', a:P.h.alias(p, a.id), till});
 // n platser långt ifrån varandra: en ruta och en intill, på gräs och utan något på
 function falt(S, E, n) { const ut = []; for (let i = 0; i < E.N && ut.length < n; i++) { const nara = [...S.map.keys()].filter(j => E.dist(i, j) <= 2); if (E.NB[i].length < 6 || nara.length < 19 || ut.some(([a]) => E.dist(a, i) < 6) || nara.some(j => E.cityAt(S, j) || E.siteAt(S, j) || S.armies.some(a => a.i === j))) continue; for (const j of nara) { S.map[j] = 'g'; S.road[j] = 0; } ut.push([i, E.NB[i][0]]); } if (ut.length < n) throw new Error('kartan har inte plats för uppställningen'); return ut; }
@@ -55,16 +60,21 @@ const mote = flera => (S, E) => {
   const f = falt(S, E, 2); [[['svard', 14], ['bage', 10], ['riddare', 3]], [['dvarg', 12], ['armb', 9], ['golem', 2]]].forEach((u, p) => { const x = E.heroes(S, p)[0]; x.i = f[0][p]; x.units = arme(u); });
   if (flera) { S.players[0].gold = 5000; const a = E.hire(S, 0, S.cities.find(c => c.owner === 0).i); a.i = f[1][0]; a.units = arme([['svard', 12]]); S.armies.push({id:S.nid++, owner:-1, i:f[1][1], units:arme([['orch', 8]]), hero:0, path:[]}); }
 };
+// en vild trupp intill hjälten. En av datorns furstar skulle hinna gå därifrån
+const vild = (S, E) => { const [[i, j]] = falt(S, E, 1), x = E.heroes(S, 0)[0]; x.i = i; x.units = arme([['svard', 14], ['bage', 10], ['riddare', 3]]); S.armies.push({id:S.nid++, owner:-1, i:j, units:arme([['orch', 14]]), hero:0, path:[]}); E.look(S); };
+const kistan = (S, E) => { const [[i, j]] = falt(S, E, 1); E.heroes(S, 0)[0].i = i; S.sites.push({...S.sites.find(x => x.kind === 'chest'), i:j, done:false}); E.look(S); };
 const moteorder = P => { const [a, a2] = P.E.heroes(P.S, 0), b = P.E.heroes(P.S, 1)[0]; marsch(P, P.a, 0, a, b.i); if (a2) marsch(P, P.a, 0, a2, P.S.armies.find(x => x.owner < 0 && P.E.NB[a2.i].includes(x.i)).i); };
 
 let P = null, gaster = [];
-const fortsatt = async () => { await ga(1000); const {plats} = P.a; P.a.bort(); return {plats}; };
+const fortsatt = async () => { await ga(1000); const {plats} = P.a; P.a.bort(); return {plats:P.L.length ? plats : {...plats, ensam:true}}; };
 // ---- uppställningarna. plats: sidan har redan en plats i partiet och trycker på Fortsätt ditt parti
 const STALL = {
   async tomt() { return {}; }, async gammal() { skapa(1); return {}; },
   async oppna() { skapa(null, {antal:3, tomma:'tom', langd:'kort'}); skapa(2); in_(rummet(), 3); skapa(1, {antal:2, tomma:'tom'}); return {}; },
   async order() { P = parti({mer:{antal:4}, antal:3}); return fortsatt(); }, async tva() { P = parti(); return fortsatt(); },
-  async kista() { P = parti({andra:(S, E) => { const [[i, j]] = falt(S, E, 1); E.heroes(S, 0)[0].i = i; S.sites.push({...S.sites.find(x => x.kind === 'chest'), i:j, done:false}); E.look(S); }}); const x = P.S.sites.at(-1); marsch(P, P.a, 0, P.E.heroes(P.S, 0)[0], x.i); return fortsatt(); },
+  async ensam() { P = await ensamt(); return fortsatt(); }, async 'ensam-strid'() { P = await ensamt(vild); marsch(P, P.a, 0, P.E.heroes(P.S, 0)[0], P.S.armies.at(-1).i); return fortsatt(); },
+  async 'ensam-kista'() { P = await ensamt(kistan); marsch(P, P.a, 0, P.E.heroes(P.S, 0)[0], P.S.sites.at(-1).i); return fortsatt(); }, async 'ensam-slut'() { P = await ensamt((S, E) => { S.turn = E.MAXT; }); return fortsatt(); },
+  async kista() { P = parti({andra:kistan}); const x = P.S.sites.at(-1); marsch(P, P.a, 0, P.E.heroes(P.S, 0)[0], x.i); return fortsatt(); },
   async val() { P = parti({andra:mote(true)}); moteorder(P); return fortsatt(); },
   async strid() { P = parti({andra:mote(false)}); moteorder(P); return fortsatt(); },
 };
@@ -74,6 +84,8 @@ const GOR = {
   // samma meddelande som servern skickar när den har startat om med andra regler
   hejda:kod => { sidan.send({t:'hejda', kod}); },
   omstart:() => { void srv.stang(); },
+  // nätet försvinner: samma sak utan att servern hinner säga något
+  bruten:() => { sidan.send = () => {}; void srv.stang(); },
   // läget när spelaren har missat två turer och den andra har lämnat: datorn har tagit över båda, och då pausar partiet sig självt i stället för att spela klart
   paus:() => { const {p} = P; P.b.sag({t:'lamna'}); p.gor(() => { p.d.platser[0].taget = true; p.d.l.S.players[0].typ = 'ai'; p.pausa(); }); },
 };
