@@ -176,8 +176,8 @@ export class Partimotor implements Parti {
   private get nagon(): boolean { return this.ansluten.includes(true); }
   private allaValt(): boolean { return !this.d.val.includes(VANTAR); }
   private agare(x: Slag, z: Sida): Plats { return z ? x.b.dp : x.b.ao; }
-  /** spelaren valde striden och får se den, även när datorn har tagit över */
-  private tittar(x: Slag, p: Plats): boolean { return SIDOR.some(z => this.agare(x, z) === p && x.kan[z]) && this.d.val[p] === x.b.i; }
+  /** spelaren valde striden och får se den, även när datorn har tagit över. Mot datorn visas även turens enda strid när bara en stadsvakt försvarar */
+  private tittar(x: Slag, p: Plats): boolean { return SIDOR.some(z => this.agare(x, z) === p && (x.kan[z] || this.ensam)) && this.d.val[p] === x.b.i; }
   /** servern väntar på spelarens order för sidan */
   private styr(x: Slag, z: Sida): boolean {
     const p = this.agare(x, z);
@@ -210,7 +210,7 @@ export class Partimotor implements Parti {
         for (const x of d.strider) this.slass(x);
         if (d.strider.some(x => !x.b.done)) return;
         if (!d.avslutat) {
-          d.seger = avslutaAlla(this.h, d.l.S, d.strider.map(x => x.b), (nr, p) => this.tittar(d.strider[nr], p));
+          d.seger = avslutaAlla(this.h, d.l.S, d.strider.map(x => x.b), (nr, p) => { const x = d.strider[nr]; return this.tittar(x, p) && SIDOR.some(z => this.agare(x, z) === p && x.kan[z]); });
           d.avslutat = true; this.sparas = 'nu';
         }
         if (d.l.manniskor.some(p => this.fragor(p).length)) return;
@@ -229,7 +229,9 @@ export class Partimotor implements Parti {
     d.strider = m.strider.map(b => ({ b, kan: [kan(b, b.ao), kan(b, b.dp)], av: [false, false], missade: [0, 0], givet: [null, null] }));
     d.val = d.platser.map((_, p) => {
       const egna = d.strider.filter(x => SIDOR.some(z => x.kan[z] && this.agare(x, z) === p));
-      return egna.length > 1 ? VANTAR : egna[0]?.b.i ?? null;
+      if (egna.length) return egna.length > 1 ? VANTAR : egna[0].b.i;
+      const alla = this.ensam ? d.strider.filter(x => !x.b.done && (x.b.ao === p || x.b.dp === p)) : [];
+      return alla.length === 1 ? alla[0].b.i : null;
     });
     this.sparas = 'nu';
   }

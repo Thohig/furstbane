@@ -9,7 +9,7 @@ import type { Granser } from '../delat/tal.ts';
 import { Tankeko } from '../server/klocka.ts';
 import { nyFabrik } from '../server/parti.ts';
 import { arEnsam, Hall } from '../server/rum.ts';
-import { Bord, duell, text } from './bord.ts';
+import { Bord, duell, falt, text } from './bord.ts';
 import { Provklient, Provklocka } from './hjalp.ts';
 
 const TIM = 3600, DYGN = 24 * TIM, ENSAM = { t: 'mot-datorn', antal: 4, langd: 'normal', rike: 1 } as const;
@@ -21,7 +21,7 @@ function hus(granser: Partial<Granser> = {}, mapp?: string, start = 0) {
   const fabrik = nyFabrik({ ...u, mapp, datum: () => 1_800_000_000_000 + start + klocka.nu() }), hall = new Hall({ ...u, fabrik });
   fabrik.aterta!(hall);
   let n = 0;
-  const in_ = (nyckel?: string, ip = `10.0.0.${++n}`) => { const k = new Provklient(ip); hall.hej(k, nyckel); klocka.ga(0); return k; };
+  const in_ = (nyckel?: string, ip = `127.0.0.${++n}`) => { const k = new Provklient(ip); hall.hej(k, nyckel); klocka.ga(0); return k; };
   const ensam = (ip?: string, m: object = {}) => { const k = in_(undefined, ip); hall.ta(k, { ...ENSAM, ...m }); klocka.ga(0); return k; };
   const flera = () => { const a = in_(), b = in_(); hall.ta(a, { t: 'skapa', antal: 2, tomma: 'tom', langd: 'normal', rike: null }); hall.ta(b, { t: 'ga-in', id: a.sista('rum').id }); hall.ta(a, { t: 'starta' }); klocka.ga(0); return [a, b]; };
   return { klocka, logg, fabrik, hall, in_, ensam, flera, parti: (k: Provklient) => fabrik.partier.get(k.sista('valkommen').parti!)! };
@@ -75,6 +75,23 @@ test('strid och val: servern väntar hur länge som helst på en ensam spelare o
   const s = b.parti.d.strider.find(x => x.b.i === vakt)!; assert.equal(s.b.round, 0); assert.equal(b.parti.d.tak, false); assert.deepEqual(s.missade, [0, 0]);
   for (let r = 1; !s.b.done; r++) b.skicka(0, { t: 'strid', tur: 1, i: vakt, runda: r, ord: {} });
   assert.equal(b.parti.d.platser[0].taget, false);
+});
+
+test('anfaller en furste en stad utan hjälte får den ensamma spelaren se striden, som i det gamla ensamspelet. Med flera människor visas den inte', () => {
+  /** plats 0 har en stark hjälte intill en armé utan hjälte som plats 1 äger */
+  const vakt: ReturnType<typeof duell> = (S, E) => { const [[i, j]] = falt(S, E, 1), a = E.heroes(S, 0)[0], b = E.heroes(S, 1)[0]; a.i = i; a.units = [{ t: 'golem', n: 8 }]; b.i = j; b.hero = 0; b.units = [{ t: 'prast', n: 6 }]; S.turn = 9; };
+  let sedda = 0, flera = 0;
+  for (let k = 1; k <= 12; k++) for (const uppst of ['AM', 'MM']) {
+    const b = new Bord(uppst, { k, andra: vakt }), jag = 1; b.in(jag); if (uppst === 'MM') b.in(0);
+    if (uppst === 'MM') b.order(0, { o: 'marsch', a: b.h.alias(0, b.hjaltar(0)[0].id), till: b.S.armies.find(x => x.owner === 1)!.i }); else { b.ga(1); assert.equal(b.parti.d.attPlanera.length, 0); b.hjaltar(0)[0].path = [b.S.armies.find(x => x.owner === 1)!.i]; } /* datorn går till anfall */ b.klar(...(uppst === 'MM' ? [0, 1] : [1])); const s = b.spelare[jag], egna = s.sista('marsch').egna;
+    if (egna.length !== 1 || egna[0].styr) continue;
+    const strid = s.alla.filter(m => m.t === 'strid'), rundor = s.alla.filter(m => m.t === 'runda');
+    if (uppst === 'MM') { flera++; assert.deepEqual([strid.length, rundor.length], [0, 0]); continue; }
+    sedda++; assert.equal(strid.length, 1); assert.equal(strid[0].strid.styr, false); assert(rundor.length > 0); assert.equal(rundor.at(-1)!.strid.done !== null && !!rundor.at(-1)!.strid.done, true);
+    assert.equal(s.sista('vy').vy.turn, 10, 'ingen väntan på servern'); assert.equal(s.sista('vy').seger, null, 'segerskärmen är bara för hjältar');
+    assert(s.alla.indexOf(strid[0]) < s.alla.indexOf(rundor[0]) && s.alla.indexOf(s.sista('marsch')) < s.alla.indexOf(strid[0]));
+  }
+  assert(flera > 2 && sedda > 2, `provet behöver fler sådana strider, såg ${sedda} och ${flera}`);
 });
 
 test('turen går direkt när spelaren säger klar: marschen, striderna och nästa tur kommer utan att klockan går', () => {

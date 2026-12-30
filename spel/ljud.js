@@ -157,9 +157,9 @@ function andra() { // ett val är ändrat
   spara(); if (!val.av) las_upp(); if (!ctx) return; mot(ut.gain, val.av ? 0 : 1, .1); mot(mBuss.gain, styrka(val.musik), .1); mot(eBuss.gain, styrka(val.effekter), .1);
   if (val.av) { tysta(); setTimeout(() => { if (val.av) ctx.suspend().catch(() => {}); }, 300); } else { if (!val.musik) { lamna(); omgang++; tona(.3); bytt = null; } folj(); }
 }
-// när ingen av de andra knapparna syns (marsch, slutskärm) finns en egen i hörnet. På slutskärmen måste den ligga i skärmen, som håller kvar tangentbordet
+// när ingen av de andra knapparna syns (marsch, segerskärm, slutskärm) finns en egen i hörnet. På slutskärmen måste den ligga i skärmen, som håller kvar tangentbordet
 let flyt = null;
-function visaFlyt() { if (!flyt) return; const s = document.querySelector('.slutvy:not([hidden])'), dold = !s && ['start', 'btw', 'kVerk'].some(syns), v = s || document.body; if (flyt.parentNode !== v) { if (!panel.hidden) stang(); v.append(flyt); v.append(panel); flyt.inert = panel.inert = false; } if (flyt.hidden !== dold) { if (dold && oppnare === flyt) stang(); flyt.hidden = dold; } }
+function visaFlyt() { if (!flyt) return; const s = document.querySelector('.slutvy:not([hidden])'), dold = !s && !document.querySelector('.sv:not(.fler)') && ['start', 'btw', 'kVerk'].some(syns), v = s || document.body; if (flyt.parentNode !== v) { if (!panel.hidden) stang(); v.append(flyt); v.append(panel); flyt.inert = panel.inert = false; } if (flyt.hidden !== dold) { if (dold && oppnare === flyt) stang(); flyt.hidden = dold; } }
 function placera() {
   const W = innerWidth, H = innerHeight, r = oppnare && oppnare.getBoundingClientRect(), w = panel.offsetWidth, h = panel.offsetHeight, k = r && r.width ? r : {left:W - 60, right:W - 12, top:12, bottom:56};
   panel.style.left = Math.max(8, Math.min(W - w - 8, k.right - w)) + 'px'; panel.style.top = Math.max(8, Math.min(H - h - 8, k.top > H / 2 ? k.top - h - 8 : k.bottom + 8)) + 'px';

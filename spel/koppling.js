@@ -134,7 +134,7 @@ const PROTOKOLL = 5, PLATS = 'furstbane-plats', LADDAT = 'furstbane-laddat', VAN
 let adress = '';
 const plats = () => { try { return JSON.parse(localStorage.getItem(PLATS)); } catch (e) { return null; } };
 const glomPlats = () => { try { localStorage.removeItem(PLATS); } catch (e) {} };
-// Motorn för 2–4 furstar är samma engine.js som ensamspelet. Prövas ändå: webbläsaren kan ha kvar en äldre engine.js bredvid den här filen
+// Motorn för 2–4 furstar är samma engine.js för alla partier. Prövas ändå: webbläsaren kan ha kvar en äldre engine.js bredvid den här filen
 const flera = M => { try { return !!M.motorForAntal(2); } catch (e) { return false; } };
 const flermotor = () => flera(root.Engine) ? Promise.resolve(root.Engine) : Promise.reject(new Error('motorn är för gammal för flerspel'));
 
@@ -324,7 +324,8 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
     // valet: null när inget återstår att välja. Tiden är serverns
     get val() { const m = !forbi() && nu.marsch, L = m ? m.egna.filter(b => b.styr) : []; return L.length > 1 && nu.valt === undefined ? {L, frist:nu.fristVal} : null; },
     async valj(i) {
-      const p = nu; if (forbi()) return null; if (K.val) { p.valt = i ?? null; skicka({t:'valj', tur:p.tur, i:i ?? null}); if (i == null) return null; }
+      const p = nu, sedd = ensam() && p.marsch.egna.length === 1 && !p.marsch.egna[0].styr && Object.values(p.strider)[0]; if (sedd) return p.vald = sedd.strid; // en stadsvakts strid: servern har redan räknat klart, och den spelas upp
+      if (forbi()) return null; if (K.val) { p.valt = i ?? null; skicka({t:'valj', tur:p.tur, i:i ?? null}); if (i == null) return null; }
       const styr = p.marsch.egna.some(b => b.styr) || p.valt != null, slut = !styr ? nu_() + (p.direkt ? 700 : 0) : p.fristVal == null ? null : Math.max(nu_(), p.fristVal) + 3000; if (slut != null) om(slut - nu_() + 20);
       const x = await vanta(() => { if (p !== sen) return null; const L = Object.values(p.strider); if (L.length) return L[0].strid; if (p.synkad && nu_() - p.nar > 1500 && !p.marsch.egna.some(b => b.styr)) return null; return slut != null && nu_() >= slut && K.nat.lage === 'pa' ? null : undefined; }); p.vald = x; return x;
     },

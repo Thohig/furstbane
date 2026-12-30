@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="sv"><head><meta charset="utf-8"><title>Furstarnas bane</title>
-<meta name="claude:search" content="Ett spelbart turbaserat strategispel i klassisk fantasymiljö på svenska. Spelaren leder upp till tre hjältar på en hexkarta, tar städer, köper trupper för städernas guld, samlar bitar av en skattkarta och möter tre datorstyrda furstar. Fyra riken att välja mellan: människor, dvärgar, odöda och alver, med egna trupper. Alla förflyttningar och strider sker samtidigt. Målad vektorgrafik i vinrött och mässing. Påminner om Warlords, King's Bounty och Heroes of Might and Magic.">
+<meta name="claude:search" content="Ett spelbart turbaserat strategispel i klassisk fantasymiljö på svenska. Spelaren leder upp till tre hjältar på en hexkarta, tar städer, köper trupper för städernas guld, samlar bitar av en skattkarta och möter en till tre datorstyrda furstar eller andra människor. Fyra riken att välja mellan: människor, dvärgar, odöda och alver, med egna trupper. Alla förflyttningar och strider sker samtidigt. Målad vektorgrafik i vinrött och mässing. Påminner om Warlords, King's Bounty och Heroes of Might and Magic.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="typsnitt/typsnitt.css">
@@ -325,15 +325,15 @@ async function fragorna(k, bara) { // ger antalet frågor
 }
 async function skorden(k) {
   const ny = await k.tur(); if (k !== K) return; if (k.fler) { anim = null; V = K.V; redraw(); } if (k.fler) { egna = {rader:ny.slut ? [] : uppRapport(foreVal), lamnat:lamnade}; lamnade = []; report = serverrapport(ny.rapport); } else { report = ny.rapport; if (!ny.slut) report.unshift(...uppRapport(foreVal)); }
-  if (ny.slut) { if (!k.fler) save(); return slutet(k, ny.slut); }
+  if (ny.slut) { if (!k.fler) save(); if (k.ensam) await segerskarm(k); return k === K ? slutet(k, ny.slut) : undefined; } /* mot datorn finns tid att se sin sista seger före slutskärmen */
   startPlan(); if (k.fler) segerskarm(k); const f = fyndval(k); if (!k.fler) await f; /* slingan får inte vänta på svaret när servern går vidare av sig själv */
 }
 // partiet är slut. Det ligger kvar sparat tills spelaren går till startskärmen, så att resultatet går att se igen om sidan laddas om
 async function slutet(k = K, slut = S.win) {
   if (!k.fler) { k.V = Array(N).fill(1); S.seen[jag].fill(1); } V = k.V; phase = 'over'; const p = slut.p, w = p === jag; window.Ljud?.slut(w); panel(); redraw();
     const how = txt(`vinst.${slut.how}.${w ? 'jag' : 'annan'}`, {vem:furste(p), n:E.goal(S)});
-    const klart = () => { if (k !== K) return; k.glom(); tillStart(); }; stangDialog(); natRita(); if (window.Slutvy && await new Promise(ok => Slutvy.visa({S, E, tittare:jag, ...(k.fler ? {namn:p => p !== jag && spelarnamn(p) ? furste(p) : lord(p)} : {}), nyttText:txt('slut.tillstart'), nytt:() => ok(true)}).catch(e => { console.warn('Slutskärmen gick inte att öppna.', e.message); ok(false); }))) return klart();
-    if (await dialog(`<h2>${txt(w ? 'vinst.jag' : 'vinst.annan')}</h2><p>${how}</p>${S.players.map((x, k) => `<div class="lord"><i style="background:${COL[x.fac][0]}"></i><b>${furste(k)}</b><span>${tally(k)}</span></div>`).join('')}<button class="go" data-v="1">${txt('slut.tillstart')}</button>`) != null) klart();
+    const klart = () => { if (k !== K) return; k.glom(); tillStart(); if (k.ensam) flerspel.nytt(); }; stangDialog(); natRita(); if (window.Slutvy && await new Promise(ok => Slutvy.visa({S, E, tittare:jag, ...(k.fler ? {namn:p => p !== jag && spelarnamn(p) ? furste(p) : lord(p)} : {}), nyttText:txt(k.ensam ? 'start.nytt' : 'slut.tillstart'), nytt:() => ok(true)}).catch(e => { console.warn('Slutskärmen gick inte att öppna.', e.message); ok(false); }))) return klart();
+    if (await dialog(`<h2>${txt(w ? 'vinst.jag' : 'vinst.annan')}</h2><p>${how}</p>${S.players.map((x, k) => `<div class="lord"><i style="background:${COL[x.fac][0]}"></i><b>${furste(k)}</b><span>${tally(k)}</span></div>`).join('')}<button class="go" data-v="1">${txt(k.ensam ? 'start.nytt' : 'slut.tillstart')}</button>`) != null) klart();
 }
 
 // ---- strider: alla bräden går i takt. stridsvy.js ritar i stil C, bDraw är reserv om bilderna inte går att ladda
@@ -581,7 +581,7 @@ function planlage() {
 let segerStang = null; const stangSeger = () => { if (segerStang) segerStang(); };
 async function segerskarm(k) {
   const r = k.tagSeger(); if (!r || !window.Segervy) return; stangSeger(); stangDialog(); let min = null;
-  const p = Segervy.visa(r, {pic:(c, t, f) => pic(c, t, [f, f]), yttre:f => { segerStang = min = f; }}); document.querySelector('.sv').classList.add('fler'); segerTid(); natRita(); await p; if (segerStang === min) segerStang = null; natRita();
+  const p = Segervy.visa(r, {pic:(c, t, f) => pic(c, t, [f, f]), yttre:f => { segerStang = min = f; }}); if (medandra()) { document.querySelector('.sv').classList.add('fler'); segerTid(); } natRita(); await p; if (segerStang === min) segerStang = null; natRita();
 }
 function segerTid() { const f = document.querySelector('.sv footer'), n = phase === 'over' || K.nat.lage !== 'pa' ? Infinity : kvarTid(); if (!f) return; let e = f.querySelector('.sv-tid'); if (!e) { e = document.createElement('b'); e.className = 'sv-tid'; e.setAttribute('aria-hidden', 'true'); f.append(e); } e.textContent = tidText(n); }
 function folj(k) {
@@ -666,7 +666,7 @@ async function lamna() {
 // Escape stänger reglerna och frågan om att lämna. Tiden går, så det ska gå fort att komma tillbaka till kartan
 addEventListener('keydown', e => { const d = $('dlg'), b = e.key === 'Escape' && K && K.fler && !d.hidden && d.querySelector('[data-v=lamna],#lamnaRub') && d.querySelector('.go'); if (b) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); } }, true);
 setInterval(() => {
-  if (!K || !K.fler) return; if (segerStang && /^(plan|vantar)$/.test(phase) && kvarTid() <= 1) stangSeger(); if (segerStang) segerTid(); natRita(); const n = dlgFrist == null ? null : Math.ceil((dlgFrist - performance.now()) / 1000), d = $('dlgTid');
+  if (!K || !K.fler) return; if (segerStang && /^(plan|vantar)$/.test(phase) && kvarTid() <= 1) stangSeger(); if (segerStang && medandra()) segerTid(); natRita(); const n = dlgFrist == null ? null : Math.ceil((dlgFrist - performance.now()) / 1000), d = $('dlgTid');
   if (n != null) { if (n <= 0) stangDialog(); else if (d) d.textContent = tidText(n); }
   const x = F && !F.busy && !F.auto && F.L[0]; if (x && !x.b.done && K.finnsRunda(x.b.i)) bRun(true); else if (x && x.ctl && !x.b.done && kvarTid() <= 1 && (Object.keys(x.set).length || x.ord.spell)) bRun(); // har spelaren rört något gäller det som är satt, annars datorns förslag
 }, 250);
@@ -705,7 +705,7 @@ function start(old) {
   $('s2').onclick = () => flerspel.nytt(); $('s3').onclick = () => { help(true); poster(); };
   return new Promise(r => { $('s1').onclick = () => { $('start').hidden = true; r(); }; });
 }
-const open = (k, mala) => { if (K) K.stang(); rivStrid(); stangDialog(); stangSeger(); Handel.nytt(); K = k; ({S, E, jag} = k); ({W, H, N} = E); report = k.rapport; anim = null; if (k.fler) folj(k); $('bClock').hidden = medandra(); document.body.dataset.fler = +!!k.fler; natRita(); fit(); cam.s = startS(); if (!malad()) drawTerr(); startPlan(); const h = E.heroes(S, jag)[0], i = h ? h.i : K.hem; karta.till(i, true); if (malad()) mala ? MK.oppna(S, jag, i) : MK.hamta().catch(() => {}); slinga(k); return h; };
+const open = (k, mala) => { if (K) K.stang(); rivStrid(); stangDialog(); stangSeger(); Handel.nytt(); K = k; ({S, E, jag} = k); ({W, H, N} = E); report = k.rapport; anim = null; if (k.fler) folj(k); $('bClock').hidden = medandra(); document.body.dataset.fler = +medandra(); natRita(); fit(); cam.s = startS(); if (!malad()) drawTerr(); startPlan(); const h = E.heroes(S, jag)[0], i = h ? h.i : K.hem; karta.till(i, true); if (malad()) mala ? MK.oppna(S, jag, i) : MK.hamta().catch(() => {}); slinga(k); return h; };
 async function begin(d) {
   if (d) open(Koppling.lokal({S:d.S, rapport:d.report || [], jag:d.jag || 0}), true);
   if (!S || K.fler) { open(Koppling.lokal({S:Engine.newGame((Date.now() % 2147483647) | 0)})); K.glom(); } // bara en bakgrund till startskärmen

@@ -4,11 +4,11 @@
 //   node bygg.mjs sida <ny mapp>   bygger och kontrollerar, och gör sedan sidan (deploy/sida.mjs, kräver FURSTBANE_SERVER)
 //   node bygg.mjs paket <fil.tgz>  bygger och kontrollerar, och packar sedan servern (deploy/packa.sh)
 // Byggda filer, som ligger i git och aldrig ändras för hand:
-//   spel/engine.js          sidans motor, ett vanligt skript: window.Engine, och module.exports i Node. Ensamspelet och flerspelet använder samma fil
+//   spel/engine.js          sidans motor, ett vanligt skript: window.Engine, och module.exports i Node. 
 //   spel/flermotor.js       samma fil under det namn som sidan före protokoll 5 ibland hämtar motorn med. En sådan sida som ligger öppen när den nya läggs ut får då beskedet att spelet har uppdaterats, i stället för att servern är nere. Tas bort i utläggningen efter
 //   motor/bygge/engine.mjs  serverns motor, samma kod som ES-modul. Den rör inte globalThis
 //   delat/par.ts            vilken klient servern hör ihop med, skriven av deploy/par.mjs
-// Typerna stryks och resten är oförändrat, så radnumren är desamma i alla tre motorfilerna. Kräver Node 22.13, 23.2 eller nyare.
+// Typerna stryks och resten är oförändrat, så radnumren är desamma i alla fyra motorfilerna. Kräver Node 22.13, 23.2 eller nyare.
 import * as modul from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

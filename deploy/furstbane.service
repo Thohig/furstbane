@@ -10,13 +10,13 @@ StartLimitBurst=20
 
 [Service]
 WorkingDirectory=/opt/furstbane/aktuell
-# Uppmätt med 40 partier och 300 förbindelser: högst 92 MB heap och 215 MB i allt (heap 160). Under 128 blir städningen dyr.
+# Uppmätt med 40 partier, 80 mot datorn, 280 sparade filer och 296 förbindelser: högst 134 MB heap och 292 MB i allt. Under 128 blir städningen dyr.
 ExecStart=/usr/bin/node --max-old-space-size=192 /opt/furstbane/aktuell/server/index.js
 # Bara 127.0.0.1: Caddy skickar /furstbane* hit. WebSocket godtas bara från spelets sida.
 Environment=FURSTBANE_HOST=127.0.0.1
 Environment=FURSTBANE_PORT=8804
 Environment=FURSTBANE_ORIGINS=https://thohig.github.io
-# Partierna, en fil var, högst 200 filer och 60 MB (delat/tal.ts).
+# Partierna, en fil var: högst 200 filer och 60 MB med flera människor, och 200 filer och 40 MB mot datorn (delat/tal.ts).
 StateDirectory=furstbane
 StateDirectoryMode=0700
 Environment=FURSTBANE_DATA=/var/lib/furstbane
