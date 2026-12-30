@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="sv"><meta charset="utf-8"><title>Insyn i partiet</title>
+<style>
+body{margin:0;font:14px/1.4 system-ui,sans-serif;display:grid;grid-template:auto 1fr/22rem 1fr;height:100vh}
+header{grid-column:1/3;padding:.5rem;border-bottom:1px solid #999;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+#rader{overflow:auto;border-right:1px solid #999;margin:0;padding:0;list-style:none}
+#rader button{display:block;width:100%;text-align:left;border:0;background:none;padding:.2rem .5rem;font:12px/1.3 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rader button[aria-current]{background:#cde}#rader .fel{color:#b00}
+main{overflow:auto;display:grid;grid-template-columns:1fr 1fr;align-content:start}
+section{padding:.5rem;overflow:auto;min-width:0}section.hel{grid-column:1/3;border-bottom:1px solid #999}
+h2{font-size:15px;margin:0 0 .3rem}pre{font:12px/1.35 ui-monospace,monospace;margin:0}input:not([type]),input[inputmode]{width:6rem}#larm{color:#b00;white-space:pre-wrap;flex-basis:100%}
+</style>
+<header>
+<label>Band <select id="band"></select></label>
+<button data-at="-1">Bakåt ett steg</button><button data-at="1">Framåt ett steg</button><button id="sist">Sista</button>
+<label><input type="checkbox" id="folj" checked> följ med</label>
+<label>Spelare <select id="spelare"></select></label>
+<form id="ftur"><label>Till tur <input name="v" inputmode="numeric"></label></form>
+<form id="frunda"><label>Till runda <input name="v" inputmode="numeric"></label></form>
+<form id="ford"><label>Till händelse <input name="v" placeholder="marsch, fel …"></label></form>
+<label>Jämför med steg <input id="mot" placeholder="förra"></label><div id="larm"></div>
+</header>
+<ul id="rader"></ul>
+<main><section class="hel"><h2 id="hs">Skillnad</h2><pre id="skillnad"></pre></section><section><h2>Hela läget</h2><pre id="hela"></pre></section><section><h2 id="hp">Spelaren ser</h2><pre id="ser"></pre></section></main>
+<script>
+const $ = i => document.getElementById(i), fraga = (vad, o = {}) => fetch(vad + '?' + new URLSearchParams(o)).then(async r => { if (!r.ok) throw new Error(await r.text()); return r.json(); });
+let L = [], nu = -1, band = '', senaste = 0;
+const larm = t => { $('larm').textContent = t || ''; };
+async function visa(n) {
+  if (!L.length) return; nu = Math.max(0, Math.min(L.length - 1, n)); const jag = ++senaste, x = await fraga('steg', {b:$('band').value, n:nu, p:$('spelare').value || 0, mot:$('mot').value}); if (jag !== senaste) return;
+  $('hela').textContent = x.hela; $('ser').textContent = x.spelare; $('skillnad').textContent = x.skillnad; $('hs').textContent = `Steg ${x.n}: ${L[x.n].text}. Skillnad mot steg ${x.mot}`; $('hp').textContent = `Spelare ${$('spelare').value || 0} ser`;
+  document.querySelector('#rader [aria-current]')?.removeAttribute('aria-current'); const k = $('rader').children[nu]?.firstChild; if (k) { k.setAttribute('aria-current', 'true'); k.scrollIntoView({block:'nearest'}); }
+}
+function ga(n) { $('folj').checked = false; return visa(n).catch(e => larm(e.message)); }
+async function hamta() {
+  const {filer} = await fraga('lista'), sel = $('band'); if (sel.children.length !== filer.length) { const v = sel.value; sel.replaceChildren(...filer.map((f, k) => new Option(f, k))); sel.value = v || filer.length - 1; }
+  if (sel.value !== band) { band = sel.value; L = []; nu = -1; $('rader').replaceChildren(); }
+  const x = await fraga('rader', {b:band, fran:L.length}); larm([x.tomt, x.oklart, x.forsta && 'Uppspelningen skiljer sig: ' + x.forsta].filter(Boolean).join('\n'));
+  if (x.manniskor && $('spelare').children.length !== x.manniskor.length) $('spelare').replaceChildren(...x.manniskor.map(p => new Option(p, p)));
+  for (const r of x.rader) { L.push(r); const li = document.createElement('li'), b = document.createElement('button'); b.textContent = `${r.n}  t${r.tur} ${r.fas}${r.runda ? ' r' + r.runda : ''}  ${r.text}`; b.title = r.text + '\nkontrollsumma ' + r.summa; if (r.fel || !r.stammer) b.className = 'fel'; b.onclick = () => ga(r.n); li.append(b); $('rader').append(li); }
+  if (nu < 0 || x.rader.length && $('folj').checked) await visa(L.length - 1);
+}
+document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => ga(nu + +b.dataset.at)); $('sist').onclick = () => { $('folj').checked = true; visa(L.length - 1); }; $('spelare').onchange = $('mot').onchange = () => visa(nu);
+const form = (id, f) => { $(id).onsubmit = async e => { e.preventDefault(); const n = await f(e.target.elements.v.value); if (n == null || n < 0) larm('Hittades inte på bandet'); else ga(n); }; };
+form('ftur', v => L.findIndex(r => r.tur >= +v)); form('frunda', v => L.findIndex((r, k) => k > nu && r.fas === 'strid' && r.runda >= +v)); form('ford', async v => (await fraga('hitta', {b:band, n:nu, ord:v})).n);
+addEventListener('keydown', e => { if (/INPUT|SELECT/.test(e.target.tagName)) return; const at = {ArrowLeft:-1, ArrowRight:1}[e.key]; if (at) { e.preventDefault(); ga(nu + at); } });
+(async () => { for (;;) { try { await hamta(); } catch (e) { larm('Verktyget svarar inte: ' + e.message); } await new Promise(r => setTimeout(r, 1000)); } })();
+</script>

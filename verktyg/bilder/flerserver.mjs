@@ -1,12 +1,12 @@
 // Den lokala servern bakom flerspelets skärmar. Startas av fler.js, en process per bild, med versionens egen serverkod:
-//   fork('flerserver.mjs', [mappen med server/ och delat/, vilken uppställning])
+//   fork('flerserver.mjs', [mappen med server/ och delat/, vilken uppställning, en modul som bygger partifabriken i stället (felsökningsläget)])
 // Lyssnar bara på den egna datorn, på en ledig port. Inget sparas och ingen annan server kontaktas.
 // Tiden står still tills verktyget flyttar fram den, precis som i sidan, och slumpen är fast. Därför blir varje bild likadan.
 import { createRequire, syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const [rot, vilken] = process.argv.slice(2), hamta = f => import(pathToFileURL(join(rot, f)).href);
+const [rot, vilken, omslag] = process.argv.slice(2), hamta = f => import(pathToFileURL(join(rot, f)).href);
 process.on('disconnect', () => process.exit(0));
 
 // ---- tiden: allt som servern räknar på går genom de här, innan dess kod läses in
@@ -28,7 +28,8 @@ const aktaByte = crypto.randomBytes; crypto.randomBytes = (n, f) => f ? aktaByte
 
 const {starta} = await hamta('server/index.ts'), {nyFabrik} = await hamta('server/parti.ts'), {borjaTur} = await hamta('server/lage.ts'), {Minneslager} = await hamta('server/lager.ts'), {nyKlocka} = await hamta('server/klocka.ts'), {Slump} = await hamta('server/slump.ts'), {TIDER, GRANSER} = await hamta('delat/tal.ts'), {Engine} = await hamta('delat/motor.ts');
 const logg = []; let partinyckel = 0;
-const fabrik = nyFabrik({klocka:nyKlocka(t => logg.push(t)), tider:TIDER, granser:GRANSER, logg:t => logg.push(t), lager:new Minneslager(), nyckel:() => crypto.createHash('sha256').update('bild' + partinyckel++).digest('hex'), datum:() => 1_800_000_000_000 + nu});
+const bygg = omslag ? (await import(pathToFileURL(omslag).href)).default(rot) : nyFabrik;
+const fabrik = (await bygg)({klocka:nyKlocka(t => logg.push(t)), tider:TIDER, granser:GRANSER, logg:t => logg.push(t), lager:new Minneslager(), nyckel:() => crypto.createHash('sha256').update('bild' + partinyckel++).digest('hex'), datum:() => 1_800_000_000_000 + nu});
 // pulsen går över nätet på riktigt medan tiden hoppar fram, så ett sent svar får inte räknas som en bruten förbindelse
 const srv = await starta({fabrik:vilken === 'gammal' ? {...fabrik, ver:fabrik.ver + 1} : fabrik, port:0, lokalt:true, granser:{obesvaradePing:1e9, nyaPerMinut:1e6, httpPerMinut:1e6, skapadePerTimme:1e6}, logg:t => logg.push(t)}), hall = srv.hall;
 
