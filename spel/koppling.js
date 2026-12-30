@@ -378,7 +378,7 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
     stang() { if (stangd) return; stangd = true; clearInterval(klocka); clearTimeout(timer); clearTimeout(osaker); slapp(); vantare = []; },
   };
   motor().then(m => { M = m; anslut(); }, async e => { // en äldre engine.js ur webbläsarens cache: hämta den nya förbi cachen, annars kan omladdningen ge den gamla igen
-    console.warn(e.message); try { await fetch('engine.js', {cache:'reload'}); } catch (e) {} if (!stangd) laddaOm();
+    console.warn(e.message); try { await fetch(document.querySelector('script[src^="engine.js"]')?.src ?? 'engine.js', {cache:'reload'}); } catch (e) {} if (!stangd) laddaOm();
   });
   return K;
 }
