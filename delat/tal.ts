@@ -19,6 +19,8 @@ export const TIDER = {
   ensamEfterSlut: 5 * MIN,
   slutSparas: TIM,
   pausatSparas: 7 * DYGN,
+  /** händelseloggen för ett parti som är slut, från den sista raden. Städas en gång i timmen, och ska aldrig bli äldre än 7 dygn räknat från slutet */
+  handelserSparas: 7 * DYGN - 3 * TIM,
   langstaParti: 12 * TIM,
   igen: 5 * S,
   /** så länge får en order vänta på att sparas */
@@ -54,6 +56,8 @@ export const GRANSER = {
   // ensammaPerAdress: sparade, också de som pågår. ensamPagaendePerAdress: de som pågår, så att några få adresser inte kan ta alla platser
   ensamStartadePerTimme: 20, ensammaPerAdress: 20, ensamPagaendePerAdress: 6,
   ensamFiler: 200, ensamFilerByte: 40 << 20,
+  // händelseloggarna, vid sidan av partiernas filer. Är de fulla försvinner de äldsta avslutade, sedan de som har vilat längst. Spelet märker inget
+  handelserPerParti: 512 << 10, handelserByte: 40 << 20,
 };
 
 export type Tider = typeof TIDER;

@@ -72,10 +72,10 @@ export async function spelsida({ rot, port, plats = null, lage = null, tips = fa
 // ---- insynen
 /** Banden som visas läses från filerna, även medan partiet pågår. v är versionen de spelas upp i */
 export class Insyn {
-  constructor(v, filer) { this.v = v; this.filer = filer; this.lasta = new Map(); }
+  constructor(v, filer, las = lasBand) { this.v = v; this.filer = filer; this.las = las; this.lasta = new Map(); }
   band(k) {
     const fil = this.filer()[k]; if (!fil) return null; const { size } = statSync(fil); let x = this.lasta.get(fil); if (x?.size === size) return x;
-    const b = lasBand(fil), oklart = b.steg.at(-1)?.ofullstandigt ? b.steg.pop() : null;
+    const b = this.las(fil), oklart = b.steg.at(-1)?.ofullstandigt ? b.steg.pop() : null;
     if (!x) x = { u: new Uppspelare(this.v, b) }; else x.u.bandet = b; x.size = size; x.oklart = oklart; this.lasta.set(fil, x); return x;
   }
   svar(vad, q) {

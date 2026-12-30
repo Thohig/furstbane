@@ -1,6 +1,7 @@
 // Ett parti i önskat läge: nytt och framspelat av datorn, serverns sparade fil, ett gammalt parti ur webbläsaren eller ett band.
 import { existsSync, readFileSync } from 'node:fs';
 import { Band, Levande, beskriv, kopia, lasBand } from './band.mjs';
+import { arLogg, lasLogg } from './logg.mjs';
 import { sha } from './version.mjs';
 
 export const RIKEN = ['kungariket', 'bergariket', 'dodsriket', 'skogsriket'];
@@ -62,10 +63,10 @@ export function stopp({ steg, tur, runda, handelse }) {
 /** händelsen är ett ord ur stegets beskrivning, sorten på ett meddelande som skickades, eller fel */
 export const passar = (r, ord) => (ord === 'fel' ? !!r.fel : beskriv(r.e).includes(ord) || (r.ut ?? []).some(([, t]) => t.startsWith(`{"t":"${ord}"`)));
 
-/** Vad är det för fil? Svarar {slag: 'band' | 'server' | 'webblasare', x} */
+/** Vad är det för fil? Svarar {slag: 'band' | 'logg' | 'server' | 'webblasare', x} */
 export function lasFil(fil) {
   if (!existsSync(fil)) throw new Error(`filen finns inte: ${fil}`);
-  const text = readFileSync(fil, 'utf8'); if (/^\{"felsok":/.test(text)) return { slag: 'band', x: lasBand(fil) };
+  const text = readFileSync(fil, 'utf8'); if (/^\{"felsok":/.test(text)) return { slag: 'band', x: lasBand(fil) }; if (arLogg(fil, text)) return { slag: 'logg', x: lasLogg(fil) };
   let x; try { x = JSON.parse(text); if (typeof x === 'string') x = JSON.parse(x); } catch { throw new Error('filen är varken ett band eller JSON'); }
   if (x?.nyckel && x.l?.S && x.platser) return { slag: 'server', x };
   if (x?.S?.players && x.S.map) return { slag: 'webblasare', x };
@@ -95,7 +96,7 @@ export function webbHuvud(v, { S: gammal, jag = 0 }, { fro = 1, tider = v.TIDER 
 }
 /** ett band som börjar som ett annat och går vidare därifrån */
 export function fortsatt(v, { huvud, steg }, till, val) {
-  const { felsok: _, gjord: _g, version: _v, ...h } = huvud, l = new Levande(v, h, val); let b = till && till(l.band.resultat, steg[0], l.band);
+  const { felsok: _, gjord: _g, version: _v, logg: _l, ...h } = huvud, l = new Levande(v, h, val); let b = till && till(l.band.resultat, steg[0], l.band);
   if (!b) for (const s of steg.slice(1)) { if (!s) break; const r = l.kor(s.e, s.nu); if (till && r && till(r, s, l.band)) { b = true; break; } }
   if (till && !b) throw new Error(`bandet når aldrig dit. Det slutar i tur ${l.band.d.l.S.turn}, steg ${l.band.n}`);
   return l;

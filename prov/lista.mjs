@@ -102,6 +102,9 @@ export const PROV = [
 
   { namn: 'verktyg-prova', grupp: 'verktyg', sek: 15, snabb: true, kor: [...TEST, 'prov/verktyg/prova.prov.mjs'] },
   { namn: 'verktyg-felsok', grupp: 'verktyg', sek: 25, karnor: 2, kor: [...TEST, 'prov/verktyg/felsok.prov.mjs'] },
+  { namn: 'verktyg-handelser', grupp: 'verktyg', sek: 90, karnor: 2, kor: [...TEST, 'prov/verktyg/handelser.prov.mjs'] },
+  // 240 partier med människor, avbrott, krascher och omstarter, uppspelade ur serverns händelselogg
+  ...[0, 1, 2, 3].map(k => ({ namn: `verktyg-handelser-parti-${k + 1}`, grupp: 'verktyg', sek: 100, miljo: { FRO: `${1 + k * 1000}`, ANTAL: '60' }, kor: [...TEST, 'prov/verktyg/handelser-parti.prov.mjs'] })),
   { namn: 'verktyg-lagg-ut', grupp: 'verktyg', sek: 60, kor: [...TEST, 'prov/verktyg/lagg-ut.prov.mjs'] },
 
   ...webb, ...lika,
@@ -121,9 +124,10 @@ export const REGLER = [
   // [filer, prov, varför]
   [/^(rapporter|artefakter|blender|koncept)\/|^LICENSE$|^\.gitignore$|\.md$/, [], 'text och bildverkstad: inget av det körs'],
   [/^motor\/prov\//, ['motor'], 'motorns egna prov'],
-  [/^(motor\/|spel\/engine\.js$|delat\/par\.ts$)/, ['motor', 'server', 'typer', 'texter', 'utlaggning', 'webb', 'verktyg-felsok'], 'reglerna: allt bygger på dem'],
-  [/^(server|delat)\//, ['server', 'typer', 'utlaggning', 'webb', 'verktyg-felsok'], 'servern, och det den delar med klienten'],
-  [/^(verktyg\/felsok(\/|\.mjs$)|prov\/verktyg\/felsok\.prov\.mjs$|prov\/webb\/felsok\.py$)/, ['verktyg-felsok', 'webb-felsok', 'ut-sidflode'], 'felsökningsläget, som inte får följa med ut'],
+  [/^(motor\/|spel\/engine\.js$|delat\/par\.ts$)/, ['motor', 'server', 'typer', 'texter', 'utlaggning', 'webb', 'verktyg-felsok', 'verktyg-handelser'], 'reglerna: allt bygger på dem'],
+  [/^(server|delat)\//, ['server', 'typer', 'utlaggning', 'webb', 'verktyg-felsok', 'verktyg-handelser'], 'servern, och det den delar med klienten'],
+  [/^prov\/verktyg\/(handelser.*|loggparti)\.mjs$/, ['verktyg-handelser'], 'proven av händelseloggen'],
+  [/^(verktyg\/felsok(\/|\.mjs$)|prov\/verktyg\/felsok\.prov\.mjs$|prov\/webb\/felsok\.py$)/, ['verktyg-felsok', 'verktyg-handelser', 'webb-felsok', 'ut-sidflode'], 'felsökningsläget, som inte får följa med ut'],
   [/^prov\/webb\//, ['webb', 'typer'], 'webbläsarproven. De tre som är gemensamma används av alla de andra'],
   [/^verktyg\/bilder\/(skarmar|fler|fanga|lagebygge)\.js$|^verktyg\/bilder\/(flerserver\.mjs|lagen\/.*)$/, ['webb-felsok'], 'bildverktygets skärmar, som felsökningsläget också använder'],
   [/^(prov\/verktyg\/|prov\/lista\.mjs$|prova\.mjs$|lagg-ut\.mjs$|deploy\/lagg-ut\.mjs$)/, ['verktyg', 'ut-halsa'], 'de här kommandona'],

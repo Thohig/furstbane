@@ -31,6 +31,8 @@ Ett prov som hänger stoppas. De korta får åtta gånger sin vanliga tid och mi
 
 **Nytt prov eller ny fil:** tabellerna står i `prov/lista.mjs`, överst hur ett prov beskrivs och nederst vilka filer som berör vad. En fil i `prov/` som slutar på `.prov.ts` är med av sig själv. En ändrad fil som inte passar någon rad ger alla prov.
 
+**Serverns händelselogg** provas av `prov/verktyg/handelser.prov.mjs` (det personliga, taken, disken, trasiga filer, versionerna, hämtningen med ett låtsat ssh) och `handelser-parti.prov.mjs`, 240 slumpade partier med avbrott, krascher och omstarter som ska spelas upp till samma slut. `HANDELSER=0` i `prov/matning.ts` mäter servern utan loggen.
+
 ### Webbläsarproven, `prov/webb/`
 
 | Fil | Provar |

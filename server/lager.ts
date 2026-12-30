@@ -90,6 +90,8 @@ export class Fillager implements Lager {
   private poster = new Map<string, { byte: number; andrad: number; vilar: boolean; ensam: boolean }>();
   kasta = (id: string): void => this.bort(id);
   constructor(val: Lagerval) { this.val = val; mkdirSync(val.mapp, { recursive: true, mode: 0o700 }); }
+  /** de partier som har en fil */
+  get finns(): ReadonlySet<string> { return new Set(this.poster.keys()); }
   private fil(id: string, slut = 'json'): string { return `${this.val.mapp}/${id}.${slut}`; }
 
   las(id: string): string | null { try { return readFileSync(this.fil(id), 'utf8'); } catch { return null; } }

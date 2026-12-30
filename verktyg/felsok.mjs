@@ -4,19 +4,23 @@ import { execFile, fork } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { beskriv, inspelande, Levande, spela } from './felsok/band.mjs';
-import { helaText, skiljerText, skillnadText, spelarText, Uppspelare } from './felsok/insyn.mjs';
+import { Band, beskriv, foljare, inspelande, Levande, spela } from './felsok/band.mjs';
+import { helaText, skiljerText, skillnadText, spelarText, tabell, Uppspelare } from './felsok/insyn.mjs';
 import { fortsatt, harStrid, lasFil, nyttHuvud, RIKEN, serverHuvud, sidnyckel, spelaFram, stopp, vantarPa, webbHuvud } from './felsok/lage.mjs';
-import { hamta, ROT } from './felsok/version.mjs';
+import { bandAv, grupper, loggtext } from './felsok/logg.mjs';
+import { hamta, hittaCommit, ROT } from './felsok/version.mjs';
+import { kontrollsumma } from '../server/handelser.ts';
 
 const HJALP = `node verktyg/felsok.mjs [vad] [val]      körs bara på den egna datorn
 
   (inget)           ett nytt parti, spelat fram av datorn, som går att spela vidare
-  oppna <fil>       samma sak med ett sparat parti: ett band, serverns fil eller ett parti ur webbläsaren
-  kolla <fil>       spelar upp bandet och säger första steget som inte blir likadant
+  oppna <fil>       samma sak med ett sparat parti: ett band, serverns logg eller fil, eller ett parti ur webbläsaren
+  kolla <fil>       spelar upp bandet eller serverns logg och säger första steget som inte blir likadant
   visa <fil>        skriver ut läget vid ett steg: hela, det spelaren ser och vad som ändrades
   insyn <fil>       samma sak som en sida, där det går att stega framåt och bakåt
   skarmar           namnen på skärmarna
+  partier           partierna på servern, genom ssh. Ändrar inget där
+  hamta <parti>     ett partis logg och fil från servern till ut/felsok/partier, genom ssh
 
 Nytt parti:
   --tur <n>         börja i den turen          --strid            börja i en strid som du styr, tidigast i --tur
@@ -34,6 +38,10 @@ Vart på bandet (oppna och visa):
   --server          (oppna) ett gammalt parti ur webbläsaren blir ett parti på servern i stället
 Insyn:
   --spelare <n>     vems vy                    --mot-steg <n>     jämför med ett annat steg än det förra
+Serverns logg (<partiet>.handelser):
+  --del <n>         vilken del, när flera versioner av servern har skrivit i den. Annars den som koden här hör till
+Servern (partier och hamta):
+  --vard <namn>     det du skriver efter ssh, annars FURSTBANE_SSH. Skrivs aldrig ut eller sparas
 Allmänt:
   --version <V>     en commit eller en mapp i stället för den här mappen
   --mot <V>         (kolla) en andra version, som skillnaden visas mot, värde för värde
@@ -42,7 +50,7 @@ Allmänt:
   --ut <mapp>       banden (förvalt ut/felsok, som git inte tar med)
 
 Koder: 0 klart och lika. 1 något skiljer sig, gav fel eller hängde sig. 2 kommandot eller filen var fel.`;
-const MED = ['tur', 'rike', 'furstar', 'manniskor', 'langd', 'fro', 'skarm', 'sprak', 'storlek', 'steg', 'runda', 'handelse', 'spelare', 'mot-steg', 'version', 'mot', 'tak', 'fran', 'ut'], UTAN = ['strid', 'utan-klocka', 'tips', 'enkel', 'oppna', 'server', 'hjalp', 'help'];
+const MED = ['tur', 'rike', 'furstar', 'manniskor', 'langd', 'fro', 'skarm', 'sprak', 'storlek', 'steg', 'runda', 'handelse', 'spelare', 'mot-steg', 'version', 'mot', 'tak', 'fran', 'ut', 'del', 'vard'], UTAN = ['strid', 'utan-klocka', 'tips', 'enkel', 'oppna', 'server', 'hjalp', 'help'];
 class Fel extends Error {}
 
 export function argument(a) {
@@ -52,22 +60,35 @@ export function argument(a) {
     if (UTAN.includes(k) && !r.length) o[k] = true; else if (MED.includes(k)) { const x = r.length ? r.join('=') : a[++i]; if (x === undefined || !r.length && x.startsWith('--')) throw new Fel(`--${k} behöver ett värde`); o[k] = x; } else throw new Fel(`okänt val: --${k}`);
   }
   const tal = (k, min, max) => { if (o[k] === undefined) return; const n = Number(o[k]); if (!Number.isInteger(n) || n < min || n > max) throw new Fel(`--${k} ska vara ett tal från ${min} till ${max}`); o[k] = n; };
-  tal('tur', 1, 99); tal('furstar', 2, 4); tal('manniskor', 1, 4); tal('fro', 0, 1e9); tal('steg', 0, 1e6); tal('runda', 0, 99); tal('spelare', 0, 3); tal('mot-steg', 0, 1e6); tal('tak', 1, 3600); tal('fran', 0, 1e6);
+  tal('tur', 1, 99); tal('furstar', 2, 4); tal('manniskor', 1, 4); tal('fro', 0, 1e9); tal('steg', 0, 1e6); tal('runda', 0, 99); tal('spelare', 0, 3); tal('mot-steg', 0, 1e6); tal('tak', 1, 3600); tal('fran', 0, 1e6); tal('del', 1, 999);
   if (o.rike !== undefined) { const r = RIKEN.indexOf(o.rike.toLowerCase().replace(/ö/g, 'o')); o.rike = r >= 0 ? r : /^[0-3]$/.test(o.rike) ? +o.rike : (() => { throw new Fel(`--rike ska vara ${RIKEN.join(', ')} eller 0-3`); })(); }
   for (const [k, L] of [['langd', ['normal', 'kort']], ['sprak', ['sv', 'en']]]) if (o[k] !== undefined && !L.includes(o[k])) throw new Fel(`--${k} ska vara ${L.join(' eller ')}`);
   if (o.storlek !== undefined) { const m = /^(\d{3,4})x(\d{3,4})$/.exec(o.storlek); if (!m) throw new Fel('--storlek ska vara till exempel 390x844'); o.storlek = { id: o.storlek, w: +m[1], h: +m[2] }; }
   if ((o.manniskor ?? 1) > (o.furstar ?? 4)) throw new Fel('det kan inte vara fler människor än furstar');
-  const [vad = 'nytt', fil, ...mer] = ord; if (!['nytt', 'oppna', 'kolla', 'visa', 'insyn', 'skarmar'].includes(vad)) throw new Fel(`okänt: ${vad}`); if (mer.length) throw new Fel(`okänt: ${mer.join(' ')}`);
-  if (['oppna', 'kolla', 'visa', 'insyn'].includes(vad) !== !!fil) throw new Fel(fil ? `${vad} tar ingen fil` : `${vad} behöver en fil`);
+  const [vad = 'nytt', fil, ...mer] = ord; if (!['nytt', 'oppna', 'kolla', 'visa', 'insyn', 'skarmar', 'partier', 'hamta'].includes(vad)) throw new Fel(`okänt: ${vad}`); if (mer.length) throw new Fel(`okänt: ${mer.join(' ')}`);
+  if (['oppna', 'kolla', 'visa', 'insyn', 'hamta'].includes(vad) !== !!fil) throw new Fel(fil ? `${vad} tar ingen fil` : vad === 'hamta' ? 'hamta behöver partiets namn, ur listan från partier' : `${vad} behöver en fil`);
   // ett val som inte gör något ska inte se ut som att det gjorde det
-  const NYTT = ['strid', 'rike', 'furstar', 'manniskor', 'langd', 'fro'], VART = ['steg', 'runda', 'handelse'], SIDAN = ['sprak', 'storlek', 'tips', 'enkel', 'oppna'], far = { nytt: o.skarm ? ['skarm', 'sprak', 'storlek', 'oppna', 'enkel', 'version', 'ut'] : [...NYTT, 'tur', 'utan-klocka', ...SIDAN, 'version', 'ut'], oppna: [...VART, 'tur', 'server', 'utan-klocka', ...SIDAN, 'version', 'ut'], kolla: ['version', 'mot', 'tak', 'fran'], visa: [...VART, 'tur', 'spelare', 'mot-steg', 'version'], insyn: ['version', 'oppna'], skarmar: [] }[vad];
+  const NYTT = ['strid', 'rike', 'furstar', 'manniskor', 'langd', 'fro'], VART = ['steg', 'runda', 'handelse'], SIDAN = ['sprak', 'storlek', 'tips', 'enkel', 'oppna'], far = { nytt: o.skarm ? ['skarm', 'sprak', 'storlek', 'oppna', 'enkel', 'version', 'ut'] : [...NYTT, 'tur', 'utan-klocka', ...SIDAN, 'version', 'ut'], oppna: [...VART, 'tur', 'del', 'server', 'utan-klocka', ...SIDAN, 'version', 'ut'], kolla: ['version', 'mot', 'tak', 'fran', 'del'], visa: [...VART, 'tur', 'del', 'spelare', 'mot-steg', 'version'], insyn: ['version', 'oppna', 'del'], skarmar: [], partier: ['vard'], hamta: ['vard', 'ut'] }[vad];
   const fel = Object.keys(o).filter(k => !far.includes(k) && !/^hj?[ae]lp$/.test(k)); if (fel.length) throw new Fel(`${fel.map(k => `--${k}`).join(' och ')} går inte ihop med ${o.skarm ? '--skarm' : vad}`);
   return { vad, fil, ...o };
 }
 
 const sag = t => console.log(t), langsamt = tider => Object.fromEntries(Object.entries(tider).map(([k, x]) => [k, ['orderForsta', 'order', 'val', 'rundaForsta', 'runda', 'fraga', 'stridTak', 'fasEfterOmstart', 'brutenIStrid', 'pausUtanAnslutna'].includes(k) ? x * 1000 : x]));
 const oppna = adress => execFile(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [adress], () => {});
-const bandet = fil => { const f = lasFil(fil); if (f.slag !== 'band') throw new Fel('filen är inget band. Öppna den först med oppna, så spelas den in'); if (!f.x.steg[0]) throw new Fel('bandet är tomt'); return f.x; };
+/** bandet att spela upp. Ur serverns logg blir det den del som versionen hör till, annars den sista. tyst: utan att berätta om loggen */
+function bandet(o, v, tyst = false) {
+  const f = lasFil(o.fil); if (f.slag === 'logg') {
+    const G = grupper(f.x), dar = G.findLastIndex(g => v.koder.includes(g[0].kod)), k = o.del ? o.del - 1 : dar < 0 ? G.length - 1 : dar; if (!G[k]) throw new Fel(`loggen har ${G.length} ${G.length === 1 ? 'del' : 'delar'}`);
+    if (!tyst) { sag(loggtext(f.x, G, k, v.koder)); if (!v.koder.includes(G[k][0].kod)) { const c = hittaCommit(G[k][0].kod); sag(c ? `Versionen ${G[k][0].kod} är commiten ${c}.` : `Versionen ${G[k][0].kod} hittades inte bland de senaste commiterna här.`); } sag(''); }
+    return bandAv(f.x, G[k]);
+  }
+  if (f.slag !== 'band') throw new Fel('filen är inget band. Öppna den först med oppna, så spelas den in'); if (!f.x.steg[0]) throw new Fel('bandet är tomt'); return f.x;
+}
+/** partiets egen fil bredvid loggen: vid vilket steg sparades den? summor: stegens kontrollsummor */
+function motFilen(o, summor) {
+  const fil = o.fil.replace(/\.handelser$/, '.json'); if (fil === o.fil || !existsSync(fil)) return; const { slag, x } = lasFil(fil); if (slag !== 'server') return; const s = kontrollsumma(JSON.stringify({ ...x, marschtid: false }), x.platser), n = summor.lastIndexOf(s);
+  sag(n >= 0 ? `Partiets fil är läget efter steg ${n}${n === summor.length - 1 ? ', det sista' : ''}.` : `Partiets fil (tur ${x.l.S.turn}) är inte som något steg här. Den kan vara nyare än loggens sista sekund, eller höra till en annan del. Öppna den för sig: oppna ${basename(fil)}`);
+}
 let NR = 0; const bandnamn = () => `${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}-${process.pid}${NR++ ? `-${NR}` : ''}`;
 function utmapp(o) { const m = resolve(o.ut ?? join(ROT, 'ut/felsok')); mkdirSync(m, { recursive: true }); if (!o.ut) chmodSync(m, 0o700); return m; }
 /** städar när verktyget avbryts */
@@ -78,8 +99,8 @@ function partiet(v, o, fil) {
   const tider = o['utan-klocka'] ? langsamt(v.TIDER) : v.TIDER, fro = o.fro ?? 1;
   if (o.vad === 'oppna') {
     const { slag, x } = lasFil(o.fil), till = stopp(o);
-    if (slag === 'band') return fortsatt(v, x, till ?? stopp({ steg: x.steg.filter(s => s && !s.ofullstandigt).at(-1).n }), { fil });
-    if (till && slag === 'server') sag('Serverns fil har bara läget när den sparades, så dit går det inte att backa. Partiet öppnas där det är.');
+    if (slag === 'band' || slag === 'logg') { const y = slag === 'band' ? x : bandet(o, v); if (o['utan-klocka']) y.huvud.tider = tider; return fortsatt(v, y, till ?? stopp({ steg: y.steg.filter(s => s && !s.ofullstandigt).at(-1).n }), { fil }); }
+    if (slag === 'server' && existsSync(o.fil.replace(/\.json$/, '.handelser'))) sag('Bredvid filen ligger partiets logg. Med den går det att spela upp allt som hände.'); if (till && slag === 'server') sag('Serverns fil har bara läget när den sparades, så dit går det inte att backa. Partiet öppnas där det är.');
     return new Levande(v, slag === 'server' ? serverHuvud(v, x, { fro, tider }) : webbHuvud(v, x, { fro, tider }), { fil });
   }
   const till = b => b.d.l.S.turn >= (o.tur ?? 1) && (o.strid ? harStrid(b) : b.d.fas === 'order');
@@ -134,23 +155,27 @@ async function skarm(o) {
 
 /** Uppspelningen görs i en egen process, så att ett steg som aldrig blir klart går att avbryta och peka ut */
 async function kolla(o) {
-  const b = bandet(o.fil), barn = fork(fileURLToPath(import.meta.url), [], { env: { ...process.env, FELSOK_KOLLA: JSON.stringify(o) }, execArgv: ['--no-warnings'], stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+  const b = bandet(o, await hamta(o.version), true), barn = fork(fileURLToPath(import.meta.url), [], { env: { ...process.env, FELSOK_KOLLA: JSON.stringify(o) }, execArgv: ['--no-warnings'], stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
   let n = -1, vakt; const vakna = () => { clearTimeout(vakt); vakt = setTimeout(() => { const s = b.steg[n]; sag(n < 0 ? 'Uppspelningen kom aldrig igång.' : `HÄNGER SIG: steg ${n} (${beskriv(s.e)}) blev inte klart på ${o.tak ?? 20} sekunder.`); barn.kill('SIGKILL'); }, (o.tak ?? 20) * 1000); };
   vakna(); barn.on('message', m => { n = m.n; vakna(); }); process.exitCode = await new Promise(r => barn.on('exit', kod => { clearTimeout(vakt); r(kod ?? 1); }));
 }
 async function kollaHar(o) {
-  const b = bandet(o.fil), v = await hamta(o.version), sist = b.steg.at(-1); const foreSteg = s => new Promise(r => process.send({ n: s.n }, r));
+  const v = await hamta(o.version), b = bandet(o, v), { logg } = b.huvud, sist = b.steg.at(-1), summor = [], folj = foljare(); const foreSteg = s => new Promise(r => process.send({ n: s.n }, r));
   // meddelandet före varje steg måste hinna ut innan steget börjar, därför ett steg i taget. Efter första skillnaden fortsätter det tills en spelare märker något
-  const { Band, skiljer } = await import('./felsok/band.mjs'); await foreSteg(b.steg[0]); const band = new Band(v, b.huvud), fel = []; let forsta = null, markt = null;
+  await foreSteg(b.steg[0]); const band = new Band(v, b.huvud), fel = []; let forsta = null, markt = null;
   for (let k = 0; ;) {
-    const r = band.resultat, s = b.steg[k], x = skiljer(s, r); if (r.fel && !forsta) fel.push(`steg ${k} (${beskriv(s.e)}): ${r.fel}`);
-    if (x && k >= (o.fran ?? 0)) { const y = { n: k, e: s.e, ...x, fel: r.fel }; if (!forsta) { forsta = y; sag(`SKILJER SIG: ${skiljerText(y)}Bandet gjordes med koden ${b.huvud.version.kod}, det här är ${v.kod} (${v.text}).`); } if (x.ut) { markt = y; break; } }
+    const r = band.resultat, s = b.steg[k], x = folj(s, r); summor.push(r.kontroll); if (r.fel && !forsta) fel.push(`steg ${k} (${beskriv(s.e)}): ${r.fel}`);
+    if (x && k >= (o.fran ?? 0)) { const y = { n: k, e: s.e, ...x, fel: r.fel }; if (!forsta) { forsta = y; sag(`SKILJER SIG: ${skiljerText(y)}${logg ? 'Loggen skrevs av versionen' : 'Bandet gjordes med koden'} ${b.huvud.version.kod}, det här är ${logg ? v.koder[0] : v.kod} (${v.text}).`); } if (logg) break; if (x.ut) { markt = y; break; } }
     if (!b.steg[++k]) break; await foreSteg(b.steg[k]); band.kor(b.steg[k].e, b.steg[k].nu);
   }
   if (forsta) {
-    if (markt && markt.n > forsta.n) sag(`Det som skickas till spelarna skiljer först i steg ${markt.n} (${beskriv(markt.e)}). På bandet: ${markt.utslag?.join(', ') || 'inget'}`); else if (!markt) sag('Det som skickas till spelarna är lika i alla steg.');
-    if (!o.mot) { sag('Lägg till --mot=<versionen som bandet gjordes med> för att se skillnaden värde för värde.'); return 1; }
-    const m = await hamta(o.mot), u = [m, v].map(x => new Uppspelare(x, b));
+    if (markt && markt.n > forsta.n) sag(`Det som skickas till spelarna skiljer först i steg ${markt.n} (${beskriv(markt.e)}). På bandet: ${markt.utslag?.join(', ') || 'inget'}`); else if (!markt && !logg) sag('Det som skickas till spelarna är lika i alla steg.');
+    if (!o.mot) { sag('Lägg till --mot=<versionen som det gjordes med> för att se skillnaden värde för värde.'); return 1; }
+    const m = await hamta(o.mot); if (logg) { // loggen har bara serverns summor ibland. De två versionerna sida vid sida ger exakt steg
+      const A = new Band(m, b.huvud), B = new Band(v, b.huvud); let k = 0; while (A.resultat.summa === B.resultat.summa && k < forsta.n) { k++; A.kor(b.steg[k].e, b.steg[k].nu); B.kor(b.steg[k].e, b.steg[k].nu); }
+      if (A.resultat.summa === B.resultat.summa) { sag(`${m.text} gör likadant till och med steg ${k}, så loggen är inte skriven av den versionen heller.`); return 1; } sag(`Exakt steg: ${k} (${beskriv(b.steg[k].e)})`); forsta = { ...forsta, n: k };
+    }
+    const u = [m, v].map(x => new Uppspelare(x, b));
     for (const n of new Set([forsta.n, ...(markt ? [markt.n] : [])])) {
       const [A, B] = u.map(x => x.steg(n)); sag(`\nLäget efter steg ${n}, från ${m.text}${u[0].rad(n).stammer ? '' : ' (som inte heller stämmer med bandet)'} till ${v.text}:\n${skillnadText(A.d, B.d)}`);
       for (const p of B.d.l.manniskor) { const t = x => x.ut.filter(([q]) => q === p).map(([, t]) => JSON.parse(t)), sorter = x => t(x).map(x => x.t).join(' ') || 'inget'; const L = skillnadText(t(A), t(B), 40); if (!L.includes('inget skiljer')) sag(`Skickat till spelare ${p}: ${sorter(A)}  ->  ${sorter(B)}\n${L}`); }
@@ -159,18 +184,24 @@ async function kollaHar(o) {
   }
   if (sist.ofullstandigt) sag(`Bandet slutar mitt i steg ${sist.n} (${beskriv(sist.e)}), men här gick det att köra klart.`);
   for (const f of fel) sag(`FEL i partiet, samma som på bandet: ${f}`);
-  sag(`${sist.ofullstandigt ? 'Stegen före är lika' : 'LIKA'}: ${b.steg.length} steg, till tur ${band.d.l.S.turn}, fas ${band.d.fas}. Partiet väntar på: ${vantarPa(band).join('; ') || 'INGET, det har fastnat'}`); return fel.length ? 1 : 0;
+  sag(`${sist.ofullstandigt ? 'Stegen före är lika' : 'LIKA'}: ${b.steg.length} steg, till tur ${band.d.l.S.turn}, fas ${band.d.fas}. Partiet väntar på: ${vantarPa(band).join('; ') || 'INGET, det har fastnat'}`); if (logg) { sag(`Serverns kontrollsumma stämmer i ${b.steg.filter(s => s.kontroll).length} av stegen, och de andra har ingen.`); motFilen(o, summor); } return fel.length ? 1 : 0;
 }
 async function visa(o) {
-  const b = bandet(o.fil), v = await hamta(o.version); if (b.steg.at(-1).ofullstandigt) { const s = b.steg.pop(); sag(`Steg ${s.n} (${beskriv(s.e)}) blev aldrig klart på bandet och tas inte med.\n`); }
+  const v = await hamta(o.version), b = bandet(o, v); if (b.steg.at(-1).ofullstandigt) { const s = b.steg.pop(); sag(`Steg ${s.n} (${beskriv(s.e)}) blev aldrig klart på bandet och tas inte med.\n`); }
   const u = new Uppspelare(v, b), till = stopp(o); let n = u.sista; if (till) { let traff = null; spela(v, b, { vid: (r, s, x) => { if (till(r, s, x)) { traff = r.n; return true; } return false; } }); if (traff === null) throw new Fel('hittades inte på bandet'); n = traff; }
   const s = u.steg(n), p = o.spelare ?? s.d.l.manniskor[0], mot = o['mot-steg'] ?? n - 1; sag(`STEG ${n} av ${u.sista}: ${beskriv(b.steg[n].e)}   kontrollsumma ${u.rad(n).summa}\n`); if (u.forsta) sag(`OBS: uppspelningen skiljer sig från bandet. ${skiljerText(u.forsta)}`);
   sag(`${helaText(v, s)}\n${'='.repeat(100)}\n${spelarText(v, s, p)}\n${'='.repeat(100)}\nSKILLNAD MOT STEG ${mot}\n${mot >= 0 ? skillnadText(u.steg(mot).d, s.d) : '  det första steget'}`); return u.forsta ? 1 : 0;
 }
-async function insyn(o) { const { insynssida, Insyn } = await import('./felsok/webb.mjs'), fil = resolve(o.fil); bandet(fil); const v = await hamta(o.version), s = await insynssida(new Insyn(v, () => [fil])); sag(`${basename(fil)}:  ${s.adress}\nAvsluta med ctrl-c.`); if (o.oppna) oppna(s.adress); tillsAvbrott(() => s.stang()); }
+async function insyn(o) { const { insynssida, Insyn } = await import('./felsok/webb.mjs'), fil = resolve(o.fil), v = await hamta(o.version), b = bandet(o, v), s = await insynssida(new Insyn(v, () => [fil], b.huvud.logg ? () => bandet(o, v, true) : undefined)); sag(`${basename(fil)}:  ${s.adress}\nAvsluta med ctrl-c.`); if (o.oppna) oppna(s.adress); tillsAvbrott(() => s.stang()); }
+const TID = ms => new Date(ms).toLocaleString('sv-SE').slice(0, 16);
+async function servern(o) {
+  const { hamtaParti, partilista } = await import('./felsok/hamta.mjs'), vard = o.vard ?? process.env.FURSTBANE_SSH;
+  if (o.vad === 'partier') { const l = await partilista(vard); sag(tabell(['parti', 'tur', 'läge', 'människor', 'version', 'senaste händelse', 'finns'], l.map(x => [x.id, x.tur, { order: 'order', strid: 'strid', paus: 'pausat', slut: 'slut', borta: 'slut, borttaget' }[x.fas] ?? '', `${x.manniskor} av ${x.furstar}`, x.version ?? 'okänd', TID(x.senast), [x.fil && 'fil', x.logg && 'logg'].filter(Boolean).join(' och ')]))); return; }
+  const filer = await hamtaParti(vard, o.fil, utmapp(o)); sag(`Hämtat:\n${filer.map(f => `  ${f}`).join('\n')}\nFilerna har partinyckeln och allt dolt. Ta bort dem när felet är hittat, och titta aldrig i ett pågående parti som du själv spelar.\n\nSpela upp: node verktyg/felsok.mjs kolla ${filer.at(-1)}`);
+}
 
 if (process.argv[1] && existsSync(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) try {
   if (process.env.FELSOK_KOLLA) { const o = JSON.parse(process.env.FELSOK_KOLLA); process.exit(await kollaHar(o)); }
   const o = argument(process.argv.slice(2));
-  if (o.hjalp || o.help) sag(HJALP); else if (o.vad === 'skarmar') { const { SKARMAR } = await import('./felsok/skarm.mjs'); for (const k of SKARMAR) sag(`${k.id.padEnd(22)} ${k.namn}`); } else if (o.vad === 'kolla') await kolla(o); else if (o.vad === 'visa') process.exitCode = await visa(o); else if (o.vad === 'insyn') await insyn(o); else if (o.skarm) await skarm(o); else await live(o);
+  if (o.hjalp || o.help) sag(HJALP); else if (o.vad === 'skarmar') { const { SKARMAR } = await import('./felsok/skarm.mjs'); for (const k of SKARMAR) sag(`${k.id.padEnd(22)} ${k.namn}`); } else if (['partier', 'hamta'].includes(o.vad)) await servern(o); else if (o.vad === 'kolla') await kolla(o); else if (o.vad === 'visa') process.exitCode = await visa(o); else if (o.vad === 'insyn') await insyn(o); else if (o.skarm) await skarm(o); else await live(o);
 } catch (e) { console.error(e instanceof Fel ? `${e.message}\n\nnode verktyg/felsok.mjs --hjalp visar valen` : e.message + (process.env.FELSOK_SPAR ? `\n${e.stack}` : '')); process.exit(2); }

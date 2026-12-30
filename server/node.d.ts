@@ -12,7 +12,7 @@ interface Buffer extends Uint8Array {
   writeBigUInt64BE(v: bigint, vid: number): number;
 }
 declare var Buffer: {
-  from(v: string | Uint8Array | readonly number[], kodning?: 'utf8' | 'hex'): Buffer;
+  from(v: string | Uint8Array | readonly number[], kodning?: 'utf8' | 'hex' | 'base64'): Buffer;
   alloc(n: number): Buffer;
   concat(delar: readonly Uint8Array[]): Buffer;
   byteLength(v: string): number;
@@ -96,6 +96,8 @@ declare module 'node:fs' {
   export function readdirSync(mapp: string | URL): string[];
   export function realpathSync(fil: string): string;
   export function existsSync(vag: string): boolean;
+  export const constants: { O_APPEND: number; O_WRONLY: number };
+  export function appendFileSync(fil: string, text: string, val?: { mode: number }): void;
   export function writeSync(fil: number, text: string): number;
   export function chmodSync(vag: string, mode: number): void;
   export function writeFileSync(fil: string, text: string, val?: { mode: number }): void;
@@ -107,6 +109,10 @@ declare module 'node:fs' {
   export function cpSync(fran: string, till: string, val: { recursive: boolean }): void;
   export function rmSync(vag: string, val: { recursive?: boolean; force: boolean }): void;
 }
+declare module 'node:fs/promises' {
+  export function open(fil: string, flaggor: string | number, mode: number): Promise<{ appendFile(text: string): Promise<void>; close(): Promise<void> }>;
+}
+declare module 'node:zlib' { export function deflateRawSync(v: string): Buffer; export function inflateRawSync(v: Uint8Array): Buffer }
 declare module 'node:os' { export function tmpdir(): string }
 declare module 'node:child_process' {
   import type { EventEmitter } from 'node:events';
