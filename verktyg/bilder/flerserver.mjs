@@ -40,7 +40,7 @@ const rakna = () => { const s = {in:0, ut:0, oppna:sidans.size, bort}; for (cons
 
 // ---- de andra spelarna
 class Annan { constructor(nyckel) { this.ip = 'annan' + mina.size; this.namn = [0, 0]; this.alla = []; mina.add(this); hall.hej(this, nyckel); } send(m) { this.alla.push(m); if (m.nyckel) this.plats = {nyckel:m.nyckel, id:m.parti, namn:m.namn}; } sag(m) { hall.ta(this, m); return this; } bort() { hall.bort(this); return this; } }
-const skapa = (rike, mer = {}) => new Annan().sag({t:'skapa', antal:4, tomma:'ai', langd:'normal', rike, ...mer}), rummet = () => hall.lista()[0].id, in_ = (id, rike) => { const k = new Annan().sag({t:'ga-in', id}); if (rike != null) k.sag({t:'rike', rike}); return k; };
+const skapa = (rike, mer = {}) => new Annan().sag({t:'skapa', antal:4, tomma:'ai', langd:'normal', niva:'normal', rike, ...mer}), rummet = () => hall.lista()[0].id, in_ = (id, rike) => { const k = new Annan().sag({t:'ga-in', id}); if (rike != null) k.sag({t:'rike', rike}); return k; };
 // ett parti där sidan får plats 0 (Kungariket) och den andra människan plats 1. andra(S, E) ställer upp läget
 function parti({andra, mer, antal = 2} = {}) {
   const a = skapa(0, mer), id = rummet(), L = []; for (let i = 1; i < antal; i++) L.push(in_(id, i)); a.sag({t:'starta'}); const p = fabrik.partier.get(id); if (!p) throw new Error('partiet startade inte: ' + JSON.stringify(a.alla.at(-1)));
@@ -62,7 +62,7 @@ const fortsatt = async () => { await ga(1000); const {plats} = P.a; P.a.bort(); 
 // ---- uppställningarna. plats: sidan har redan en plats i partiet och trycker på Fortsätt ditt parti
 const STALL = {
   async tomt() { return {}; }, async gammal() { skapa(1); return {}; },
-  async oppna() { skapa(null, {antal:3, tomma:'tom', langd:'kort'}); skapa(2); in_(rummet(), 3); skapa(1, {antal:2, tomma:'tom'}); return {}; },
+  async oppna() { skapa(null, {antal:3, tomma:'tom', langd:'kort'}); skapa(2, {niva:'svar'}); in_(rummet(), 3); skapa(1, {antal:2, tomma:'tom'}); return {}; },
   async order() { P = parti({mer:{antal:4}, antal:3}); return fortsatt(); }, async tva() { P = parti(); return fortsatt(); },
   async kista() { P = parti({andra:(S, E) => { const [[i, j]] = falt(S, E, 1); E.heroes(S, 0)[0].i = i; S.sites.push({...S.sites.find(x => x.kind === 'chest'), i:j, done:false}); E.look(S); }}); const x = P.S.sites.at(-1); marsch(P, P.a, 0, P.E.heroes(P.S, 0)[0], x.i); return fortsatt(); },
   async val() { P = parti({andra:mote(true)}); moteorder(P); return fortsatt(); },

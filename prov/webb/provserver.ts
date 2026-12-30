@@ -50,7 +50,7 @@ const vag: { [v: string]: (q: URLSearchParams, b: any) => unknown } = {
     rob = Array.from({ length: b.robotar ?? 1 }, (_, p) => ({ r: new Robot((b.fro ?? 1) * 10 + p, b.val ?? {}), k: null })); for (const [p, x] of rob.entries()) await robotIn(x, p);
     return { port: PORT };
   },
-  async '/skapa'(_q, b) { rob[0].k!.skicka({ t: 'skapa', antal: b.antal ?? 4, tomma: b.tomma ?? 'ai', langd: b.langd ?? 'normal', rike: null }); const { id } = await rob[0].k!.vanta('rum'); return { id }; },
+  async '/skapa'(_q, b) { rob[0].k!.skicka({ t: 'skapa', antal: b.antal ?? 4, tomma: b.tomma ?? 'ai', langd: b.langd ?? 'normal', niva: 'normal', rike: null }); const { id } = await rob[0].k!.vanta('rum'); return { id }; },
   async '/in'(q) { for (const x of rob) if (!x.k!.alla.some(m => m.t === 'rum')) { x.k!.skicka({ t: 'ga-in', id: q.get('id')! }); await x.k!.vanta('rum'); } for (const x of rob) x.nyckel = x.k!.alla.flatMap(m => (m.t === 'valkommen' && m.nyckel ? [m.nyckel] : []))[0]; return {}; },
   async '/omstart'(q) { await ner(); await new Promise<void>(r => setTimeout(r, Number(q.get('ms') ?? 0))); await upp(); for (const [p, x] of rob.entries()) await robotIn(x, p); return {}; },
   async '/ner'() { await ner(); return {}; }, async '/upp'() { await upp(); for (const [p, x] of rob.entries()) await robotIn(x, p); return {}; },

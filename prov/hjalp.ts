@@ -61,7 +61,7 @@ export async function tills(vad: string, f: () => unknown, ms = 3000): Promise<v
 }
 
 export const ORIGIN = 'https://spelet.test';
-export const NORMAL = { antal: 4, tomma: 'ai', langd: 'normal', rike: null } as const;
+export const NORMAL = { antal: 4, tomma: 'ai', langd: 'normal', niva: 'normal', rike: null } as const;
 
 /** Nodes egen WebSocket-klient */
 export class Natklient extends Brevlada {

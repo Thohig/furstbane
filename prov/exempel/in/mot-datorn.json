@@ -1,4 +1,4 @@
 [
-  {"t":"mot-datorn","antal":4,"langd":"normal","rike":0},
-  {"t":"mot-datorn","antal":2,"langd":"kort","rike":null}
+  {"t":"mot-datorn","antal":4,"langd":"normal","niva":"latt","rike":0},
+  {"t":"mot-datorn","antal":2,"langd":"kort","niva":"normal","rike":null}
 ]

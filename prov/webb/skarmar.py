@@ -47,7 +47,7 @@ def nere(w):
 
 def lista(w):
     tyst_ny(robotar=5); ids = [styr('/skapa', antal=4, tomma='ai')['id']]
-    for r, (n, t) in ((1, (3, 'tom')), (2, (2, 'tom')), (3, (4, 'tom'))): styr('/robotskicka', r=r, m={'t':'skapa', 'antal':n, 'tomma':t, 'langd':'normal', 'rike':None})
+    for r, (n, t) in ((1, (3, 'tom')), (2, (2, 'tom')), (3, (4, 'tom'))): styr('/robotskicka', r=r, m={'t':'skapa', 'antal':n, 'tomma':t, 'langd':'normal', 'niva':'normal', 'rike':None})
     time.sleep(1.2); s = Skarm(w); s.p.locator('#oppna button').first.wait_for(); kolla(s.p.locator('#oppna button').count() == 3, 'tre spel på startskärmen'); kolla(s.ws == 0, 'bara listan är hämtad, ingen WebSocket'); s.titta('start-lista', 1000)
     s.p.locator('#s4').click(); s.vy('lista'); kolla(s.p.locator('.fSpel li').count() == 4, 'alla fyra i listan'); s.titta('lista')
     # det sista spelet blir fullt medan spelaren tittar

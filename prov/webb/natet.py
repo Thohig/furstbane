@@ -69,7 +69,7 @@ class Sida:
     def anslut(s, extra=''): s.p.evaluate("() => { window.__K = Koppling.server({koppla%s}); __K.pa('nej', k => __koder.push(k)); spel.fler(__K); }" % extra)
     def nytt(s, robotar=1, antal=4, tomma='ai', tider={}, **mer): # spelaren skapar rummet, robotarna går in
         styr('/ny', robotar=robotar, tider=tider, **mer); s.p.evaluate("() => localStorage.removeItem('furstbane-plats')"); s.anslut(); s.p.wait_for_function("__K.nat.lage === 'pa'")
-        s.p.evaluate("a => __K.sag({t:'skapa', antal:a[0], tomma:a[1], langd:'normal', rike:null})", [antal, tomma]); s.p.wait_for_function('__K.rum'); styr('/in?id=' + s.p.evaluate('__K.rum.id')); s.p.evaluate("() => __K.sag({t:'starta'})"); s.p.wait_for_function("spel.K === __K && spel.S.turn === 1")
+        s.p.evaluate("a => __K.sag({t:'skapa', antal:a[0], tomma:a[1], langd:'normal', niva:'normal', rike:null})", [antal, tomma]); s.p.wait_for_function('__K.rum'); styr('/in?id=' + s.p.evaluate('__K.rum.id')); s.p.evaluate("() => __K.sag({t:'starta'})"); s.p.wait_for_function("spel.K === __K && spel.S.turn === 1")
     def nu(s): return s.p.evaluate('tillstand()')
     def auto(s, pa): s.p.evaluate('a => { __auto = a; }', pa)
     def vanta(s, villkor, sek=30, vad=''):

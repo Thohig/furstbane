@@ -11,12 +11,12 @@ _s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skarmar.py')
 SV = ".sv"
 
 def langd(w):
-    tyst_ny(robotar=4); styr('/robotskicka', r=0, m={'t':'skapa', 'antal':3, 'tomma':'tom', 'langd':'kort', 'rike':None}); styr('/robotskicka', r=1, m={'t':'skapa', 'antal':4, 'tomma':'ai', 'langd':'normal', 'rike':None}); time.sleep(1.2)
+    tyst_ny(robotar=4); styr('/robotskicka', r=0, m={'t':'skapa', 'antal':3, 'tomma':'tom', 'langd':'kort', 'niva':'normal', 'rike':None}); styr('/robotskicka', r=1, m={'t':'skapa', 'antal':4, 'tomma':'ai', 'langd':'normal', 'niva':'normal', 'rike':None}); time.sleep(1.2)
     s = Skarm(w); b = s.p.locator('#oppna button'); b.first.wait_for(); T = b.all_inner_texts(); K, N = s.t('fler.langd.kort'), s.t('fler.langd.normal'); kolla(sum(K in x for x in T) == 1 and sum(N in x for x in T) == 1, f'startskärmen säger längden {T}'); s.titta('langd-start', 900)
     s.p.locator('#s4').click(); s.vy('lista'); T = s.p.locator('.fSpel li').all_inner_texts(); kolla(sum(K in x for x in T) == 1 and sum(N in x for x in T) == 1, f'listan säger längden'); s.titta('langd-lista')
     # gäst i ett kort spel
     s.p.locator('.fSpel li', has_text=K).locator('button').click(); s.vy('rum'); s.p.wait_for_function("() => /18/.test(document.querySelector('.fLangdrad').textContent)"); x = s.p.locator('.fLangdrad').inner_text(); kolla(K in x and '6' in x and s.p.locator('[data-f=langd-kort]').count() == 0, f'gästen ser längden men inget val: {x!r}'); s.titta('langd-gast')
-    styr('/robotskicka', r=0, m={'t':'val', 'antal':3, 'tomma':'tom', 'langd':'normal'}); s.p.wait_for_function("n => document.querySelector('.fLangdrad').textContent.includes(n)", arg=N); kolla('23' in s.p.locator('.fLangdrad').inner_text(), 'värden byter till normalt: gästen ser 23 turer'); s.f('lamna').click(); s.vy('lista')
+    styr('/robotskicka', r=0, m={'t':'val', 'antal':3, 'tomma':'tom', 'langd':'normal', 'niva':'normal'}); s.p.wait_for_function("n => document.querySelector('.fLangdrad').textContent.includes(n)", arg=N); kolla('23' in s.p.locator('.fLangdrad').inner_text(), 'värden byter till normalt: gästen ser 23 turer'); s.f('lamna').click(); s.vy('lista')
     # skapa: normal är förvalt, och talen följer antalet furstar
     s.f('skapa').click(); s.vy('skapa'); kolla(s.f('langd-normal').is_checked(), 'normal är förvalt'); tal = lambda l: s.p.locator(f'label:has([data-f=langd-{l}]) small').inner_text(); s.p.wait_for_function("() => /26/.test(document.querySelector('.fLangd').textContent)")
     for n, m in ((2, '22'), (3, '23'), (4, '26')): s.f(f'antal-{n}').check(); s.p.wait_for_timeout(80); kolla(m in tal('normal') and '18' in tal('kort') and '6' in tal('kort'), f'{n} furstar: {tal("normal")!r} {tal("kort")!r}')

@@ -68,7 +68,7 @@ test('trasiga filer stoppar inte starten, och de hela partierna läses in', med(
 
 test('filen: rättigheter 600, ingen adress och ingen spelarnyckel i klartext', med(mapp => {
   const klocka = new Provklocka(), fabrik = nyFabrik({ klocka, tider: TIDER, granser: GRANSER, logg: () => {}, mapp: `${mapp}/ny/mapp` }), hall = new Hall({ fabrik, klocka, tider: TIDER, granser: GRANSER, logg: () => {} });
-  const [a, c] = ['127.77.88.1', '127.77.88.2'].map(ip => { const x = new Provklient(ip); hall.hej(x); return x; }); hall.ta(a, { t: 'skapa', antal: 4, tomma: 'ai', langd: 'normal', rike: 2 }); const { id } = a.sista('rum'); hall.ta(c, { t: 'ga-in', id }); hall.ta(a, { t: 'starta' }); klocka.ga(0);
+  const [a, c] = ['127.77.88.1', '127.77.88.2'].map(ip => { const x = new Provklient(ip); hall.hej(x); return x; }); hall.ta(a, { t: 'skapa', antal: 4, tomma: 'ai', langd: 'normal', niva: 'normal', rike: 2 }); const { id } = a.sista('rum'); hall.ta(c, { t: 'ga-in', id }); hall.ta(a, { t: 'starta' }); klocka.ga(0);
   const fil = `${mapp}/ny/mapp/${id}.json`, t = readFileSync(fil, 'utf8'); assert.equal(statSync(fil).mode & 0o777, 0o600); assert.equal(statSync(`${mapp}/ny/mapp`).mode & 0o777, 0o700); assert(!t.includes('127.77.88') && !t.includes(a.nyckel) && !t.includes(c.nyckel));
   assert.equal(a.sista('vy').vy.players.length, 4); console.log(`  filen är ${Math.round(t.length / 1000)} kB i tur 1`);
 }));
@@ -76,7 +76,7 @@ test('filen: rättigheter 600, ingen adress och ingen spelarnyckel i klartext', 
 test('hela vägen genom hallen: omstart, samma nyckel, och en ny version av reglerna', med(mapp => {
   const start = () => { const klocka = new Provklocka(), logg: string[] = [], fabrik = nyFabrik({ klocka, tider: TIDER, granser: GRANSER, logg: x => { logg.push(x); }, mapp }), hall = new Hall({ fabrik, klocka, tider: TIDER, granser: GRANSER, logg: x => { logg.push(x); } }); fabrik.aterta!(hall); return { klocka, hall, logg, fabrik }; };
   const s = start(), [a, c] = [1, 2].map(n => { const x = new Provklient(`127.10.0.${n}`); s.hall.hej(x); return x; });
-  s.hall.ta(a, { t: 'skapa', antal: 2, tomma: 'tom', langd: 'normal', rike: 3 }); const { id } = a.sista('rum'); s.hall.ta(c, { t: 'ga-in', id }); s.hall.ta(a, { t: 'starta' }); s.klocka.ga(0);
+  s.hall.ta(a, { t: 'skapa', antal: 2, tomma: 'tom', langd: 'normal', niva: 'normal', rike: 3 }); const { id } = a.sista('rum'); s.hall.ta(c, { t: 'ga-in', id }); s.hall.ta(a, { t: 'starta' }); s.klocka.ga(0);
   assert.equal(a.sista('vy').vy.players[0].fac, 3); s.hall.ta(a, { t: 'klar', tur: 1, pa: true }); void s.hall.stang(); assert.equal(a.sista('hejda').kod, 'omstart');
   const t = start(), a2 = new Provklient(); t.hall.hej(a2, a.nyckel); assert.deepEqual([a2.sista('valkommen').parti, a2.sista('valkommen').namn], [id, a.sista('valkommen').namn]); assert.deepEqual(a2.sista('vy').lage.platser.map(x => [x.ansluten, x.klar]), [[true, true], [false, false]]);
   void t.hall.stang(); const fil = `${mapp}/${id}.json`, d = JSON.parse(readFileSync(fil, 'utf8'));

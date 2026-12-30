@@ -9,7 +9,7 @@ import { ORD } from './namn.ts';
 import type { Namn } from './namn.ts';
 
 /** 2: föremål, klasser och uppdrag. 3: kort parti, miljöer och segerskärmen. 4: köpen och uppdragens högre belöningar. 5: partier mot datorn */
-export const PROTOKOLL = 5;
+export const PROTOKOLL = 6;
 
 // ---- grunder
 const plats = heltal(0, 3);
@@ -36,6 +36,7 @@ const rikeEllerNull = ellerNull(rike);
 const antalFurstar = heltal(2, 4);
 const tomma = en('ai', 'tom');
 const langd = en('normal', 'kort');
+const niva = en('latt', 'normal', 'svar');
 export const NYCKEL = /^[0-9a-f]{32}$/;
 export const RUMSID = /^[a-z0-9]{6}$/;
 const nyckel = text(NYCKEL);
@@ -86,12 +87,13 @@ const trupporder = nagon(objekt({ target: truppId }), objekt({ to: bradruta }));
 
 const IN = {
   hej: objekt({ v: heltal(0, 1_000_000), ver: heltal(0, 1_000_000), nyckel: valfri(nyckel) }),
-  skapa: objekt({ antal: antalFurstar, tomma, langd, rike: rikeEllerNull }),
+  /** niva: hur svår datorn är. Gäller bara platser som datorn fyller */
+  skapa: objekt({ antal: antalFurstar, tomma, langd, niva, rike: rikeEllerNull }),
   /** ett parti med en enda människa. Börjar direkt, utan väntrum, och syns inte för andra */
-  'mot-datorn': objekt({ antal: antalFurstar, langd, rike: rikeEllerNull }),
+  'mot-datorn': objekt({ antal: antalFurstar, langd, niva, rike: rikeEllerNull }),
   'ga-in': objekt({ id: rumsid }),
   rike: objekt({ rike: rikeEllerNull }),
-  val: objekt({ antal: antalFurstar, tomma, langd }),
+  val: objekt({ antal: antalFurstar, tomma, langd, niva }),
   starta: objekt({}),
   /** kasta: ett parti mot datorn glöms direkt i stället för att sparas. Gör inget i andra partier */
   lamna: objekt({ kasta: valfri(sant) }),
@@ -114,7 +116,7 @@ const IN = {
 // ---- ut: läget (5.3)
 const trupper = lista(objekt({ t: nyckelord, n: antal }), 40);
 /** stader och bitar: så många städer och kartbitar krävs för att vinna i just det här partiet. Klienten har inga egna tal */
-const karta = objekt({ W: heltal(1, 99), H: heltal(1, 99), maxt: tur, fred: heltal(0, 99), stader: heltal(1, 99), bitar: heltal(1, 99), /** saknas i ett normalt parti */ langd: valfri(en('kort')) });
+const karta = objekt({ W: heltal(1, 99), H: heltal(1, 99), maxt: tur, fred: heltal(0, 99), stader: heltal(1, 99), bitar: heltal(1, 99), /** saknas i ett normalt parti */ langd: valfri(en('kort')), /** datorns nivå, saknas när den är normal */ niva: valfri(en('latt', 'svar')) });
 const vinst = objekt({ p: plats, how: en('relic', 'cities', 'time') });
 const spelartyp = en('manniska', 'ai');
 
@@ -297,7 +299,7 @@ const UT = {
   nej: objekt({ kod: en(...KODER), nr: valfri(heltal(0, Number.MAX_SAFE_INTEGER)) }),
   /** jag och vard är platser i väntrummet. kvar: tiden tills partiet startar av sig självt, null när ingen nedräkning pågår */
   rum: objekt({
-    id: rumsid, jag: plats, vard: plats, antal: antalFurstar, tomma, langd, kvar,
+    id: rumsid, jag: plats, vard: plats, antal: antalFurstar, tomma, langd, niva, kvar,
     platser: lista(objekt({ namn: ellerNull(namn), rike: rikeEllerNull, ansluten: sant }), 4),
   }),
   vy: objekt({ vy, rapport, seger: ellerNull(seger), lage }),
@@ -340,6 +342,7 @@ export type Slutlage = Typ<typeof slutlage>;
 export type Seger = Typ<typeof seger>;
 export type Tomma = Typ<typeof tomma>;
 export type Langd = Typ<typeof langd>;
+export type Niva = Typ<typeof niva>;
 export type { Namn };
 
 export const TYPER_IN = Object.keys(IN) as FranKlient['t'][];

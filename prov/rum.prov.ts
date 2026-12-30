@@ -31,7 +31,7 @@ test('skapa, gå in, välj rike, starta', () => {
   hall.ta(a, { ...NORMAL, t: 'skapa', antal: 3, rike: 2 });
   const id = a.sista('rum').id;
   assert.equal(a.sista('valkommen').parti, id);
-  assert.deepEqual(hall.lista(), [{ id, vard: a.namn, antal: 3, inne: 1, tomma: 'ai', langd: 'normal' }]);
+  assert.deepEqual(hall.lista(), [{ id, vard: a.namn, antal: 3, inne: 1, tomma: 'ai', langd: 'normal', niva: 'normal' }]);
   hall.ta(a, { t: 'starta' });
   assert.deepEqual(a.koder(), ['ensam']);
   hall.ta(b, { t: 'ga-in', id });
@@ -48,7 +48,7 @@ test('skapa, gå in, välj rike, starta', () => {
   assert.deepEqual(p.start.platser.map(x => x.typ), ['manniska', 'manniska', 'ai']);
   assert.deepEqual(p.start.platser.slice(0, 2).map(x => x.rike), [2, 0]);
   assert([1, 3].includes(p.start.platser[2].rike));
-  assert.deepEqual(p.start.installning, { antal: 3, tomma: 'ai', langd: 'normal' });
+  assert.deepEqual(p.start.installning, { antal: 3, tomma: 'ai', langd: 'normal', niva: 'normal' });
   assert.deepEqual(p.handelser, ['anslut 0', 'anslut 1']);
   assert.deepEqual([hall.lista(), hall.rakna()], [[], { partier: 1, ensamma: 0, rum: 0, pausade: 0 }]);
   const c = in_();
@@ -82,13 +82,13 @@ test('värden ändrar inställningarna, och ingen tappar sin plats', () => {
   const { hall, rum } = ny(), { ks: [a, b, c] } = rum(4, 3);
   hall.ta(b, { t: 'lamna' });
   assert.deepEqual([c.sista('rum').jag, inne(a)], [2, 2]);
-  hall.ta(a, { t: 'val', antal: 2, tomma: 'tom', langd: 'normal' });
+  hall.ta(a, { t: 'val', antal: 2, tomma: 'tom', langd: 'normal', niva: 'normal' });
   const r = c.sista('rum');
   assert.deepEqual([r.jag, r.antal, r.tomma, r.platser.length], [1, 2, 'tom', 2]);
-  hall.ta(a, { t: 'val', antal: 3, tomma: 'tom', langd: 'normal' });
+  hall.ta(a, { t: 'val', antal: 3, tomma: 'tom', langd: 'normal', niva: 'normal' });
   assert.deepEqual([c.sista('rum').platser.length, c.sista('rum').kvar], [3, null]);
   const { ks: [d] } = rum(4, 3);
-  hall.ta(d, { t: 'val', antal: 2, tomma: 'ai', langd: 'normal' });
+  hall.ta(d, { t: 'val', antal: 2, tomma: 'ai', langd: 'normal', niva: 'normal' });
   assert.deepEqual([d.koder(), d.sista('rum').antal], [['fullt'], 4]);
 });
 

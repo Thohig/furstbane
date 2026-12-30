@@ -3,6 +3,9 @@
 
 /** Partiets längd. Ett normalt parti saknar oftast fältet. */
 export type Langd = 'normal' | 'kort';
+/** Datorns svårighetsgrad. Egen: de som sparas. Ett läge utan nivå är normal. */
+export type Niva = 'latt' | 'normal' | 'svar';
+export type Egen = 'latt' | 'svar';
 /** Kartans mått och innehåll. Antalen gäller per fjärdedel av kartan. */
 export interface Kartmatt {
   W: number; H: number; stad: number; skurk: number; ruin: number; kista: number;
@@ -190,9 +193,13 @@ export interface Spelare {
   vakt?: [number, Ruta];
   /** bara i partier med platser: vem som spelar, och platsen i uppställningen med de tomma inräknade */
   typ?: 'manniska' | 'ai'; plats?: number;
+  /** datorns nivå, bara på en plats som var datorns från början. Saknas den är det normal */
+  niva?: Egen;
+  /** bara tillsammans med niva: utforskade rutor där fursten vet att fyndet är borta */
+  tomt?: Ruta[];
 }
 /** En plats när partiet skapas. Utan rike lottas ett ledigt. */
-export interface Platsval { typ: 'manniska' | 'ai' | 'tom'; rike?: Rike | null }
+export interface Platsval { typ: 'manniska' | 'ai' | 'tom'; rike?: Rike | null; niva?: Niva | null }
 export interface Platsfel { k: 'fel.platser.typ' | 'fel.platser.antal' | 'fel.platser.rike'; d: { n?: number; rike?: Textnyckel } }
 export interface Vinst { p: Plats; how: 'relic' | 'cities' | 'time' }
 /** Kistans val, guld eller ledarskap. p är spelaren och finns bara i partier med platser. Besvaras med svara. */
@@ -344,6 +351,8 @@ export interface Stridsfalt {
   bon?: [Bonus, Bonus];
   /** sidor med vilda trupper ihop med andra: sämre moral. Finns bara när någon är blandad, och följer av trupperna som syns */
   bl?: [boolean, boolean];
+  /** datorns nivå på var sida. Finns bara när någon är latt eller svar. Skickas aldrig */
+  niva?: [Egen | null, Egen | null];
 }
 /** Stridens plats i partiet. */
 export interface Stridsplats {

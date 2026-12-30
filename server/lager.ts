@@ -3,7 +3,7 @@
 // Filerna innehåller partinyckeln. Skriv aldrig ut något ur dem i loggen.
 import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import type { Granser, Tider } from '../delat/tal.ts';
-import type { Handelse, In, Langd, Tomma, Ut, Seger } from '../delat/protokoll.ts';
+import type { Handelse, In, Langd, Niva, Tomma, Ut, Seger } from '../delat/protokoll.ts';
 import type { Strid } from '../delat/motor.ts';
 import type { Partilage, Svar } from '../delat/vy.ts';
 import { arEnsam } from './rum.ts';
@@ -40,7 +40,7 @@ export interface Sparat {
   format: number; ver: number; id: string; skapad: number; andrad: number;
   /** partinyckeln */
   nyckel: string;
-  installning: { antal: number; tomma: Tomma; langd: Langd };
+  installning: { antal: number; tomma: Tomma; langd: Langd; niva?: Niva };
   platser: Spelplats[];
   fas: 'order' | 'strid' | 'slut'; paus: boolean;
   /** S, bas, minne, mål och lösen */
