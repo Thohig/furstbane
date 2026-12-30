@@ -293,7 +293,7 @@ function chart() { const c = $('chart').getContext('2d'), s = 50, X = k => 220 +
 
 // ---- turen
 let dlgStang = null, dlgFrist; const stangDialog = () => { if (dlgStang) dlgStang(null); }; // den öppna rutan stängs utan svar, och löftet ger null
-function dialog(html, frist) { stangDialog(); const d = $('dlg'); dlgFrist = frist; d.firstElementChild.innerHTML = html + (frist ? '<p id="dlgTid" class="mut" aria-hidden="true"></p>' : ''); d.hidden = false; if (K && K.fler) natRita(); return new Promise(r => { const klar = v => { dlgStang = null; dlgFrist = undefined; d.hidden = true; r(v); }; dlgStang = klar; d.querySelectorAll('[data-v]').forEach(b => b.onclick = () => klar(b.dataset.v)); d.scrollTop = 0; const b = d.querySelector('.go'); if (b) b.focus({preventScroll:true}); }); }
+function dialog(html, frist) { stangDialog(); if (frist) window.Ljud?.stang(); /* tiden går: ljudpanelen får inte ligga över frågan */ const d = $('dlg'); dlgFrist = frist; d.firstElementChild.innerHTML = html + (frist ? '<p id="dlgTid" class="mut" aria-hidden="true"></p>' : ''); d.hidden = false; if (K && K.fler) natRita(); return new Promise(r => { const klar = v => { dlgStang = null; dlgFrist = undefined; d.hidden = true; r(v); }; dlgStang = klar; d.querySelectorAll('[data-v]').forEach(b => b.onclick = () => klar(b.dataset.v)); d.scrollTop = 0; const b = d.querySelector('.go'); if (b) b.focus({preventScroll:true}); }); }
 const save = () => K.spara();
 function startPlan() { phase = 'plan'; V = K.V; window.Ljud?.plan(S, jag, E); sel = prev = null; flik = report.length ? 'rapport' : null; left = 90; setTimeout(forhamta, 1500); planklar = Infinity; requestAnimationFrame(() => setTimeout(() => { planklar = performance.now(); })); $('bEnd').disabled = false; save(); panel(); redraw(); if (K.fler) { if (!malad()) drawTerr(); if (K.missad && !K.jagLage.taget) toast(txt('jag.missad')); planlage(); } }
 // Knappen säger bara att spelaren är klar. Slingan nedan gör resten när marschen kommer, och den kan komma ändå om tiden är ute
@@ -372,7 +372,7 @@ async function fight(bs) {
 function zoner(w, h) {
   const grov = matchMedia('(pointer:coarse)').matches, fler = F ? F.L.length - 1 : 0, magi = !F || F.L.some(x => x.ctl), Z = [];
   if (w <= 680) return [{x:0, y:0, w, h:64 + (hjPort() ? 84 : 0) + (fler ? 104 : 0)}, {x:0, y:h - Math.min(h * .52, magi ? (fler ? 404 : 434) : 70), w, h:h * .52}];
-  const lag = h <= 620, stor = w > 1600 && h >= 850, remsa = lag ? 86 : w <= 1000 ? (grov ? 266 : 170) : stor ? 146 : 130;
+  const lag = h <= 620, stor = w > 1600 && h >= 850, remsa = lag ? 102 : w <= 1000 ? (grov ? 266 : 170) : stor ? 146 : 130;
   Z.push({x:0, y:h - remsa, w, h:remsa}, {x:0, y:0, w:lag ? 320 : 430, h:lag ? 74 : 74}); if (lag) { if (hjPort()) Z.push({x:w - 84, y:0, w:84, h:84}); if (fler) Z.push({x:w - 136, y:0, w:136, h:Math.min(h * .62, 12 + fler * 96)}); return Z; }  if (w > 1600) Z.push({x:w / 2 - 330, y:0, w:660, h:50}); if (fler) Z.push({x:w - 242, y:0, w:242, h:Math.min(h * .62, 12 + fler * 168)}); return Z;
 }
 // en strid visas stor, de andra små bredvid
@@ -474,12 +474,17 @@ function bHov(x, e) {
   const i = e && F && !F.busy && x === F.big && !x.b.done && x.vy ? x.vy.ruta(e.clientX, e.clientY) : -1; if (F && x.vy) x.vy.ui.hover = i; const q = i >= 0 && paBen(x.b, i); if (x.cv) x.cv.style.cursor = e && F.busy ? 'pointer' : i >= 0 && x.ctl && !F.auto && !x.b.obs.includes(i) ? 'pointer' : '';
   const n = q ? q.id : null; if (F && F.hov !== n) { F.hov = n; kort(); }
 }
-// korten nere till vänster: vald trupp med sin order, och bredvid den trupp man pekar på eller har som mål
+// korten nere till vänster. Byter truppen namn eller order börjar kortet om uppifrån, så att ordern syns. data-mer säger att det finns värden kvar att rulla fram
 function kort() {
+  const v = $('bVald'), las = () => ['b', 'em'].map(k => v.querySelector(k)?.textContent).join('|'), fore = las(), mer = () => { v.dataset.mer = +(!v.hidden && v.scrollHeight - v.clientHeight - v.scrollTop > parseFloat(getComputedStyle(v).paddingBottom) + 1); };
+  kortText(); if (las() !== fore) v.scrollTop = 0; v.onscroll = mer; mer();
+}
+// vald trupp med sin order, och bredvid den trupp man pekar på eller har som mål
+function kortText() {
   const v = $('bVald'), m = $('bMal'), x = F.act || F.big, over = !F.busy && F.L.every(z => z.b.done); v.classList.toggle('slut', over); v.hidden = m.hidden = true; if (over) { v.hidden = false; v.textContent = F.L.map(slutrad).join('\n'); return; }
   tagg(null); if (F.busy || F.auto || !x.ctl || x.b.done) return; const b = x.b, V = b.st.find(z => z.id === x.pick && z.n > 0), o = V && x.ord[V.id] || {}, y = o.target && b.st.find(z => z.id === o.target && z.n > 0), rad = (q, k) => { const u = U[q.t], r = b.round, f = [q.bless > r && 'bless', q.stone > r && 'stone', q.curse > r && 'curse', q.hold > r && 'hold', q.root && 'root'].filter(Boolean).map(k => txt('lage.' + k)), s = skills(q.t); return `${txt('kort.rad', {hp:q.hp, av:u.hp, d:spann(...u.d), s:u.spd})}${k && s ? ', ' + s : ''}${f.length ? '. ' + txt('kort.lage', {lista:f.join(', ')}) : ''}.`; };
   if (V) { const sk = U[V.t].shot, still = !y && o.to === V.pos, t = y ? txt('kort.anfaller', {fiende:enh(y)}) : txt(still ? (sk ? 'kort.skjuter' : 'kort.forsvar') : o.to != null ? 'kort.gar' : 'kort.ingen'); const fok = document.activeElement && document.activeElement.id === 'bForsv';
-    v.hidden = false; v.innerHTML = `<canvas></canvas><div><b>${enh(V)}</b><br>${rad(V, 1)}<em>${x.set[V.id] ? t : txt('kort.forslag', {order:t[0].toLowerCase() + t.slice(1)})}</em></div><button id="bForsv" aria-pressed="${still}">${txt(sk ? 'kort.knapp.sta' : 'kort.knapp.forsvar')}</button>`;
+    v.hidden = false; v.innerHTML = `<canvas></canvas><div><b>${enh(V)}</b><br><span>${rad(V, 1)}</span><em>${x.set[V.id] ? t : txt('kort.forslag', {order:t[0].toLowerCase() + t.slice(1)})}</em></div><button id="bForsv" aria-pressed="${still}">${txt(sk ? 'kort.knapp.sta' : 'kort.knapp.forsvar')}</button>`;
     const c = v.firstChild, k = col(x.side ? b.dp : b.ao); if (F.ny) { c.width = c.height = 52 * dpr; if (!VY.ikon(c, V.t, k[0])) pic(c, V.t, k); } else pic(c, V.t, k); $('bForsv').onclick = () => { bForsvar(x, V); trupp(); bDraw(x); }; if (fok) $('bForsv').focus({preventScroll:true}); }
   const h = F.hov != null && b.st.find(z => z.id === F.hov && z.n > 0), M = F.fire && E.SPELL[F.fire], q = h && h !== V ? h : M && F.mal || y; if (!q) return; const c = M ? ((M.on === 'vän') === (q.side === x.side) ? prognos(`${magi(F.fire)}: ${magiverkan(F.fire, b, x.side)}.`, {kort:magiverkan(F.fire, b, x.side)}) : '') : cirka(x, q);
   m.hidden = false; m.innerHTML = `<b style="color:${light(q.side ? b.dp : b.ao)}">${enh(q)}</b><span class="bmrad"><br>${rad(q, 1)}</span>${c ? `<em>${c}</em>` : ''}`; if (c) tagg(q, c);

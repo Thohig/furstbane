@@ -13,7 +13,7 @@
 /* lågt fönster eller telefon: en rad med nästa mål, och bara när inget är valt om det är trångt */
 @media(max-height:850px),(max-width:680px){#nyMal{display:flex;align-items:baseline;gap:8px;min-height:44px;padding:0 46px 0 12px}#nyMal[hidden]{display:none}#nyMal ul{display:none}#nyMal h3{font-size:18px;line-height:42px;white-space:nowrap}#nyMal p{display:block;font-size:15px;line-height:42px;white-space:nowrap}}
 @media(max-height:620px){.kol.v:has(#kVald:not([hidden])) #nyMal{display:none}}
-@media(max-width:680px){#nyMal{grid-area:3/1/4/3;justify-self:start}#app:has(#toast:not([hidden])) #nyMal{visibility:hidden}#nyTips{width:min(290px,calc(100vw - 16px))}#nyTips p{font-size:16px}}
+@media(max-width:680px){#nyMal{grid-area:3/1/4/3;justify-self:start}body:has(#nyTips:not([hidden],.bort)) #nyMal{visibility:hidden}#app:has(#toast:not([hidden])) #nyMal{visibility:hidden}#nyTips{width:min(290px,calc(100vw - 16px))}#nyTips p{font-size:16px}}
 @media(max-height:480px){#nyTips{width:290px;padding-top:5px}#nyTips p{font-size:15px;line-height:1.2}#nyTips .nyx{margin-top:-4px}#dcan{display:none}}
 /* reglerna */
 .nyflik{display:grid;gap:12px}.nyflik [role=tablist]{display:flex;gap:4px;border-bottom:2px solid var(--line)}.nyflik [role=tab]{flex:1 1 0;padding:6px 4px;border-radius:7px 7px 0 0;border-bottom:0;background:none}.nyflik [role=tab][aria-selected=true]{background:var(--hi);color:var(--go)}
