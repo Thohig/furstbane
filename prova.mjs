@@ -153,7 +153,9 @@ async function main(argv) {
   console.log(`\n${valda.length} prov, högst ${max} processer och ${maxWebb} webbläsarprov åt gången (${karnor} kärnor, ${(minne / 1000).toFixed(1)} GB ledigt), Node ${process.versions.node}${flode && flode !== process.versions.node ? `. Servern och Actions har ${flode}` : ''}\n`);
 
   const doda = signal => { for (const b of barn) try { process.kill(-b.pid, signal); } catch { /* redan borta */ } };
-  const stada = () => { doda('SIGKILL'); web?.close(); if (!spara) rmSync(T, { recursive: true, force: true }); };
+  // provens egna tillfälliga filer ligger i T/tmp och tas alltid bort, loggarna bara när inget föll. macOS spärrar mappar som Firefox gör i sin låtsade hemmapp mot radering
+  const bort = m => { try { if (process.platform === 'darwin' && existsSync(m)) spawnSync('chmod', ['-RN', m], { stdio: 'ignore' }); rmSync(m, { recursive: true, force: true, maxRetries: 3 }); } catch { console.error(`Kunde inte ta bort ${m}`); } };
+  const stada = () => { doda('SIGKILL'); web?.close(); for (const m of spara ? [join(T, 'tmp'), join(T, 'firefox')] : [T]) bort(m); };
   process.on('exit', stada); let andra = false;
   for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { if (andra) process.exit(130); andra = true; avbruten = true; console.log('\nAvbryter …'); doda('SIGTERM'); setTimeout(() => doda('SIGKILL'), 3000).unref(); });
 
@@ -177,13 +179,13 @@ async function main(argv) {
 
   // variabler som ändrar vad ett prov gör får inte följa med av misstag från skalet
   const EGNA = ['FRO', 'PARTIER', 'LAGEN', 'PER', 'DEL', 'SNABB', 'AVBROTT', 'LOTTER', 'KOPPLING', 'PRAT', 'UTFORLIGT', 'KORT', 'LANGD', 'FURSTAR', 'RELIK', 'FORE', 'TILL', 'PAUSTUR', 'UTAN', 'BARA', 'NERE', 'LOSVILA', 'WL', 'WLS', 'SEK', 'VILL', 'OPPNARE', 'LUGN', 'NYB', 'BILDER', 'KLART', 'SKAL', 'TYST', 'TRADAR', 'UTAN_PRIVAT', 'NODE_OPTIONS', 'NODE_TEST_CONTEXT'];
-  const grundmiljo = { ...process.env, PATH: dirname(process.execPath) + delimiter + process.env.PATH, PYTHONDONTWRITEBYTECODE: '1', PYTHONUNBUFFERED: '1', BAS, SPEL: 'spel', ...(tsc && { TSC: tsc }), FFHEM: join(T, 'firefox') }; for (const e of EGNA) delete grundmiljo[e];
+  const grundmiljo = { ...process.env, PATH: dirname(process.execPath) + delimiter + process.env.PATH, PYTHONDONTWRITEBYTECODE: '1', PYTHONUNBUFFERED: '1', BAS, SPEL: 'spel', ...(tsc && { TSC: tsc }), FFHEM: join(T, 'firefox'), TMPDIR: join(T, 'tmp') }; mkdirSync(join(T, 'tmp')); for (const e of EGNA) delete grundmiljo[e];
   const loggfil = (p, om) => join(T, `${p.namn}${om ? '-ensamt' : ''}.logg`);
   async function kora(p, om) {
     const s = saknar(p); if (s) return { hur: 'gick inte', varfor: HAMTA[s] ?? `${s} saknas` };
     const fil = loggfil(p, om), ut = createWriteStream(fil), PORT = `${await portar()}`, bas = f => { if (!f.startsWith('fore/')) return f; const x = join(T, 'bas/spel', f.slice(5)); return existsSync(x) ? x : join(T, 'bas/spel/engine.js'); };
     const [kommando, ...a] = p.kor, program = { node: process.execPath, python }[kommando] ?? kommando, argument = p.kor[1]?.startsWith('motor/prov/') ? a.map(bas) : a;
-    const env = { ...grundmiljo, PORT, ...(p.webb && { TMPDIR: tmpdir() }), ...p.miljo };
+    const env = { ...grundmiljo, PORT, ...p.miljo };
     // utan ägare till tangentbordet och i en egen grupp, så att allt som provet har startat kan stängas
     const b = spawn(program, argument, { cwd: ROT, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }); barn.add(b); b.stdout.pipe(ut, { end: false }); b.stderr.pipe(ut, { end: false });
     const tak = Math.max(120, p.sek * 8); let sent = '';
