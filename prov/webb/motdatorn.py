@@ -2,6 +2,7 @@
 helt     ett helt parti med köp, värvning, stadsvakt, handel och uppdrag, omstart, paus, omladdad sida och en server som dödas. DATORER=1-3, KORT=1
 nytt     nytt parti mitt i ett parti och från startskärmen, avbrutet val, och byte till ett spel med andra
 seger    segerskärmen är tillbaka efter en omladdad sida, och visas inte igen när den är stängd
+slutmeny knapparna på slutskärmen i sju storlekar, och vägen därifrån till startskärmen
 slutet   resultatet av ett parti som är slut går att se igen, och nästa parti ersätter det
 tyst     nätet tystnar utan att förbindelsen bryts
 stilla   spelaren gör inget länge: ett tryck fortsätter partiet
@@ -144,6 +145,19 @@ def slutet(w):  # ett parti som är slut, efter en omladdad sida
     klick(q, '[data-f=s-fortsatt]'); q.wait_for_function("document.querySelector('.slutvy')", timeout=30000); ok(q.locator('.sv button.go').count() == 0, 'resultatet visas direkt'); q.reload(); q.wait_for_function('window.spel && spel.S && ' + hem); q.locator('[data-f=s-fortsatt]').wait_for()
     klick(q, '#s2'); q.locator('.facs').wait_for(); ok(q.locator('#fler').is_hidden(), 'Mot datorn frågar inte om det gamla partiet'); a = v.filer(); q.wait_for_timeout(500); q.locator('#dlg .fac').nth(2).click(); q.wait_for_function(PLAN); q.wait_for_timeout(1500); ok(len(v.filer()) == 1 and v.filer() != a, 'nytt parti, och det gamla är borta'); ok(tur(q) == 'klar', 'det går att spela')
 
+RADEN = """() => { const B = [...document.querySelectorAll('.slutvy .sl-knappar button')].filter(b => b.offsetWidth).map(b => { const r = b.getBoundingClientRect(); return [b.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), b.scrollWidth <= b.clientWidth + 1]; }), r = document.querySelector('.sl-ruta').getBoundingClientRect(); return [B, r.bottom, innerWidth, innerHeight]; }"""
+def slutmeny(w):  # från slutskärmen till startskärmen
+    v = Varld(); q = v.oppna(w, spar=AV); nytt(q, 1, 1, True)
+    while tur(q) != 'slut': pass
+    tillslut(q); q.wait_for_function("document.querySelector('.slutvy .sl-vanta.klar')", timeout=60000)
+    for W, H in ((1440, 900), (1920, 1080), (1024, 768), (768, 1024), (390, 844), (844, 390), (320, 640)):
+        q.set_viewport_size({'width':W, 'height':H}); q.wait_for_timeout(700); B, under, w_, h_ = q.evaluate(RADEN); bild(q, f'slutmeny-{W}x{H}')
+        ok([b[0].split()[0] for b in B] == ['sl-nytt', 'sl-hem', 'sl-karta'] and all(b[5] and b[1] >= 0 and b[3] <= w_ and b[2] >= under and b[4] <= h_ and b[4] - b[2] >= 44 for b in B) and all(a[3] < b[1] for a, b in zip(B, B[1:])), f'{W}x{H}: tre knappar på en rad, hela och under ställningen {[b[1:5] for b in B]}')
+    W, H = map(int, STL.split('x')); q.set_viewport_size({'width':W, 'height':H}); q.wait_for_timeout(500)
+    klick(q, '.sl-karta'); q.wait_for_timeout(400); klick(q, '.sl-ater'); q.wait_for_timeout(400); t = q.locator('.sl-hem').inner_text(); ok(t == ('Startskärmen' if SPR == 'sv' else 'Start screen'), 'knappen: ' + t)
+    klick(q, '.sl-hem'); q.wait_for_function("!document.querySelector('.slutvy') && !document.getElementById('start').hidden"); q.wait_for_timeout(800); bild(q, 'slutmeny-start'); ok(q.locator('.facs').count() == 0 or q.locator('.facs').is_hidden(), 'startskärmen visas, inte valet av rike'); ok(q.locator('[data-f=s-fortsatt]').count() == 0, 'inget att fortsätta')
+    q.reload(); q.wait_for_function('window.spel && spel.S && ' + hem); q.wait_for_timeout(800); ok(q.locator('[data-f=s-fortsatt]').count() == 0, 'inte heller efter en omladdning'); nytt(q, 2, 1, True); ok(tur(q) == 'klar', 'och ett nytt parti går att spela')
+
 def tyst(w):  # nätet tystnar utan att förbindelsen bryts: servern står still
     v = Varld(); q = v.oppna(w, spar=AV); nytt(q); q.wait_for_timeout(500); q.evaluate(DRIV); q.evaluate('driv()'); os.kill(v.srv.pid, signal.SIGSTOP); t0 = time.time(); q.locator('#bEnd').click()
     q.wait_for_function("spel.K.nat.trog", timeout=9000); q.wait_for_timeout(300); t1 = time.time() - t0; ok(q.locator('#nat').is_visible() and t1 < 7, f'besked efter {t1:.1f} s: ' + q.locator('#nat').inner_text()); bild(q, 'trog')
@@ -208,7 +222,7 @@ def karta(w):
     a, b = [v.oppna(w, spar=AV, malad=True) for _ in range(2)]; ihop(a, b); [x.wait_for_function(klar, timeout=90000) for x in (a, b)]; a.wait_for_timeout(1500); ok(not info(a)['ensam'], 'och med en annan människa'); bild(a, 'karta-fler')
 
 with sync_playwright() as p:
-    w = webbl.starta(p, WL); print(WL, w.version, PROV, STL, SPR, flush=True); FALL = {f.__name__:f for f in (helt, nytt_parti, seger, slutet, tyst, stilla, fullt, nere, gammalt, karta, byte, glapp, backa)}; FALL['nytt'] = FALL.pop('nytt_parti')
+    w = webbl.starta(p, WL); print(WL, w.version, PROV, STL, SPR, flush=True); FALL = {f.__name__:f for f in (helt, nytt_parti, seger, slutet, slutmeny, tyst, stilla, fullt, nere, gammalt, karta, byte, glapp, backa)}; FALL['nytt'] = FALL.pop('nytt_parti')
     try: FALL[PROV](w)
     except Exception as e: ok(False, 'avbrutet: ' + str(e)[:900])
     for v in VARLDAR: v.stang()

@@ -6,6 +6,7 @@
 //     kungariket    'kung' (förval) eller 'drottning'
 //     namn          (p) => namnet på plats p. Utan den: språktabellens furste.0-3, annars E.FAC[rike].lord
 //     nytt          () => {}  Nytt parti. Skärmen stängs först
+//     hem           () => {}  Startskärmen, en egen knapp bredvid Nytt parti. Skärmen stängs först. Utan den visas ingen sådan knapp
 //     karta         (vy) => {}  Se kartan. Skärmen göms, och vy.ater() visar den igen. Utan den visar skärmen kartan själv
 //     stilla        true stänger av rörelserna. Webbläsarens inställning för mindre rörelse gäller alltid
 //   vy.stang(), vy.ater(), vy.sprak() (skriver om texterna efter ett språkbyte)
@@ -81,7 +82,7 @@ const HTML = `<canvas class="sl-scen" aria-hidden="true"></canvas><canvas class=
 <header class="sl-ord"><h1 class="sl-rubrik" id="sl-rubrik" tabindex="-1"></h1><p class="sl-hur" id="sl-hur"></p></header>
 <section class="sl-ruta"><ol class="sl-furstar"></ol>
   <div class="sl-forlopp"><label class="sl-turrub" for="sl-tur"></label><output class="sl-turtext" for="sl-tur"></output><div class="sl-spar"><canvas class="sl-band" aria-hidden="true"></canvas><input class="sl-tur" id="sl-tur" type="range" min="1" step="1"></div></div></section>
-<nav class="sl-knappar"><button type="button" class="sl-nytt sl-go"></button><button type="button" class="sl-karta"></button></nav>
+<nav class="sl-knappar"><button type="button" class="sl-nytt sl-go"></button><button type="button" class="sl-hem" hidden></button><button type="button" class="sl-karta"></button></nav>
 <button type="button" class="sl-ater" hidden></button><div class="sl-ram" aria-hidden="true"><canvas class="sl-duk"></canvas></div><div class="sl-vanta" role="status"></div>`;
 const skript = u => new Promise((ok, fel) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => fel(Error('Saknar ' + u)); document.head.append(s); });
 
@@ -101,7 +102,7 @@ const lugn = matchMedia('(prefers-reduced-motion:reduce)'), stilla = () => !!opt
 const mitt = i => { const r = i / MW | 0; return [DX * (i % MW + .5 * (r & 1)) * Q, DY * r * Q * K]; };
 
 const rot = document.createElement('div'); rot.className = 'slutvy ' + (seger ? 'sl-seger' : 'sl-forlust') + (hist && slutTur > 1 ? '' : ' sl-utan'); rot.setAttribute('role', 'dialog'); rot.setAttribute('aria-modal', 'true'); rot.setAttribute('aria-labelledby', 'sl-rubrik'); rot.setAttribute('aria-describedby', 'sl-hur'); rot.innerHTML = HTML;
-const $ = k => rot.querySelector('.sl-' + k), el = {}; for (const k of ['scen', 'liv', 'fram', 'skyltar', 'ord', 'rubrik', 'hur', 'ruta', 'furstar', 'turrub', 'turtext', 'band', 'tur', 'nytt', 'karta', 'ater', 'duk', 'vanta']) el[k] = $(k);
+const $ = k => rot.querySelector('.sl-' + k), el = {}; for (const k of ['scen', 'liv', 'fram', 'skyltar', 'ord', 'rubrik', 'hur', 'ruta', 'furstar', 'turrub', 'turtext', 'band', 'tur', 'nytt', 'hem', 'karta', 'ater', 'duk', 'vanta']) el[k] = $(k);
 let vy = null, B = {}, L, tur = slutTur, kartlage = false, kx = null, slut = false, dold = false, klar = false, spelar = 0, fore = null; const ner = [], av = (m, h, f, o) => { m.addEventListener(h, f, o); ner.push(() => m.removeEventListener(h, f, o)); };
 
 // ---------- landet: vem som håller vad, målat på marken under husen
@@ -224,7 +225,7 @@ function orden() {
   const nara = S.cities.reduce((a, c) => E.dist(c.i, relik) < E.dist(a.i, relik) ? c : a), d = {vem:namn(vinnare), stad:nara.name, tur:slutTur, n:antalet(slutAgare, vinnare), alla:S.cities.length};
   const poang = p => antalet(slutAgare, p) + (S.players[p].pieces || []).length, delad = tid && platser.some(p => p !== vinnare && poang(p) >= poang(vinnare));
   el.rubrik.textContent = T(seger ? 'slutvy.vinst' : tid ? 'slutvy.tid' : 'slutvy.forlust'); el.hur.textContent = T(`slutvy.${satt}.${seger ? 'jag' : 'annan'}${delad ? '.lika' : ''}`, d) + (!seger && minBorg >= 0 && !fallen ? ' ' + T('slutvy.borgkvar') : '');
-  el.nytt.textContent = opt.nyttText || T('slutvy.nytt'); el.karta.textContent = T('slutvy.karta'); el.ater.textContent = T('slutvy.ater'); el.ater.setAttribute('aria-description', T('slutvy.kartan')); el.turrub.textContent = T('slutvy.forlopp'); el.ruta.setAttribute('aria-label', T('slutvy.stallning')); if (!klar) el.vanta.textContent = T('slutvy.vanta');
+  el.nytt.textContent = opt.nyttText || T('slutvy.nytt'); el.hem.textContent = T('slutvy.hem'); el.hem.hidden = !opt.hem; el.hem.parentNode.classList.toggle('sl-tre', !!opt.hem); el.karta.textContent = T('slutvy.karta'); el.ater.textContent = T('slutvy.ater'); el.ater.setAttribute('aria-description', T('slutvy.kartan')); el.turrub.textContent = T('slutvy.forlopp'); el.ruta.setAttribute('aria-label', T('slutvy.stallning')); if (!klar) el.vanta.textContent = T('slutvy.vanta');
 }
 function listan(A) {
   const rad = platser.map(p => ({p, n:antalet(A, p), b:(S.players[p].pieces || []).length})).sort((a, b) => (b.p === vinnare) - (a.p === vinnare) || b.n + b.b - a.n - a.b); el.furstar.textContent = '';
@@ -270,6 +271,7 @@ const flytta = dx => { if (!kartlage || !L.dra) return; const f = L.cx; kx = f +
 const api = {rot, stang() { if (slut) return; slut = true; spelar++; cancelAnimationFrame(bildtid); ner.forEach(f => f()); rot.remove(); if (vy && klar) vy.slut(); vy = null; if (oppen === api) oppen = null; if (fore && fore.isConnected) fore.focus({preventScroll:true}); },
   ater() { if (slut || !dold) return; dold = false; rot.hidden = false; for (const e of gomda) e.inert = true; gomda = []; if (klar) allt(); igang(); el.karta.focus({preventScroll:true}); }, sprak() { orden(); listan(agareVid(tur)); if (klar) allt(); }, get klar() { return klar; }, tillTur(t) { spelar++; if (klar && hist) tillTur(kl(t, 1, slutTur)); }, start}; let gomda = [];
 av(el.nytt, 'click', () => { api.stang(); if (opt.nytt) opt.nytt(); });
+av(el.hem, 'click', () => { api.stang(); if (opt.hem) opt.hem(); });
 av(el.karta, 'click', () => { if (!opt.karta) { if (klar) kartvaxla(true); return; } spelar++; dold = true; rot.hidden = true; gomda = [...document.body.children].filter(e => e !== rot && e.inert); for (const e of gomda) e.inert = false; opt.karta(api); });
 av(el.ater, 'click', () => kartvaxla(false)); av(el.tur, 'input', e => { spelar++; if (klar) tillTur(+e.target.value); });
 av(document, 'keydown', e => { if (dold) return; if (e.key === 'Escape' && kartlage) { kartvaxla(false); e.preventDefault(); } else if (kartlage && /^Arrow(Left|Right)$/.test(e.key)) { flytta(e.key === 'ArrowLeft' ? -160 : 160); e.preventDefault(); } else if (e.key === 'Tab') { const f = [...rot.querySelectorAll('button,input')].filter(x => x.offsetWidth && getComputedStyle(x).visibility !== 'hidden'), i = f.indexOf(document.activeElement); if (!f.length) return; f[(i + (e.shiftKey ? (i < 0 ? 0 : -1) : 1) + f.length) % f.length].focus(); e.preventDefault(); } e.stopPropagation(); }, true);

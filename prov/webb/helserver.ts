@@ -126,7 +126,9 @@ const vag: { [v: string]: (q: URLSearchParams, b: any) => unknown } = {
   async '/omstart'(q) { await ner(); await new Promise<void>(ok => setTimeout(ok, Number(q.get('ms') ?? 0))); await upp(); return {}; },
   '/dorr'(q) { const x = dorrar[Number(q.get('k'))], lage = q.get('lage')!; x.lage = lage === 'nere' ? 'nere' : 'pa'; if (lage === 'stum') for (const y of x.par) x.stumma.add(y); if (lage === 'bryt' || lage === 'nere') for (const [a, b] of [...x.par]) { a.destroy(); b.destroy(); } return { antal: x.par.size }; },
   '/packa'(q) {
-    const P = parti(), S = P.d.l.S as any, E = Engine.motorFor(S) as any, p = Number(q.get('p')), Q = S.players[p], F = Object.keys(E.FOREMAL).filter(f => !E.FOREMAL[f].odjur && !E.FOREMAL[f].led && !S.players.some((x: any) => x.heroes.some((y: any) => y.fm.includes(f)))), a = E.heroes(S, p)[0], x = E.hero(S, a.hero), bar = (f: string) => { S.gomda = S.gomda.filter((y: string) => y !== f); return f; };
+    // bara föremål som ingen har hittat: varje föremål finns en gång, och tas ett som köpmannen säljer kan samma vara senare ligga hos honom två gånger
+    const P = parti(), S = P.d.l.S as any, E = Engine.motorFor(S) as any, p = Number(q.get('p')), Q = S.players[p], F = (S.gomda as string[]).filter(f => !E.FOREMAL[f].led), a = E.heroes(S, p)[0], x = E.hero(S, a.hero), bar = (f: string) => { S.gomda = S.gomda.filter((y: string) => y !== f); return f; };
+    if (F.length <= E.MAXF - x.fm.length) throw new Error('för få föremål kvar att packa');
     while (x.fm.length < E.MAXF) x.fm.push(bar(F.shift()!)); S.fynd.push({ p, h: x.id, f: bar(F.shift()!) }); const k = S.upp.find((y: any) => y.typ === 'karavan' && !y.slut && y.p < 0), c = S.cities.find((y: any) => y.i === a.i && y.owner === p); if (k && c) { k.i = a.i; k.kand[p] = a.i; }
     klart(P); return { h: x.name, val: Q.heroes.length, karavan: !!(k && c) };
   },

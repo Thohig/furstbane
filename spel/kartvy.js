@@ -611,8 +611,8 @@ function siktlager(S, T, W, H, sedd, ram) {
   // lägger in ett omräknat stycke U. in_ = [i0, j0, i1, j1] är den del av det som gäller, (a, b) hörnet av U i hela rutnätet. Redan sedda hexar där något märkbart ändrades läggs i andrade
   sikt.byt = (U, a, b, in_, andrade) => {
     const [i0, j0, i1, j1] = in_;
-    for (let j = j0; j <= j1; j++) for (let i = i0, o = j * w + i0; i <= i1; i++, o++) { const m = hx[o]; if (!sett[m] || andrade.has(m)) continue; const p = (j - b) * U.w + i - a, q = (j - b) * 2 * U.w2 + (i - a) * 2, z = j * 2 * w2 + i * 2; let s = Math.abs(Z0[z] - U.Z[q]) > .008 || Math.abs(V0[z * 4] - U.V[q * 4]) > 4 || Math.abs(V0[z * 4 + 1] - U.V[q * 4 + 1]) > 4 || Math.abs(V0[z * 4 + 2] - U.V[q * 4 + 2]) > 4; for (let n = 0; n < 4 && !s; n++) s = Math.abs(A0[o * 4 + n] - U.A[p * 4 + n]) > 4 || Math.abs(T.M[o * 4 + n] - U.M[p * 4 + n]) > 8; if (s) andrade.add(m); }
-    for (const [till, fran, st, g] of [[A0, U.A, 4, 1], [T.M, U.M, 4, 1], [Z0, U.Z, 1, 2], [B0, U.BA, 1, 2], [V0, U.V, 4, 2], ...['Z1', 'Z2', 'BA1', 'BA2'].filter(n => T[n]).map(n => [T[n], U[n], 1, 2])]) for (let j = j0 * g; j < (j1 + 1) * g; j++) { const p = ((j - b * g) * U.w * g + (i0 - a) * g) * st; till.set(fran.subarray(p, p + (i1 - i0 + 1) * g * st), (j * w * g + i0 * g) * st); }
+    for (let j = j0; j <= j1; j++) for (let i = i0, o = j * w + i0; i <= i1; i++, o++) { const m = hx[o]; if (!sett[m] || andrade.has(m)) continue; const p = (j - b) * U.w + i - a, q = (j - b) * 2 * U.w2 + (i - a) * 2, z = j * 2 * w2 + i * 2; let s = Math.abs(Z0[z] - U.Z[q]) > .008 || Math.abs(V0[z * 4] - U.V[q * 4]) > 4 || Math.abs(V0[z * 4 + 1] - U.V[q * 4 + 1]) > 4 || Math.abs(V0[z * 4 + 2] - U.V[q * 4 + 2]) > 4; for (let n = 0; n < 4 && !s; n++) s = Math.abs(A0[o * 4 + n] - U.A[p * 4 + n]) > 4 || Math.abs(T.M[o * 4 + n] - U.M[p * 4 + n]) > 8 || Math.abs(T.M2[o * 4 + n] - U.M2[p * 4 + n]) > 8; if (s) andrade.add(m); }
+    for (const [till, fran, st, g] of [[A0, U.A, 4, 1], [T.M, U.M, 4, 1], [T.M2, U.M2, 4, 1], [Z0, U.Z, 1, 2], [B0, U.BA, 1, 2], [V0, U.V, 4, 2], ...['Z1', 'Z2', 'BA1', 'BA2'].filter(n => T[n]).map(n => [T[n], U[n], 1, 2])]) for (let j = j0 * g; j < (j1 + 1) * g; j++) { const p = ((j - b * g) * U.w * g + (i0 - a) * g) * st; till.set(fran.subarray(p, p + (i1 - i0 + 1) * g * st), (j * w * g + i0 * g) * st); }
     for (let j = j0 * 2; j < (j1 + 1) * 2; j++) for (let i = i0 * 2, o = (j * w2 + i) * 4 + 2; i < (i1 + 1) * 2; i++, o += 4) T.V[o] = V0[o]; // vägskälen: las() rör dem inte
     sikt.bytta.push(in_);
   };
@@ -755,6 +755,7 @@ function ny(cv, S, opt = {}) {
     const nh = husen({...S, sites:[...ruiner.values()]}, W).map(h => Object.assign(gamla.get(h.i) || h, h)); hus.splice(0, hus.length, ...nh); husplats(); glant.splice(0, glant.length, ...hus, ...gladen(S, W, H, hus)); Object.assign(nat, vagnat(S, W, H, NB, hus));
     // stycken i punkter. Berg når längre än annan mark, och en vägbit som har flyttat sig tar med marken omkring
     const ruta = (a, b, c, d) => L.push([a, b, c, d].map((v, n) => kl(Math.round((v + KANT) * G), 0, (n & 1 ? T.h : T.w) - 1)));
+    { const t = miljotext(), f = T.forratext || T.RG.text; T.forratext = t; if (t && f && t.length === f.length) for (let i = 0; i < W * H; i++) if (t[i] !== f[i] && f[i] !== '?') { const [x, y] = hexmitt(i), X = x / Q, Y = y / Q / K; ruta(X - 2.4, Y - 2.4, X + 2.4, Y + 2.4); } }
     for (const i of nya) { const [x, y] = hexmitt(i), X = x / Q, Y = y / Q / K, r = berg(i) || NB[i].some(berg) ? 3.4 : NB[i].length < 6 ? 3.2 : 2.4; ruta(X - r, Y - r, X + r, Y + r); }
     for (const n of new Set([...Object.keys(fore), ...Object.keys(nat.lank)])) { const a = fore[n], b = nat.lank[n]; if (a && b && a.every((p, k) => p[0] === b[k][0] && p[1] === b[k][1])) continue; const p = [...a || [], ...b || []], xs = p.map(q => q[0]), ys = p.map(q => q[1]); ruta(Math.min(...xs) - .7, Math.min(...ys) - .7, Math.max(...xs) + .7, Math.max(...ys) + 1.2); }
     for (const q of new Set([...gren, ...nat.gren.map(String)])) if (gren.includes(q) !== nat.gren.some(g => String(g) === q)) { const [x, y] = q.split(',').map(Number); ruta(x - .6, y - .6, x + .6, y + .6); } // vägskäl som har kommit till eller försvunnit
@@ -837,7 +838,7 @@ function ny(cv, S, opt = {}) {
   vy.storlek(); return vy;
 }
 // marken i de stycken som nymark ber om. Bara fälten: funktionerna i svaret från terrang går inte att skicka
-const stycken = m => m.fon.map(f => { const T = terrang(m.S, m.W, m.H, m.NB, m.nat, m.hus, m.glant, f), U = {w:T.w, h:T.h, w2:T.w2, h2:T.h2}; for (const n of ['A', 'Z', 'BA', 'V', 'M', 'Z1', 'Z2', 'BA1', 'BA2']) if (T[n]) U[n] = T[n]; return U; });
+const stycken = m => m.fon.map(f => { const T = terrang(m.S, m.W, m.H, m.NB, m.nat, m.hus, m.glant, f), U = {w:T.w, h:T.h, w2:T.w2, h2:T.h2}; for (const n of ['A', 'Z', 'BA', 'V', 'M', 'M2', 'Z1', 'Z2', 'BA1', 'BA2']) if (T[n]) U[n] = T[n]; return U; });
 if (!FIL) root.onmessage = e => { try { const U = stycken(e.data); root.postMessage({U}, U.flatMap(u => Object.values(u).filter(v => v.buffer).map(v => v.buffer))); } catch (f) { root.postMessage({fel:String(f && f.stack || f)}); } };
 root.Kartvy = {ladda, ny, miljobilder, miljoforhand, visar, flagga, fbm, Q, K, get delar() { return D; }};
 })(typeof window !== 'undefined' ? window : self);

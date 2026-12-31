@@ -44,6 +44,7 @@ Ett prov som hänger stoppas. De korta får åtta gånger sin vanliga tid och mi
 | `natet.py` | flerspelets turer: strider, frågor, avbrott, omstart, tider, paus |
 | `skarmar.py`, `tillagg.py`, `skylt.py` | startskärmen, spelrummet, kort parti, miljöer, segerskärm, gammal version |
 | `kop.py`, `foremal.py` | guldets köp, föremål, klasser och uppdrag i flerspel |
+| `nymark.py` | den målade kartan växer medan den visas: marken blir likadan som när partiet öppnas på nytt, i alla åtta miljöerna, i flerspel och mot datorn |
 | `rutor.py`, `stridrad.py` | att rutor aldrig ligger över varandra eller utanför skärmen |
 | `hela.py` | hela partier med två och tre människor och datorer, med avbrott, omstart och krasch |
 | `jag.py` | klienten som plats 0–3 |
