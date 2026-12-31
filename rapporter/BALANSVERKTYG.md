@@ -1,5 +1,7 @@
 # Balansverktyget
 
+> **Historik.** Läget den 30 december 2026, på version `36588ec`, före guldets köp och de högre belöningarna. Så används verktyget i dag: [`verktyg/balans/LAS-MIG.md`](../verktyg/balans/LAS-MIG.md).
+
 30 december 2026. Verktyget ligger i `verktyg/balans/`, och `LAS-MIG.md` där visar hur det används. Inget i `spel/` är ändrat.
 
 ## Kort svar

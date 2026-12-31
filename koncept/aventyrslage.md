@@ -1,6 +1,6 @@
 # Äventyrsläge, skiss
 
-Förslag från den 29 december 2026. **Ägaren köade läget samma dag:** det byggs när allt i den nuvarande byggkön är klart, med början i provversionen. Alla monster i spelet ska kunna ingå i armén. Inget är byggt. **Finns** betyder att det står i koden i dag. **Byggs** betyder att det görs i en kopia. Allt annat är förslag, och nya tal är gissningar om inget annat sägs.
+**Skiss, inget är byggt** (läget den 31 december 2026). Förslag från den 29 december 2026. **Ägaren köade läget samma dag:** det byggs när allt i den nuvarande byggkön är klart, med början i provversionen. Alla monster i spelet ska kunna ingå i armén. Den 30 december 2026 bestämde ägaren att det så småningom blir spelets ensamläge, i stället för det gamla. **Finns** betyder att det står i koden i dag. **Byggs** betyder att det görs i en kopia. Allt annat är förslag, och nya tal är gissningar om inget annat sägs.
 
 ## Idén
 

@@ -22,7 +22,7 @@ Mät hur stor del av motorn som facit når, och visa det som missas:
 node motor/prov/facit/facit.js tackning --visa
 ```
 
-Visa att facit fångar fel. 45 små regeländringar provas en i taget i tillfälliga kopior:
+Visa att facit fångar fel. 98 små regeländringar provas en i taget i tillfälliga kopior:
 
 ```sh
 node motor/prov/facit/felprov.js
@@ -43,14 +43,16 @@ Nya order, till exempel för föremål, ges i `slumporder` i `partier.js`. Kista
 ## Så fungerar det
 
 - `partier.js` spelar 51 hela partier: datorn mot sig själv, och slumpade giltiga order på en eller alla platser. Orderslumpen är facitets egen. Fyra partier har andra kartmått.
-- `fall.js` har 23 riktade fall: magi, flankering, försvar, moral, fångar, kista, gravhögar, relik, fredsbrott, lika poäng, slut på tid med mera.
+- `fall.js` har 33 riktade fall: magi, flankering, försvar, moral, fångar, kista, gravhögar, relik, fredsbrott, lika poäng, slut på tid med mera.
 - `bok.js` gör varje tur till ett kontrollvärde. Det täcker hela läget, varje steg i förflyttningen, varje stridsrunda och motorns svar på frågor. Nycklarna sorteras först, så ordningen de skapades i spelar ingen roll.
 - Allt spelas två gånger. Andra gången sparas läget till JSON och läses in igen under varje tur.
 - `facit.json` har motorns version, frön, partier och kontrollvärden. Motorns git-beteckning står också där. När något skiljer hämtas den gamla motorn ur `spel/engine.js` eller gits historik, och båda spelas steg för steg så att värdena kan visas. Går den inte att hitta: ange den med `--mot <fil>`.
 
 Motorn som provas får vara CommonJS, en ES-modul eller en `.ts`-fil som Node kan läsa direkt. Den ska ha samma funktioner som `globalThis.Engine` har i dag, även `_setup`, och läsa `globalThis.KARTA`. Ändras det räcker det att rätta `ladda` i `arbetare.js`.
 
-## Risker vid flytten
+## Det som lätt ändrar reglerna av misstag
+
+Skrivet inför flytten till TypeScript, och gäller varje omskrivning av motorn.
 
 Motorn använder varken `Math.random`, klockan, språkberoende sortering eller flyttalsfunktioner som får ge olika svar (`sin`, `pow`, `exp`, `log`). Räknesätten och `Math.sqrt` är exakt bestämda i JavaScript. Det här måste ändå bevaras. Radnumren gäller den handskrivna `spel/engine.js` när facit först gjordes.
 
@@ -63,8 +65,7 @@ Motorn använder varken `Math.random`, klockan, språkberoende sortering eller f
 - **`undefined` i läget.** Vissa händelser har `i: undefined`, som försvinner i JSON. Facit räknar det som att fältet saknas.
 - **Mått från `globalThis.KARTA` och `globalThis.SKATT`** läses en gång när filen laddas. En server som kör partier med olika mått behöver en motor per mått.
 
-Sådant som ligger utanför motorn i dag och påverkar partiet, viktigt för servern:
+Sådant utanför motorn som påverkar partiet:
 
-- Kistans val (`ask`) gäller bara plats 0 (rad 281) och utförs av klienten, inte av motorn.
-- Klienten skriver själv i `seen` efter förflyttningen, och spelar striderna i en ordning som beror på vilka som är spelarens. Ordningen avgör hur slumpen räcker till. Servern behöver en fast ordning.
+- I partier utan platser, de gamla ur webbläsaren, utförs kistans val av klienten och striderna spelas i en ordning som beror på vilka som är spelarens. På servern har striderna en fast ordning och varje runda en egen slump.
 - `aiPlan` och `payRansom` flyttar guld direkt, så den ordning som platserna planerar i spelar roll.

@@ -1,4 +1,6 @@
-# Startskärmen "Fyra riken": så läggs den in i spelet
+# Startskärmen "Fyra riken"
+
+**Historik från bygget den 28 december 2026.** Startskärmen är inlagd i spelet: `spel/startvy.js`, `spel/startvy.css` och `spel/img/start/`. Listan med ändringar i `index.html` är alltså gjord. Avsnittet [Rita om](#rita-om) behövs fortfarande när en furste ska ändras.
 
 Provad i en kopia av spelet med språkmodulen (`sprak/spel`, den 28 december 2026): rubrik, knappar, regler och val av rike fungerade utan fel på 1600×900 och 390×844. Kopian är borttagen och inget i projektet är ändrat.
 

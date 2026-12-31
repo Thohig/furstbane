@@ -103,5 +103,5 @@ Tabellerna `PLANER` och `KORT` överst i `engine.ts` har måtten för normala oc
 - Motorn är en enda fil. Bara `import type` är tillåtet, annars avbryter bygget.
 - Allt som beror på kartans storlek ligger inne i funktionen `bygg(KARTA)`. Lägg inget sådant utanför den.
 - `globalThis.KARTA` (kartan för fyra furstar) och `globalThis.SKATT` läses en gång, när filen laddas. De är till för prov.
-- Lägg inte till fält i läget för att göra typerna nöjda. Ordningen på fält, sorteringar, slumptal och räkneordning är en del av reglerna, se riskerna i `prov/facit/LAS-MIG.md`.
+- Lägg inte till fält i läget för att göra typerna nöjda. Ordningen på fält, sorteringar, slumptal och räkneordning är en del av reglerna, se "Det som lätt ändrar reglerna av misstag" i `prov/facit/LAS-MIG.md`.
 - Utropstecken (`H_(s, a.hero)!`, `x.bless! >= b.round`) står där ett värde alltid finns, eller där en jämförelse med `undefined` är falsk precis som förut.

@@ -1,6 +1,6 @@
 # Fler sätt att använda guldet
 
-Skiss från den 29 december 2026, beställd av ägaren. Inget är byggt, beslutat eller balanstestat. Priserna är första gissningar.
+**Skiss från den 29 december 2026, beställd av ägaren. Förslag 1, 4 och 6 är byggda** och har funnits i spelet sedan den 30 december 2026: förstärkt stadsvakt, köpmannen och legoknektar. De andra är inte valda. Priserna nedan är de första gissningarna, och de som gäller står i `motor/engine.ts`. Mätningarna är gjorda före köpen.
 
 ## Varför det behövs
 
@@ -42,7 +42,7 @@ Siffrorna gäller datorn. En människa kan använda guldet bättre, men taken ä
 
 ## Valt
 
-Ägaren valde den 29 december 2026 förslag **1, 4 och 6**: förstärk stadsvakten, köpmannen och legoknektar. Ordningen nedan är det ursprungliga förslaget.
+Ägaren valde den 29 december 2026 förslag **1, 4 och 6**: förstärk stadsvakten, köpmannen och legoknektar. De är mätta och inlagda. Ordningen nedan är det ursprungliga förslaget.
 
 ## Ordningen
 

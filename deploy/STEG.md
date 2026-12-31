@@ -1,55 +1,103 @@
-# Så läggs Furstbanes server ut
+# Så läggs Furstbanes server och sida ut
 
-**Allt är utlagt sedan den 30 december 2026.** Nästa utläggning görs efter avsnittet [Bytet till Mot datorn](#bytet-till-mot-datorn), och de efter den efter [Sedan, i vardagen](#sedan-i-vardagen). Resten beskriver hur det sattes upp, och behövs om något ska göras om.
+**Allt i steg 1–10 är gjort, och den första versionen lades ut den 30 december 2026.** Till vardags räcker de tre första avsnitten. Stegen behövs bara om något ska sättas upp på nytt.
 
-Den första utläggningen (steg 8) stoppades av provstarten. Vad som hände och vad som gjordes om står i nästa avsnitt. Stegen tas i ordning, och de med **JA** görs bara när ägaren har sagt till om just det steget. Kommandona körs från det publika repots rot om inget annat står. `<servern>` är namnet som ägaren själv använder med ssh, och `<webbnamnet>` serverns namn i webbadressen. Skriv aldrig in adressen, nycklar eller lösenord i någon fil i projektet.
+| Du vill | Läs |
+| --- | --- |
+| lägga ut en ny version, gå tillbaka eller stoppa | [Sedan, i vardagen](#sedan-i-vardagen) |
+| lägga ut versionen med partier mot datorn (protokoll 5), eller gå tillbaka från den | [Bytet till Mot datorn](#bytet-till-mot-datorn) |
+| titta på ett parti som har gått fel | [Händelseloggen](#händelseloggen) |
+| veta vad som läggs ut och vilka gränser tjänsten har | [Vad som läggs ut](#vad-som-läggs-ut) och [Varför de andra spelen inte störs](#varför-de-andra-spelen-inte-störs) |
+| sätta upp något på nytt | [Uppsättningen, steg för steg](#uppsättningen-steg-för-steg) |
+| veta varför serverns paket är JavaScript | [Historik: den första utläggningen föll](#historik-den-första-utläggningen-föll) |
 
-| Steg | Vad | Kräver ja | Märks i de andra spelen |
+Kommandona körs från repots rot om inget annat står. `<servern>` är namnet som ägaren själv använder med ssh, och `<webbnamnet>` serverns namn i webbadressen. Skriv aldrig in adressen, nycklar eller lösenord i någon fil i projektet. Hur delarna hänger ihop står i `docs/TEKNIK.md`.
+
+## Sedan, i vardagen
+
+**Med ett kommando:** `node lagg-ut.mjs allt` visar vad som skulle hända, och med `--godkand=<commit>` görs det, när ägaren har sagt ja till just den committen. Se `prov/PROVA.md`. För hand:
+
+**Ny version.** Först "Furstbanes server" med `lägg ut`, sedan "Furstbanes sida". Svarade servern `väntar` stannar sidans flöde tills bytet är gjort.
+
+- Samma `VER` i motorn: bytet görs direkt. Förbindelserna bryts några sekunder, och partierna fortsätter.
+- Nytt `VER`: bytet väntar tills ingen är ansluten, högst ett dygn. Flödet slutar då med `väntar`. Partier med de gamla reglerna kan inte fortsätta, men filerna ligger kvar i 7 dygn.
+- Är koden densamma händer inget.
+
+**Tillbaka till den förra versionen,** som root på servern. Det går direkt, även om någon spelar:
+
+```
+furstbane-byt tillbaka
+```
+
+Den versionen gäller tills något nytt läggs ut. Partier som den kan läsa fortsätter.
+
+En version utan guldets köp har aldrig varit utlagd, så någon sådan finns inte att gå tillbaka till. Det vore fel: den skulle läsa in partierna utan att känna till köpmannens varor.
+
+**Undantag: en version före Mot datorn (protokoll 4).** Partiformatet är detsamma, så att pågående partier följer med in i den nya. Går man tillbaka läser den gamla servern även partierna mot datorn, men som vanliga partier med en människa. De går att fortsätta, fortfarande utan klocka (prov: `webb-motdatorn-backa`). De räknas dessutom in i dess 200 filer, så är det många försvinner de äldsta. Den nya sidan kan inte prata med den gamla servern och ber spelaren ladda om, så backa sidan också.
+
+**Stoppa:** `systemctl stop furstbane`. Partierna sparas. En utläggning startar den igen, så stäng också av `furstbane-byt.timer` om den ska vara stoppad länge.
+
+**Ändrad tjänstfil eller ändrat skript i `deploy/`** följer inte med utläggningen. Gör steg 5 igen med en ny mapp på servern, och `systemctl restart furstbane` när ingen spelar.
+
+**Ta bort allt:** `sh avinstallera.sh`. Partierna och versionerna ligger kvar tills ägaren tar bort dem.
+
+## Bytet till Mot datorn
+
+Serverns tjänstfil har bara fått nya kommentarer, så steg 5 behöver inte göras om. Lägg ut servern och sedan sidan direkt efter, i samma stund: däremellan finns bara den gamla sidan, och den kan inte prata med den nya servern.
+
+1. `./kolla-publikt.sh` och `node prova.mjs allt` här. Ägaren säger ja till committen, och den pushas till `main`.
+2. `node lagg-ut.mjs allt`. Kommandot frågar GitHub, sidan och serverns hälsa men startar inget. Det visar om någon spelar. Spelar någon: vänta, bytet bryter partiet några minuter.
+3. `node lagg-ut.mjs allt --godkand=<commit>`: servern, sedan sidan, sedan jämförs filerna på nätet. Räkna med att spelet är otillgängligt för den som har den gamla sidan från serverns byte tills sidan är ute, och upp till tio minuter till om webbläsaren har kvar den gamla.
+4. `sh deploy/halsa.sh <webbnamnet>`, öppna sidan, börja ett parti mot datorn och titta på minnet och `ensamma`.
+
+**Backa** (allt ska backas, servern först): `furstbane-byt tillbaka` på servern, och sidan enligt slutet av steg 9 med commit `452ed24`. Dess paket är `1c05fc51ce`, samma som den förra versionen på servern, så sidans flöde godtar den. Har något mer lagts ut däremellan stämmer inte det: `cat /opt/furstbane/lage` och `forra` visar vad som gäller. Partier som har börjat i den nya versionen följer med åt båda hållen (prov: `webb-motdatorn-byte`, `-glapp` och `-backa`).
+
+- **Pågående partier** på version `1c05fc51ce` fortsätter. Provat med den versionens paket och sida: partiet avbröts i tur 2 och fortsatte i samma läge.
+- **Den som har den gamla sidan öppen** i ett parti laddas om en gång av sig själv när servern byts. Är den nya sidan ute då får spelaren den och kan fortsätta. Är den inte det kommer den gamla startskärmen, och Fortsätt ditt parti svarar att spelet har uppdaterats och att sidan ska laddas om. Det går först när sidan är ute, och då är partiet kvar i samma läge. Den som öppnar "Spela med andra" får samma sak. Så länge den gamla sidan ligger ute går dess ensamspel att spela. Därför läggs `spel/flermotor.js` ut en gång till. Ta bort den ur `bygg.mjs` och `verktyg/sida/pages.js` i utläggningen efter.
+- **Webbläsarens cache:** GitHub Pages låter webbläsaren behålla filerna i ungefär tio minuter. `deploy/sida.mjs` sätter därför varje skripts och stilmalls summa i adressen (`engine.js?v=…`), så att den nya sidan aldrig körs med den gamlas skript. Den gamla sidan kan fortfarande ligga kvar hel, och bilder, ljud och `karta/delar/data.js` har ingen summa. Efter en backning kan någon ha den nya sidan kvar lika länge. Ladda om hjälper i båda fallen. Lägg ut när ingen spelar.
+- **Partier som sparades i webbläsaren** av det gamla ensamspelet går att spela klart på samma dator. Inga nya sådana kan startas.
+- **När servern är nere går spelet inte att spela.** Startskärmen säger det, med en knapp för att försöka igen. Kolla `sh deploy/halsa.sh` efter varje utläggning.
+
+**Gränserna** står i `delat/tal.ts`. Högst 40 partier med flera människor, som förut, och vid sidan av dem 60 mot datorn. Den som har ett pausat parti mot datorn får fortsätta tills 80 är igång. En adress får börja 20 i timmen, ha 6 som pågår samtidigt och ha 20 sparade. Blir det fler sparade försvinner det som är slut eller har vilat längst. Flera spelare bakom samma adress delar på de platserna. Datorns furstar tänker i en enda kö där partier med flera människor alltid går först, och nya partier mot datorn skapas i samma kö, ett i taget. När ett parti mot datorn är slut stänger servern förbindelsen efter fem minuter, så att glömda slutskärmar inte tar plats. Resultatet går ändå att se igen i en timme. Partierna mot datorn har egna filer att fylla, så de kan aldrig tränga ut de andra.
+
+Mätt med robotar på ägarens dator, med samma minnesgräns som servern (`prov/matning.ts`):
+
+| Läge | En kärna | Från Klar till marsch, mot datorn | Minne |
 | --- | --- | --- | --- |
-| 1 | Prova allt på den egna datorn | nej | nej |
-| 2 | Vägen och trafikvakten i serverrepot | **JA** | **ja, alla förbindelser bryts en gång** |
-| 3 | Hela servern startas om, direkt efter steg 2 | **ja, redan givet** i samband med utläggningen | **ja, allt ligger nere en kort stund** |
-| 4 | Ett nyckelpar för utläggningen | **JA**, ägaren gör det själv | nej |
-| 5 | `installera.sh` på servern | **JA** | nej |
-| 6 | Koden, flödena och hemligheterna på GitHub | **JA** | nej |
-| 7 | Prova i Actions | **JA** | nej |
-| 8 | Första utläggningen av servern | **JA** | nej |
-| 9 | Sidan får knappen "Spela med andra" | **JA** | nej |
-| 10 | Serverrepots tabeller | **JA** | nej |
+| 40 partier med flera människor | 10 % | | 164 MB |
+| 40 och 60 mot datorn, där alla 60 trycker Klar samtidigt var åttonde sekund | 27 % | 0,1 s, högst 0,3 s | 194 MB |
+| 40 och 80 mot datorn, på en halverad kärna | 40 % | 0,4 s, högst 5 s | 199 MB |
+| 40 med fyra människor och 80 mot datorn, 280 sparade filer, orimligt snabba spelare | 76 % | 0,01 s, högst 11 s | 292 av 384 MB |
 
-Steg 2 och 3 stör de andra spelen. Därför görs de i ett svep, en stund då ingen spelar, så att det bara blir ett avbrott. Det ägaren måste göra med egna händer är nyckeln (steg 4), hemligheterna och miljöerna (steg 6), att godkänna körningarna (steg 8 och 9) och källan för GitHub Pages (steg 9).
+Många starter på en gång: tio adresser som startade och kastade 190 partier efter varandra fick en order i ett parti med två människor att vänta högst 0,14 s. När 60 spelare tryckte på samma gång började det sista partiet efter ungefär 2 s.
 
-## Den första utläggningen föll: gör om steg 5, 7 och 8
+`ensamma` i hälsan är antalet pågående partier mot datorn. Titta på det och på minnet första kvällen.
 
-**Vad som hände.** Paketet innehöll TypeScript. Serverns Node är Ubuntus paket `nodejs` 22.22.1, som är byggt utan TypeScript-stöd, och provstarten slutade med `ERR_UNKNOWN_FILE_EXTENSION ".ts"`. Numret var detsamma som på ägarens dator, men där och i Actions kom Node från nodejs.org, som klarar `.ts`. Skyddet fungerade: versionen togs aldrig i bruk och inget annat spel märkte något.
+## Händelseloggen
 
-**Vad som är ändrat.** `packa.sh` tar bort typerna (`till-js.mjs`), så att paketet är vanlig JavaScript. Källan är fortfarande TypeScript. Ett paket med `.ts` underkänns av `packa.sh`, `prova.mjs`, `par.mjs`, `furstbane-deploy` och `installera.sh`. Proven körs med TypeScript-stödet avstängt, och i Actions också med Ubuntus eget `nodejs`.
+Servern skriver en logg per parti, `<partiet>.handelser` bredvid partiets fil, så att ett fel i ett riktigt parti går att spela upp i efterhand. Den följer med i en vanlig utläggning av servern. **Inget i `deploy/` är ändrat, så steg 5 behöver inte göras om,** och inga nya rättigheter behövs på servern.
 
-**Vad som ska göras om,** när ändringen ligger i `main`:
+- **Innehåll:** partinyckeln och allt som är dolt för spelarna, men inget om personerna. Rättigheterna är desamma som för partiets fil: bara tjänstens användare och root. Den går inte att nå genom webben och hamnar inte i systemets logg.
+- **Tak** (`delat/tal.ts`): 512 kB per parti och 40 MB i allt. Blir det fullt tas de äldsta avslutade bort, sedan de som har vilat längst. Mappen kan alltså bli högst ungefär 140 MB, och `furstbane-byt` vill ha plats för en kopia av partierna räknat på hela mappen.
+- **Gallring:** loggen försvinner med partiets fil. Är partiet slut, eller gick filen inte att läsa vid starten, ligger den kvar, men aldrig längre än 7 dygn.
+- **Går den inte att skriva** spelas partierna vidare. Då står det `Händelseloggen gick inte att skriva` i systemets logg, högst en gång i timmen. Är disken så full att ett parti inte går att spara tar servern bort loggar för att ge plats.
+- **Kostnad,** mätt på ägarens dator med 40 partier med flera människor och 60 mot datorn, med serverns minnesgräns, medan datorn var upptagen med annat: ungefär 3 % av serverns egen processortid, 0,1 ms per händelse och 1,3 kB per parti och tur. Minnet var lika med och utan. Partiernas filer skriver ungefär 0,47 MB per parti och tur, så skrivningarna märks inte.
 
-1. Steg 5 på nytt, med samma nyckel (**JA**). Skripten på servern är de gamla och tar inte emot det nya paketet. De svarar `otillåten fil: delat/….js` och ändrar inget om det glöms.
-2. Steg 7 (**JA**).
-3. Steg 8 (**JA**).
+**Hämta ett parti,** på den egna datorn. Det kräver att ägarens vanliga ssh kommer in som root, eftersom mappen är stängd för alla andra. Utläggningens nyckel duger inte och ska inte få göra det. Inget läggs på servern och inget där ändras:
 
-Steg 2, 3, 4 och 6 behöver inte göras om. Inget ska raderas för hand på servern, och Node ska inte bytas.
+```
+export FURSTBANE_SSH=<det du skriver efter ssh>
+node verktyg/felsok.mjs partier
+node verktyg/felsok.mjs hamta <parti>
+```
 
-**Vad som händer med det som redan ligger i `/opt/furstbane`:**
+Filerna hamnar i `ut/felsok/partier/`, som git inte tar med. Fortsättningen står i `verktyg/felsok/LAS-MIG.md`. Prova det en gång efter utläggningen: hämtningen är bara provad mot ett låtsat ssh.
 
-| Finns nu | Efter `installera.sh` | Efter första lyckade utläggningen | Efter nästa utläggning |
-| --- | --- | --- | --- |
-| den misslyckade versionen i `utlagg/versioner/` | orörd | ligger kvar, används inte | borttagen |
-| länken `prov` | orörd, pekar på den misslyckade | pekar på den nya | pekar på den nyaste |
-| `utlagg/nasta` | orörd | den nya versionen | den nyaste |
-| `misslyckad` | orörd. Samma rad som i `nasta`, därför prövar tiduret inte den gamla igen | borttagen | finns inte |
-| `lage` | orörd, visar det gamla felet | `utlagd: <den nya>` | `utlagd: <den nyaste>` |
-| `aktuell` | finns inte | den nya | den nyaste |
-| `forra` | finns inte, så `furstbane-byt tillbaka` svarar att det inte finns någon förra | finns fortfarande inte | den förra: nu går det att gå tillbaka |
-
-Skripten, tjänstfilerna, nyckelfilen och raden i sudoers skrivs över. Användaren behålls. Tiduret fortsätter gå. Tjänsten `furstbane` startar inte av installationen.
+**Går servern tillbaka till en version utan loggen** startar den som vanligt och rör inte loggarna. Den tar inte heller bort dem. Är det för gott: `rm /var/lib/furstbane/*.handelser` som root. Läggs den nya ut igen fortsätter loggen med en ny del, och de gamla gallras.
 
 ## Vad som läggs ut
 
-Den här versionen ersätter ensamspelet med **Mot datorn**: man spelar ensam genom servern, utan klocka. Den har också guldets tre köp och uppdragens högre belöningar. Server, sida och motor hör ihop: **protokoll 5, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
+Server, sida och motor hör ihop: **protokoll 5, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
 
 Paketet är vanlig JavaScript, och `version` räknas på de filer som faktiskt körs.
 
@@ -64,6 +112,25 @@ Lägg aldrig ut bara den ena delen. En äldre sida mot den här servern laddas o
 - `installera.sh` avbryter innan något har ändrats om porten är upptagen, om mindre än 800 MB minne är ledigt, om Node är äldre än 22.18 eller om serverns Node inte kan köra paketet. Det sista provas på riktigt: paketet startas en kort stund på en ledig port, som användaren `nobody`.
 
 Minnet och processorn är höjda från planens 256 MB och 50 %, efter mätningarna med robotar: servern använde som mest 226 MB, och med halva kärnan blev de korta stoppen dubbelt så långa.
+
+## Uppsättningen, steg för steg
+
+Gjord den 30 december 2026. Stegen tas i ordning, och de med **JA** görs bara när ägaren har sagt till om just det steget. Ett ja som gavs då gäller inte en gång till, inte heller omstarten i steg 3.
+
+| Steg | Vad | Kräver ja | Märks i de andra spelen |
+| --- | --- | --- | --- |
+| 1 | Prova allt på den egna datorn | nej | nej |
+| 2 | Vägen och trafikvakten i serverrepot | **JA** | **ja, alla förbindelser bryts en gång** |
+| 3 | Hela servern startas om, direkt efter steg 2 | **JA** | **ja, allt ligger nere en kort stund** |
+| 4 | Ett nyckelpar för utläggningen | **JA**, ägaren gör det själv | nej |
+| 5 | `installera.sh` på servern | **JA** | nej |
+| 6 | Koden, flödena och hemligheterna på GitHub | **JA** | nej |
+| 7 | Prova i Actions | **JA** | nej |
+| 8 | Första utläggningen av servern | **JA** | nej |
+| 9 | Sidan får knappen "Spela med andra" | **JA** | nej |
+| 10 | Serverrepots tabeller | **JA** | nej |
+
+Steg 2 och 3 stör de andra spelen. Därför görs de i ett svep, en stund då ingen spelar, så att det bara blir ett avbrott. Det ägaren måste göra med egna händer är nyckeln (steg 4), hemligheterna och miljöerna (steg 6), att godkänna körningarna (steg 8 och 9) och källan för GitHub Pages (steg 9).
 
 ## 1. Prova på den egna datorn
 
@@ -110,9 +177,9 @@ Mapparna på servern ska vara nya. Finns de redan lägger `scp` kopian i en unde
 **Kan gå fel:** omladdningen misslyckas. Då lägger skriptet själv tillbaka den förra filen.
 **Tillbaka:** behövs inte. En väg utan tjänst svarar 502 och stör inget.
 
-## 3. Hela servern startas om (ja, redan givet)
+## 3. Hela servern startas om (JA)
 
-Ägaren har godkänt omstarten i samband med utläggningen. Den behövs efter en uppdatering av systemet. Den ligger här av tre skäl: förbindelserna är ändå nyss brutna av steg 2, inget av Furstbane är installerat än så ett fel kan inte bero på det, och minnet är som ledigast när steg 5 kontrollerar det.
+Behövs efter en uppdatering av systemet, och bröt allt en kort stund när den gjordes den 30 december 2026. Den ligger här av tre skäl: förbindelserna är ändå nyss brutna av steg 2, inget av Furstbane är installerat än så ett fel kan inte bero på det, och minnet är som ledigast när steg 5 kontrollerar det.
 
 Omstarten bryter reläets partier, Ormtornets vandringar, Ubåtssims värld och K-114:s rum. Kille och Tornet läser in sina bord och sitt hus igen. Därför först när ingen spelar.
 
@@ -288,89 +355,19 @@ Har servern också ändrats ska den backas först. Sidans flöde jämför server
 
 Port 8804 är inte längre bara reserverad. Skriv in minnet (384 MB), processorn (100 %, vikt 50) och vad som sparas.
 
-## Sedan, i vardagen
+## Historik: den första utläggningen föll
 
-**Med ett kommando:** `node lagg-ut.mjs allt` visar vad som skulle hända, och med `--godkand=<commit>` görs det, när ägaren har sagt ja till just den committen. Se `prov/PROVA.md`. För hand:
+30 december 2026. Löst samma dag, och kvar här som förklaring till varför paketet ser ut som det gör.
 
-**Ny version.** Först "Furstbanes server" med `lägg ut`, sedan "Furstbanes sida". Svarade servern `väntar` stannar sidans flöde tills bytet är gjort.
+**Vad som hände.** Paketet innehöll TypeScript. Serverns Node är Ubuntus paket `nodejs` 22.22.1, som är byggt utan TypeScript-stöd, och provstarten slutade med `ERR_UNKNOWN_FILE_EXTENSION ".ts"`. Numret var detsamma som på ägarens dator, men där och i Actions kom Node från nodejs.org, som klarar `.ts`. Skyddet fungerade: versionen togs aldrig i bruk och inget annat spel märkte något.
 
-- Samma `VER` i motorn: bytet görs direkt. Förbindelserna bryts några sekunder, och partierna fortsätter.
-- Nytt `VER`: bytet väntar tills ingen är ansluten, högst ett dygn. Flödet slutar då med `väntar`. Partier med de gamla reglerna kan inte fortsätta, men filerna ligger kvar i 7 dygn.
-- Är koden densamma händer inget.
+**Vad som är ändrat.** `packa.sh` tar bort typerna (`till-js.mjs`), så att paketet är vanlig JavaScript. Källan är fortfarande TypeScript. Ett paket med `.ts` underkänns av `packa.sh`, `prova.mjs`, `par.mjs`, `furstbane-deploy` och `installera.sh`. Proven körs med TypeScript-stödet avstängt, och i Actions också med Ubuntus eget `nodejs`.
 
-**Tillbaka till den förra versionen,** som root på servern. Det går direkt, även om någon spelar:
-
-```
-furstbane-byt tillbaka
-```
-
-Den versionen gäller tills något nytt läggs ut. Partier som den kan läsa fortsätter.
-
-**Undantag: en version utan köpen.** Köpen ändrade inte `VER` eller partiformatet, så att äldre partier kan fortsätta. Åt andra hållet går det inte: en server från före köpen skulle läsa in de nya partierna fast den inte känner till köpmannens varor, och inget stoppar det. Gäller bara om en sådan version någon gång har lagts ut före den här. Stoppa då spelet, flytta undan partifilerna i `/var/lib/furstbane` och gå sedan tillbaka.
-
-**Undantag: en version före Mot datorn (protokoll 4).** Partiformatet är detsamma, så att pågående partier följer med in i den nya. Går man tillbaka läser den gamla servern även partierna mot datorn, men som vanliga partier med en människa. De går att fortsätta, fortfarande utan klocka (prov: `webb-motdatorn-backa`). De räknas dessutom in i dess 200 filer, så är det många försvinner de äldsta. Den nya sidan kan inte prata med den gamla servern och ber spelaren ladda om, så backa sidan också.
-
-**Stoppa:** `systemctl stop furstbane`. Partierna sparas. En utläggning startar den igen, så stäng också av `furstbane-byt.timer` om den ska vara stoppad länge.
-
-**Ändrad tjänstfil eller ändrat skript i `deploy/`** följer inte med utläggningen. Gör steg 5 igen med en ny mapp på servern, och `systemctl restart furstbane` när ingen spelar.
-
-**Ta bort allt:** `sh avinstallera.sh`. Partierna och versionerna ligger kvar tills ägaren tar bort dem.
-
-## Bytet till Mot datorn
-
-Serverns tjänstfil har bara fått nya kommentarer, så steg 5 behöver inte göras om. Lägg ut servern och sedan sidan direkt efter, i samma stund: däremellan finns bara den gamla sidan, och den kan inte prata med den nya servern.
-
-1. `./kolla-publikt.sh` och `node prova.mjs allt` här. Ägaren säger ja till committen, och den pushas till `main`.
-2. `node lagg-ut.mjs allt`. Kommandot frågar GitHub, sidan och serverns hälsa men startar inget. Det visar om någon spelar. Spelar någon: vänta, bytet bryter partiet några minuter.
-3. `node lagg-ut.mjs allt --godkand=<commit>`: servern, sedan sidan, sedan jämförs filerna på nätet. Räkna med att spelet är otillgängligt för den som har den gamla sidan från serverns byte tills sidan är ute, och upp till tio minuter till om webbläsaren har kvar den gamla.
-4. `sh deploy/halsa.sh <webbnamnet>`, öppna sidan, börja ett parti mot datorn och titta på minnet och `ensamma`.
-
-**Backa** (allt ska backas, servern först): `furstbane-byt tillbaka` på servern, och sidan enligt slutet av steg 9 med commit `452ed24`. Dess paket är `1c05fc51ce`, samma som den förra versionen på servern, så sidans flöde godtar den. Har något mer lagts ut däremellan stämmer inte det: `cat /opt/furstbane/lage` och `forra` visar vad som gäller. Partier som har börjat i den nya versionen följer med åt båda hållen (prov: `webb-motdatorn-byte`, `-glapp` och `-backa`).
-
-- **Pågående partier** på version `1c05fc51ce` fortsätter. Provat med den versionens paket och sida: partiet avbröts i tur 2 och fortsatte i samma läge.
-- **Den som har den gamla sidan öppen** i ett parti laddas om en gång av sig själv när servern byts. Är den nya sidan ute då får spelaren den och kan fortsätta. Är den inte det kommer den gamla startskärmen, och Fortsätt ditt parti svarar att spelet har uppdaterats och att sidan ska laddas om. Det går först när sidan är ute, och då är partiet kvar i samma läge. Den som öppnar "Spela med andra" får samma sak. Så länge den gamla sidan ligger ute går dess ensamspel att spela. Därför läggs `spel/flermotor.js` ut en gång till. Ta bort den ur `bygg.mjs` och `verktyg/sida/pages.js` i utläggningen efter.
-- **Webbläsarens cache:** GitHub Pages låter webbläsaren behålla filerna i ungefär tio minuter. `deploy/sida.mjs` sätter därför varje skripts och stilmalls summa i adressen (`engine.js?v=…`), så att den nya sidan aldrig körs med den gamlas skript. Den gamla sidan kan fortfarande ligga kvar hel, och bilder, ljud och `karta/delar/data.js` har ingen summa. Efter en backning kan någon ha den nya sidan kvar lika länge. Ladda om hjälper i båda fallen. Lägg ut när ingen spelar.
-- **Partier som sparades i webbläsaren** av det gamla ensamspelet går att spela klart på samma dator. Inga nya sådana kan startas.
-- **När servern är nere går spelet inte att spela.** Startskärmen säger det, med en knapp för att försöka igen. Kolla `sh deploy/halsa.sh` efter varje utläggning.
-
-**Gränserna** står i `delat/tal.ts`. Högst 40 partier med flera människor, som förut, och vid sidan av dem 60 mot datorn. Den som har ett pausat parti mot datorn får fortsätta tills 80 är igång. En adress får börja 20 i timmen, ha 6 som pågår samtidigt och ha 20 sparade. Blir det fler sparade försvinner det som är slut eller har vilat längst. Flera spelare bakom samma adress delar på de platserna. Datorns furstar tänker i en enda kö där partier med flera människor alltid går först, och nya partier mot datorn skapas i samma kö, ett i taget. När ett parti mot datorn är slut stänger servern förbindelsen efter fem minuter, så att glömda slutskärmar inte tar plats. Resultatet går ändå att se igen i en timme. Partierna mot datorn har egna filer att fylla, så de kan aldrig tränga ut de andra.
-
-Mätt med robotar på ägarens dator, med samma minnesgräns som servern (`prov/matning.ts`):
-
-| Läge | En kärna | Från Klar till marsch, mot datorn | Minne |
-| --- | --- | --- | --- |
-| 40 partier med flera människor | 10 % | | 164 MB |
-| 40 och 60 mot datorn, där alla 60 trycker Klar samtidigt var åttonde sekund | 27 % | 0,1 s, högst 0,3 s | 194 MB |
-| 40 och 80 mot datorn, på en halverad kärna | 40 % | 0,4 s, högst 5 s | 199 MB |
-| 40 med fyra människor och 80 mot datorn, 280 sparade filer, orimligt snabba spelare | 76 % | 0,01 s, högst 11 s | 292 av 384 MB |
-
-Många starter på en gång: tio adresser som startade och kastade 190 partier efter varandra fick en order i ett parti med två människor att vänta högst 0,14 s. När 60 spelare tryckte på samma gång började det sista partiet efter ungefär 2 s.
-
-`ensamma` i hälsan är antalet pågående partier mot datorn. Titta på det och på minnet första kvällen.
-
-## Händelseloggen
-
-Servern skriver en logg per parti, `<partiet>.handelser` bredvid partiets fil, så att ett fel i ett riktigt parti går att spela upp i efterhand. Den följer med i en vanlig utläggning av servern. **Inget i `deploy/` är ändrat, så steg 5 behöver inte göras om,** och inga nya rättigheter behövs på servern.
-
-- **Innehåll:** partinyckeln och allt som är dolt för spelarna, men inget om personerna. Rättigheterna är desamma som för partiets fil: bara tjänstens användare och root. Den går inte att nå genom webben och hamnar inte i systemets logg.
-- **Tak** (`delat/tal.ts`): 512 kB per parti och 40 MB i allt. Blir det fullt tas de äldsta avslutade bort, sedan de som har vilat längst. Mappen kan alltså bli högst ungefär 140 MB, och `furstbane-byt` vill ha plats för en kopia av partierna räknat på hela mappen.
-- **Gallring:** loggen försvinner med partiets fil. Är partiet slut, eller gick filen inte att läsa vid starten, ligger den kvar, men aldrig längre än 7 dygn.
-- **Går den inte att skriva** spelas partierna vidare. Då står det `Händelseloggen gick inte att skriva` i systemets logg, högst en gång i timmen. Är disken så full att ett parti inte går att spara tar servern bort loggar för att ge plats.
-- **Kostnad,** mätt på ägarens dator med 40 partier med flera människor och 60 mot datorn, med serverns minnesgräns, medan datorn var upptagen med annat: ungefär 3 % av serverns egen processortid, 0,1 ms per händelse och 1,3 kB per parti och tur. Minnet var lika med och utan. Partiernas filer skriver ungefär 0,47 MB per parti och tur, så skrivningarna märks inte.
-
-**Hämta ett parti,** på den egna datorn. Det kräver att ägarens vanliga ssh kommer in som root, eftersom mappen är stängd för alla andra. Utläggningens nyckel duger inte och ska inte få göra det. Inget läggs på servern och inget där ändras:
-
-```
-export FURSTBANE_SSH=<det du skriver efter ssh>
-node verktyg/felsok.mjs partier
-node verktyg/felsok.mjs hamta <parti>
-```
-
-Filerna hamnar i `ut/felsok/partier/`, som git inte tar med. Fortsättningen står i `verktyg/felsok/LAS-MIG.md`. Prova det en gång efter utläggningen: hämtningen är bara provad mot ett låtsat ssh.
-
-**Går servern tillbaka till en version utan loggen** startar den som vanligt och rör inte loggarna. Den tar inte heller bort dem. Är det för gott: `rm /var/lib/furstbane/*.handelser` som root. Läggs den nya ut igen fortsätter loggen med en ny del, och de gamla gallras.
+**Så löstes det.** Steg 5, 7 och 8 gjordes om med samma nyckel. Skripten på servern måste bytas först: de gamla svarar `otillåten fil: delat/….js` på det nya paketet och ändrar inget. Node på servern byttes inte.
 
 ## Provat och inte provat
+
+Proven av paketet och installationen är gjorda den 30 december 2026, före den första lyckade utläggningen.
 
 **Provat** på Linux med Ubuntu 26.04:s eget `nodejs` 22.22.1, samma paket som servern har, i en container:
 
@@ -381,11 +378,11 @@ Filerna hamnar i `ut/felsok/partier/`, som git inte tar med. Fortsättningen st�
 
 **Skiljer sig Ubuntus Node på något mer?** Den använder systemets bibliotek (OpenSSL, zlib, libuv och ICU) i stället för egna. Servern använder `http`, `net`, `crypto` (sha1, sha256, hmac och slump), `fs`, `events` och `url`, och `prova.mjs` också `child_process` och `fetch`. Proven ovan går igenom alla. WebSocket-servern är egen kod. Inget mer som skiljer har hittats.
 
+**Kontrollerat på den riktiga servern den 30 december 2026,** efter utläggningen: gränserna för minne och processor gäller, främmande sidor nekas, tjänsten kommer tillbaka när den startas om, och de andra spelen svarar.
+
 **Inte provat:**
 
-- Den riktiga servern, ssh och Caddy. Första provet är steg 8. (Regeln i sudoers är provad i containern.)
-- Att gränserna för minne och processor håller under systemd.
-- Att Furstbane kommer igång av sig självt när hela servern startas om. Tjänsten är `enabled`, men omstarten i steg 3 görs före installationen. Kontrollera det vid nästa omstart.
-- De ändrade flödena i Actions har inte körts på GitHub. Kommandona i dem är körda för hand.
+- Att Furstbane kommer igång av sig självt när hela servern startas om. Tjänsten är `enabled`, men omstarten i steg 3 gjordes före installationen. Kontrollera det vid nästa omstart.
+- Hämtningen av en händelselogg från den riktiga servern, se [Händelseloggen](#händelseloggen).
 - Fler än fem starter av `furstbane-byt` på tio sekunder nekas av systemd. Två utläggningar tätt efter varandra kan alltså sluta med `lades inte ut`, fast inget är fel. Versionen läggs ut ändå vid nästa koll, inom fem minuter.
 - Minnet är följt i 45 minuter med köpen, utan läcka: högst 190 av 384 MB. Längre än så är det inte följt. `systemctl show furstbane -p MemoryCurrent` efter några dygn visar det.

@@ -1,5 +1,7 @@
 # Webbläsarprov 2: Firefox och WebKit mot Chromium
 
+> **Historik.** Läget den 29 december 2026, på version `ada225f`, före flerspelet. Webbläsarproven i dag: [`prov/PROVA.md`](../prov/PROVA.md).
+
 Provat 2026-12-29 med Playwright 1.63: Firefox 155, WebKit 26.6 och Chromium 159 på Linux, utan grafikkort.
 Provet gjordes på version `ada225f`. Under tiden kom `1f8a547` (öken, träsk, tät skog och snö) till `main`. Grenen ligger ovanpå den, och de fyra miljöerna provades för sig.
 

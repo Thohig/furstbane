@@ -2,6 +2,8 @@
 
 Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty och Warlords. Allt spelas genom servern i `server/`: en människa mot en till tre datorstyrda furstar (Mot datorn), eller 2–4 furstar med flera människor. Det finns inget läge utan server. Anteckningarna är till för den som ändrar i koden, människa eller AI. Skriv på svenska.
 
+**Läs [`docs/TEKNIK.md`](docs/TEKNIK.md) först:** hur delarna hänger ihop, och en ändring från början till slut. All dokumentation finns listad i [`docs/README.md`](docs/README.md). Ändras något som står där ska texten ändras i samma commit.
+
 ## Spelets regler i korthet
 
 - Alla furstar drar samtidigt. Har en spelare flera strider samma tur väljer spelaren en, och datorn avgör resten.
@@ -24,6 +26,7 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 - **Prova allt** med `node prova.mjs`. Det väljer proven efter vad som är ändrat, och bara sista raden `ALLT RÄTT` (kod 0) räknas. `INTE KLART` betyder att något inte gick att köra och ska sägas som det är. Lägg nya prov i tabellen i `prov/lista.mjs`. Se `prov/PROVA.md`.
 - **Lägg ut** med `node lagg-ut.mjs server|sida|allt`, som utan flagga bara säger vad som skulle hända. **Sätt aldrig `--godkand=<commit>` utan att ägaren har sagt ja till just den committen**, det godkänner körningen på GitHub i ägarens namn.
 - **Prova reglerna** med `node spel/test.js`, som ska sluta med "regler ok".
+- **Miljöernas regler** finns i både `spel/miljo.js` och `delat/miljo.ts`. Ändra dem ihop, inget prov jämför dem.
 - **Enheter i ordning:** dator, iPad, telefon. Telefonens prestanda får inte hindra grafiken på dator. Den målade kartan kräver WebGL 2.
 - Skriv aldrig `//`-kommentarer mitt i långa rader.
 - Panelernas stil ligger i `spel/kant.css`, och måtten i `zoner` i `index.html` måste ändras ihop med den.
@@ -33,15 +36,18 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 
 | Mapp | Innehåll |
 | --- | --- |
+| `docs/` | `TEKNIK.md` och listan över all dokumentation |
 | `spel/` | Spelet. `engine.js` är reglerna, byggd ur `motor/`, `index.html` klienten, `stridsvy.js` striden, `kartvy.js` och `varldskarta.js` kartan, `startvy.js` och `slutvy.js` start och slut, `ljud.js` ljudet |
 | `server/`, `delat/`, `prov/` | Spelets server, det den delar med klienten och proven. Servern bestämmer allt, klienten får bara sin egen vy |
 | `motor/` | Motorn i TypeScript, den enda källan för reglerna på sidan och på servern. Så ändras och provas den: `motor/LAS-MIG.md` |
 | `bygg.mjs` | Bygger allt som är härlett ur motorn, och med `sida` och `paket` även det som läggs ut |
 | `prova.mjs`, `lagg-ut.mjs` | Proven och utläggningen med varsitt kommando, se `prov/PROVA.md`. Webbläsarproven ligger i `prov/webb/` |
 | `verktyg/felsok.mjs`, `verktyg/felsok/` | Felsökningsläget: ett parti i valfritt läge på den egna datorn, inspelat och uppspelat steg för steg, se `verktyg/felsok/LAS-MIG.md`. Får aldrig följa med i det som läggs ut |
+| `verktyg/balans/`, `verktyg/bilder/` | Jämför två versioner av reglerna, respektive alla skärmar i alla storlekar. Se `LAS-MIG.md` i vardera |
 | `deploy/`, `verktyg/sida/` | Utläggningen, se `deploy/STEG.md` |
 | `koncept/` | Skript som målar och tecknar bilderna, med prov och granskningsbilder |
 | `blender/` | Blender-skript. Kör dem genom `rendera.py`, se överst i filen |
+| `rapporter/` | Daterade rapporter. Historik, rättas inte |
 | `artefakter/` | Tidigare skisser, sparade som de var |
 
 ## Grafisk stil

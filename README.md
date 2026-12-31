@@ -21,14 +21,17 @@ python3 -m http.server 8000 --directory spel
 
 | Mapp | Innehåll |
 | --- | --- |
+| `docs/` | [Hur delarna hänger ihop](docs/TEKNIK.md) och en [lista över all dokumentation](docs/README.md) |
 | `spel/` | Spelet. `engine.js` är reglerna, utan koppling till sidan, och byggs ur `motor/`. `index.html` är klienten |
 | `server/`, `delat/` | Spelets server och det den delar med klienten. Node 22 kör TypeScript som det är, utan byggsteg och utan paket |
 | `motor/` | Regelmotorn i TypeScript, den enda källan för reglerna. `node bygg.mjs` bygger `spel/engine.js` och serverns motor ur den |
 | `prov/` | Proven av servern, flerspelet i webbläsare och utläggningen. `node prova.mjs` kör dem som berörs, se `prov/PROVA.md` |
 | `deploy/` | Utläggningen av servern och sidan, se `deploy/STEG.md` |
-| `verktyg/sida/` | Vilka filer i `spel/` som läggs ut |
+| `bygg.mjs`, `prova.mjs`, `lagg-ut.mjs` | Bygget, proven och utläggningen, med varsitt kommando |
+| `verktyg/` | Felsökningsläget (`felsok.mjs`), jämförelse av balansen (`balans/`), bildgranskning av alla skärmar (`bilder/`) och urvalet av filer som läggs ut (`sida/`) |
 | `koncept/` | Skript som målar och tecknar bilderna, med prov och granskningsbilder |
 | `blender/` | Blender-skript som bygger figurer, hus och landskap |
+| `rapporter/` | Rapporter från prov och mätningar, daterade. Historik |
 | `artefakter/` | Tidigare skisser och prov, sparade som de var |
 
 Allt provas med ett kommando, som ser vad som är ändrat och väljer proven efter det. Sista raden säger om allt är rätt:

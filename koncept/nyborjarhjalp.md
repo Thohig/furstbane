@@ -1,8 +1,8 @@
 # Tips och nybörjarhjälp, skiss
 
-Förslag från den 28 december 2026. Ägaren har valt del 1, 2 och 5. Inget är inlagt.
+**Skiss från den 28 december 2026. Del 1, 2 och 5 är valda av ägaren och finns i spelet** sedan den 29 december 2026 (`spel/nyborjare.js`). Del 3 och 4 är beställda men inte med i den här versionen. Del 6 och 7 väntar. Texterna som gäller står i `spel/texter-sv.js` och `spel/texter-en.js`.
 
-## Läget i dag
+## Läget när skissen skrevs
 
 All hjälp ligger i dialogen Regler, tolv stycken text på en gång. I striden finns föreslagna pilar, och på kartan visas vinstchans och antal turer. Det som saknas är hjälp i rätt ögonblick.
 

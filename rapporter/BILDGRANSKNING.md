@@ -1,5 +1,7 @@
 # Bildgranskning: spelets skärmar på main och ada225f
 
+> **Historik.** Läget den 30 december 2026, på version `36588ec`. De åtta felen är rättade efteråt. Så används verktyget i dag: [`verktyg/bilder/LAS-MIG.md`](../verktyg/bilder/LAS-MIG.md).
+
 Gjord 2026-12-30 med verktyget i `verktyg/bilder/`. Chromium genom Playwright 1.63 på Linux, utan grafikkort. Inget i `spel/` är ändrat.
 
 ## Resultat

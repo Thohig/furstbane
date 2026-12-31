@@ -1,6 +1,8 @@
 # Hjälten i striden: kulle och porträtt
 
-Förlagor: Sigvard (Kungariket) och Mordan (Dödsriket). Allt nedan är inlagt i en kopia av helskärmsspelet, `spel/` i den här mappen. Projektet är inte ändrat. Reglerna är oförändrade.
+Förlagor: Sigvard (Kungariket) och Mordan (Dödsriket).
+
+**Historik från bygget den 28 december 2026.** Hjälten är inlagd i spelet: `spel/strid-hjalte.js`, och bilderna i `spel/strid/`. Alla 20 hjältar är sedan dess ritade, och klass och föremål visas i panelen. Skripten är `koncept/hjalte.sh`, `blender/stridshjalte.py` och `koncept/tecknastridshjalte.py`. De är kopierade från en arbetsmapp, så sökvägarna i dem måste ändras före nästa körning. Filer som nämns nedan men inte finns i repot (`koppla.py`, `ater.sh`, proven och provbilderna) hörde till bygget.
 
 ## Placering
 
@@ -85,7 +87,7 @@ Ark i webp med genomskinlighet, beskrivna i `hjaltar.js` (`STRID_DATA.hjaltar`).
 
 En strid laddar cirka 0,7 MB, alla 20 hjältar blir cirka 5–6 MB. Stången finns i figuren. Duken ritas av kod i ägarens färg, från fästpunkter per ruta i `hjaltar.js`.
 
-## De övriga 18 hjältarna
+## Så gjordes de övriga 18 hjältarna
 
     ./hjalte.sh 1                     # figur och porträtt, ungefär en minut
     ./hjalte.sh 1 figur 3,4           # bara vissa rutor

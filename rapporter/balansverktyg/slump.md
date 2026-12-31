@@ -1,5 +1,7 @@
 # Balans: två versioner
 
+> **Historik.** En tabell från balansverktyget, gjord den 30 december 2026 till [rapporten om verktyget](../BALANSVERKTYG.md). Siffrorna gäller versionerna nedan, inte dagens.
+
 - **A:** origin/main:spel/engine.js (36588ec). Summa `08c92404d283`
 - **B:** main-annan-slump.js. Summa `560411dfd389`
 - **Partier:** 4 000 per version, 4 furstar, normalt parti, frö 1–4000. Samma frön i båda. Datorn spelar alla.

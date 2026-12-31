@@ -1,6 +1,6 @@
 # Sidouppdrag, skiss
 
-Förslag från den 28 december 2026. Ägaren har valt de tre första uppdragen, se nedan. Inget är inlagt i reglerna än. Alla siffror är utgångsvärden som ska mätas.
+**Skiss från den 28 december 2026. Karavanen, Det namngivna odjuret och Skurkens erbjudande är valda av ägaren och finns i spelet** sedan den 29 december 2026, med högre belöningar sedan den 30 december. De andra fem väntar. Siffrorna nedan är de första utgångsvärdena, och de som gäller står i `motor/engine.ts`.
 
 ## Grundregler
 
