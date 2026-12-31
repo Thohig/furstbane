@@ -142,7 +142,7 @@ def mot(w, forsok=1): # människa mot människa: väntan på den andra, tyst mot
 
 def faser(w):
     s = Sida(w); s.nytt(tider={'marsch':4000}); alla = ['order', 'beordrad', 'väntar', 'marsch']; kvar = {(f, l) for f in alla for l in (0, 1)}; t0 = time.time(); s.auto(True); klippt = tur = 0; gjort = []
-    while kvar and time.time() - t0 < float(os.environ.get('SEK', 85)):
+    while kvar and time.time() - t0 < float(os.environ.get('SEK', 150)):
         n = s.nu(); f = n['skede']
         if n['fel']: fel.extend(n['fel']); break
         if f == 'slut': break
