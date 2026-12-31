@@ -21,6 +21,8 @@ node deploy/till-js.mjs "$T/prov" "$M/prov"
 # några prov läser klienten, motorns källa och exemplen
 cp -R prov/exempel "$M/prov/"; mkdir -p "$M/spel"
 cp motor/engine.ts "$M/motor/engine.js"; cp spel/*.js "$M/spel/"
+# nivåprovet jämför med den gamla datorn. package.json säger att den är ett vanligt skript och ingen modul
+mkdir "$M/motor/prov"; cp motor/prov/package.json motor/prov/gammaldator.js "$M/motor/prov/"
 [ -z "${KLART:-}" ] || exit 0
 [ -z "$(find "$M" -name '*.ts')" ] || { echo "FEL: det finns TypeScript i paketet" >&2; exit 1; }
 FEL=0

@@ -41,7 +41,7 @@ const STRIDER = [['fråga,val', 'fragor'], ['strid,rundan', 'rundor'], ['stridsl
 const RUTOR = 'hjälp,lämna,ljud,klar+hjälp,klar+lämna,seger';
 const webb = [
   ...STRIDER.map(([VILL, del], k) => w('natet', 'strider', [D, T, L][k], ['sv', 'en', 'sv'][k], 120, { miljo: { VILL }, del })),
-  w('natet', 'faser', I, 'en', 90), w('natet', 'mot', T, 'sv', 45), w('natet', 'paus', D, 'en', 15), w('natet', 'oppet', L, 'sv', 135), w('natet', 'meny', T, 'en', 50),
+  w('natet', 'faser', I, 'en', 100), w('natet', 'mot', T, 'sv', 45), w('natet', 'paus', D, 'en', 15), w('natet', 'oppet', L, 'sv', 135), w('natet', 'meny', T, 'en', 50),
   w('natet', 'omstart', D, 'en', 95), w('natet', 'tider', I, 'sv', 70), w('natet', 'hejda', T, 'en', 20), w('natet', 'slut', L, 'sv', 20),
   // partier mot datorn. helt är hela partier med omstart, paus och en server som dödas, byte är den förra utlagda versionen som byts mot den här medan partier pågår
   w('motdatorn', 'helt', D, 'sv', 60), { ...w('motdatorn', 'helt', T, 'en', 60, { miljo: { KORT: '1', DATORER: '1' }, del: 'kort' }) }, w('motdatorn', 'helt', L, 'sv', 90, { miljo: { DATORER: '2' }, wl: 'webkit' }),
