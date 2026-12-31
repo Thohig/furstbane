@@ -132,9 +132,11 @@ export class Bord {
 /** Tre platser (eller antal) långt ifrån varandra: en ruta och en ruta intill, båda gräs och utan något på */
 export function falt(S: Parti, E: typeof Engine, antal = 3): [Ruta, Ruta][] {
   const ut: [Ruta, Ruta][] = [];
-  for (let i = 0; i < E.N && ut.length < antal; i++) {
+  // finns ingen tom plätt får ett odjur flytta på sig
+  for (const flytta of [false, true]) for (let i = 0; i < E.N && ut.length < antal; i++) {
     const nara = [...S.map.keys()].filter(j => E.dist(i, j) <= 2);
-    if (E.NB[i].length < 6 || nara.length < 19 || ut.some(([a]) => E.dist(a, i) < 6) || nara.some(j => E.cityAt(S, j) || E.siteAt(S, j) || S.armies.some(a => a.i === j))) continue;
+    if (E.NB[i].length < 6 || nara.length < 19 || ut.some(([a]) => E.dist(a, i) < 6) || nara.some(j => E.cityAt(S, j) || E.siteAt(S, j) || S.armies.some(a => a.i === j && !(flytta && a.odjur)))) continue;
+    if (flytta) for (const o of S.armies.filter(a => a.odjur && nara.includes(a.i))) { S.armies = S.armies.filter(a => a !== o); S.upp = S.upp.filter(q => !(q.typ === 'odjur' && q.arme === o.id)); }
     for (const j of nara) { S.map[j] = 'g'; S.road[j] = 0; }
     ut.push([i, E.NB[i][0]]);
   }
