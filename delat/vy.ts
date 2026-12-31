@@ -95,7 +95,7 @@ function foremalOchUppdrag(h: Hemligt, E: Motor, bas: Parti, S: Parti, p: Plats)
 const nivafakta = (S: Parti): Pick<Vy['karta'], 'niva'> | null => { const niva = S.players.find(q => q.niva)?.niva; return niva ? { niva } : null; };
 /** Kartans mått och vad som krävs för att vinna, ur partiets egna regler */
 const kartfakta = (E: Motor, S: Parti): Vy['karta'] => ({ W: E.W, H: E.H, maxt: E.MAXT, fred: E.FRED, stader: E.goal(S), bitar: E.DIG, ...(S.karta?.langd ? { langd: S.karta.langd } : null), ...nivafakta(S) });
-/** Kartan med bara det vatten som hör till en sjö där spelaren har sett minst tre rutor. Mindre sjöar har aldrig kust, så annars skulle en enda kustruta visa att det finns mer vatten intill */
+/** Kartan med bara det vatten som hör till en sjö där spelaren har sett minst tre rutor. Mindre sjöar har aldrig kust eller flod, så annars skulle en enda kustruta visa att det finns mer vatten intill */
 function kandaSjoar(E: Motor, S: Parti, ar: (i: Ruta) => boolean): string[] {
   const karta: string[] = S.map.map(t => (t === 'w' ? 'g' : t)), klara = new Set<Ruta>();
   S.map.forEach((t, i) => {
@@ -105,7 +105,7 @@ function kandaSjoar(E: Motor, S: Parti, ar: (i: Ruta) => boolean): string[] {
   });
   return karta;
 }
-/** Miljön på rutorna som är sedda. En kustruta är vanligt land tills sjön intill är sedd, så att den inte visar var det finns vatten */
+/** Miljön på rutorna som är sedda. En kustruta är vanligt land tills sjön intill är sedd, och en flodruta tills hela sjön är det, så att de inte visar var det finns vatten */
 function miljovy(text: string, E: Motor, S: Parti, sedd: readonly number[]): string {
   const ar = (i: Ruta) => !!sedd[i];
   return Miljo.dolj(Miljo.strand ? Miljo.strand(text, kandaSjoar(E, S, ar), E.W, E.H, ar) : text, ar);

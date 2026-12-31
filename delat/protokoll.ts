@@ -9,7 +9,7 @@ import { ORD } from './namn.ts';
 import type { Namn } from './namn.ts';
 
 /** 2: föremål, klasser och uppdrag. 3: kort parti, miljöer och segerskärmen. 4: köpen och uppdragens högre belöningar. 5: partier mot datorn */
-export const PROTOKOLL = 6;
+export const PROTOKOLL = 7;
 
 // ---- grunder
 const plats = heltal(0, 3);

@@ -75,8 +75,8 @@ test('listan och hälsan: CORS, metod, okänd väg och högst 60 per minut', () 
 }));
 
 test('versionen: gammal klient får ladda om, även om dess hej ser annorlunda ut', () => med({}, async s => {
-  assert.equal(PROTOKOLL, 6); // 3 är klienten före köpen
-  for (const hej of [{ t: 'hej', v: PROTOKOLL + 1, ver: 5 }, { t: 'hej', v: 3, ver: 5 }, { t: 'hej', v: 3, ver: 5, nyckel: '0'.repeat(32) }, { t: 'hej', v: PROTOKOLL, ver: 4 }, { t: 'hej', v: 0, ver: 5, gammalt: 'fält' }]) {
+  assert.equal(PROTOKOLL, 7); // 3 är klienten före köpen, 5 den före datorns nivåer, 6 den med åtta miljöer
+  for (const hej of [{ t: 'hej', v: PROTOKOLL + 1, ver: 5 }, { t: 'hej', v: 3, ver: 5 }, { t: 'hej', v: 5, ver: 5 }, { t: 'hej', v: 6, ver: 5 }, { t: 'hej', v: 3, ver: 5, nyckel: '0'.repeat(32) }, { t: 'hej', v: PROTOKOLL, ver: 4 }, { t: 'hej', v: 0, ver: 5, gammalt: 'fält' }]) {
     const k = new Natklient(s.port);
     await tills('öppen', () => k.oppen);
     k.ws.send(JSON.stringify(hej));
