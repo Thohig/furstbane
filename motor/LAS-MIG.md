@@ -86,7 +86,7 @@ Två fält förs för minnet, på alla nivåer och i alla partier: `players[p].t
 
 - **Datorn fuskar aldrig, på någon nivå.** Den planerar på en kopia där allt som fursten inte vet är borttaget (`kannedom`). Partiets frö finns inte heller med: på normal räknas tärningen vid värvning ur den egna utforskade kartan (`kartfro`), på lätt och svår ur startstaden. Kopian ger order (`nivaForslag`), och de utförs på partiet som en människas (`utforPlan`). Ett nytt fält som är dolt för en spelare måste rensas i `kannedom`. `prov/niva.prov.ts` ändrar allt dolt och kräver samma plan på alla tre nivåerna.
 - **Normal har en egen planering** (`planeraNormal`): samma mål, köp och försiktighet som datorn hade till och med version `f72e8d6`, men räknat på kopian. Lätt och svår delar `planera`. Den gamla datorn ligger orörd i `prov/gammaldator.js`, bara för proven.
-- **Känt undantag:** när lätt eller svår värvar räknas vägarna den turen med det som den nyvärvade hjälten ser, så att en hjälte kan gå runt en armé som en människa inte hade fått veta om. Normal gör det inte.
+- **Vägarna räknas med det som syntes när turen började,** som för en människa på servern. Det som en nyvärvad hjälte får syn på samma tur får datorn inte använda, på någon nivå.
 - **En hjälte står kvar högst några turer** i en stad som är hotad (`VILA`), på alla nivåer. Utan det skrämmer två lika starka hjältar i var sin stad varandra till partiets slut.
 - **I strid** räknar svår igenom några alternativ i en förenklad kopia (`snabbstrid`) med det en spelare ser (`egenSyn`), utan slumptillståndet och utan motståndarens order. Lätt följer normal men väljer ibland ett annat mål. Ingen nivå drar slumptal ur partiet.
 - **Skillnaderna** står i tabellen `SATT`. Ändras de: mät om med `verktyg/balans/niva.js`.

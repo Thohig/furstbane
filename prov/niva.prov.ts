@@ -194,8 +194,7 @@ test('datorns order är sådana som en människa kunde ha gett, med samma guld, 
           if (o.o === 'varva' && svar.t === 'eget') { const ny = b.S.armies.at(-1)!; ids.set(o.ny, ny.id).set(o.hjalte, ny.hero); }
         }
         // målet och vägens kostnad. Antalet rutor kan skilja mellan två lika snabba vägar
-        // Lätt och svår räknar vägen efter värvningen och går därför runt en armé som bara den nyvärvade ser. Det är känt och gäller bara de turer då de värvar
-        const varvar = niva !== 'normal' && K.logg.some(o => o.o === 'varva'), ut = (S: Parti) => text([S.players[p].gold, E.heroes(S, p).map(x => [x.i, x.units, ...(varvar ? [] : [x.path.at(-1), x.path.reduce((n, i) => n + E.cost(S, i, p), 0)])])]); if (!nekade.length) assert.equal(ut(b.S), ut(a.S), `${niva} tur ${l.S.turn} plats ${p}`);
+        const ut = (S: Parti) => text([S.players[p].gold, E.heroes(S, p).map(x => [x.i, x.units, x.path.at(-1), x.path.reduce((n, i) => n + E.cost(S, i, p), 0)])]); if (!nekade.length) assert.equal(ut(b.S), ut(a.S), `${niva} tur ${l.S.turn} plats ${p}`);
       }
     } }, { turer: 12 });
   }
