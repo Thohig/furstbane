@@ -73,6 +73,16 @@ Båda är valfria. `dator()` gör det som datorn annars hade gjort, och `minne` 
 - **Datorns köp** har en egen del i tabellen: andelen furstar som köpt förstärkt stadsvakt, varor hos köpmannen och legoknektar, hur många gånger och för hur mycket guld. Köpen känns igen på motorns funktioner (`forstark` och `REGEL.vaktPris`, `kopa` och `REGEL.kopByte`, `hyra` och `REGEL.legoPris`) och räknas på det som ändras när datorn ger sina order. Provet jämför med köpen i motorns egen kod. Raden *Guld till något som verktyget inte känner till* visas bara när den inte är noll, och då har motorn fått ett nytt sätt att använda guld som behöver ett eget mått.
 - Listan över händelser i motorns logg, längst ned i tabellen, visar även sådant som inte har något eget mått.
 
+## Tipset efter en förlorad strid
+
+```sh
+node verktyg/balans/forlust.js [partier] [frö] [jämna strider] [omspel]
+```
+
+Mäter om orsaken som spelet visar efter en förlust stämmer. Varje förlorad strid spelas om med en sak ändrad i taget, och den visade orsaken jämförs med en slumpvis vald. Kommandot slutar med "ORSAKEN STÄMMER" när den visade orsaken ändrar utgången minst dubbelt så ofta. Ändras stridens regler eller gränserna i `orsaken` i `spel/nyborjare.js` ska det köras om med nya frön.
+
+På 2 195 förluster den 31 december 2026 (frö 700001) ökade chansen att vinna med 0,33–0,41 när den visade orsaken togs bort och med 0,10–0,13 för en slumpvis vald. För strider som datorn avgjorde var det 0,29–0,30 mot 0,08–0,11. Flankering, blandad här, skyttar och truppernas slag ändrade nästan aldrig utgången och har därför inget eget råd.
+
 ## Prov
 
 ```sh

@@ -22,7 +22,7 @@ button.go{background:var(--go);color:#2b0f1b;border-color:#ffe09a}button.go:hove
 <div id="app">
 <main id="mapw"><canvas id="map" tabindex="0" data-aria="aria.karta"></canvas></main>
 <div class="hud"><div class="kol v">
-<header class="g lage" data-aria="aria.laget"><span><span data-txt="topp.tur"></span> <b id="tTurn"></b></span><span><span data-txt="topp.guld"></span> <b id="tGold"></b></span><span><span data-txt="topp.stader"></span> <b id="tCity"></b></span><span class="bitar"><span data-txt="topp.bitar"></span> <b id="tPc"></b></span></header>
+<header class="g lage" data-aria="aria.laget"><span data-fk="tur"><span data-txt="topp.tur"></span> <b id="tTurn"></b></span><span data-fk="guld"><span data-txt="topp.guld"></span> <b id="tGold"></b></span><span data-fk="stad"><span data-txt="topp.stader"></span> <b id="tCity"></b></span><span class="bitar" data-fk="bit"><span data-txt="topp.bitar"></span> <b id="tPc"></b></span></header>
 <nav id="kHj" data-aria="hjalte.rubrik"></nav>
 <div class="nere ned"><section class="g val" id="kVald" data-aria="aria.valt" hidden></section><div class="g" id="kMal" hidden></div></div>
 </div><div class="kol h">
@@ -243,7 +243,7 @@ function panel() {
     const [n, b] = what(sel.i), pv = prev && S.armies.find(x => x.id === prev); h = `<h2>${a ? H1(a).name : n}</h2>`;
     if (!own) h += `<p>${b || txt('ruta.tom')}</p>`; else if (!a) h += `<p class="mut">${txt('hjalte.ingen')}</p>`;
     if (a) { const L = E.lead(a.units), mate = E.partner(S, a);
-      h += `<p>${c ? txt('hjalte.i', {stad:n}) + ' ' : ''}${txt('hjalte.rad', {niva:H1(a).lvl, n:`<b style="color:var(--ok)">${L}</b>`, av:E.cap(S, a)})}</p>${FV.klassrad(H1(a).klass)}${uppRuta(a)}` + (a.units.length ? `<div class="enh ${mate ? 'byt' : ''}">` + a.units.map(u => `<div class="buy"><canvas data-s="${u.t}"></canvas><span><b>${enh(u)}</b><small>${skills(u.t)}</small></span>${mate ? [1, u.n].map((k, z) => `<button data-g="${u.t}" data-n="${k}" ${E.canAdd(S, mate, u.t) < k ? 'disabled' : ''}>${txt(z ? 'ge.alla' : 'ge.en')}</button>`).join('') : ''}</div>`).join('') + '</div>' : `<p>${txt(stad ? 'hjalte.tomstad' : 'hjalte.tom')}</p>`) + Handel.blandrad(hl);
+      h += `<p>${c ? txt('hjalte.i', {stad:n}) + ' ' : ''}<span data-fk="niva">${txt('hjalte.rad.niva', {n:H1(a).lvl})}</span> <span data-fk="led">${txt('hjalte.rad.led', {n:`<b style="color:var(--ok)">${L}</b>`, av:E.cap(S, a)})}</span></p>${FV.klassrad(H1(a).klass)}${uppRuta(a)}` + (a.units.length ? `<div class="enh ${mate ? 'byt' : ''}">` + a.units.map(u => `<div class="buy"><canvas data-s="${u.t}"></canvas><span><b>${enh(u)}</b><small>${skills(u.t)}</small></span>${mate ? [1, u.n].map((k, z) => `<button data-g="${u.t}" data-n="${k}" ${E.canAdd(S, mate, u.t) < k ? 'disabled' : ''}>${txt(z ? 'ge.alla' : 'ge.en')}</button>`).join('') : ''}</div>`).join('') + '</div>' : `<p>${txt(stad ? 'hjalte.tomstad' : 'hjalte.tom')}</p>`) + Handel.blandrad(hl);
       if (mate && (a.units.length || (E.foremalAv(S, jag, H1(a)) || []).length)) h += `<p class="mut">${txt('ge.text', {namn:H1(mate).name})}</p>`;
       h += FV.rader(E.foremalAv(S, jag, H1(a)) || [], mate && (f => `<button data-o="${f}" aria-label="${txt('aria.geforemal', {foremal:E.foremalText(f).namn, namn:H1(mate).name})}">${txt('ge.foremal')}</button>`)); }
     let r = ''; if (pv && pv.i !== sel.i && own) r += `<button id="kS" class="go">${txt('order.skicka', {namn:H1(pv).name})}</button>`;
@@ -254,14 +254,14 @@ function panel() {
   $('kVald').hidden = !h; $('kVald').innerHTML = h; $('kVald').classList.toggle('harval', h.includes('class="uppv"'));
   // högerkanten: det man väljer ur
   const sk = S.skatt; cands = sk && sk.synliga; const P = $('kSida'); h = '';
-  if (titta && flik === 'rapport') h = `<h2>${txt('rapport.rubrik')}</h2>` + (report.length ? `<ul id="log">${report.map((r, k) => `<li><button data-l="${k}">${Sprak.rad(r)}</button></li>`).join('')}</ul>` : `<p>${txt('rapport.lugn')}</p>`);
-  else if (titta && flik === 'skatt') h = `<h2>${txt('skatt.rubrik')}</h2><canvas id="chart" width="440" height="380"></canvas><p>${!q.pieces.length ? txt('skatt.tom') : txt(q.pieces.length >= E.DIG ? 'skatt.grav' : E.DIG < E.PIECES ? 'skatt.fler.nog' : 'skatt.fler', {n:sk && sk.n, av:E.DIG, alla:E.PIECES})}</p>`;
-  else if (titta && flik === 'furstar') h = `<h2>${txt('furstar.rubrik')}</h2>${S.players.map((x, p) => medandra() ? furstrad(x, p) : `<div class="lord"><i style="background:${COL[x.fac][0]}"></i><b>${furste(p)}<small class="mut" style="display:block;font-weight:500">${txt('rike.' + x.fac)}</small></b><span>${tally(p)}</span></div>`).join('')}`;
+  if (titta && flik === 'rapport') h = `<h2>${txt('rapport.rubrik')}</h2>` + (report.length ? `<ul id="log">${report.map((r, k) => `<li><button data-l="${k}">${Sprak.rad(r)}${Nyborjare.forlustrad(r)}</button></li>`).join('')}</ul>` : `<p>${txt('rapport.lugn')}</p>`);
+  else if (titta && flik === 'skatt') h = `<h2>${txt('skatt.rubrik')}</h2><canvas id="chart" width="440" height="380"></canvas><p data-fk="bit">${!q.pieces.length ? txt('skatt.tom') : txt(q.pieces.length >= E.DIG ? 'skatt.grav' : E.DIG < E.PIECES ? 'skatt.fler.nog' : 'skatt.fler', {n:sk && sk.n, av:E.DIG, alla:E.PIECES})}</p>`;
+  else if (titta && flik === 'furstar') h = `<h2>${txt('furstar.rubrik')}</h2>${S.players.map((x, p) => medandra() ? furstrad(x, p) : `<div class="lord"><i style="background:${COL[x.fac][0]}"></i><b>${furste(p)}<small class="mut" style="display:block;font-weight:500">${txt('rike.' + x.fac)}</small></b><span data-fk="furstar">${tally(p)}</span></div>`).join('')}`;
   else if (stad && varv === sel.i) h = lista === 'hjalte' ? vemLista() : Handel.lista(hl, lista);
   else if (stad) { const g = E.garrison(S, jag, c.i), hc = E.hireCost(S, jag);
-    h = `<h2>${a ? txt('stad.kopkort', {stad:c.name}) : c.name}</h2>` + c.can.map(t => { const m = a ? E.buyMax(S, a, t) : 0, vild = Handel.kortrad(hl, t); return `<div class="buy${vild ? ' svlego' : ''}"><canvas data-s="${t}"></canvas><span><b>${truppnamn(t)}</b><small>${txt('stad.varakort', {g:E.price(t), n:Math.floor(c.stock[t]), l:U[t].lead})}${skills(t) ? '<br>' + skills(t) : ''}</small>${vild}</span>${a ? `<button data-b="${t}" data-n="1" aria-label="${txt('aria.kop', {trupper:trupper(1, t)})}" ${m < 1 ? 'disabled' : ''}>1</button><button data-b="${t}" data-n="${m}" ${m < 1 ? 'disabled' : ''}>${txt('stad.max', {n:m})}</button>` : ''}</div>`; }).join('');
+    h = `<h2>${a ? txt('stad.kopkort', {stad:c.name}) : c.name}</h2>` + c.can.map(t => { const m = a ? E.buyMax(S, a, t) : 0, vild = Handel.kortrad(hl, t); return `<div class="buy${vild ? ' svlego' : ''}"><canvas data-s="${t}"></canvas><span><b>${truppnamn(t)}</b><small data-fk="vara">${txt('stad.varakort', {g:E.price(t), n:Math.floor(c.stock[t]), l:U[t].lead})}${skills(t) ? '<br>' + skills(t) : ''}</small>${vild}</span>${a ? `<button data-b="${t}" data-n="1" aria-label="${txt('aria.kop', {trupper:trupper(1, t)})}" ${m < 1 ? 'disabled' : ''}>1</button><button data-b="${t}" data-n="${m}" ${m < 1 ? 'disabled' : ''}>${txt('stad.max', {n:m})}</button>` : ''}</div>`; }).join('');
     if (!a) h += `<p class="mut">${txt('stad.utan')}</p>`;
-    h += `<p class="mut">${txt('stad.inkomst', {g:Math.floor(c.inc * (q.fac === 0 ? 1.2 : 1))})} ${g ? txt('stad.vakt', {trupper:list(g.units)}) : txt('stad.ovaktad')}</p><button id="kH" ${q.heroes.length >= E.MAXH || q.gold < hc ? 'disabled' : ''}>${q.heroes.length >= E.MAXH ? txt('stad.fullt', {n:E.MAXH}) : txt('stad.varva', {g:hc})}</button>${Handel.knappar(hl)}`; }
+    h += `<p class="mut"><span data-fk="inkomst">${txt('stad.inkomst', {g:Math.floor(c.inc * (q.fac === 0 ? 1.2 : 1))})}</span> <span data-fk="vakt">${g ? txt('stad.vakt', {trupper:list(g.units)}) : txt('stad.ovaktad')}</span></p><button id="kH" data-fk="varva" ${q.heroes.length >= E.MAXH || q.gold < hc ? 'disabled' : ''}>${q.heroes.length >= E.MAXH ? txt('stad.fullt', {n:E.MAXH}) : txt('stad.varva', {g:hc})}</button>${Handel.knappar(hl)}`; }
   else if (plan) h = Handel.sida(hl);
   h = Stadsvy.panel(h, hl) || (plan && stad && !flik ? Handel.sida(hl) : '');
   P.hidden = !h; P.innerHTML = h && `<button id="kX2" aria-label="${txt('knapp.stang')}">×</button>` + h; $('kVerk').querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', titta && flik === b.dataset.f));
@@ -310,7 +310,7 @@ function stangPlan() {
   foreVal = hartVal(); sagda = new Set(upp.map(q => q.id)); upp = uppMarsch(); /* uppdrag, på läget före marschen */
 }
 async function spelaTur(m, k) {
-  V = m.V; anim = {armies:m.armies, cities:m.cities, steps:m.steps, efter:m.efter, t:0, clash:m.clash}; panel(); window.Ljud?.marsch({S, E, jag, armeer:m.armies, steg:m.steps, strider:m.strider, syns:V, lugn:calm}); // andras strider märks bara ut på kartan
+  Nyborjare.slag(m.egna); V = m.V; anim = {armies:m.armies, cities:m.cities, steps:m.steps, efter:m.efter, t:0, clash:m.clash}; panel(); window.Ljud?.marsch({S, E, jag, armeer:m.armies, steg:m.steps, strider:m.strider, syns:V, lugn:calm}); // andras strider märks bara ut på kartan
   { const q = typeof mina === 'undefined' ? m.egna : mina; if (q && q.length === 1 && VY && VY.klar && VY.miljo) VY.miljo(stridsmiljo(q[0])); } // miljöns bilder hämtas under marschen
   if (!calm && !m.direkt) await new Promise(r => { const t0 = performance.now(); (function f(n) { if (k !== K) return r(); anim.t = Math.min(1, (n - t0) / (malad() ? 2400 : 1500)); redraw(); anim.t < 1 ? requestAnimationFrame(f) : r(); })(t0); });
   if (k !== K) return; anim.t = 1; redraw(); if (m.clash.length && !m.direkt) await wait(calm ? 0 : 500);
@@ -548,7 +548,7 @@ async function bRun(kommen) {
   if (!F || F.busy) return; const f = F; if (F.L.every(x => x.b.done)) return rivStrid()();
   if (F.fire && !kommen && !F.auto && F.vet !== F.fire && !(clock && left <= 0) && !(K.fler && kvarTid() <= 1)) { F.vet = F.fire; return msg(txt('magi.utanmal', {magi:magi(F.fire), mal:magiMal(E.SPELL[F.fire])})); }
   F.fok = document.activeElement === $('bRound'); F.busy = true; F.steg = -1; F.fire = F.mal = false; bLas(); fireBtn(F.act); trupp(); if (!F.auto) msg(txt('strid.spelas'), true); let M = 1; const kvar = F.L.filter(x => !x.b.done);
-  for (const x of F.L) { x.q = []; if (x.b.done) continue; if (x.ctl && !F.auto && !kommen) { const {spell, ...ord} = x.ord; K.runda(x.b.i, ord, spell); } f.vantar = performance.now(); const r = await K.nastaRunda(x.b.i); if (F !== f) return; f.vantar = 0; if (r.borta) return rivStrid()(); if (r.styr) { F.busy = F.auto = F.snabb = false; x.ctl = 1; return bPlan(); } if (r.strid !== x.b) Object.assign(x.b, r.strid); if (K.fler && !x.b.done) x.ctl = +x.b.styr; x.q = r.h; M = Math.max(M, x.q.length); }
+  for (const x of F.L) { x.q = []; if (x.b.done) continue; if (x.ctl && !F.auto && !kommen) { const {spell, ...ord} = x.ord; K.runda(x.b.i, ord, spell); } f.vantar = performance.now(); const r = await K.nastaRunda(x.b.i); if (F !== f) return; f.vantar = 0; if (r.borta) return rivStrid()(); if (r.styr) { F.busy = F.auto = F.snabb = false; x.ctl = 1; return bPlan(); } if (r.strid !== x.b) Object.assign(x.b, r.strid); if (K.fler && !x.b.done) x.ctl = +x.b.styr; x.q = r.h; Nyborjare.runda(x.b, x.q); M = Math.max(M, x.q.length); }
   if (!F.snabb) window.Ljud?.runda(Math.max(...kvar.map(x => x.b.round)));
   if (F.ny) { F.L.forEach(bUi); const p = kvar.map(x => x.vy.spela(x.q, {tempo})); if (F.snabb) kvar.forEach(x => x.vy.hoppa()); await Promise.all(p); }
   else {
@@ -657,7 +657,7 @@ const minSek = n => `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`, tidText 
 // en rad i listan över furstar: fursten, spelarens namn och vad den gör
 function furstrad(x, p) {
   const l = K.lage, y = l.platser.find(z => z.p === p) || {}, d = {namn:spelarnamn(p)}, klar = y.klar && l.fas === 'order', t = !y.namn ? txt('plats.dator') : y.taget ? txt('plats.taget.kort') : !y.ansluten && p !== jag ? txt('plats.borta.kort') : l.fas === 'paus' ? txt('fas.paus') : txt(klar ? 'fas.klar' : 'fas.tanker'), ok = klar && y.namn && !y.taget && (y.ansluten || p === jag);
-  return `<div class="lord fl"><i style="background:${COL[x.fac][0]}"></i><b>${lord(p)}${p === jag ? ` (${txt('rum.du')})` : ''}<small>${y.namn ? d.namn + ' · ' : ''}${txt('rike.' + x.fac)}</small><small class="mut">${tally(p)}</small></b><em class="${ok ? 'klar' : ''}">${ok ? '✓ ' : ''}${t}</em></div>`;
+  return `<div class="lord fl"><i style="background:${COL[x.fac][0]}"></i><b>${lord(p)}${p === jag ? ` (${txt('rum.du')})` : ''}<small>${y.namn ? d.namn + ' · ' : ''}${txt('rike.' + x.fac)}</small><small class="mut" data-fk="furstar">${tally(p)}</small></b><em class="${ok ? 'klar' : ''}">${ok ? '✓ ' : ''}${t}</em></div>`;
 }
 async function lamna() {
   if (!medandra()) { if (K.fler) K.sag({t:'lamna'}); return tillStart(); } // partiet står still och går att fortsätta från startskärmen
