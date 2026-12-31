@@ -1,6 +1,6 @@
 # Bränd by: svartnade stockar och skorstenar, aska och falnande glöd. Inga människor. Läses av miljofalt.py genom miljofalt3.py.
 JOR,JOR2,ASK,ASK2,SOT=map(L3,('#5c534c','#81766d','#8b8580','#aea7a1','#2d2928'))
-KOL=mt('#0e0c0c','#332c29',.93,0,7,.9); KOLG=mt('#2a2624','#6d655f',.95,0,6,.8); TRA=mt('#2e231d','#64503f',.93,0,8,.6); KS=mt('#3a332f','#74695f',.93,0,2.4,.8); KSS=mt('#231f1d','#56493f',.93,0,2.6,.9); WALLD=mt('#48413c','#857a70',.92,0,3,.8); ASKM=mt('#3e3936','#726a63',.97,0,4,.5); JARNR=mt('#2b211f','#6b4a3c',.75,.35,11,.5); GRAS=mt('#3b3029','#6e5c46',.95,0,4,0); LER=mt('#35271f','#684a39',.9,0,5,.4); GLOD=glodmat(1.,3.2); BARK=KOL
+KOL=mt('#0e0c0c','#332c29',.93,0,7,.9); KOLG=mt('#2a2624','#6d655f',.95,0,6,.8); TRA=mt('#2e231d','#64503f',.93,0,8,.6); KS=mt('#3a332f','#74695f',.93,0,2.4,.8); KSS=mt('#231f1d','#56493f',.93,0,2.6,.9); WALLD=mt('#48413c','#857a70',.92,0,3,.8); ASKM=mt('#3e3936','#726a63',.97,0,4,.5); JARNR=mt('#2b211f','#6b4a3c',.75,.35,11,.5); GRAS=mt('#3b3029','#6e5c46',.95,0,4,0); LER=mt('#35271f','#684a39',.9,0,5,.4); GLOD=glodmat(1.,3.2) if vad!='hinder' else glodmat(.30,3.2,('#0f0a09','#3d0f06','#8a2408','#d8560f')); BARK=KOL
 def gata(y): return 1.0+.06*(y-6)+.7*math.sin(y*.2)
 def hf(x,y):
     p=1-pl(x,y); d=abs(x-gata(y)); return .022*fr(x*.7,y*.7,1)+p*(.10*fr(x*.5,y*.5,2)+.06)+p*ss(2.0,4,d)*.28*max(0,fr(x*.4,y*.4,5)+.2)-.045*p*math.exp(-((d-.65)/.15)**2)+ss(9,15,abs(x))*.35-fall(y)
@@ -22,8 +22,10 @@ def skorsten(h=4.2,fro=1,e=26):
     def rad(z,b,d,m,mb): 
         bm=bmesh.new(); n=max(2,int(b/.36)); O=bm; b2=bmesh.new()
         for i in range(n):
+            if vad=='hinder' and z>1.0 and i in(0,n-1) and noise.noise((i*2.7+fro,z*3.1,4))>(.16 if z<1.5 else -.06): R.random(); continue # utslagna stenar
             for s in(-1,1): bm=O if noise.noise((i*3.1,z*5,s+fro))>-.10 else b2; klots(bm,((i-(n-1)/2)*b/n+R.uniform(-.015,.015),s*(d/2-.12),z),(b/n*.97,.25,.235),j=.018)
-        for s in(-1,1): klots(O,(s*(b/2-.12),0,z),(.25,d*.97,.235),j=.018)
+        for s in(-1,1):
+            if not(vad=='hinder' and z>1.5 and noise.noise((s*3.3,z*2.9,fro+2))>.0): klots(O,(s*(b/2-.12)+(R.uniform(-.06,.06) if vad=='hinder' else 0),0,z),(.25,d*.97,.235),j=.018)
         add(O,KS,I4,smooth=False,bev=.02); add(b2,KSS,I4,smooth=False,bev=.02)
     k=0; z=.0
     while z<h:

@@ -1,6 +1,8 @@
 """python3 miljoer.py <prov> [1440x900] [sv|en]      Alla tretton miljöerna på den målade kartan medan den växer, och vilka bilder som hämtas.
 delar    kartor som tillsammans har alla miljöer växer i fem steg med det en spelare får se. Efter varje steg: samma andelar och samma bild som en nyöppnad karta, och bara bilder till miljöer som har synts är hämtade
 trog     en ny miljös bild dröjer: dimman ligger kvar över den nya marken, och lättar när bilden har kommit. En bild som saknas ger vanligt land
+natfel   en bild går inte fram, och kommer sedan när nästa miljö dyker upp: även den gamla marken får miljön, så att kartan är densamma som en nyöppnad
+lacka    kartan öppnas och stängs åtta gånger på samma sida: inget blir kvar i grafikminnet efter den första
 parti    ett riktigt parti på servern med de fem senaste miljöerna: en ny miljö hämtas först när spelaren har sett den. Sedan laddas sidan om, och marken är densamma
 Miljö som i natet.py. FRON=1,2 väljer kartor till delar."""
 import os, sys
@@ -51,18 +53,40 @@ def trog(w):
         a = p.evaluate("() => [P.vy.raknar, P.vy.sikt.sett.reduce((a, b) => a + b, 0) - P.forst0]"); kolla(a == [True, 0], f'medan bilden dröjer ligger dimman kvar: {a}')
         for x in slapp: x.abort() if saknas and x in vantar else x.continue_()
         borja.clear(); p.evaluate('() => lugn(P.vy, true)'); n = {k: v for k, v in zip('sv', p.evaluate("() => [P.vy.sikt.sett.reduce((a, b) => a + b, 0) - P.forst0, Kartvy.visar(Miljo.NAMN[Miljo.TECKEN.indexOf(P.ny)])]"))}; kolla(n['s'] > 0 and n['v'] is (not saknas), f"{'en bild som saknas ger vanligt land' if saknas else 'bilden kom'}: {n['s']} nya rutor syns, miljön visas: {n['v']}"); c.close()
+def natfel(w):
+    provade = 0
+    for fro in (5, 8, 17):
+        bryt = set(); brutna = []
+        def rutt(p):
+            def f(r):
+                n = r.request.url.split('/')[-1]
+                if n in bryt: brutna.append(n); r.abort()
+                else: r.continue_()
+            p.route('**/karta/delar/*.webp', f)
+        c, p, hamtat, FM = sida(w, rutt); r = p.evaluate(KARTA, [fro, fro * 7919]); kvar = [t for t in r['val'] if t not in r['sedda'] and t not in 'kf']
+        if len(kvar) < 2: c.close(); continue
+        TILL = "t => { const i = [...P.text].findIndex((x, i) => x === t && P.H.map[i] !== 'w' && !P.sedd[i]); if (i < 0) return false; P.vis(i, 2); Object.assign(P.S, P.vy_()); P.vy.nysikt(); return true; }"; VISAS = "t => Kartvy.visar(Miljo.NAMN[Miljo.TECKEN.indexOf(t)])"
+        bryt.add(p.evaluate('k => MARKFIL[k]', TECKEN.index(kvar[0]))); a = p.evaluate(TILL, kvar[0]); p.evaluate('() => lugn(P.vy, true)'); kolla(a and len(brutna) and not p.evaluate(VISAS, kvar[0]), f'karta {fro}: bilden till {kvar[0]} kom inte fram, och marken är vanligt land')
+        bryt.clear(); b = p.evaluate(TILL, kvar[1]); p.evaluate('() => lugn(P.vy, true)'); kolla(b and p.evaluate(VISAS, kvar[0]), f'karta {fro}: när {kvar[1]} dyker upp kommer även bilden till {kvar[0]}')
+        x = p.evaluate(STEG, [0, 1]); provade += 1; kolla(all(m[1] <= 8 for m in x['M']) and x['olika'] < .002, f"karta {fro}: samma karta som en nyöppnad. Skiljer {x['M']} av 255, {x['olika'] * 100:.3f} % av bilden"); c.close()
+    kolla(provade > 1, f'{provade} kartor hade två osedda miljöer')
+RAKNA = r"""(() => { const P = WebGL2RenderingContext.prototype, L = window.__texturer = new Set(), ny = P.createTexture, bort = P.deleteTexture; P.createTexture = function () { const t = ny.call(this); L.add(t); return t; }; P.deleteTexture = function (t) { L.delete(t); return bort.call(this, t); }; })()"""
+LACKA = r"""async () => { const E = Engine, ut = []; for (let n = 0; n < 8; n++) { const S = E.newGame(5 + n, 0); S.miljo = Miljo.ny(n * 7919, S.map, E.W, E.H); S.seen = [Array(E.N).fill(1)]; await Kartvy.miljobilder(S, E.W, E.H); const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%'; document.body.append(c); const vy = Kartvy.ny(c, S, {motor:E, sedd:() => 1, vaj:false, skarpa:1}); vy.kamera.z = .6; await vy.forbered(); vy.slut(); c.remove(); ut.push(__texturer.size); } return ut; }"""
+def lacka(w):
+    def rutt(p): p.add_init_script(RAKNA)
+    c, p, hamtat, FM = sida(w, rutt); n = p.evaluate(LACKA); kolla(n[0] > 5 and max(n) == n[0], f'texturer kvar efter varje stängd karta: {n}'); c.close()
 def parti(w):
     tyst_ny(robotar=1, tider={'marsch':900, 'val':1500, 'rundaForsta':1500, 'runda':1500, 'uppspelning':500, 'fraga':1500, 'order':100000, 'orderForsta':100000}); s = Skarm(w); p = s.p; hamtat = []; p.on('request', lambda q: hamtat.append(q.url.split('/')[-1].split('?')[0]) if '/karta/delar/' in q.url else None)
     s.skapa(4, 'ai'); styr('/in?id=' + p.evaluate("() => JSON.parse(localStorage.getItem('furstbane-plats')).id")); s.f('starta').click(); s.igang(); p.wait_for_timeout(500); r = styr('/miljoer3?p=0'); KLAR = "() => window.spel && spel.K && spel.MK && spel.MK.lage === 'pa' && spel.phase === 'plan'"; SEDDA = '() => Miljo.val(spel.S.miljo)'
     def om(): s.ladda(); p.add_script_tag(content=GEMENSAMT); p.locator('#oppna [data-f="s-fortsatt"]').click(); s.igang(); p.wait_for_function(KLAR); p.evaluate('() => lugn(spel.MK.vy)')
     om(); FM = p.evaluate('b => filmiljo(b)', f'{BAS}{SPEL}/karta/delar/'); hamtat.clear(); om(); forr = p.evaluate(SEDDA); bara_sedda(hamtat, FM, forr, 'partiet öppnas'); kolla(len(forr) < 5, f'några miljöer är osedda från början: {forr}')
     for t, i in r['rutor'].items():
-        styr(f'/visa3?p=0&i={i}&r=3'); tur = p.evaluate('spel.S.turn'); p.evaluate('() => { __till = 0; __auto = true; }'); p.wait_for_timeout(400); p.locator('#bEnd').click(); s.vanta(lambda n: n['tur'] > tur and n['fas'] == 'plan', 60, 'nästa tur'); s.auto(False); p.evaluate('() => lugn(spel.MK.vy)'); x = p.evaluate(SEDDA); kolla(t in x, f'tur {tur + 1}: {t} är sedd'); bara_sedda(hamtat, FM, x, f'tur {tur + 1}')
+        styr(f'/visa3?p=0&i={i}&r=3' + ('&sjo=1' if t == 'f' else '')); tur = p.evaluate('spel.S.turn'); p.evaluate('() => { __till = 0; __auto = true; }'); p.wait_for_timeout(400); p.locator('#bEnd').click(); s.vanta(lambda n: n['tur'] > tur and n['fas'] == 'plan', 60, 'nästa tur'); s.auto(False); p.evaluate('() => lugn(spel.MK.vy)'); x = p.evaluate(SEDDA); kolla(t in x, f'tur {tur + 1}: {t} är sedd'); bara_sedda(hamtat, FM, x, f'tur {tur + 1}')
     LAGET = "() => { const T = spel.MK.vy.terrang; window.__m = ['M', 'M2', 'M3', 'M4'].map(l => [...T[l]]); return __m; }"; a = p.evaluate(LAGET); s.bild(f'miljoer3-vaxt-{WL}'); om(); x = p.evaluate("a => { const T = spel.MK.vy.terrang; return ['M', 'M2', 'M3', 'M4'].map((l, k) => skiljer(a[k], T[l])); }", a); s.bild(f'miljoer3-om-{WL}'); kolla(all(m[1] <= 8 for m in x), f'marken är likadan när partiet öppnas på nytt: {x}'); kolla(p.evaluate(SEDDA) == ''.join(sorted(r['rutor'], key=TECKEN.index)), 'alla fem är sedda')
 def _hela(f):
     def g(w):
         try: f(w)
         except Exception as e: kolla(False, f'avbrutet på rad {e.__traceback__.tb_next.tb_lineno}: {str(e)[:500]}')
     return g
-for _n in ('delar', 'trog', 'parti'): globals()[_n] = _hela(globals()[_n])
+for _n in ('delar', 'trog', 'natfel', 'lacka', 'parti'): globals()[_n] = _hela(globals()[_n])
 exec('srv = subprocess' + _k.split('\nsrv = subprocess')[1])

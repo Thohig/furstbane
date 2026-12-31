@@ -175,7 +175,7 @@ void main(){
   cs=mix(cs,vec3(lum(cs))*vec3(1.0,.99,.94),eK*.6);mark=mix(mark,kM,eK);}
  // passet: grus med släta ljusa hällar, mörka i nederkanten, och skärv i stråk
  if(eP>.01){pM=tx(8,p0)*nM[8];pM*=.90+.20*drag;float hv=fb(p*vec2(.62,.95)+910.)+(fin-.5)*.10+(grov-.5)*.08,ham=smoothstep(.535,.555,hv);float hv2=fb((p+vec2(0.,.05))*vec2(.62,.95)+910.)+(fin-.5)*.10+(grov-.5)*.08;
-  vec3 hsl=vec3(.455,.470,.490)*(.55+.45*lum(cs)/.36)*mix(.90,1.10,smoothstep(.3,.7,fb(vec2(p.x*1.1+p.y*2.6,p.y*7.-p.x*1.5)+930.)));pM=mix(pM,hsl,ham*.72);pM*=1.-.46*clamp(smoothstep(.535,.555,hv2)-ham,0.,1.);
+  vec3 hsl=vec3(.455,.470,.490)*(.55+.45*lum(cs)/.36)*mix(.90,1.10,smoothstep(.3,.7,fb(vec2(p.x*1.1+p.y*2.6,p.y*7.-p.x*1.5)+930.)));pM=mix(pM,hsl,ham*.72);pM*=1.-.24*clamp(smoothstep(.535,.555,hv2)-ham,0.,1.);
   pM=mix(pM,vec3(.33,.335,.20)*(.6+.4*fin),smoothstep(.60,.70,fb(p*1.4+950.)+(fin-.5)*.24)*(1.-ham)*.40);
   cs=mix(cs,vec3(lum(cs))*vec3(.94,.98,1.05),eP*.85);cf=mix(cf,pM*vec3(.50,.54,.52),eP);mark=mix(mark,pM,eP);}
  // floden: frodig äng ned mot vattnet, och bankar av ljus sand där strömmen har lagt upp dem
@@ -186,13 +186,14 @@ void main(){
  if(eH>.01){hM=tx(10,p0)*nM[10];hM*=.90+.20*drag;float lj_=smoothstep(.44,.58,fb(p*.78+1110.)+(fin-.5)*.22+(grov-.5)*.12);hM=mix(mix(hM,vec3(.36,.315,.225)*(.5+.5*lum(hM)/.32),.62),hM*vec3(1.02,.94,1.02),lj_);hM=mix(hM,hM*vec3(.60,.62,.60),smoothstep(.60,.70,fb(p*vec2(1.5,2.1)+1130.)+(fin-.5)*.2)*.6);
   cs=mix(cs,vec3(lum(cs))*vec3(1.,.97,.97),eH*.6);cf=mix(cf,hM*vec3(.54,.58,.54),eH);mark=mix(mark,hM,eH);}
  // bränd by: svart sot, grå aska och tegar med svedda fåror
- if(eY>.01){yM=tx(11,p0)*nM[11];yM*=.88+.24*drag;float sot=smoothstep(.49,.61,fb(p*.70+1210.)+(fin-.5)*.20+(grov-.5)*.12),ask=smoothstep(.60,.70,fb(p*1.05+1230.)+(fin-.5)*.24);yM=mix(yM,yM*vec3(.54,.52,.54),sot*.70);yM=mix(yM,vec3(.36,.345,.33)*(.7+.5*fin),ask*.42);
-  float tv=floor(fb(p*.21+1250.)*5.)*1.05+.3;vec2 tq=vec2(cos(tv),sin(tv));float teg=smoothstep(.52,.58,fb(p*.50+1260.)+(grov-.5)*.08),fr_=sin(dot(p,tq)*30.+(grov-.5)*3.2)*.5+.5;yM*=mix(1.,mix(.70,1.24,smoothstep(.2,.8,fr_+(fin-.5)*.5)),teg*.80);yM=mix(yM,vec3(.40,.31,.17)*(.6+.5*fin),teg*smoothstep(.72,.95,fr_)*smoothstep(.50,.66,fin)*.45);
+ if(eY>.01){yM=tx(11,p0)*nM[11];yM*=.88+.24*drag;float sot=smoothstep(.49,.61,fb(p*.70+1210.)+(fin-.5)*.20+(grov-.5)*.12),ask=smoothstep(.55,.70,fb(p*1.05+1230.)+(fin-.5)*.20);yM=mix(yM,yM*vec3(.62,.60,.62),sot*.55);yM=mix(yM,vec3(.37,.372,.35)*(.7+.5*fin),ask*.50);
+  yM=mix(yM,vec3(.52,.23,.09),smoothstep(.74,.86,n1(p*8.5+1270.))*smoothstep(.62,.76,n1(p*1.7+1280.))*sot*.50);
+  float tv=floor(fb(p*.21+1250.)*5.)*1.05+.3;vec2 tq=vec2(cos(tv),sin(tv));float teg=smoothstep(.55,.68,fb(p*.50+1260.)+(grov-.5)*.08)*(1.-smoothstep(.52,.74,hexd(p))),fr_=sin(dot(p,tq)*30.+(grov-.5)*3.2)*.5+.5;yM*=mix(1.,mix(.84,1.13,smoothstep(.1,.9,fr_+(fin-.5)*.5)),teg*.80);yM=mix(yM,vec3(.40,.31,.17)*(.6+.5*fin),teg*smoothstep(.72,.95,fr_)*smoothstep(.50,.66,fin)*.22);
   cs=mix(cs,vec3(lum(cs))*vec3(.74,.70,.68),eY);cf=mix(cf,yM*.62,eY);mark=mix(mark,yM,eY);}
- // grottmarken: mörk häll med svarta sprickor, ljusa i den kant som solen når. Aldrig över en rutas mitt
- if(eU>.01){uM=tx(12,p0)*nM[12];uM*=.90+.20*drag;vec2 sv_=(vec2(n1(p*5.),n1(p*5.+40.))-.5)*.16;vec2 sq=p*vec2(.92,1.15)+sv_+1310.,sr=p*vec2(1.9,2.3)+sv_*1.4+1360.;float k1=fb(sq)-.5,k2=fb(sr)-.5,k1b=fb(sq-vec2(.028,-.030))-.5,om2=smoothstep(.30,.52,hexd(p)),br1=.017*smoothstep(.46,.70,n1(p*1.1+1320.)),br2=.010*smoothstep(.52,.70,n1(p*1.6+1330.));
-  float spr=max(1.-smoothstep(br1*.5,br1+.006,abs(k1)),(1.-smoothstep(br2*.4,br2+.007,abs(k2)))*.85)*om2,ljk=(1.-smoothstep(br1*.5,br1+.010,abs(k1b)))*om2*(1.-spr);
-  float pl=n1(floor(vec2(k1*9.+p.x*.30,k2*7.+p.y*.35)+1340.)+.5);uM*=mix(.86,1.16,pl);uM=mix(uM,uM*vec3(1.75,1.75,1.70),ljk*.34);uM=mix(uM,uM*.20,spr*.74);
+ // grottmarken: mörk häll med få, breda och mjuka sprickor som tonar ut mot rutans mitt och kant, så att de aldrig kan tas för rutlinjer
+ if(eU>.01){uM=tx(12,p0)*nM[12];uM*=.90+.20*drag;vec2 sv_=(vec2(n1(p*5.),n1(p*5.+40.))-.5)*.16;vec2 sq=p*vec2(.92,1.15)+sv_+1310.;float k1=fb(sq)-.5,k1b=fb(sq-vec2(.028,-.030))-.5,om2=smoothstep(.10,.34,hexd(p))*(1.-.8*smoothstep(.58,.76,hexd(p))),br1=.032*smoothstep(.50,.72,n1(p*.9+1320.));
+  float fin_=step(.004,br1),spr=(1.-smoothstep(br1*.2,br1+.012,abs(k1)))*fin_*om2,ljk=(1.-smoothstep(br1*.2,br1+.014,abs(k1b)))*fin_*om2*(1.-spr);
+  float pl=n1(floor(vec2(k1*9.+p.x*.30,p.y*.45)+1340.)+.5);uM*=mix(.94,1.07,pl);uM=mix(uM,uM*vec3(1.5,1.5,1.46),ljk*.30);uM=mix(uM,uM*.46,spr*.70);
   cs=mix(cs,vec3(lum(cs))*vec3(.60,.68,.76),eU);cf=mix(cf,uM*vec3(.62,.70,.66),eU);mark=mix(mark,uM,eU);}
  // kullar: torrt gyllene gräs på krönen, brunare i svackorna, berg i dagen här och där
  float kul=smoothstep(.22,.55,m.a+(grov-.5)*.3)*(1.-smoothstep(.2,.5,hj)),kron=smoothstep(.16,.58,hz+(grov-.5)*.16+(fin-.5)*.1);
@@ -269,9 +270,9 @@ void main(){
   if(mw.a>.01){float t=va+(grov-.5)*.06,vg_=smoothstep(.60,.72,fb(vec2(vr.x*1.1,vr.y*2.6)+870.)+(fin-.5)*.10);cv=mix(cv,mix(vec3(.235,.455,.440),vec3(.085,.245,.315),smoothstep(.52,.80,va))*(.45+.55*q),mw.a*.90);cv=mix(cv,vec3(.62,.72,.70),mw.a*vg_*.30);
    float sk1=exp(-pow((t-.545)/.016,2.)),sk2=exp(-pow((t-.625+(fb(p*1.9+880.)-.5)*.05)/.013,2.))*smoothstep(.42,.60,fb(p*2.2+890.));cv=mix(cv,vec3(.82,.86,.82),mw.a*clamp(sk1*.80+sk2*.62,0.,.85)*(.65+.5*fin));}}}
  if(va>.42){vec4 mw=vec4(0);float mx=0.;for(int k=0;k<12;k++){float a=float(k)*2.4,r=.42*sqrt(float(k)+.5);vec2 q_=iu(p+vec2(cos(a),sin(a))*r*1.25);mw+=texture(tM3,q_);mx+=texture(tM4,q_).r;}mw=smoothstep(.0,1.,mw/12.);mx=smoothstep(.0,1.,mx/12.);
-  if(mw.r+mw.g+mw.b+mw.a+mx>.01){float q=lum(cv)/.32;cv=mix(cv,vec3(.165,.315,.390)*(.3+.7*q),mw.r*.80);cv=mix(cv,vec3(.040,.105,.185)*(.3+.7*q),mw.b*.92);cv=mix(cv,vec3(.235,.325,.365)*(.3+.7*q),mw.a*.85);cv=mix(cv,vec3(.185,.410,.450)*(.3+.7*q),mx*.85);
-  // strömmen: ljusa och mörka stråk längs stränderna, och sandrevlar strax under ytan i innerkurvorna
-  if(mw.g>.01){float st1=fb(vec2(va*15.+fb(p0*.9+1140.)*1.4,p0.x*.55+p0.y*.35)+1150.),rev=smoothstep(.50,.60,fb(p*vec2(.95,1.25)+1030.)+(fin-.5)*.10)*(1.-smoothstep(.53,.66,va));vec3 fv=mix(vec3(.185,.360,.350),vec3(.110,.250,.285),smoothstep(.52,.80,va))*(.35+.65*q);fv*=mix(.84,1.20,smoothstep(.34,.66,st1));fv=mix(fv,vec3(.56,.67,.66),smoothstep(.61,.67,st1)*.24);fv=mix(fv,vec3(.44,.45,.34),rev*.66);cv=mix(cv,fv,mw.g*.92);}}}
+  if(mw.r+mw.g+mw.b+mw.a+mx>.01){float q=lum(cv)/.32;cv=mix(cv,vec3(.165,.315,.390)*(.3+.7*q),mw.r*.80);cv=mix(cv,vec3(.040,.105,.185)*(.3+.7*q),mw.b*.92);cv=mix(cv,vec3(.235,.325,.365)*(.3+.7*q),mw.a*.85);cv=mix(cv,vec3(.205,.332,.385)*(.3+.7*q),mx*.85);
+  // strömmen: korta, avbrutna stråk åt ett enda håll, och sandrevlar strax under ytan i innerkurvorna
+  if(mw.g>.01){float st1=mix(.5,fb(vec2(p0.x*.80+p0.y*.50,p0.y*4.6-p0.x*2.6+fb(p0*.9+1140.)*1.2)+1150.),smoothstep(.42,.62,fb(p0*1.5+1160.))),rev=smoothstep(.50,.60,fb(p*vec2(.95,1.25)+1030.)+(fin-.5)*.10)*(1.-smoothstep(.53,.66,va));vec3 fv=mix(vec3(.185,.360,.350),vec3(.110,.250,.285),smoothstep(.52,.80,va))*(.35+.65*q);fv*=mix(.92,1.10,smoothstep(.34,.66,st1));fv=mix(fv,vec3(.56,.67,.66),smoothstep(.60,.70,st1)*.12);fv=mix(fv,vec3(.44,.45,.34),rev*.66);cv=mix(cv,fv,mw.g*.92);}}}
  vec3 cw=cv*mix(vec3(1.22,1.2,1.05),vec3(.78,.87,.92),djup)*(mix(1.,.55,sku));
  cw=mix(mix(stk*vec3(.75,.85,.8),vec3(.60,.66,.70)*(.8+.4*fin),eS),cw,smoothstep(.5,.575,va+(fin-.5)*.05));
  // strandbrinkens skugga på vattnet, mörkast åt vänster
@@ -294,7 +295,7 @@ void main(){
   float li=(1.-smoothstep(b-mj*.3,b+mj,ed))*max(in1,in2)*smoothstep(.1,.5,n1(p*2.3+70.)+.14)*mix(.55,1.,fin+.25);
   float vid=(1.-smoothstep(.02,.13,ed))*max(in1,in2);
   float sv=(1.-.72*fot*smoothstep(.15,.5,hj))*(1.-.65*vgt)*(1.-.3*kul)*(1.-.5*vat*smoothstep(.5,.75,va));
-  c=mix(c,c*vec3(.72,.68,.66),vid*.3*sv);c=mix(c,vec3(.15,.095,.05),li*.74*sv*uL);dab*=1.-.95*li;}
+  c=mix(c,c*vec3(.72,.68,.66),vid*(.3+.18*eY)*sv);c=mix(c,vec3(.15,.095,.05)*(1.-.62*eY),li*(.74+.18*eY)*sv*uL);dab*=1.-.95*li;}
  // ---- molnskuggor och storskalig ton
  float mo=smoothstep(.44,.66,fb(p*.13+vec2(80.,13.)));c*=mix(vec3(1.06,1.03,.97),vec3(.68,.72,.82),mo*.62);
  c=mix(vec3(lum(c)),c,.93)*1.2;{float gl=lum(c)*(1.-vat)*(1.-max(fot,sno));c*=1.-.13*smoothstep(.42,.8,gl);}c=mix(c,mix(vec3(lum(c)),c,.45)*vec3(1.13,1.125,1.13),sno*(1.-vat));c*=min(1.,mix(.95,.985,sno)/max(c.r,max(c.g,c.b)));
@@ -342,7 +343,7 @@ function startaGL() {
 function yta(enhet, namn) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U[namn], enhet); return t; }
 const par = (w, mi, ma) => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mi); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, ma); };
 // de målade ytornas medelfärg läggs på samma ton som förlagan (koncept/jmf/C-webb-karta.webp)
-const TON = {nG:[107, 92, 36], nF:[62, 62, 30], nS:[112, 92, 70], nV:[47, 89, 102], nK:[140, 113, 64], sand:[122, 95, 62], dy:[74, 71, 46], mossa:[46, 57, 29], sno:[122, 131, 146], aska:[92, 86, 94], lera:[104, 88, 64], gatsten:[118, 121, 108], snack:[150, 138, 110], grusmark:[118, 121, 126], strandang:[80, 100, 66], ljungmark:[100, 74, 88], sotmark:[52, 45, 42], hallmark:[52, 59, 66]};
+const TON = {nG:[107, 92, 36], nF:[62, 62, 30], nS:[112, 92, 70], nV:[47, 89, 102], nK:[140, 113, 64], sand:[122, 95, 62], dy:[74, 71, 46], mossa:[46, 57, 29], sno:[122, 131, 146], aska:[92, 86, 94], lera:[104, 88, 64], gatsten:[118, 121, 108], snack:[150, 138, 110], grusmark:[118, 121, 126], strandang:[80, 100, 66], ljungmark:[100, 74, 88], sotmark:[57, 57, 51], hallmark:[52, 59, 66]};
 const snitt = b => { const c = duk(16, 16), g = c.getContext('2d', {willReadFrequently:true}); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data, s = [0, 0, 0]; for (let i = 0; i < 1024; i++) if ((i & 3) < 3) s[i & 3] += d[i] / 256; return s; };
 // miljöernas marker: ett lager var för dem som partiet har
 function laddaMarker() {
@@ -599,7 +600,7 @@ function plantera(S, T, W, H, NB, opt, hus) {
       else if (k === FLOD) { if (v > .22 && v < .42) { l = u < .24 ? MV.flodvass : u < .36 ? MV.flodsten : u < .48 ? MV.starr : null; av = .27; } else if (f < .35 && d > .56) l = u < .13 ? MV.starr : u < .155 ? MV.flodsten : u < .163 ? MV.eal : null; }
       else if (k === 10) { if (d > .56) { l = u < .24 ? MV.ljung : u < .29 ? (f < .5 ? MV.en : null) : u < .296 ? (f < .35 ? MV.ehedtall : null) : u < .33 ? MV.torr : null; av = u < .24 ? .28 : .42; } }
       // husgrunder och springor hålls ifrån hus och ruiner, och ifrån gläntorna, som finns för att inget ska avslöja en osedd ruin
-      else if (k === 11) { if (f < .35 && d > .60) { l = u < .030 ? MV.grund : u < .062 ? MV.kolstubbe : u < .080 ? MV.bjalkar : u < .088 ? MV.esved : u < .13 ? MV.torr : null; av = u < .030 ? .85 : u < .088 ? .5 : .3; if (u < .030) { s = .92 + r() * .16; if (hus.some(q => Math.hypot(q.x - x, q.y - y) < 1.7)) l = null; } } }
+      else if (k === 11) { if (f < .35 && d > .60) { l = u < .046 ? MV.grund : u < .074 ? MV.kolstubbe : u < .090 ? MV.bjalkar : u < .098 ? MV.esved : u < .13 ? MV.torr : null; av = u < .046 ? 1.25 : u < .098 ? .5 : .3; if (u < .046) { s = .92 + r() * .16; if (d < .70 || hus.some(q => Math.hypot(q.x - x, q.y - y) < 1.8)) l = null; } } }
       else if (k === 12) { if (f < .35 && d > .62) { l = u < .036 ? MV.mynning : u < .070 ? MV.skarva : u < .078 ? MV.eide : null; av = u < .036 ? 1.3 : .45; if (u < .036) { s = .92 + r() * .16; if (hus.some(q => Math.hypot(q.x - x, q.y - y) < 1.7)) l = null; } } }
       else if (f < .35 && d > .6) { l = u < .016 ? MV.ekal : u < .05 ? MV.sbuske : u < .08 ? MV.ssten : u < .14 ? MV.torr : null; }
       if (l && l.length && fri(x, y, l === MV.vass || l === MV.orm || l === MV.bunke ? .15 : .5) && !nara(x, y, av).length) { const o = satt(l, x, y, s, r); if (o && k === FLOD) o.kust = m[2]; } }
@@ -804,13 +805,14 @@ function ny(cv, S, opt = {}) {
     if (!vaxer || raknar) return raknar; const nya = []; if (hamtar) return true; for (let i = 0; i < W * H; i++) if (!kand[i] && S.map[i] !== '?') nya.push(i); if (!nya.length) return false;
     // en miljö som inte har synts förut: bilderna hämtas först, och dimman ligger kvar så länge. En bild som inte går att hämta ger vanligt land
     { const n = D.miljodata ? behovs(S, W, H).filter(k => !hamtad[k]) : []; if (n.length) { hamtar = true; miljobilder(S, W, H).catch(e => console.warn(e.message)).then(() => { for (const k of n) hamtad[k] ||= 2; hamtar = false; if (!slut) nymark(); }); return true; } }
-    utan.splice(0, utan.length, ...ALLA.filter(k => hamtad[k] !== 1)); for (const i of nya) kand[i] = 1;
+    // en bild som inte gick att hämta förut kan ha kommit nu: då räknas även den gamla marken i den miljön om
+    const kom = utan.filter(k => hamtad[k] === 1).map(k => TECKEN[k]); utan.splice(0, utan.length, ...ALLA.filter(k => hamtad[k] !== 1)); for (const i of nya) kand[i] = 1;
     const t = performance.now(), gamla = new Map(hus.map(h => [h.i, h])), fore = nat.lank, gren = nat.gren.map(String), berg = i => S.map[i] === 'm', L = []; for (const q of S.sites) if (q.kind === 'ruin') ruiner.set(q.i, q);
     const nh = husen({...S, sites:[...ruiner.values()]}, W).map(h => Object.assign(gamla.get(h.i) || h, h)); hus.splice(0, hus.length, ...nh); husplats(); glant.splice(0, glant.length, ...hus, ...gladen(S, W, H, hus)); Object.assign(nat, vagnat(S, W, H, NB, hus));
     // stycken i punkter. Berg når längre än annan mark, och en vägbit som har flyttat sig tar med marken omkring
     // en miljö når 2,85: radien 1,9, förskjutningen 0,7 och provpunkternas steg 0,25. Vid kartans kant räknas kantens ruta även utanför, och når en halv ruta till
     const ruta = (a, b, c, d) => L.push([a, b, c, d].map((v, n) => kl(Math.round((v + KANT) * G), 0, (n & 1 ? T.h : T.w) - 1)));
-    { const t = miljotext(), f = T.forratext || T.RG.text; T.forratext = t; if (t && f && t.length === f.length) for (let i = 0; i < W * H; i++) if (t[i] !== f[i] && f[i] !== '?') { const [x, y] = hexmitt(i), X = x / Q, Y = y / Q / K, r = NB[i].length < 6 ? 3.7 : 2.9; ruta(X - r, Y - r, X + r, Y + r); } }
+    { const t = miljotext(), f = T.forratext || T.RG.text; T.forratext = t; if (t && f && t.length === f.length) for (let i = 0; i < W * H; i++) if ((t[i] !== f[i] || kom.includes(t[i])) && f[i] !== '?') { const [x, y] = hexmitt(i), X = x / Q, Y = y / Q / K, r = NB[i].length < 6 ? 3.7 : 2.9; ruta(X - r, Y - r, X + r, Y + r); } }
     for (const i of nya) { const [x, y] = hexmitt(i), X = x / Q, Y = y / Q / K, r = NB[i].length < 6 ? 3.7 : berg(i) || NB[i].some(berg) ? 3.4 : 2.9; ruta(X - r, Y - r, X + r, Y + r); }
     for (const n of new Set([...Object.keys(fore), ...Object.keys(nat.lank)])) { const a = fore[n], b = nat.lank[n]; if (a && b && a.every((p, k) => p[0] === b[k][0] && p[1] === b[k][1])) continue; const p = [...a || [], ...b || []], xs = p.map(q => q[0]), ys = p.map(q => q[1]); ruta(Math.min(...xs) - .7, Math.min(...ys) - .7, Math.max(...xs) + .7, Math.max(...ys) + 1.2); }
     for (const q of new Set([...gren, ...nat.gren.map(String)])) if (gren.includes(q) !== nat.gren.some(g => String(g) === q)) { const [x, y] = q.split(',').map(Number); ruta(x - .6, y - .6, x + .6, y + .6); } // vägskäl som har kommit till eller försvunnit
@@ -888,7 +890,7 @@ function ny(cv, S, opt = {}) {
       av(cv, 'pointerup', upp); av(cv, 'pointercancel', upp); av(cv, 'pointerleave', e => { if (!f.size && e.pointerType === 'mouse') { vy.markera(null); over(-1); } });
       av(cv, 'wheel', e => { e.preventDefault(); vy.zooma(Math.exp(-kl(e.deltaY * (e.deltaMode ? 16 : 1), -120, 120) * (e.ctrlKey ? .01 : .0022)), e.clientX, e.clientY); }, {passive:false});
     },
-    slut() { slut = true; if (trad) trad.terminate(); cancelAnimationFrame(bild_); ner.forEach(f => f()); for (const b of bitar.values()) b.k.width = 0; bitar.clear(); if (glT && glT.gl === gl) { gl.deleteTexture(glT.a); gl.deleteTexture(glT.h); gl.deleteTexture(glT.v); gl.deleteTexture(glT.m); gl.deleteTexture(glT.m2); } clearTimeout(vajar); }
+    slut() { slut = true; if (trad) trad.terminate(); cancelAnimationFrame(bild_); ner.forEach(f => f()); for (const b of bitar.values()) b.k.width = 0; bitar.clear(); if (glT && glT.gl === gl) { gl.deleteTexture(glT.a); gl.deleteTexture(glT.h); gl.deleteTexture(glT.v); for (const l of LAGER) gl.deleteTexture(glT[l]); } clearTimeout(vajar); }
   };
   vy.storlek(); return vy;
 }

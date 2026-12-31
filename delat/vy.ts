@@ -103,7 +103,7 @@ function kandaSjoar(E: Motor, S: Parti, ar: (i: Ruta) => boolean): string[] {
   });
   return karta;
 }
-/** Miljön på rutorna som är sedda. En kust- eller flodruta är vanligt land tills sjön intill är sedd, så att den inte visar var det finns vatten */
+/** Miljön på rutorna som är sedda. En kustruta är vanligt land tills sjön intill är sedd, och en flodruta tills hela sjön är det, så att de inte visar var det finns vatten */
 function miljovy(text: string, E: Motor, S: Parti, sedd: readonly number[]): string {
   const ar = (i: Ruta) => !!sedd[i];
   return Miljo.dolj(Miljo.strand ? Miljo.strand(text, kandaSjoar(E, S, ar), E.W, E.H, ar) : text, ar);

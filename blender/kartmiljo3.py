@@ -77,8 +77,8 @@ def ljung(c1,c2):
     bm=bmesh.new(); b2=bmesh.new(); r_=u(.14,.19)
     for i in range(210): a=u(0,6.3); d=r_*R.random()**.55; x,y=d*math.cos(a)*1.25,d*math.sin(a)*.9; h=.105*(1-(d/r_)**2*.6)*u(.7,1.25); q_=Vector((x+x*.25,y+y*.25,h)); bcone(b2,(x*.8,y*.8,-.01),q_,.008,.007,4); bcone(bm,q_,q_+Vector((x*.12+u(-.012,.012),y*.12,u(.03,.058))),.0125,.004,4)
     add(b2,mt('#2a2a1c','#555238',.95,0,9,.1),I,smooth=False); add(bm,mt(c1,c2,.95,0,7,.2),I,smooth=False)
-# ---- bränd by: svedda granar med rostbruna barr upptill, stubbar, låga husgrunder med golv av kol och nedfallna bjälkar
-SOTT=mt('#161211','#443a35',.94,0,9,.6); SYLL=smt('#211e1d','#47423e',.94,4,.7,.70,1.0,'syl',.9,0,'#524d48')
+# ---- bränd by: svedda granar med rostbruna barr upptill, stubbar, låga husgrunder med golv av kol och nedfallna bjälkar. Grundernas sten är ljusare än marken
+SOTT=mt('#161211','#443a35',.94,0,9,.6); SYLL=smt('#282420','#544d46',.94,4,.7,.75,1.0,'syl',.9,0,'#5e574f')
 def svedgran():
     bm=bmesh.new(); b2=bmesh.new(); h=u(.95,1.32); bcone(bm,(0,0,0),(u(-.05,.05),0,h),.046,.008,7); brand=u(.38,.56)
     for i in range(34):
@@ -94,12 +94,12 @@ def grund(b,d,fro):
     "husgrund: en rad syllstenar i en rektangel med luckor, sotigt golv, bjälkar kors och tvärs. Allt under en decimeter"
     R.seed(fro); bm=bmesh.new(); block(bm,(0,0,-.018),(b*1.9,d*1.9,.05),0,0,.02); add(bm,mt('#120f0f','#2c2623',.97,0,7,.8),I,smooth=False); bm=bmesh.new()
     for x0,y0,x1,y1 in ((-b,-d,b,-d),(b,-d,b,d),(b,d,-b,d),(-b,d,-b,-d)):
-        l=math.hypot(x1-x0,y1-y0); n=round(l/.095)
+        l=math.hypot(x1-x0,y1-y0); n=round(l/.088)
         for i in range(n):
             if R.random()<.26: continue
-            t=(i+.5)/n; knol(bm,(x0+(x1-x0)*t+u(-.012,.012),y0+(y1-y0)*t+u(-.012,.012),.018),u(.038,.052),.75,.4,.15,2)
+            t=(i+.5)/n; knol(bm,(x0+(x1-x0)*t+u(-.012,.012),y0+(y1-y0)*t+u(-.012,.012),.018),u(.042,.068),.70,.4,.15,2)
     add(bm,SYLL,I,smooth=False); bm=bmesh.new()
-    for i in range(5): x,y,a,l=u(-b*.5,b*.5),u(-d*.5,d*.5),u(-.5,.5)+(1.57 if i%2 else 0),u(.16,.30); v=Vector((math.cos(a),math.sin(a)*.8,u(-.08,.08))); bcone(bm,Vector((x,y,.045))-v*l*.6,Vector((x,y,.05))+v*l*.6,.022,.015,6)
+    for i in range(5): x,y,a,l=u(-b*.5,b*.5),u(-d*.5,d*.5),u(-.5,.5)+(1.57 if i%2 else 0),u(.22,.42); v=Vector((math.cos(a),math.sin(a)*.8,u(-.08,.08))); bcone(bm,Vector((x,y,.045))-v*l*.6,Vector((x,y,.05))+v*l*.6,.028,.019,6)
     for x,y in ((-b,-d),(b,d),(-b,d)): bcone(bm,(x,y,-.01),(x+u(-.02,.02),y,u(.09,.17)),.024,.014,6)
     add(bm,SOTT,I,smooth=False)
 def bjalkar():
@@ -154,7 +154,7 @@ for namn,typ,L,n,rx,k0,k1,fr,ro in (('hall-1','hall','ha',1,.05,.95,1.05,900,(-.
   ('kolstubbe-1','kolstubbe','ks',1,.05,.95,1.05,935,H_),('kolstubbe-2','kolstubbe','ks',2,.19,.75,.95,936,H_),('kolstubbe-3','kolstubbe','ks',3,.22,.6,.9,937,H_),('bjalkar-1','bjalkar','bj',1,.10,1.0,1.1,940,F_),('bjalkar-2','bjalkar','bj',1,.10,.85,.95,941,F_),
   ('skarva-1','skarva','sr',1,.05,.95,1.05,945,H_),('skarva-2','skarva','sr',2,.19,.65,.9,946,H_),('skarva-3','skarva','sr',3,.24,.45,.8,947,H_),('mynning-1','mynning','my',1,.10,.95,1.0,950,(-.2,.2)),('mynning-2','mynning','my',1,.10,.95,1.0,953,(-.2,.2)),('mynning-3','mynning','my',1,.10,.90,.95,955,(-.2,.2))):
     if namn.startswith(VAL): e=.34 if typ=='mynning' else .30 if typ in('hall','grus','bjalkar') and n==1 else rx+.12; rita(namn,(-e-.30,e+.8,-e*.5-.28,e*.5+.62),typ,round(2*e,2),nya(lambda:nagra(P[L],n,rx,k0,k1,fr,ro)))
-for i,(b,d) in enumerate(((.30,.21),(.24,.19),(.36,.20))):
+for i,(b,d) in enumerate(((.45,.31),(.36,.28),(.54,.30))):
     if ('grund-%d'%(i+1)).startswith(VAL): rita('grund-%d'%(i+1),(-b-.25,b+.45,-d*.75-.2,d*.75+.35),'grund',round(2*b+.1,2),nya(lambda:grund(b,d,960+i)))
 for i,(n,rx,c1,c2) in enumerate(((85,.18,'#4f5a34','#a3a566'),(120,.26,'#4a5834','#97a062'),(55,.12,'#565c36','#aeac70'))):
     if ('flodvass-%d'%(i+1)).startswith(VAL): rita('flodvass-%d'%(i+1),(-rx-.15,rx+.55,-rx*.5-.12,rx*.5+.42),'flodvass',round(2*rx,2),nya(lambda:flodvass(n,rx,970+i,c1,c2)))

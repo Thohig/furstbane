@@ -7,7 +7,7 @@ _v=sys.argv[3:] or ['alla']; __file__=_f; exec(compile(_s[:_s.index(_k)],_f,'exe
 SKOG+=('fjall','hall','rose','grus','alskog','flodsten','flodvass','starr','hedtall','en-','ljung','sved','kolstubbe','bjalkar','grund','ide','skarva','mynning')
 # ljus, mättnad. Den första som passar gäller
 TONA.clear(); TONA.update({'fjall':(.94,.70),'hall':(.74,.45),'rose':(.80,.45),'grus':(.92,.40),'alskog':(.74,.62),'flodsten':(.80,.45),'flodvass':(.84,.70),'starr':(.80,.80),'hedtall':(.92,.72),'en-':(.86,.66),'ljung':(.98,.74),
-  'sved':(.84,.50),'kolstubbe':(.80,.55),'bjalkar':(.80,.55),'grund':(1.12,.50),'ide':(.86,.74),'skarva':(1.25,.55),'mynning':(1.0,.50)})
+  'sved':(.84,.50),'kolstubbe':(.80,.55),'bjalkar':(.80,.55),'grund':(.80,.55),'ide':(.86,.74),'skarva':(1.25,.55),'mynning':(1.0,.50)})
 def p_grus(c,brus,band,L):
     "grus och skärv: kallt grå fält, ljusa stenstråk utför, mörka fogar och lite lav"
     u,v=brus(1.5,3,lmax=4),brus(1.5,3,lmax=4); a=virvla(brus(1.9,2.5,lmax=4),u,v,60); s=virvla(band(.20,.35,.5),u,v,75); d=brus(.16,1.4,lmax=.8); e=band(.055,.45)

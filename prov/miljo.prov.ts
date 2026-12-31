@@ -56,16 +56,16 @@ test('vyn efter marschen har den gamla miljön, så att en ny anslutning inte vi
   for (let i = 0; i < l.miljo.length; i++) assert.equal(vy.miljo[i] === '?', !l.bas.seen[0][i]);
 });
 
-test('kusten och floden visar inte osett vatten: varje k och f hör till en sjö där spelaren själv har sett minst tre rutor', () => {
+test('kusten och floden visar inte osett vatten: varje k hör till en sjö där spelaren själv har sett minst tre rutor, och varje f till en sjö som är sedd i sin helhet', () => {
   for (const tecken of 'kf') {
     let k = 0, sma = 0, partier = 0;
-    for (let n = 0; n < 80 && partier < 6; n++) {
+    for (let n = 0; n < 80 && partier < (tecken === 'f' ? 12 : 6); n++) {
       const b = new Bord(['MM', 'MMM', 'MMMM', 'MMA'][n % 4], { k: 9000 + n, robotar: {} }); b.in(...b.manniskor()); const { miljo } = b.parti.d.l; if (!miljo.includes(tecken)) continue;
       partier++; b.spela(3 + n % 12, () => { for (const s of b.spelare) { for (const m of s.alla) if (m.t === 'vy') {
-        const { map, miljo: fick } = m.vy, sjo = (i: number) => { const v = new Set([i]); for (const x of v) for (const y of b.E.NB[x]) if (map[y] === 'w') v.add(y); return v.size; };
+        const { map, miljo: fick } = m.vy, sjo = (i: number) => { const v = new Set([i]); for (const x of v) for (const y of b.E.NB[x]) if (map[y] === 'w') v.add(y); return v.size; }, hel = (i: number) => { const v = new Set([i]); for (const x of v) for (const y of b.E.NB[x]) { if (map[y] === '?') return false; if (map[y] === 'w') v.add(y); } return true; };
         for (let i = 0; i < map.length; i++) {
           if (map[i] === '?' || miljo[i] !== tecken) continue;
-          const sedd = Math.max(0, ...[i, ...b.E.NB[i]].filter(j => map[j] === 'w').map(sjo)); if (fick[i] === tecken) { k++; assert(sedd >= 3, `rutan ${i} visar en sjö där bara ${sedd} rutor är sedda`); } else if (sedd) sma++;
+          const sedd = Math.max(0, ...[i, ...b.E.NB[i]].filter(j => map[j] === 'w').map(sjo)); if (fick[i] === tecken) { k++; assert(sedd >= 3, `rutan ${i} visar en sjö där bara ${sedd} rutor är sedda`); if (tecken === 'f') assert([i, ...b.E.NB[i]].some(j => map[j] === 'w' && hel(j)), `rutan ${i} visar en sjö som inte är sedd i sin helhet`); } else if (sedd) sma++;
         }
       } s.alla = []; } });
     }

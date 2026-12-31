@@ -8,7 +8,7 @@
 //   /marschfynd?p=  en hjälte med full packning och ett obesvarat fynd går till en kista med ett föremål: tre frågor om samma hjälte
 //   /handel?p=&mot=   hjälte 1 hos köpmannen, hjälte 2 vid legoknektar och en hemma, 5 000 guld. mot: den spelarens första hjälte också hos köpmannen
 //   /andra {p, guld, lager, stad, salt, kopt, hyrd}   ändrar läget på servern utan att klienten får veta det, så att nästa köp nekas
-//   /miljoer3?p=   partiet får bergspass, hed, bränd by, grotta och flodvad     /visa3?p=&i=&r=   spelaren har sett marken kring en ruta
+//   /miljoer3?p=   partiet får bergspass, hed, bränd by, grotta och flodvad     /visa3?p=&i=&r=   spelaren har sett marken kring en ruta. Med sjo=1 även hela sjön som rutan hör till, med sin strand
 //   /regler?mal=&bitar=   andra krav för att vinna
 //   /tur?n=         hoppar fram till en tur       /klar?p=0   marschen kommer utan att klienten har bett om det
 //   /lage           facit: läget på servern och det spelaren borde ha   /robot?tyst=1   robotarna slutar svara
@@ -104,7 +104,7 @@ const vag: { [v: string]: (q: URLSearchParams, b: any) => unknown } = {
     l.miljo = T.join(''); const mitt = (t: string) => { const o = [...T.keys()].filter(i => T[i] === t && !S.seen[p][i] && (t === 'f') === (S.map[i] === 'w')); return o.length ? [o[o.length >> 1]] : []; };
     return { hela: l.miljo, rutor: Object.fromEntries([...ALLA, 'f'].flatMap(t => mitt(t).map(i => [t, i]))) };
   },
-  '/visa3'(q) { const { l } = parti()!.d, p = Number(q.get('p') ?? 0), i = Number(q.get('i')), r = Number(q.get('r') ?? 3); for (const L of [l.S, l.bas] as any[]) for (let n = 0; n < L.map.length; n++) if ((Engine.motorFor(l.S) as any).dist(n, i) <= r) L.seen[p][n] = 1; return {}; },
+  '/visa3'(q) { const { l } = parti()!.d, p = Number(q.get('p') ?? 0), i = Number(q.get('i')), r = Number(q.get('r') ?? 3), E = Engine.motorFor(l.S) as any, sjo = new Set<number>(q.get('sjo') ? [i] : []); for (const x of sjo) if (l.S.map[x] === 'w') for (const y of E.NB[x]) sjo.add(y); for (const L of [l.S, l.bas] as any[]) for (let n = 0; n < L.map.length; n++) if (E.dist(n, i) <= r || sjo.has(n)) L.seen[p][n] = 1; return {}; },
   '/bar'() { const P = parti()!, S = P.d.l.S as any; const ut = S.players.map((q: any, p: number) => { const f = ['klinga', 'krona', 'brynja', 'stovlar'][p]; for (const h of q.heroes) h.fm = [f]; S.gomda = S.gomda.filter((x: string) => x !== f); return f; }); P.d.l.bas = JSON.parse(JSON.stringify(S)); return { ut }; }, // alla hjältar bär något
   '/robot'(q) { tyst = q.get('tyst') === '1'; return {}; },
   '/robotut'() { for (const x of rob) x.k?.ws.close(); return {}; },

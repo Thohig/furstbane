@@ -4,7 +4,7 @@
 //   Miljo.ny(tal, karta, W, H) texten till ett nytt parti, med alla tretton miljöerna. karta är S.map. Bara kusten och floden läser kartan, och bara var det finns vatten
 //   Miljo.rutor(frö, W, H)     texten som partier utan S.miljo har, bara de fyra första. Ändras aldrig: äldre sparade partier behåller sina miljöer
 //   Miljo.dolj(text, sedd)     samma text med ? på de rutor där sedd(i) är falskt
-//   Miljo.strand(text, karta, W, H, sedd)  samma text, men en kust- eller flodruta är vanligt land tills den och vattnet intill är sedda. Körs före dolj
+//   Miljo.strand(text, karta, W, H, sedd)  samma text, men en kustruta är vanligt land tills den och vattnet intill är sedda, och en flodruta tills hela sjön med sin strand är sedd. Körs före dolj
 //   Miljo.val(text)            tecknen för de miljöer som finns, till exempel 'otk'. Skickas aldrig till en spelare: det skulle visa vad som finns under dimman
 //   Miljo.giltig(text, N)      sant om texten går att använda
 //   Miljo.for(S, W, H)         partiets text: S.miljo om den finns (färdig data, flerspel), annars räknad ur S.seed (ensamspel och äldre sparade partier)
@@ -88,7 +88,9 @@ function nyText(tal, karta, W, H) {
   const omr = T.map(t => t === vt), strand = new Set(), andel = s => s.land.filter(i => omr[i]).length / s.land.length, sjo = RG.sj.filter(s => vm !== FLOD || s.smal), storst = Math.max(0, ...sjo.map(andel)); for (const s of sjo) if (andel(s) > 0 && andel(s) >= Math.min(1 / 3, storst)) for (const i of [...s.v, ...s.land]) if (T[i] === vt || T[i] === '.') strand.add(i);
   for (let i = 0; i < T.length; i++) if (omr[i]) T[i] = '.'; for (const i of strand) T[i] = vt; return T.join('');
 }
-const strand = (text, karta, W, H, sedd) => /[kf]/.test(text) ? Array.from(text, (t, i) => t !== 'k' && t !== 'f' || sedd(i) && (karta[i] === 'w' || grannar(i, W, H).some(j => karta[j] === 'w' && text[j] === t && sedd(j))) ? t : '.').join('') : text;
+// vattnet i de sjöar som är sedda i sin helhet, stranden runt om också. Floden finns bara vid smala vatten, så en flodruta vid en halvsedd sjö skulle säga att resten troligen är land
+const helasjoar = (karta, W, H, sedd) => { const ut = new Set(), tagen = new Set(); for (let i = 0; i < W * H; i++) { if (karta[i] !== 'w' || tagen.has(i)) continue; const v = new Set([i]); for (const x of v) for (const y of grannar(x, W, H)) if (karta[y] === 'w') v.add(y); for (const x of v) tagen.add(x); if ([...v].every(x => sedd(x) && grannar(x, W, H).every(sedd))) for (const x of v) ut.add(x); } return ut; };
+const strand = (text, karta, W, H, sedd) => { if (!/[kf]/.test(text)) return text; const hel = text.includes('f') ? helasjoar(karta, W, H, sedd) : null, syns = (j, t) => karta[j] === 'w' && text[j] === t && (t === 'f' ? hel.has(j) : sedd(j)); return Array.from(text, (t, i) => t !== 'k' && t !== 'f' || sedd(i) && (syns(i, t) || t === 'k' && karta[i] === 'w' || grannar(i, W, H).some(j => syns(j, t))) ? t : '.').join(''); };
 const valda = text => Array.from(TECKEN).filter(t => text.includes(t)).join('');
 const dolj = (text, sedd) => Array.from(text, (t, i) => sedd(i) ? t : '?').join('');
 const giltig = (text, N) => typeof text === 'string' && text.length === N && /^[otsnagrkpfhbu.?]*$/.test(text);

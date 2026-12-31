@@ -5,7 +5,7 @@ _f3=os.path.join(os.path.dirname(os.path.abspath(__file__)),'malamiljofalt2.py')
 if _s3.count(_slut)!=1: raise SystemExit('malamiljofalt2.py har ändrats')
 NYA_P3=dict(
  bergspass=dict(lo=.6,sat=.92,ton=(.985,.998,1.025),ljus=.73,lugn=.42,vin=.28,skugga=(.06,.065,.075)),
- flodvad=dict(lo=.6,sat=.92,ton=(1.0,1.0,.985),ljus=.86,lugn=.40,vin=.28,skugga=(.045,.065,.065)),
+ flodvad=dict(lo=.6,sat=.92,ton=(.98,1.0,1.005),ljus=.86,lugn=.40,vin=.28,skugga=(.045,.065,.065)),
  hed=dict(lo=.6,sat=.86,ton=(1.0,1.0,.99),ljus=.92,lugn=.42,vin=.28,skugga=(.07,.05,.065)),
  brandby=dict(lo=.55,sat=.62,ton=(.99,1.0,1.015),ljus=.84,lugn=.45,vin=.28,skugga=(.05,.042,.04)),
  grotta=dict(lo=.5,sat=.82,ton=(1.03,1.0,.955),ljus=.76,lugn=.42,vin=.30,skugga=(.035,.042,.055)))
@@ -17,10 +17,12 @@ FORE3='''    if MIL=='brandby': # rök som stiger och driver åt höger
         P_=projicera(K['bloss'],K); ox,oy=P_[-1]; v=np.arctan2(X-ox,np.maximum(Y-oy,1e-3)+90); s=np.zeros(X.shape,np.float32)
         for v0,b,k in((-.62,.050,.55),(-.47,.075,.9),(-.30,.055,.65),(-.14,.080,1.),(.03,.055,.65),(.17,.050,.5)): s+=k*np.exp(-((v-v0)/b)**4)
         s*=ss(oy-30,oy+60,Y)*np.clip((640-Y)/420,0,1)**1.1*(.55+.6*brusfalt(X,Y,170,3)); im=1-(1-im)*(1-s[...,None]*np.float32([.20,.235,.245]))
-        g=np.exp(-(((X-ox)/230)**2+((Y-oy)/150)**2)); im=1-(1-im)*(1-g[...,None]*np.float32([.16,.20,.22]))
+        g=np.exp(-(((X-ox)/150)**2+((Y-oy)/300)**2)); im=1-(1-im)*(1-(g*(.45+1.1*brusfalt(X,Y,620,23,.05,2)))[...,None]*np.float32([.16,.20,.22])) # lodräta stråk, så att penseln följer ljuset nedåt
         for x,y in P_[:-1]: r=np.hypot(X-x,(Y-y)); im=1-(1-im)*(1-(np.exp(-(r/26)**2)*.30+np.exp(-r/62)*.20)[...,None]*np.float32([1,.62,.26]))
     if MIL=='hed': # låga disband bakom planen
         d=np.exp(-((Y-205)/95)**2)*(.25+.75*brusfalt(X,Y,210,12,2.6,3)); im=im*(1-.34*d[...,None])+np.float32([.60,.49,.49])*.34*d[...,None]
 '''
+KONT='np.clip(b*1.25,0,1)*(.90 if MIL in("bergspass","grotta") else .62)' # tätare kontaktskugga under de mörka stenarna
+_s3=_s3.replace('np.clip(b*1.25,0,1)*.62',KONT); assert KONT in _s3,'malamiljofalt2.py har ändrats'
 _nytt="NYA_P.update(NYA_P3); NYA_H.update(NYA_H3)\n_byt(\"    if MIL=='trask': # irrbloss\",FORE3+\"    if MIL=='trask': # irrbloss\")\n"+_slut
 exec(compile(_s3.replace(_slut,_nytt),_f3,'exec'))
