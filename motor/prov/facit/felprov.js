@@ -114,7 +114,7 @@ const LISTA = [
   ['datorn väljer hjälte ur partiets frö', ': kartfro(s, p),', ': s.seed,'],
   ['datorn väljer hjälte ur startrutan, så att valet blir detsamma i parti efter parti', ': kartfro(s, p),', ': p * 7919 + s.cities[p].i * 104729,'],
   ['datorn ser alla härar', 's.armies.filter(a => a.owner === p || v[a.i])', 's.armies.filter(a => true)'],
-  ['datorn går runt det som bara en nyvärvad hjälte ser', 'nivaAv(s, p) ? null : blocks(s, p));', 'null);'],
+  ['datorn går runt det som bara en nyvärvad hjälte ser', 'snabbvag(s, a.i, bl, p)', 'snabbvag(s, a.i, blocks(s, p), p)'],
   ['hjältar håller kvar varandra i fyra turer', 'const VILA = 3', 'const VILA = 4'],
   ['datorn gräver i osedd mark', 'sedda:kvar.filter(i => s.seen[p][i])', 'sedda:kvar'],
   ['avrundning i sista decimalen', 'c.stock[t] + c.prod * .5 / U[t].lead)', 'c.stock[t] + c.prod * (.5 / U[t].lead))'],
