@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/segervy.ts. Ändra inte här. e9a576adda2a4715 */ // Segervyn: utgången av spelarens egen strid. Motorn avgör allt, här läses bara vad som hände.
+/* Byggd av bygg.mjs från klient/segervy.ts. Ändra inte här. b75a47c50a3aca68 */ // Segervyn: utgången av spelarens egen strid. Motorn avgör allt, här läses bara vad som hände.
 //   egen(b, jag)                              är striden en som jag själv ledde med en hjälte?
 //   avsluta({S, E, strider, egna, jag})       kör E.finishBattle för alla strider, i samma ordning som förut, och ger en rapport för var och en av de egna
 //   visa(rapport, {pic})                      visar skärmen, löftet är klart när spelaren går vidare
@@ -28,13 +28,12 @@
 
 
 
-
+ ;
 /** Det som segervyn använder av stridsvyn, tills stridsvy.js är flyttad */
 
 
 
 
-;
 ((root                   ) => {
 'use strict';
 const txt = root.Sprak.t, FARG = ['#e0423a', '#3a8bf0', '#a066e6', '#19b39c'], LJUS = ['#ff9187', '#8fc0ff', '#cfa8ff', '#6fe0cd'], NEU = '#b8ad9c', NEUL = '#e0d6c8';

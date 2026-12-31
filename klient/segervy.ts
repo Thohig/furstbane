@@ -34,7 +34,6 @@ interface StridsvyFigurer {
   klar?: unknown; pos(x: number, y: number): number[];
   figur(t: string, farg: string, mot?: string): { a: Bild; m: Arkmatt; skala: number; hojd: number; svav: number; fall: number; jubel: number; stor?: unknown; tung?: unknown };
 }
-declare var Stridsvy: StridsvyFigurer;
 ((root: typeof globalThis) => {
 'use strict';
 const txt = root.Sprak.t, FARG = ['#e0423a', '#3a8bf0', '#a066e6', '#19b39c'], LJUS = ['#ff9187', '#8fc0ff', '#cfa8ff', '#6fe0cd'], NEU = '#b8ad9c', NEUL = '#e0d6c8';
