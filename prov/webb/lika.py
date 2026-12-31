@@ -176,7 +176,7 @@ for (n, a), (n2, b) in zip(A[0], B[0]):
 if A[2] != B[2]: fel.append(f'konsolen: {A[2]} / {B[2]}')
 omg = lambda L: [x for x in L if not x.startswith(('ljud/', 'strid/'))] # omgivningens ljud hämtas efter klockan, olika även mellan två körningar av samma spel
 nya = [x for x in omg(B[1]) if x not in A[1]]; borta = [x for x in omg(A[1]) if x not in B[1]]
-if [x for x in nya if x not in ('koppling.js', 'flerspel.js', 'flerspel.css')] or borta or any('WS' in x for x in nya): fel.append(f'nätanrop: nya {nya}, borta {borta}')
+if [x for x in nya if x not in ('sida.js', 'koppling.js', 'flerspel.js', 'flerspel.css')] or borta or any('WS' in x for x in nya): fel.append(f'nätanrop: nya {nya}, borta {borta}')
 print('före:', FORE, 'efter:', EFTER); print(STORLEK, SPRAK, SORT, A[3], B[3] if B[3] != A[3] else '', f'{t1 - t0:.0f} + {time.time() - t1:.0f} s', 'nya filer:', nya); import collections, re; print('steg:', dict(collections.Counter(re.sub(r'^tur \d+ |[\d ]+', '', n).strip() for n, _ in A[0])))
 print('konsol:', A[2][:4], 'bilder som skiljer [antal bildpunkter, största skillnad]:', bilder)
 print('LIKA' if not fel else f'{len(fel)} SKILLNADER\n' + '\n'.join(fel[:12])); sys.exit(bool(fel))

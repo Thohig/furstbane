@@ -24,7 +24,7 @@ Här ligger källan till sidans skript. `node bygg.mjs` stryker typerna och skri
 1. Kopiera `spel/<namn>.js` till `klient/<namn>.ts` och lägg till typer. **Ändra ingen kod samtidigt**, inte ens sådant som inte används. Det görs i en egen commit efteråt.
 2. Ta bort `spel/<namn>.js` och kör `node bygg.mjs`.
 3. `node prov/verktyg/klientlika.mjs <commit före flytten>` ska svara `LIKA`. Det jämför syntaxträden, så att bara typer, kommentarer och mellanslag får skilja.
-4. Sök efter verktyg som läser skriptet som text (`verktyg/sida/pages.js`, `koncept/panelikoner.py`). Där en typ har stått blir det mellanslag kvar, så mönster ska ha `\s*` före likhetstecknet. `node verktyg/sida/pages.js <tillfällig mapp>` ska ge samma `pages.txt` som före flytten.
+4. Sök efter verktyg som läser skriptet som text (`verktyg/sida/pages.js`, `koncept/panelikoner.py`, `prov/webb/miljoer.py`). Där en typ har stått blir det mellanslag kvar, så mönster ska ha `\s*` före likhetstecknet. `node verktyg/sida/pages.js <tillfällig mapp>` ska ge samma `pages.txt` som före flytten.
 5. `node prova.mjs`.
 
 **Löst typat:** `sida.ts`, `kartvy.ts`, `stridsvy.ts`, `nyborjare.ts`, `varldskarta.ts` och `slutvy.ts` har `any` på många ställen, mest för stridens läge, höjdfältet och WebGL. Där fångar kompilatorn färre fel än i de andra filerna. Byt `any` mot riktiga typer när en del ändå ändras, eller i egna commits.

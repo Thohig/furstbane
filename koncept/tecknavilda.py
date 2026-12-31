@@ -31,7 +31,7 @@ def granska(B):
     spara('granska-vilda.jpg',ut)
 def pa_falt(B):
     "alla sex i spelstorlek på det riktiga stridsfältet, bredvid godkända trupper. Skalan per trupp är densamma som TY i spel/stridsvy.js"
-    D=json.loads(open('../spel/strid/data.js').read().split('window.STRID_DATA=',1)[1].strip().rstrip(';')); HM=np.array(D['HM']); SC=D['SC']; sty=open('../spel/stridsvy.js').read().split('const TY = {',1)[1].split('};',1)[0]
+    D=json.loads(open('../spel/strid/data.js').read().split('window.STRID_DATA=',1)[1].strip().rstrip(';')); HM=np.array(D['HM']); SC=D['SC']; sty=re.split(r'const TY\s*= \{',open('../spel/stridsvy.js').read(),maxsplit=1)[1].split('};',1)[0]
     TY={n:float(s) for n,s in re.findall(r"(\w+):\[\d+, ([\d.]+),",sty)}; f=cv2.imread('../spel/strid/falt.webp').astype(np.float32)/255; z=f.shape[1]/1600; f=f.copy()
     def vild(n,i): R,ppu,ax,ay=B[n]; return R[i],ax,ay,ppu,TY[n]
     def godk(n,i):
