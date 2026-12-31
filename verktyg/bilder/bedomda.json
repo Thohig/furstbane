@@ -6,10 +6,5 @@
 {"sort": "rutor*", "el": "*header*", "mot": "#bMer", "skarm": "meny", "dom": "avsikt", "varfor": "Menyn är tillfällig. Stäng ligger kvar där Meny låg, över lägesradens tomma ände."},
 {"sort": "rutor*", "el": "*sv-t*", "mot": "*footer button", "dom": "avsikt", "varfor": "Listan rullar in under den fasta knappen Fortsätt och tonas ned mot den."},
 {"sort": "gömt i låg ruta", "el": "#kSida", "skarm": "meny", "dom": "avsikt", "varfor": "Rapporten trycks ihop medan den tillfälliga menyn är öppen och går att rulla. Den får sin höjd tillbaka när menyn stängs."},
-{"sort": ["rutor*", "täckt*"], "el": "#hjP*", "mot": "#bTagg*", "dom": "avsikt", "varfor": "Hjältens panel är tillfällig och stängs med krysset. Under den ligger bara målets lilla skylt på slagfältet."},
-{"sort": ["rutor*", "täckt*"], "el": "#hjP*", "mot": "#bMal*", "storlek": "844x390", "dom": "fel", "varfor": "Hjältens panel går in över målets ruta på liggande telefon när hjälten har tre föremål och texten är lång."},
-{"sort": ["rutor*", "täckt*"], "el": "#hjP*", "mot": "#bForsv*", "storlek": "844x390", "dom": "fel", "varfor": "Samma sak: panelen täcker överkanten på knappen Försvara på liggande telefon."},
-{"sort": ["rutor*", "täckt*"], "el": "#hjP*", "mot": "#bMsg*", "storlek": "390x844", "dom": "fel", "varfor": "Hjältens panel ligger över meddelandet på stående telefon, och meddelandets sista rad sticker ut kapad under panelen."},
-{"sort": ["rutor*", "text på text"], "el": "*header*", "mot": "#nat*", "storlek": ["390x844", "844x390"], "dom": "fel", "varfor": "Flerspel på telefon: raden Servern startar om ligger halvgenomskinlig över lägesraden, så att texterna går i varandra."},
-{"sort": "täckt text", "el": "*sl-skyltar*", "mot": "*button.sl-ater", "skarm": "slut-karta", "dom": "fel", "varfor": "Knappen Tillbaka ligger över en stads namnskylt i kartans nedre högra hörn på slutskärmen."}
+{"sort": ["rutor*", "täckt*"], "el": "#hjP*", "mot": "#bTagg*", "dom": "avsikt", "varfor": "Hjältens panel är tillfällig och stängs med krysset. Under den ligger bara målets lilla skylt på slagfältet."}
 ]

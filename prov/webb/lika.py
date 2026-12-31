@@ -2,7 +2,8 @@
 Kör samma frö och samma klick i spelet före och efter ändringen och jämför allt efter varje steg: hela läget, det sparade partiet,
 sidans HTML och texter, kamerans läge, anropen till ljudet, konsolen, nätanropen och bilder av sidan.
 Mapparna anges från projektets rot, som ska serveras på port 8640 (BAS). Webbläsaren har inget fönster.
-lugn: nytt parti med minskad rörelse. rorelse: samma med full rörelse. laget: ett förberett läge med fånge, kartbitar, kistor och två strider. foremal: full packning med två fynd i rad, föremål att ge, en karavan, en skurk som vill byta sida och värvning ur listan. slut: förberett läge som tar slut."""
+Nya partier börjar på servern, så här läggs partiet in i webbläsaren som ett från det gamla ensamspelet, i båda versionerna. Valet av rike jämförs i bildgranskningen (skärmen rike).
+lugn: ett parti från första turen med minskad rörelse. rorelse: samma med full rörelse. laget: ett förberett läge med fånge, kartbitar, kistor och två strider. foremal: full packning med två fynd i rad, föremål att ge, en karavan, en skurk som vill byta sida och värvning ur listan. slut: förberett läge som tar slut."""
 import json, os, sys, time, hashlib
 from playwright.sync_api import sync_playwright
 FORE, EFTER, STORLEK, SPRAK, SORT, TURER = (sys.argv[1:] + ['dator', 'sv', 'lugn', '10'][len(sys.argv) - 3:])[:6]; TURER = int(TURER)
@@ -10,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import webbl
 BAS = os.environ.get('BAS', 'http://127.0.0.1:8640/')
 
 # Nybörjarhjälpens tips styrs av klockan och kommer olika även mellan två körningar av samma spel. Därför är de avstängda, om inte NYB=1, som har dem på och jämför allt utom dem
-NYB = os.environ.get('NYB') == '1' # KORT=1 väljer ett kort parti
+NYB = os.environ.get('NYB') == '1' # KORT=1 ger ett kort parti
 SNAP = r"""() => { const S = spel.S, q = document.body.cloneNode(true); q.querySelectorAll('script').forEach(e => e.remove());
   return {S:JSON.stringify(S), spar:localStorage.getItem('baner-relik-5'), nycklar:Object.keys(localStorage).sort().join(), html:q.innerHTML.replace(/(id="bTagg"[^>]*?) style="[^"]*"( hidden)/, '$1$2'), text:document.body.innerText, titel:document.title + document.documentElement.lang,
     kam:JSON.stringify(spel.MK && spel.MK.vy ? [spel.MK.vy.kamera.x, spel.MK.vy.kamera.y, spel.MK.vy.kamera.z] : null), fas:spel.phase, vald:JSON.stringify(spel.sel), strid:spel.F ? JSON.stringify(spel.F.L.map(x => [x.b, x.ord, x.pick, x.set])) : null, ljud:JSON.stringify(window.__ljud || [])}; }"""
@@ -32,6 +33,7 @@ LAGE = r"""(sort) => { const E = Engine, S = E.newGame(4711, 2), led = (i, s = S
     const F = Object.keys(E.FOREMAL), h = q.heroes; H[1].i = hem; H[1].path = []; h[0].fm = F.slice(0, 3); h[1].fm = F.slice(3, 4); S.fynd.push({p:0, h:h[0].id, f:F[5]}, {p:0, h:h[0].id, f:F[6]}); q.heroes.length > 2 && (h[2].fm = []);
     const k = S.upp.find(x => x.typ === 'karavan'), u = S.upp.find(x => x.typ === 'skurk'), v = u && S.armies.find(x => x.vill === u.namn); if (k) { k.i = hem; k.kand[0] = hem; } if (v) { H[2].i = E.NB[v.i].find(n => led(n)); H[2].path = []; } window.__upp = [!!k, !!v]; }
   S.players.forEach((_, p) => E.vis(S, p).forEach((v, i) => { if (v) S.seen[p][i] = 1; })); localStorage.setItem('baner-relik-5', JSON.stringify({S, report:[{p:0, k:'h.kista', d:{g:120}, i:n}]})); }"""
+NYTT = r"""([kort, fac]) => { const S = Engine.motorForAntal(4, kort ? 'kort' : 'normal').newGame(1700000004242 % 2147483647, fac); localStorage.setItem('baner-relik-5', JSON.stringify({S, report:[]})); }"""
 FORB = ('laget', 'slut', 'foremal')
 
 if NYB: SNAP = SNAP.replace("q.querySelectorAll('script')", "q.querySelectorAll('script,[id^=ny]')").replace('text:document.body.innerText', "text:''").replace("Object.keys(localStorage)", "Object.keys(localStorage).filter(k => k !== 'furstbane-tips')")
@@ -49,7 +51,7 @@ def kor(p, mapp):
     adr = f'{BAS}{mapp.strip("/")}/index.html' + ('?sprak=en' if SPRAK == 'en' else '')
     vantabild = lambda: s.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
     def snap(namn, bild=False):
-        if SORT == 'rorelse': s.wait_for_timeout(3400 if namn == 'val av rike' else 550) # kartan glider färdigt och tipset hinner försvinna
+        if SORT == 'rorelse': s.wait_for_timeout(3400 if namn == 'regler' else 550) # kartan glider färdigt och tipset hinner försvinna
         vantabild(); d = s.evaluate(SNAP); d['konsol'] = list(konsol)
         if bild and not NYB: s.wait_for_timeout(450); d['bild'] = s.screenshot(animations='disabled')
         logg.append((namn, d)); return d
@@ -70,14 +72,12 @@ def kor(p, mapp):
 
     malad = lambda: s.wait_for_function("!spel.MK || spel.MK.lage === 'pa' || spel.MK.lage === 'reserv'", timeout=60000)
     s.goto(adr); s.wait_for_function('window.spel && spel.S')
-    if SORT in FORB: s.evaluate(LAGE, SORT); s.reload(); s.wait_for_function('window.spel && spel.S')
-    s.evaluate(LJUD); s.wait_for_timeout(300); malad() if SORT in FORB else None; snap('start')
+    s.evaluate(LAGE, SORT) if SORT in FORB else s.evaluate(NYTT, [os.environ.get('KORT') == '1', 0 if SPRAK == 'sv' else 3]); s.reload(); s.wait_for_function('window.spel && spel.S')
+    s.evaluate(LJUD); s.wait_for_timeout(300); malad(); snap('start')
     if SORT in FORB: tryck('#s1')
     else:
         s.evaluate('() => __toastslut()'); s.wait_for_function("() => document.getElementById('toast').hidden", timeout=30000) # släcks av en klocka
-        tryck('#s3'); snap('regler'); tryck('#dlg .go'); tryck('#s2'); snap('val av rike')
-        if os.environ.get('KORT') == '1': s.locator('#dlg .langd input[value=kort]').check(); snap('kort parti valt')
-        s.locator('#dlg .fac').nth(0 if SPRAK == 'sv' else 3).click()
+        tryck('#s3'); snap('regler'); tryck('#dlg .go'); tryck('#s1')
     malad(); snap('partiet öppnat', SORT != 'rorelse')
     strider = val = kistor = magier = varvade = gavor = uppval = fynd = segrar = 0; klar = False
     while SORT == 'foremal' and s.locator('#dlg .vemlista [data-v]').first.is_visible(): fynd += 1; s.locator('#dlg [data-v]').nth(fynd % 4).click(); s.wait_for_timeout(250); snap(f'fynd {fynd} besvarat')
@@ -124,7 +124,7 @@ def kor(p, mapp):
             f = s.evaluate("""() => { const v = id => !document.getElementById(id).hidden; return {seger:!!document.querySelector('.sv'), plan:spel.phase === 'plan' && !v('dlg'), dlg:v('dlg'), over:!!document.querySelector('.slutvy') && spel.phase === 'over', strid:!!spel.F, busy:!!(spel.F && spel.F.busy), auto:!!(spel.F && spel.F.auto), slut:!!spel.F && spel.F.L.every(x => x.b.done), ctl:!!(spel.F && spel.F.act && spel.F.act.ctl), nyss:!!spel.F && performance.now() - (spel.F.slutade || -1e9) < 460}; }""")
             if f['over']:
                 s.wait_for_timeout(3500); logg.append(('slutskärmen', {'text':s.evaluate('() => document.body.innerText'), 'S':s.evaluate('() => JSON.stringify(spel.S)'), 'spar':s.evaluate("() => localStorage.getItem('baner-relik-5')"), 'ljud':s.evaluate('() => JSON.stringify(__ljud)')})); klar = True
-                s.evaluate("() => document.querySelector('.slutvy .sl-nytt').click()"); s.wait_for_selector('#dlg .fac'); snap('nytt parti efter slutet'); s.locator('#dlg .fac').nth(2).click(); malad(); break
+                s.evaluate("() => document.querySelector('.slutvy .sl-nytt').click()"); s.wait_for_function("() => !!document.querySelector('#dlg:not([hidden]) .fac') || !document.getElementById('start').hidden"); s.wait_for_timeout(500); snap('efter slutet'); break # det gamla partiet är borta, och nya börjas från startskärmen
             if f['seger']: s.wait_for_timeout(560); snap(f'tur {t} segervyn', t < 2 and SORT != 'rorelse'); segrar += 1; s.locator('.sv button').first.click(); s.wait_for_timeout(60); continue
             if f['dlg']:
                 d = snap(f'tur {t} dialog'); len(logg) > 1 and logg[-2][0] == logg[-1][0] and logg[-2][1]['html'] == d['html'] and logg.pop(); n = s.locator('#dlg [data-v]').count(); kista = s.locator('#dlg [data-v=l]').count(); kistor += bool(kista); val += not kista
@@ -150,7 +150,7 @@ def kor(p, mapp):
         else: raise SystemExit(f'{mapp}: turen tog aldrig slut (tur {t}, runda {rond}): {f} ' + s.evaluate("() => (document.getElementById('dlg').hidden ? '' : document.getElementById('dlg').innerText) + ' ' + (spel.F ? JSON.stringify(spel.F.L.map(x => [x.b.i, x.b.round, x.b.done])) : spel.phase)"))
         snap(f'tur {t} efter', t in (4, 9) and SORT != 'rorelse')
     if SORT != 'rorelse': # sparat parti laddas om och fortsätter
-        s.reload(); s.wait_for_function('window.spel && spel.S'); malad(); snap('omladdat')
+        s.reload(); s.wait_for_function('window.spel && spel.S'); s.wait_for_timeout(1500) if klar else malad(); snap('omladdat') # är partiet slut och borta visas bara startskärmen
     fakta = dict(steg=len(logg), slutskarm=klar, tur=s.evaluate('() => spel.S.turn'), strider=strider, stridsval=val, kistor=kistor, magi=magier, varvade=varvade, gavor=gavor, uppdragsval=uppval, fynd=fynd, segervyer=segrar, stadsvy=bool(s.locator('#svUt').count()), bilder=sum('bild' in d for _, d in logg if isinstance(d, dict)), konsol=len(konsol), kartan=s.evaluate('() => spel.MK && spel.MK.lage'))
     w.close(); return logg, sorted(set(nat)), konsol, fakta
 

@@ -2,6 +2,7 @@
 // Namnet kommer ur en hemlighet i Actions. Loggen är publik, så adressen skrivs aldrig ut, inte heller när något är fel.
 // Urvalet av filer görs av verktyg/sida/pages.js, samma skript som förut.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -20,6 +21,9 @@ try { console.log(execFileSync(process.execPath, [join(ROT, 'verktyg/sida/pages.
 cpSync(join(T, 'pages'), ut, { recursive: true });
 const fil = join(ut, 'index.html'), html = readFileSync(fil, 'utf8');
 if (html.split(TOM).length !== 2) slut('sidans index.html ska ha exakt en tom plats för adressen');
-writeFileSync(fil, html.replace(TOM, () => FULL));
+// Skript och stilmallar får sin egen summa i adressen. Webbläsaren har annars kvar de gamla i tio minuter, och en ny sida med gamla skript går inte att använda
+let antal = 0; const stampla = html.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)=")([\w./-]+\.(?:js|css))"/g, (_, fore, f) => { antal++; return `${fore}${f}?v=${createHash('sha256').update(readFileSync(join(ut, f))).digest('hex').slice(0, 10)}"`; });
+if (!antal || /<(?:script|link)\b[^>]*\.(?:js|css)["']/.test(stampla)) slut('ett skript eller en stilmall i index.html fick ingen summa i adressen');
+writeFileSync(fil, stampla.replace(TOM, () => FULL));
 if (readFileSync(fil, 'utf8').split(FULL).length !== 2) slut('adressen kom inte in i sidan');
 console.log('sidan är byggd, med serverns adress insatt');

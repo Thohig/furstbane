@@ -1,11 +1,11 @@
 """python3 skarmar.py <prov> [1440x900] [sv|en]      Skärmarna i flerspel (steg K4) mot den riktiga servern på den egna datorn, med riktiga klick och tangenter.
-nere     ingen server: startskärmen är som förut, och det sägs först när spelaren ber om flerspel. Utan adress finns ingen knapp
+nere     ingen server, eller en sida utan adress: startskärmen säger det direkt, inget parti kan börjas, och Försök igen frågar på nytt
 lista    de öppna spelen på startskärmen och i listan, gå in, fullt och borta
 rum      skapa, väntrummet som värd och gäst, riken, inställningar, nedräkning, avbrott, lämna, starta
 parti    klockan, furstarna, vänta, lämna och komma tillbaka, regler, strid, paus, ny version
 tangent  hela vägen till ett startat parti med bara tangentbordet
 slut     slutskärmen med spelarnas namn, och vägen till startskärmen
-Krysset i den högra rutan nuddar Max och rapportens första rad med 4 bildpunkter på telefon redan i ensamspelet och räknas inte. Detsamma gäller hjältens ruta med ett uppdrag, som på telefon når 19 bildpunkter in över stadens ruta. Varje bild söks igenom efter knappar och paneler som ligger på varandra, sticker ut eller är för små för ett finger. BILDER=<mapp> sparar bilderna."""
+Krysset i den högra rutan nuddar Max och rapportens första rad med 4 bildpunkter på telefon redan i ensamspelet och räknas inte. Varje bild söks igenom efter knappar och paneler som ligger på varandra, sticker ut eller är för små för ett finger. BILDER=<mapp> sparar bilderna."""
 import os, sys
 sys.dont_write_bytecode = True
 _k = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'natet.py'), encoding='utf-8').read(); exec(compile(_k.split('\nsrv = subprocess')[0].split('"""', 2)[2], 'natet.py', 'exec'))
@@ -18,7 +18,7 @@ KOLL = r"""() => { const ut = [], W = innerWidth, H = innerHeight, syn = e => { 
   const ruta = e => { let r = e.getBoundingClientRect(); r = {l:r.left, t:r.top, r:r.right, b:r.bottom}; for (let p = e.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll|hidden/.test(s.overflowY + s.overflowX)) { const q = p.getBoundingClientRect(); r.l = Math.max(r.l, q.left); r.t = Math.max(r.t, q.top); r.r = Math.min(r.r, q.right); r.b = Math.min(r.b, q.bottom); } } return r; };
   const R = L.map(ruta); for (let i = 0; i < L.length; i++) { const a = R[i]; if (a.r - a.l < 2 || a.b - a.t < 2) continue; if (a.l < -1 || a.t < -1 || a.r > W + 1 || a.b > H + 1) ut.push('utanför: ' + namn(L[i])); const h = L[i].getBoundingClientRect(); if (L[i].matches('button,label.fVal') && !L[i].closest('#hjl') && (h.height < 43 || h.width < 43)) ut.push(`liten: ${namn(L[i])} ${Math.round(h.width)}x${Math.round(h.height)}`);
     if (L[i].matches('button,label') && L[i].scrollWidth > L[i].clientWidth + 2 && getComputedStyle(L[i]).overflowX !== 'visible' && !L[i].matches('.fRiken *')) ut.push('text klipps: ' + namn(L[i]));
-    for (let j = i + 1; j < L.length; j++) { const b = R[j]; if (L[i].contains(L[j]) || L[j].contains(L[i]) || b.r - b.l < 2 || b.b - b.t < 2) continue; const x = Math.min(a.r, b.r) - Math.max(a.l, b.l), y = Math.min(a.b, b.b) - Math.max(a.t, b.t); if (x > 2 && y > 2 && !(L[i].id === 'kX2' && y < 5 ) && !(document.querySelector('#app.utannat') && [L[i], L[j]].some(e => e.id === 'nat') && [L[i], L[j]].some(e => e.matches('.lage'))) && !(W < 700 && document.querySelector('#kVald.harval') && y < 70 && [L[i], L[j]].some(e => e.closest('#kVald')) && [L[i], L[j]].some(e => e.closest('#kSida'))) && !(H < 560 && [L[i], L[j]].some(e => e.closest('#kHj .svledig')) && [L[i], L[j]].some(e => e.closest('#kVald'))) /* de två sista: samma överlapp finns i ensamspelet */) ut.push(`överlapp ${Math.round(x)}x${Math.round(y)}: ${namn(L[i])} / ${namn(L[j])}`); } }
+    for (let j = i + 1; j < L.length; j++) { const b = R[j]; if (L[i].contains(L[j]) || L[j].contains(L[i]) || b.r - b.l < 2 || b.b - b.t < 2) continue; const x = Math.min(a.r, b.r) - Math.max(a.l, b.l), y = Math.min(a.b, b.b) - Math.max(a.t, b.t); if (x > 2 && y > 2 && !(L[i].id === 'kX2' && y < 5 ) && !(document.querySelector('#app.utannat') && [L[i], L[j]].some(e => e.id === 'nat') && [L[i], L[j]].some(e => e.matches('.lage'))) && !(H < 560 && [L[i], L[j]].some(e => e.closest('#kHj .svledig')) && [L[i], L[j]].some(e => e.closest('#kVald'))) /* den sista: samma överlapp finns på datorn med låg höjd */) ut.push(`överlapp ${Math.round(x)}x${Math.round(y)}: ${namn(L[i])} / ${namn(L[j])}`); } }
   if (document.documentElement.scrollWidth > W + 1) ut.push('sidan är för bred'); return [...ut, ...[...Sprak.fel].map(x => 'språk: ' + x)]; }"""
 class Skarm(Sida):
     def __init__(s, w, c=None, adress=ADR): s.adress = adress; s.http = []; super().__init__(w, c)
@@ -39,10 +39,14 @@ def tyst_ny(**b): styr('/ny', **{'robotar':1, 'tider':{}, **b})
 
 def nere(w):
     global fel
-    a = Skarm(w, adress=''); kolla(a.p.locator('#s4,#oppna,#fler').count() == 0, 'utan adress: ingen knapp och inget tillagt'); a.p.wait_for_timeout(600); a.bild('start-utan-adress'); kolla(not a.http and not a.ws, 'utan adress: inget anrop'); a.c.close()
-    fore = list(fel); s = Skarm(w, adress='ws://127.0.0.1:8899/furstbane'); s.p.wait_for_timeout(700); kolla(s.p.locator('#oppna').is_hidden() and s.p.locator('#fler').is_hidden(), 'ingen server: startskärmen säger inget'); s.titta('start-nere', 900); kolla(s.ws == 0, 'ingen WebSocket öppnad')
+    def nere(s, var): # samma sak på startskärmen, i Mot datorn och i Spela med andra
+        kolla(s.p.locator('#oppna p').inner_text() == s.t('fler.nere') and s.p.locator('#oppna [data-f=s-igen]').is_visible() and s.p.locator('#fler').is_hidden(), var + ': startskärmen säger det'); s.titta('start-' + var.replace(' ', '-'), 900)
+        s.p.locator('#s2').click(); s.f('igen').wait_for(); s.p.wait_for_timeout(400); kolla(s.p.locator('#fSag').inner_text() == s.t('fler.nere') and s.p.locator('#dlg .fac').count() == 0, var + ': Mot datorn säger det, och inget rike går att välja'); s.titta('motdatorn-' + var.replace(' ', '-')); s.f('igen').click(); s.p.wait_for_timeout(600); kolla(s.f('igen').is_visible(), var + ': Försök igen ger samma svar')
+        s.p.keyboard.press('Escape'); kolla(s.p.locator('#fler').is_hidden() and s.p.evaluate("() => document.activeElement.id") == 's2', var + ': Escape stänger och lämnar tillbaka fokus')
+    a = Skarm(w, adress=''); a.p.wait_for_timeout(600); nere(a, 'utan adress'); kolla(not a.http and not a.ws, 'utan adress: inget anrop'); a.c.close()
+    fore = list(fel); s = Skarm(w, adress='ws://127.0.0.1:8899/furstbane'); s.p.wait_for_timeout(700); nere(s, 'ingen server'); kolla(s.ws == 0, 'ingen WebSocket öppnad')
     s.p.locator('#s4').click(); s.vy('lista'); s.p.wait_for_timeout(400); x = s.p.locator('#fler').inner_text(); kolla(x.count(s.t('fler.nere')) == 1, 'meddelandet kommer en gång, efter klicket'); s.titta('nere'); s.p.keyboard.press('Escape'); kolla(s.p.locator('#fler').is_hidden() and s.p.evaluate("() => document.activeElement.id") == 's4', 'Escape stänger och lämnar tillbaka fokus'); kolla(s.ws == 0, 'fortfarande ingen WebSocket')
-    s.p.locator('#s2').click(); s.p.locator('#dlg .fac').first.wait_for(); s.p.locator('#dlg .fac').first.click(); s.p.wait_for_timeout(300); kolla(s.p.evaluate("() => spel.K.typ === 'lokal' && spel.phase === 'plan'"), 'ensamspelet startar som vanligt')
+    kolla(s.p.evaluate("() => !document.getElementById('start').hidden && !localStorage.getItem('baner-relik-5')"), 'inget parti har börjat')
     fel[:] = [x for x in fel if 'ERR_CONNECTION_REFUSED' not in x and 'net::' not in x] # webbläsaren skriver själv om anropet som inte gick
 
 def lista(w):

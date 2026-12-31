@@ -1,6 +1,8 @@
 # Så läggs Furstbanes server ut
 
-Den första utläggningen (steg 8) stoppades av provstarten. Vad som hände och vad som ska göras om står i nästa avsnitt. Stegen tas i ordning, och de med **JA** görs bara när ägaren har sagt till om just det steget. Kommandona körs från det publika repots rot om inget annat står. `<servern>` är namnet som ägaren själv använder med ssh, och `<webbnamnet>` serverns namn i webbadressen. Skriv aldrig in adressen, nycklar eller lösenord i någon fil i projektet.
+**Allt är utlagt sedan den 30 december 2026.** Nästa utläggning görs efter avsnittet [Bytet till Mot datorn](#bytet-till-mot-datorn), och de efter den efter [Sedan, i vardagen](#sedan-i-vardagen). Resten beskriver hur det sattes upp, och behövs om något ska göras om.
+
+Den första utläggningen (steg 8) stoppades av provstarten. Vad som hände och vad som gjordes om står i nästa avsnitt. Stegen tas i ordning, och de med **JA** görs bara när ägaren har sagt till om just det steget. Kommandona körs från det publika repots rot om inget annat står. `<servern>` är namnet som ägaren själv använder med ssh, och `<webbnamnet>` serverns namn i webbadressen. Skriv aldrig in adressen, nycklar eller lösenord i någon fil i projektet.
 
 | Steg | Vad | Kräver ja | Märks i de andra spelen |
 | --- | --- | --- | --- |
@@ -273,7 +275,14 @@ Adressen skrivs aldrig i loggen, inte heller vid fel. Den står däremot i den u
 
 **Tillbaka till sidan utan flerspel:** Settings, Pages, Source: "Deploy from a branch", grenen `gh-pages`, mappen `/ (root)`, Save. Efter någon minut är den gamla sidan ute igen. Servern behöver inte röras. Grenen `gh-pages` uppdateras inte av flödet, så den visar sidan som den var när den senast ändrades för hand.
 
-**Tillbaka till en tidigare sida med flerspel:** gör `git revert` på ändringen i `main` och kör flödet igen. Har servern också ändrats ska den backas först.
+**Tillbaka till en tidigare sida med flerspel:** lägg tillbaka hela den committens filer som en ny commit i `main` och kör flödet igen. `git revert` på en rad med sammanslagningar går inte utan handpåläggning. Så här blir innehållet exakt det gamla, och historiken är kvar:
+
+```
+git read-tree -u --reset <den utlagda committen>
+git commit -m "Tillbaka till <den utlagda committen>"
+```
+
+Har servern också ändrats ska den backas först. Sidans flöde jämför servern som är igång med den i repot, och nekar annars.
 
 ## 10. Serverrepots tabeller (JA)
 
@@ -299,7 +308,7 @@ Den versionen gäller tills något nytt läggs ut. Partier som den kan läsa for
 
 **Undantag: en version utan köpen.** Köpen ändrade inte `VER` eller partiformatet, så att äldre partier kan fortsätta. Åt andra hållet går det inte: en server från före köpen skulle läsa in de nya partierna fast den inte känner till köpmannens varor, och inget stoppar det. Gäller bara om en sådan version någon gång har lagts ut före den här. Stoppa då spelet, flytta undan partifilerna i `/var/lib/furstbane` och gå sedan tillbaka.
 
-**Undantag: en version före Mot datorn (protokoll 4).** Partiformatet är detsamma, så att pågående partier följer med in i den nya. Går man tillbaka läser den gamla servern även partierna mot datorn, men som vanliga partier: med klocka, och datorn tar över den som är borta. De räknas dessutom in i dess 200 filer, så är det många försvinner de äldsta. Den nya sidan kan inte prata med den gamla servern och ber spelaren ladda om, så backa sidan också.
+**Undantag: en version före Mot datorn (protokoll 4).** Partiformatet är detsamma, så att pågående partier följer med in i den nya. Går man tillbaka läser den gamla servern även partierna mot datorn, men som vanliga partier med en människa. De går att fortsätta, fortfarande utan klocka (prov: `webb-motdatorn-backa`). De räknas dessutom in i dess 200 filer, så är det många försvinner de äldsta. Den nya sidan kan inte prata med den gamla servern och ber spelaren ladda om, så backa sidan också.
 
 **Undantag: en version före datorns nivåer (protokoll 5).** Pågående partier fortsätter åt båda hållen. Går man tillbaka spelar alla datorer på normal. Backa sidan också.
 
@@ -313,8 +322,16 @@ Den versionen gäller tills något nytt läggs ut. Partier som den kan läsa for
 
 Serverns tjänstfil har bara fått nya kommentarer, så steg 5 behöver inte göras om. Lägg ut servern och sedan sidan direkt efter, i samma stund: däremellan finns bara den gamla sidan, och den kan inte prata med den nya servern.
 
+1. `./kolla-publikt.sh` och `node prova.mjs allt` här. Ägaren säger ja till committen, och den pushas till `main`.
+2. `node lagg-ut.mjs allt`. Kommandot frågar GitHub, sidan och serverns hälsa men startar inget. Det visar om någon spelar. Spelar någon: vänta, bytet bryter partiet några minuter.
+3. `node lagg-ut.mjs allt --godkand=<commit>`: servern, sedan sidan, sedan jämförs filerna på nätet. Räkna med att spelet är otillgängligt för den som har den gamla sidan från serverns byte tills sidan är ute, och upp till tio minuter till om webbläsaren har kvar den gamla.
+4. `sh deploy/halsa.sh <webbnamnet>`, öppna sidan, börja ett parti mot datorn och titta på minnet och `ensamma`.
+
+**Backa** (allt ska backas, servern först): `furstbane-byt tillbaka` på servern, och sidan enligt slutet av steg 9 med commit `452ed24`. Dess paket är `1c05fc51ce`, samma som den förra versionen på servern, så sidans flöde godtar den. Har något mer lagts ut däremellan stämmer inte det: `cat /opt/furstbane/lage` och `forra` visar vad som gäller. Partier som har börjat i den nya versionen följer med åt båda hållen (prov: `webb-motdatorn-byte`, `-glapp` och `-backa`).
+
 - **Pågående partier** på version `1c05fc51ce` fortsätter. Provat med den versionens paket och sida: partiet avbröts i tur 2 och fortsatte i samma läge.
-- **Den som har den gamla sidan öppen** i ett parti får den nya sidan av sig själv så snart den är utlagd. Den som öppnar "Spela med andra" får också den nya, eller beskedet att spelet har uppdaterats. Därför läggs `spel/flermotor.js` ut en gång till. Ta bort den ur `bygg.mjs` och `verktyg/sida/pages.js` i utläggningen efter.
+- **Den som har den gamla sidan öppen** i ett parti laddas om en gång av sig själv när servern byts. Är den nya sidan ute då får spelaren den och kan fortsätta. Är den inte det kommer den gamla startskärmen, och Fortsätt ditt parti svarar att spelet har uppdaterats och att sidan ska laddas om. Det går först när sidan är ute, och då är partiet kvar i samma läge. Den som öppnar "Spela med andra" får samma sak. Så länge den gamla sidan ligger ute går dess ensamspel att spela. Därför läggs `spel/flermotor.js` ut en gång till. Ta bort den ur `bygg.mjs` och `verktyg/sida/pages.js` i utläggningen efter.
+- **Webbläsarens cache:** GitHub Pages låter webbläsaren behålla filerna i ungefär tio minuter. `deploy/sida.mjs` sätter därför varje skripts och stilmalls summa i adressen (`engine.js?v=…`), så att den nya sidan aldrig körs med den gamlas skript. Den gamla sidan kan fortfarande ligga kvar hel, och bilder, ljud och `karta/delar/data.js` har ingen summa. Efter en backning kan någon ha den nya sidan kvar lika länge. Ladda om hjälper i båda fallen. Lägg ut när ingen spelar.
 - **Partier som sparades i webbläsaren** av det gamla ensamspelet går att spela klart på samma dator. Inga nya sådana kan startas.
 - **När servern är nere går spelet inte att spela.** Startskärmen säger det, med en knapp för att försöka igen. Kolla `sh deploy/halsa.sh` efter varje utläggning.
 

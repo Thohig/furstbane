@@ -42,7 +42,8 @@ Ett prov som hänger stoppas. De korta får åtta gånger sin vanliga tid och mi
 | `hela.py` | hela partier med två och tre människor och datorer, med avbrott, omstart och krasch |
 | `jag.py` | klienten som plats 0–3 |
 | `sidan.py` | det som läggs ut: den byggda sidan mot servern ur paketet, med TLS |
-| `lika.py`, `likakop.py` | ensamspelet mot en äldre version, bild för bild och läge för läge |
+| `motdatorn.py` | partier mot datorn genom sidan: hela partier, nytt parti, avbrott, full server, servern nere, det gamla sparade partiet, den målade kartan, och bytet från den förra utlagda versionen och tillbaka (`FORE=<commit>`) |
+| `lika.py`, `likakop.py` | partier från det gamla ensamspelet mot en äldre version, bild för bild och läge för läge |
 
 `webbl.py` startar webbläsarna, alltid utan ljud. `provserver.ts` och `helserver.ts` är spelets server med en klocka som provet styr. Skripten lånar delar av varandra genom att läsa in början av en annan fil fram till en viss rad, så kör alla webbprov när något av dem ändras.
 

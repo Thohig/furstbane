@@ -102,6 +102,8 @@ Skärmar med `fler` tas mot en riktig server på den egna datorn. `fler.js` star
 
 Node behöver kunna läsa TypeScript (22.18 eller nyare från nodejs.org).
 
+Partier mot datorn är också skärmar med `fler` (`ensam-*`), eftersom de spelas på servern. De har `kraver:'mot-datorn'` och hoppas över i versioner vars server inte kan det. Startskärmen och valet av rike tas med servern uppe. `start-nere` och `rike-utan` visar samma sak när den inte svarar. Skärmarna med `lage` öppnar ett sparat parti från det gamla ensamspelet, som visar samma paneler.
+
 ## Samma bild varje gång
 
 `klocka.js` körs i sidan före spelet. Tiden står still tills verktyget flyttar fram den, slumpen är fast, bilderna laddas i samma ordning och ljudet är avstängt. Rörelser är nedtonade. Två körningar av samma version ska därför ge noll skillnader. Rör sig något ändå kan det undantas med `maska` på skärmen.
