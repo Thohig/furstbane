@@ -1,6 +1,6 @@
 # Facit för regelmotorn
 
-**Två slags partier.** De 84 första partierna och fallen gjordes med den handskrivna motorn och har inte ändrats sedan dess. Datorns order i dem kommer från `../gammaldator.js`, en orörd kopia av datorn i version `f72e8d6`. Den datorn använde sådant som fursten inte vet, och när det rättades den 31 december 2026 blev datorns val andra. Med samma order ska reglerna ändå ge exakt samma parti, och det är det som de 84 visar. De 35 nyare, med `nydator` i listan, spelas av motorns egen dator och skyddar dess val. Ändras bara datorns val ska alltså bara de 35 skilja.
+**Två slags partier.** De 84 första partierna och fallen gjordes med den handskrivna motorn och har inte ändrats sedan dess. Datorns order i dem kommer från `../gammaldator.js`, en orörd kopia av datorn i version `f72e8d6`. Den datorn använde sådant som fursten inte vet, och när det rättades den 31 december 2026 blev datorns val andra. Med samma order ska reglerna ändå ge exakt samma parti, och det är det som de 84 visar. De 38 nyare, med `nydator` i listan, spelas av motorns egen dator och skyddar dess val. Ändras bara datorns val ska alltså bara de 38 skilja.
 
 Facit visar att en motor följer exakt samma regler som den motor facit gjordes med. Det gjordes före flytten till TypeScript, av den handskrivna `spel/engine.js`, och gäller nu den som byggs ur `motor/engine.ts`. Bara Node behövs, version 22 eller nyare.
 
