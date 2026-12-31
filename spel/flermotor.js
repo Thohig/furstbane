@@ -1405,13 +1405,15 @@ function snabbvag(s       , from      , block        , p       )        {
   }
   return {D, P};
 }
+// Tärningen när datorn på normal väljer hjälte: räknad ur kartan som fursten själv har utforskat, i stället för ur partiets frö. Startrutorna räcker inte, de är bara två på den minsta kartan
+const kartfro = (s       , p       )         => s.map.reduce((h, t, i) => s.seen[p][i] ? Math.imul(h ^ (t.charCodeAt(0) + i * 131), 0x01000193) : h, p + 1) >>> 0;
 // störst först, och lika stora i bokstavsordning: motorns ordning visar vilka som kom med först
 const storst = (l         )          => l.map(u => ({...u})).sort((a, b) => U[b.t].lead - U[a.t].lead || (a.t < b.t ? -1 : 1));
 function kannedom(s       , p       )        {
   const q = s.players[p], v = snabbsyn(s, p), sedd = s.seen[p], tomt = q.tomt || [], syns = s.armies.filter(a => a.owner === p || v[a.i]);
   const upp = uppdragFor(s, p).map(u => ({id:u.id, typ:u.typ, i:u.i, slut:0, kand:[], ...(u.typ === 'karavan' ? {mal:u.mal , p:u.eget ? p : -1, h:u.eget || null, sista:u.eget ? s.turn + u.kvar  - 1 : 0} : u.typ === 'odjur' ? {namn:'garm', arme:-1, hem:u.i, spar:[]} : {namn:''})})                      );
   const K = {
-    v:s.v, seed:p * 7919 + s.cities[p].i * 104729, rng:0, turn:s.turn, map:s.map.map((t, i) => sedd[i] ? t : '?'), road:s.road.map((x, i) => sedd[i] ? x : 0),
+    v:s.v, seed:nivaAv(s, p) ? p * 7919 + s.cities[p].i * 104729 : kartfro(s, p), rng:0, turn:s.turn, map:s.map.map((t, i) => sedd[i] ? t : '?'), road:s.road.map((x, i) => sedd[i] ? x : 0),
     cities:s.cities.map((c)       => c.owner === p ? {...c, prod:0, slots:[], wild:null, stock:Object.fromEntries(c.can.map(t => [t, Math.floor(c.stock[t])]))} : {i:c.i, name:c.name, owner:c.owner, cap:c.cap, inc:0, prod:0, stock:{}, slots:[], theme:c.theme, wild:null, can:[]}),
     sites:s.sites.filter(x => sedd[x.i] && !(x.done && (v[x.i] || tomt.includes(x.i)))).map((x)       => ({i:x.i, kind:x.kind, deep:x.deep, done:false, ...(x.name ? {name:x.name} : null), ...(x.grav ? {grav:true} : null), ...(x.vakt ? {vakt:x.vakt} : null)})).sort((x, y) => x.i - y.i),
     armies:syns.map((a)       => a.owner === p ? {...a, units:a.units.map(u => ({...u})), path:[...a.path], ...(a.kop ? {kop:{...a.kop}} : null)} : {id:a.id, owner:a.owner, i:a.i, units:storst(a.units), hero:a.hero, path:[], ...(a.vill ? {vill:a.vill} : null), ...(a.odjur ? {odjur:a.odjur} : null)}).sort((x, y) => x.i - y.i || (x.owner === p && y.owner === p ? x.id - y.id : lead(y.units) - lead(x.units))),

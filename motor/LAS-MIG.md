@@ -44,7 +44,7 @@ FORE=fore.cjs node motor/prov/granska.js                      # ska sluta med "K
 FORE=fore.cjs node motor/prov/prov-platser.js                 # ska sluta med "Alla 19 prov gick igenom."
 node motor/prov/prov-kop.js                                   # köpen. Ett andra värde är en motor från före köpen
 node motor/prov/prov-kort.js                                  # korta partier
-node motor/prov/facit/felprov.js                              # 106 små regeländringar, en i taget. Alla ska fångas
+node motor/prov/facit/felprov.js                              # 107 små regeländringar, en i taget. Alla ska fångas
 ```
 
 - **Mot en motor från före den 31 december 2026 (`f72e8d6` och äldre) krävs `DATOR=gammal`** före `jamfor.js` och `slumpprov.js`. Då ger den gamla datorn (`prov/gammaldator.js`) orderna i båda motorerna, och minnet `tomt` och `stod` räknas bort. Datorns egna val är avsiktligt andra sedan den slutade använda det fursten inte vet, men allt annat ska vara lika. Facit gör likadant med sina 84 äldsta partier och fall, som är orörda sedan den handskrivna motorn. De 35 nya (`nydator`) spelas av motorns egen dator.
@@ -84,7 +84,7 @@ Tabellerna `PLANER` och `KORT` överst i `engine.ts` har måtten för normala oc
 
 Två fält förs för minnet, på alla nivåer och i alla partier: `players[p].tomt` (rutor där fursten vet att fyndet är borta, även för människor, så att datorn vet lika mycket om den tar över) och `players[p].stod` (bara datorns platser: hjältens id, rutan och hur många turer i rad den har stått där). Äldre partier saknar dem och får dem efter en tur. Tills dess kan datorn tro att ett tömt fynd finns kvar. `strid.niva` finns bara när någon sida inte spelar på normal.
 
-- **Datorn fuskar aldrig, på någon nivå.** Den planerar på en kopia där allt som fursten inte vet är borttaget (`kannedom`). Kopian ger order (`nivaForslag`), och de utförs på partiet som en människas (`utforPlan`). Ett nytt fält som är dolt för en spelare måste rensas i `kannedom`. `prov/niva.prov.ts` ändrar allt dolt och kräver samma plan på alla tre nivåerna.
+- **Datorn fuskar aldrig, på någon nivå.** Den planerar på en kopia där allt som fursten inte vet är borttaget (`kannedom`). Partiets frö finns inte heller med: på normal räknas tärningen vid värvning ur den egna utforskade kartan (`kartfro`), på lätt och svår ur startstaden. Kopian ger order (`nivaForslag`), och de utförs på partiet som en människas (`utforPlan`). Ett nytt fält som är dolt för en spelare måste rensas i `kannedom`. `prov/niva.prov.ts` ändrar allt dolt och kräver samma plan på alla tre nivåerna.
 - **Normal har en egen planering** (`planeraNormal`): samma mål, köp och försiktighet som datorn hade till och med version `f72e8d6`, men räknat på kopian. Lätt och svår delar `planera`. Den gamla datorn ligger orörd i `prov/gammaldator.js`, bara för proven.
 - **Känt undantag:** när lätt eller svår värvar räknas vägarna den turen med det som den nyvärvade hjälten ser, så att en hjälte kan gå runt en armé som en människa inte hade fått veta om. Normal gör det inte.
 - **En hjälte står kvar högst några turer** i en stad som är hotad (`VILA`), på alla nivåer. Utan det skrämmer två lika starka hjältar i var sin stad varandra till partiets slut.

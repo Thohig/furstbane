@@ -152,6 +152,18 @@ test('normal väljer som datorn före rättningen, när båda bara får veta det
   console.log(`  ${planer} planer med ${order} order lika: ${text(slag)}`); assert(planer > 200 && order > 1000);
 });
 
+test('normal värvar olika hjältar i olika partier, även på den minsta kartan med bara två startrutor', () => {
+  for (const p of [0, 1]) {
+    const klasser = new Set<string>();
+    for (let g = 0; g < 40; g++) {
+      const S = Engine.newGame(4000 + g * 13, 0, [{ typ: 'ai', rike: 0 }, { typ: 'ai', rike: 1 }]), E = Engine.motorFor(S), q = S.players[p]; q.gold = 5000;
+      for (const c of S.cities.filter(c => c.owner < 0).slice(0, 2)) c.owner = p;
+      E.aiPlan(S, p); if (q.heroes[1]) klasser.add(q.heroes[1].klass);
+    }
+    assert(klasser.size >= 3, `plats ${p} värvar bara ${[...klasser]}`);
+  }
+});
+
 test('ett parti från före rättningen, utan minnet i läget, går att spela klart och får sitt minne', () => {
   for (let k = 0; k < 9; k++) {
     const h = new Slump(nyckel(1200 + k)), platser: Platsval[] = Array.from({ length: 2 + k % 3 }, (_, p) => (p === 1 && k % 2 ? { typ: 'manniska' } : { typ: 'ai' })); let l = nyttParti(h, platser, k % 4 === 3 ? 'kort' : 'normal'); const vid = 2 + k;

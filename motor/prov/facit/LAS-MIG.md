@@ -24,7 +24,7 @@ Mät hur stor del av motorn som facit når, och visa det som missas:
 node motor/prov/facit/facit.js tackning --visa
 ```
 
-Visa att facit fångar fel. 106 små regeländringar provas en i taget i tillfälliga kopior:
+Visa att facit fångar fel. 107 små regeländringar provas en i taget i tillfälliga kopior:
 
 ```sh
 node motor/prov/facit/felprov.js

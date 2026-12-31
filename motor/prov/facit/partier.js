@@ -116,6 +116,8 @@ function lista() {
   const ny = d => ett({sort:'parti', nydator:true, ...d});
   for (let k = 0; k < 20; k++) ny({namn:'nyai', fro:1000 + k * 77, rike:k % 4});
   for (let k = 0; k < 8; k++) ny({namn:'nyslump', fro:9000 + k * 41, rike:k % 4, slump:[0], egna:k % 2 ? 50 : 100});
+  // här får en nyvärvad hjälte syn på en furste som freden skyddar, på väg dit en annan hjälte ska. Det händer i ungefär ett parti av hundra
+  for (const [fro, rike] of [[2656, 0], [2797, 1], [2832, 0]]) ny({namn:'nysyn', fro, rike});
   ny({namn:'nytrang', fro:400, rike:2, karta:{stad:9, ruin:3, kista:6, fred:4, maxt:16}});
   return ut;
 }
