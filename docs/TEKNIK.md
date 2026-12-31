@@ -1,6 +1,6 @@
 # Så hänger Furstarnas bane ihop
 
-Kontrollerad mot koden den 31 december 2026 (protokoll 5, motorns `VER` 5, partiformat 3). Den utlagda versionen är `f72e8d6`. Felsökningsläget och händelseloggen kom efter den och läggs ut nästa gång. Stämmer texten och koden inte överens gäller koden. All annan dokumentation finns i [innehållsförteckningen](README.md).
+Kontrollerad mot koden den 31 december 2026 (protokoll 5, motorns `VER` 5, partiformat 3). Den utlagda versionen är `f72e8d6`. Felsökningsläget och händelseloggen kom efter den och läggs ut nästa gång. Då försvinner också `spel/flermotor.js`, en kopia av motorn för sidor från före protokoll 5. Stämmer texten och koden inte överens gäller koden. All annan dokumentation finns i [innehållsförteckningen](README.md).
 
 ## Kort sagt
 
@@ -40,14 +40,13 @@ Kontrollerad mot koden den 31 december 2026 (protokoll 5, motorns `VER` 5, parti
 
 `motor/engine.ts` är ren: inget nät, ingen skärm, ingen klocka och aldrig `Math.random`. Samma frö och samma order ger alltid samma parti. Läget är ett vanligt objekt som går att spara som JSON. Typerna ligger i `motor/typer.ts`.
 
-`node bygg.mjs` stryker typerna och skriver fyra filer som ligger i git och aldrig ändras för hand:
+`node bygg.mjs` stryker typerna och skriver tre filer som ligger i git och aldrig ändras för hand:
 
 | Fil | Till |
 | --- | --- |
 | `spel/engine.js` | sidan (`window.Engine`) och prov i Node |
 | `motor/bygge/engine.mjs` | servern, genom `delat/motor.ts` |
 | `delat/par.ts` | säger vilken sida och motor servern hör ihop med. Stämmer det inte startar servern inte |
-| `spel/flermotor.js` | samma fil som `engine.js`, för sidor från före protokoll 5. Ska tas bort i nästa utläggning |
 
 Är en byggd fil ändrad för hand stannar bygget i stället för att skriva över den.
 
@@ -101,7 +100,7 @@ Alla tider och gränser står på ett ställe, `delat/tal.ts`.
 
 Den styrs med miljövariabler: `FURSTBANE_HOST`, `FURSTBANE_PORT`, `FURSTBANE_ORIGINS`, `FURSTBANE_DATA`, `FURSTBANE_LOKALT` och `FURSTBANE_PARTI`. De beskrivs överst i `server/index.ts`.
 
-**Dold information.** `delat/vy.ts` bygger varje spelares vy fält för fält. Sprid aldrig ut ett av motorns objekt i ett meddelande: då läcker nästa nya fält. Frö, partinyckel, relikens plats och motståndarens mana skickas aldrig. Arméer, hjältar och uppdrag har egna påhittade nummer för varje spelare (alias), så att två spelare inte kan jämföra dem.
+**Dold information.** `delat/vy.ts` bygger varje spelares vy fält för fält. Sprid aldrig ut ett av motorns objekt i ett meddelande: då läcker nästa nya fält. Frö, partinyckel och motståndarens mana skickas aldrig. Relikens plats (`relic`) och listan över stadsbyten (`hist`) skickas först när partiet är slut. Arméer, hjältar och uppdrag har egna påhittade nummer för varje spelare (alias), så att två spelare inte kan jämföra dem.
 
 **Inga konton.** En spelare är en hemlig nyckel i webbläsaren och ett slumpat namn. Ingen fritext skickas mellan spelare. Adresser finns bara i minnet och skrivs aldrig i loggen.
 
@@ -135,7 +134,7 @@ Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan f
 - **Serverns adress** står i `<meta name="furstbane-server" content="">`. Den är tom i repot och sätts in när sidan byggs.
 - **Bilder och ljud** är färdiga filer. Skripten som gör bilderna ligger i `koncept/` och `blender/`. Källorna till ljudet ligger inte i repot.
 - **`spel/kartvy.js` är källan till kartan.** `koncept/kartprov/kartvy.js` är det första provet och ändras inte längre.
-- **Miljöernas regler finns i två filer** som måste ändras ihop: `spel/miljo.js` och `delat/miljo.ts`. Inget prov jämför dem med varandra i dag.
+- **Miljöernas regler finns i två filer** som måste ändras ihop: `spel/miljo.js` och `delat/miljo.ts`. Inget prov jämför dem med varandra. Den 31 december 2026 var reglerna lika rad för rad. Det som skiljer är typerna och att serverns `ny` kan flytta områdena innan kartan ritas.
 
 ### Miljöer, reservkarta och ljud
 
@@ -195,9 +194,9 @@ Båda filerna innehåller partinyckeln och allt som är dolt för spelarna. De f
 | server | hela partier, fusk, läckor av dold information, avbrott, krascher och omstarter |
 | webb | klienten i Chromium, Firefox och WebKit, på dator, iPad och telefon |
 | utläggning | paketet, installationen, bytet och återgången, med låtsade systemkommandon |
-| verktyg | felsökningsläget, händelseloggen och utläggningskommandot |
+| verktyg | felsökningsläget, händelseloggen, balansverktyget och utläggningskommandot |
 
-Riktig Safari, iPad och telefon går inte att prova så. Mer står i [`prov/PROVA.md`](../prov/PROVA.md).
+Bildverktygets eget prov, `node verktyg/bilder/prov.js`, körs för hand när verktyget ändras. Riktig Safari, iPad och telefon går inte att prova så. Mer står i [`prov/PROVA.md`](../prov/PROVA.md).
 
 ## Verktygen
 
@@ -228,12 +227,14 @@ Exempel: en trupp ska bli dyrare.
 1. Gör en gren från den senaste versionen.
 2. Spara den gamla motorn utanför repot för jämförelse, och ändra talet i `motor/engine.ts`.
 3. `node bygg.mjs`.
-4. `node motor/prov/facit/facit.js jamfor spel/engine.js` visar vad som skiljer. Är det bara det väntade: gör om facit med `gor`.
+4. `node motor/prov/facit/facit.js jamfor spel/engine.js` visar vad som skiljer. Är det bara det väntade: gör om facit med `gor`. Några prov kräver att något händer ett visst antal gånger i fasta partier, till exempel `mal > 10` i `prov/order.prov.ts`. Faller ett sådant efter en regeländring: se efter att det bara är antalet som har ändrats, och ge provet fler partier i stället för en lägre gräns.
 5. Påverkas balansen: jämför versionerna med `verktyg/balans/`. Nya regler och siffror godkänns av ägaren.
 6. Ändras det som syns: lägg texter på båda språken, kör `node spel/kolla.js spel` och titta på bilderna från `verktyg/bilder/`. Ny grafik godkänns av ägaren.
-7. `node prova.mjs`. Med `TSC` satt kontrolleras även typerna.
+7. `node prova.mjs`. Med `TSC` satt kontrolleras även typerna. Webbproven kräver Python med Playwright. I en ny klon saknas `.kolla-privat`, se nedan.
 8. Uppdatera dokumentationen om något i den ändras, och committa. Kör `./kolla-publikt.sh` före varje push.
 9. Ägaren säger ja till push och utläggning av just den committen. Sedan enligt avsnittet ovan.
+
+Filen `.kolla-privat` har ägarens egna ord och ligger inte i git. **I en ny klon eller arbetskopia saknas den, och då kan svaret aldrig bli `ALLT RÄTT`:** provet `publikt` svarar `INTE KLART` och `./kolla-publikt.sh` svarar `STOPP`. Ägaren kopierar dit filen från en annan arbetskopia. Alla andra kör `UTAN_PRIVAT=1 ./kolla-publikt.sh`, som ska sluta med `OK`, och räknar resten av proven som rätta när `publikt` är det enda som inte gick att köra.
 
 Var annat ändras:
 
@@ -274,6 +275,7 @@ Några kommentarer hänvisar till `PLAN.md`, flerspelets plan från den 28 decem
 | Avsnitt i `PLAN.md` | Se i stället |
 | --- | --- |
 | 3, 3.3 meddelandena och ordern | `delat/protokoll.ts` |
+| 3.4 order i striden | `stridsorder` i `delat/order.ts`: bara egna levande trupper, levande fiender som mål och tillåten magi. En trupp utan giltig order får datorns förslag |
 | 4, 4.2 turens gång och tiderna | [En tur](#en-tur), `server/lage.ts`, `delat/tal.ts` |
 | 4.4 slumpen | `server/slump.ts` |
 | 5 med underrubriker, spelarens vy | `delat/vy.ts`, och `prov/lacka.prov.ts` som visar vad som inte får synas |
@@ -281,6 +283,6 @@ Några kommentarer hänvisar till `PLAN.md`, flerspelets plan från den 28 decem
 | 8 anslutning, omstart och versioner | [Sparade partier](#sparade-partier), `server/lager.ts`, `server/rum.ts` |
 | 9 gränser | `delat/tal.ts` |
 | 11 skärmar | `spel/flerspel.js` |
-| 13 byggsteg (S1, S2 …) | klart, bara historik |
+| 13 byggsteg (S1, S2 …), där läckprovet ingår | stegen är klara. Läckprovet gäller: `prov/lacka.prov.ts` letar efter dold information i det som skickas, och `prov/lackfel.prov.ts` lägger in läckor med flit och kräver att alla hittas |
 
 `MILJO.md`, `INFOR.md` och `ORDLISTA.md` är anteckningar från bygget som inte heller är publicerade. Reglerna för miljöerna står överst i `spel/miljo.js`.

@@ -29,6 +29,10 @@ Ett prov som hänger stoppas. De korta får åtta gånger sin vanliga tid och mi
 
 **Behövs:** Node 22.18 eller nyare från nodejs.org, helst samma som i `.github/workflows/`. För webbläsarproven Python 3 med Playwright och dess Chromium, Firefox och WebKit, och för `--lika` även `opencv-python`. För typkontrollen TypeScript, som pekas ut med `TSC=<filen tsc>`. Kommandot letar efter Python i `PYTHON`, i `.venv` här eller i en mapp ovanför, och sist `python3`. Det hämtar aldrig något själv.
 
+**`.kolla-privat`** har ägarens egna ord, som provet `publikt` letar efter, och ligger inte i git. I en ny klon eller arbetskopia blir svaret därför `INTE KLART`. Ägaren kopierar dit filen från en annan arbetskopia. Alla andra kör `UTAN_PRIVAT=1 ./kolla-publikt.sh`, som ska sluta med `OK`.
+
+**Verktygens egna prov:** balansverktyget provas av `verktyg-balans`. Bildverktyget provas för hand med `node verktyg/bilder/prov.js`, eftersom det kräver Playwright för Node.
+
 **Nytt prov eller ny fil:** tabellerna står i `prov/lista.mjs`, överst hur ett prov beskrivs och nederst vilka filer som berör vad. En fil i `prov/` som slutar på `.prov.ts` är med av sig själv. En ändrad fil som inte passar någon rad ger alla prov.
 
 **Serverns händelselogg** provas av `prov/verktyg/handelser.prov.mjs` (det personliga, taken, disken, trasiga filer, versionerna, hämtningen med ett låtsat ssh) och `handelser-parti.prov.mjs`, 240 slumpade partier med avbrott, krascher och omstarter som ska spelas upp till samma slut. `HANDELSER=0` i `prov/matning.ts` mäter servern utan loggen.

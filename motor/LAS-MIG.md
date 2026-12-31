@@ -30,7 +30,7 @@ De byggda filerna ligger i git, så att sidan går att öppna direkt efter en kl
 1. Spara motorn före ändringen utanför repot: `git show HEAD:spel/engine.js > fore.cjs`.
 2. Ändra i `engine.ts`. Nya fält i läget läggs i `typer.ts`, med `?` om de inte alltid finns. En ny händelse läggs i `Handelsedata`, en ny order i `Loggorder` och loggas, en ny trupp eller besvärjelse i `Truppslag` eller `Magi`.
 3. Kör `tsc -p motor`, `node bygg.mjs` och proven nedan. `facit.js jamfor` ska visa bara de skillnader som är avsedda. Lägg till fall i `prov/facit/fall.js`, gör om facit med `gor` och kör `felprov.js`.
-4. `node spel/test.js`, `node spel/kolla.js spel` och `bash prov/kor.sh`.
+4. `node spel/test.js`, `node spel/kolla.js spel` och `bash prov/kor.sh`. Ett prov som räknar hur ofta något händer i fasta partier kan falla fast regeln är rätt. Se efter att bara antalet har ändrats, och ge då provet fler partier. Sänk inte gränsen.
 
 **Ska en ändring inte påverka reglerna** gäller strängare prov: `jamfor.js` och `slumpprov.js` mot `fore.cjs` ska svara lika, för ensamspelet, korta partier och 2, 3 och 4 furstar.
 

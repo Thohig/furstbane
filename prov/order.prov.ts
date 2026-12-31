@@ -189,8 +189,9 @@ test('under striderna visar vyn turens början, och marschen går att skicka ige
 });
 
 test('datorn spelar åt en människa: målet syns bara på sedda rutor', () => {
+  // hur många mål datorn väljer beror på reglerna. 20 partier ger ungefär 36, så att en vanlig regeländring inte når gränsen
   let mal = 0;
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < 20; k++) {
     const { h, l, E } = lage(20 + k, [M, M], S => { S.players[0].typ = 'ai'; S.players[0].pieces = [0, 1, 2, 3, 4, 5, 6, 7]; });
     for (let t = 0; t < 5 && !l.S.win; t++) {
       planeraDator(l, 0); const vy = vyFor(h, l, 0);

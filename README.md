@@ -42,7 +42,7 @@ node prova.mjs snabbt      # de snabba
 node prova.mjs lista       # vad som skulle köras, och varför
 ```
 
-Webbläsarproven kräver Python och Playwright. Mer står i `prov/PROVA.md`. Delarna för sig:
+Webbläsarproven kräver Python och Playwright. Provet `publikt` kräver `.kolla-privat`, ägarens egen ordlista, som inte ligger i git. I en klon blir svaret därför `INTE KLART` även när allt annat är rätt. Kör då `UTAN_PRIVAT=1 ./kolla-publikt.sh` för sig. Mer står i `prov/PROVA.md`. Delarna för sig:
 
 ```sh
 node bygg.mjs              # efter en ändring i motor/engine.ts

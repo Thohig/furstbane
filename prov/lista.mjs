@@ -105,6 +105,7 @@ export const PROV = [
   { namn: 'verktyg-handelser', grupp: 'verktyg', sek: 90, karnor: 2, kor: [...TEST, 'prov/verktyg/handelser.prov.mjs'] },
   // 240 partier med människor, avbrott, krascher och omstarter, uppspelade ur serverns händelselogg
   ...[0, 1, 2, 3].map(k => ({ namn: `verktyg-handelser-parti-${k + 1}`, grupp: 'verktyg', sek: 100, miljo: { FRO: `${1 + k * 1000}`, ANTAL: '60' }, kor: [...TEST, 'prov/verktyg/handelser-parti.prov.mjs'] })),
+  { namn: 'verktyg-balans', grupp: 'verktyg', sek: 40, karnor: 4, kor: ['node', 'verktyg/balans/prov/prov.js'], kvitto: /^balansverktyget ok$/m },
   { namn: 'verktyg-lagg-ut', grupp: 'verktyg', sek: 60, kor: [...TEST, 'prov/verktyg/lagg-ut.prov.mjs'] },
 
   ...webb, ...lika,
@@ -115,6 +116,7 @@ export const UTANFOR = [
   ['deploy/testa-ubuntu.sh', 'kräver docker och hämtar Ubuntu och nodejs. Körs i Actions'],
   ['prov/matning.ts', 'mäter belastningen, och ger ingen dom. Körs för hand'],
   ['motor/prov/prov-kop.js <motorn före köpen>', 'partier som sparades före köpen. Den motorn finns inte i repot, och sådana partier har aldrig funnits på servern'],
+  ['verktyg/bilder/prov.js', 'kräver Playwright för Node, som inget annat här behöver. Kör för hand när något i verktyg/bilder/ ändras, två till fyra minuter'],
   ['riktig Safari, iPad och telefon', 'går inte att prova härifrån'],
 ];
 
@@ -130,6 +132,7 @@ export const REGLER = [
   [/^(verktyg\/felsok(\/|\.mjs$)|prov\/verktyg\/felsok\.prov\.mjs$|prov\/webb\/felsok\.py$)/, ['verktyg-felsok', 'verktyg-handelser', 'webb-felsok', 'ut-sidflode'], 'felsökningsläget, som inte får följa med ut'],
   [/^prov\/webb\//, ['webb', 'typer'], 'webbläsarproven. De tre som är gemensamma används av alla de andra'],
   [/^verktyg\/bilder\/(skarmar|fler|fanga|lagebygge)\.js$|^verktyg\/bilder\/(flerserver\.mjs|lagen\/.*)$/, ['webb-felsok'], 'bildverktygets skärmar, som felsökningsläget också använder'],
+  [/^verktyg\/balans\//, ['verktyg-balans'], 'balansverktyget'],
   [/^(prov\/verktyg\/|prov\/lista\.mjs$|prova\.mjs$|lagg-ut\.mjs$|deploy\/lagg-ut\.mjs$)/, ['verktyg', 'ut-halsa'], 'de här kommandona'],
   [/^prov\//, ['server', 'typer', 'ut-paket', 'webb-natet', 'webb-hela'], 'serverns prov. Några av filerna används också av webbproven'],
   [/^(deploy|\.github|verktyg\/sida)\//, ['utlaggning', 'verktyg', 'webb-sidan'], 'utläggningen'],
