@@ -137,7 +137,14 @@ Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan f
 - **`spel/kartvy.js` är källan till kartan.** `koncept/kartprov/kartvy.js` är det första provet och ändras inte längre.
 - **Miljöernas regler finns i två filer** som måste ändras ihop: `spel/miljo.js` och `delat/miljo.ts`. Inget prov jämför dem med varandra i dag.
 
-Det här minns webbläsaren: platsen på servern (`furstbane-plats`), sedda tips (`furstbane-tips`), språk (`baner-sprak`), ljudets reglage, stridens tempo och kartans utseende (`baner-relik-3-tempo` och `-m`), och ett gammalt parti om det finns (`baner-relik-5`).
+### Miljöer, reservkarta och ljud
+
+- **Miljön är bara utseende.** Den är en text med ett tecken per ruta och finns inte i motorn. Servern drar den ur partinyckeln, aldrig ur fröet, och skickar bara tecknen på rutor som spelaren har sett. `?` är okänt. En ruta visas som kust först när både den och vattnet intill är sedda, annars skulle kusten avslöja osett vatten. Därför kan ett känt tecken ändras från `.` till `k`, men aldrig på något annat sätt.
+- **Slagfältet följer miljön** på rutan där striden står. Alla miljöer finns inte på varje karta, och vissa hamnar aldrig på samma (`SKILDA` i miljöfilerna).
+- **Bilder får saknas.** Kommer en bild inte fram visas det vanliga fältet eller den enkla kartan, och spelet går vidare. `?karta=enkel` i adressen väljer den enkla kartan.
+- **Ljudet** är tyst till första klicket eller tangenten, och spelet väntar aldrig på det. Vilket ljud som hör till vad står i `ljudval.js`. En ny sorts mark behöver en egen bakgrund i `ljud.js`, annars används slättens.
+
+Det här minns webbläsaren: platsen på servern (`furstbane-plats`), sedda tips (`furstbane-tips`), språk (`baner-sprak`), ljudets reglage (`baner-ljud`), stridens tempo och kartans utseende (`baner-relik-3-tempo` och `-m`), och ett gammalt parti om det finns (`baner-relik-5`).
 
 ## Mot datorn
 
