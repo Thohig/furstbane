@@ -1425,12 +1425,12 @@ function kannedom(s: Parti, p: Plats): Parti {
   guldlas(K, p, guldvy(s, p)); return K;
 }
 // Orderna ur kopian i det riktiga läget. En väg räknas om på hela kartan, som för en människa på servern: går målet inte att nå blir det rutan närmast, och fursten får inte veta varför
-// hinder: det som stod i vägen när turen började, som servern räknar för en människa. Utan det räknas hindren vid den första marschen, och då syns även det som en nyvärvad hjälte ser
-function utforPlan(s: Parti, p: Plats, L: Loggorder[], hinder: Hinder | null): void {
-  const ids = new Map<number, number>(), arme = (id: number) => s.armies.find(a => a.id === (ids.get(id) ?? id))!, hj = (id: number) => ids.get(id) ?? id; let bl = hinder;
+// bl: det som stod i vägen när turen började, som servern räknar för en människa. Räknas det efter värvningen syns även det som den nya hjälten ser, och det får datorn inte använda
+function utforPlan(s: Parti, p: Plats, L: Loggorder[], bl: Hinder): void {
+  const ids = new Map<number, number>(), arme = (id: number) => s.armies.find(a => a.id === (ids.get(id) ?? id))!, hj = (id: number) => ids.get(id) ?? id;
   for (const o of L) switch (o.o) {
     case 'marsch': {
-      const a = arme(o.a), res = snabbvag(s, a.i, bl ||= blocks(s, p), p); let till = o.till;
+      const a = arme(o.a), res = snabbvag(s, a.i, bl, p); let till = o.till;
       if (res.D[till] >= 1e9) { const d = avst(till); till = a.i; for (let i = 0; i < N; i++) if (res.D[i] < 1e9 && !bl[i] && (d[i] - d[till] || res.D[i] - res.D[till]) < 0) till = i; }
       if (till !== a.i) march(s, a, pathTo(res, till), till === o.till ? o.mot : -1); else stopp(s, a); break;
     }
@@ -1456,7 +1456,7 @@ function nivaForslag(s: Parti, p: Plats): Loggorder[] {
   const skatt = rutor && kvar && {n:rutor.length, kvar:kvar.length, sedda:kvar.filter(i => s.seen[p][i])};
   if (niva) planera(K, p, niva, skatt); else planeraNormal(K, p, skatt); return K.logg!;
 }
-const aiPlan = (s: Parti, p: Plats): void => utforPlan(s, p, nivaForslag(s, p), nivaAv(s, p) ? null : blocks(s, p));
+const aiPlan = (s: Parti, p: Plats): void => utforPlan(s, p, nivaForslag(s, p), blocks(s, p));
 // rutorna där reliken kan ligga: hur många de är, hur många av dem som är kvar när de egna groparna är borträknade, och de kvarvarande som är utforskade
 interface Skatt { n: number; kvar: number; sedda: Ruta[] }
 // Två lika starka hjältar i var sin stad ska inte hålla kvar varandra till partiets slut: efter så många turer på samma ruta går hjälten vidare ändå
