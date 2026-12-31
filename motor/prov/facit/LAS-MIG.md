@@ -1,5 +1,7 @@
 # Facit för regelmotorn
 
+**Två slags partier.** De 84 första partierna och fallen gjordes med den handskrivna motorn och har inte ändrats sedan dess. Datorns order i dem kommer från `../gammaldator.js`, en orörd kopia av datorn i version `f72e8d6`. Den datorn använde sådant som fursten inte vet, och när det rättades den 31 december 2026 blev datorns val andra. Med samma order ska reglerna ändå ge exakt samma parti, och det är det som de 84 visar. De 35 nyare, med `nydator` i listan, spelas av motorns egen dator och skyddar dess val. Ändras bara datorns val ska alltså bara de 35 skilja.
+
 Facit visar att en motor följer exakt samma regler som den motor facit gjordes med. Det gjordes före flytten till TypeScript, av den handskrivna `spel/engine.js`, och gäller nu den som byggs ur `motor/engine.ts`. Bara Node behövs, version 22 eller nyare.
 
 ## Kommandon
@@ -22,7 +24,7 @@ Mät hur stor del av motorn som facit når, och visa det som missas:
 node motor/prov/facit/facit.js tackning --visa
 ```
 
-Visa att facit fångar fel. 45 små regeländringar provas en i taget i tillfälliga kopior:
+Visa att facit fångar fel. 106 små regeländringar provas en i taget i tillfälliga kopior:
 
 ```sh
 node motor/prov/facit/felprov.js
@@ -42,8 +44,8 @@ Nya order, till exempel för föremål, ges i `slumporder` i `partier.js`. Kista
 
 ## Så fungerar det
 
-- `partier.js` spelar 51 hela partier: datorn mot sig själv, och slumpade giltiga order på en eller alla platser. Orderslumpen är facitets egen. Fyra partier har andra kartmått.
-- `fall.js` har 23 riktade fall: magi, flankering, försvar, moral, fångar, kista, gravhögar, relik, fredsbrott, lika poäng, slut på tid med mera.
+- `partier.js` spelar 80 hela partier: datorn mot sig själv, och slumpade giltiga order på en eller alla platser. Orderslumpen är facitets egen. Fyra partier har andra kartmått.
+- `fall.js` har 35 riktade fall, varav fyra finns två gånger: magi, flankering, försvar, moral, fångar, kista, gravhögar, relik, fredsbrott, lika poäng, slut på tid med mera.
 - `bok.js` gör varje tur till ett kontrollvärde. Det täcker hela läget, varje steg i förflyttningen, varje stridsrunda och motorns svar på frågor. Nycklarna sorteras först, så ordningen de skapades i spelar ingen roll.
 - Allt spelas två gånger. Andra gången sparas läget till JSON och läses in igen under varje tur.
 - `facit.json` har motorns version, frön, partier och kontrollvärden. Motorns git-beteckning står också där. När något skiljer hämtas den gamla motorn ur `spel/engine.js` eller gits historik, och båda spelas steg för steg så att värdena kan visas. Går den inte att hitta: ange den med `--mot <fil>`.

@@ -87,7 +87,7 @@ export const PROV = [
   { namn: 'motor-platser', grupp: 'motor', sek: 90, kor: ['node', 'motor/prov/prov-platser.js'], kvitto: /Alla \d+ prov gick igenom/ },
   { namn: 'motor-granska', grupp: 'motor', sek: 60, kor: ['node', 'motor/prov/granska.js'], kvitto: /^Klart\./m },
   { namn: 'motor-facit', grupp: 'motor', sek: 110, karnor: 3, minne: 900, kor: ['node', 'motor/prov/facit/facit.js', 'jamfor', 'spel/engine.js', '--tradar', '3'], kvitto: /^Lika/m },
-  // ändrar motorn på 98 ställen, ett i taget, och ser efter att facit fångar varje ändring
+  // ändrar motorn på 106 ställen, ett i taget, och ser efter att facit fångar varje ändring
   { namn: 'motor-felprov', grupp: 'motor', sek: 540, karnor: 4, minne: 1200, miljo: { TRADAR: '4' }, kor: ['node', 'motor/prov/facit/felprov.js'], kvitto: /(\d+) av \1 ändringar fångades/ },
 
   ...server,

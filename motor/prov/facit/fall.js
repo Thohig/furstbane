@@ -389,6 +389,25 @@ fall.datornsUppdrag = (E, bok, om) => {
 };
 
 const lika = x => x, spara = x => JSON.parse(JSON.stringify(x));
-const lista = () => Object.keys(fall).map(id => ({id, sort:'fall'}));
-const spela = (E, d, bok, sparat) => { if (!fall[d.id]) throw new Error('Fallet finns inte i fall.js'); fall[d.id](E, bok, sparat ? spara : lika); };
+// ---- datorn på normal, bara med motorns egen dator
+const nya = {};
+// vem den värvar. Datorn räknar variationen ur platsen och stadens ruta, aldrig ur partiets frö, så här byter städerna plats i listan
+nya.normalVarvar = (E, bok) => {
+  for (let v = 0; v < 64; v++) { const s = lage(E, 700 + v, v % 4); s.turn = 14; [0, 1, 2, 3].forEach(p => { const j = 4 + (v * 5 + p * 3) % (s.cities.length - 4); [s.cities[p], s.cities[j]] = [s.cities[j], s.cities[p]]; });
+    for (let p = 0; p < 4; p++) { s.cities.filter(c => c.owner < 0).slice(0, 4).forEach(c => { c.owner = p; }); s.players[p].gold = 3000; for (let k = 0; k < 3; k++) E.aiPlan(s, p); bok.not('svar', 'värvade', s.players[p].heroes.map(h => h.name)); } bok.tur(s); }
+};
+// var den gräver när reliken kan ligga på flera ställen: marken runt reliken finns på två platser till
+nya.normalGraver = (E, bok, om) => {
+  let flera = 0; const runt = i => s0.map.map((_, j) => j).filter(j => E.dist(i, j) <= 2); let s0;
+  for (let v = 0; v < 24; v++) {
+    let s = s0 = lage(E, 800 + v, v % 4); const p = v >> 2 & 3, fri = i => { const r = runt(i); return r.length === 19 && E.cost(s, i) && !r.some(j => E.cityAt(s, j) || E.siteAt(s, j) || E.at(s, j).length); }, tagna = [s.relic];
+    for (let i = (v * 97) % E.N, n = 0; n < E.N && tagna.length < 3; n++, i = (i + 1) % E.N) if (fri(i) && tagna.every(j => E.dist(i, j) > 5)) { runt(i).forEach((j, k) => { s.map[j] = s.map[s.patch[k]]; }); tagna.push(i); }
+    s.players[p].pieces = [0, 1, 2, 3, 4, 5, 6, 7]; s.seen[p] = s.seen[p].map(() => 1); s.turn = 14; if (E.candidates(s, p).length > 1) flera++;
+    for (let t = 0; t < 3 && !s.win; t++) { s = om(s); E.aiPlan(s, p); slag(E, s, bok, E.resolveMoves(s), 'gräver'); s.ask = null; E.harvest(s); bok.tur(s); s.log = []; }
+  }
+  if (flera < 12) throw new Error('Reliken kunde bara ligga på ett ställe i för många av fallen: ' + flera);
+};
+// fallen där datorn planerar finns två gånger: med den gamla datorns order, och med dagens
+const lista = () => [...Object.keys(fall).map(id => ({id, sort:'fall'})), ...['fred', 'relik', 'fredsplaner', 'datornsUppdrag'].map(id => ({id:'ny-' + id, sort:'fall', fall:id, nydator:true})), ...Object.keys(nya).map(id => ({id, sort:'fall', nydator:true}))];
+const spela = (E, d, bok, sparat) => { const f = fall[d.fall || d.id] || nya[d.id]; if (!f) throw new Error('Fallet finns inte i fall.js'); f(E, bok, sparat ? spara : lika); };
 module.exports = {lista, spela};

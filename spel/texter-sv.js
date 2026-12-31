@@ -296,7 +296,7 @@ Object.assign(S.TEXT.sv, {
   'niva.fyller': 'Datorn fyller tomma platser, nivå: {niva}',
   'niva.rum': '<b>Datorns nivå: {niva}.</b> Gäller platserna som datorn fyller.',
   'niva.tagen': 'När datorn spelar åt någon gör den det på Normal.',
-  'hjalp.niva': '<b>Datorns nivå:</b> {niva}. Datorn har samma guld, priser och marsch som du på alla nivåer.',
+  'hjalp.niva': '<b>Datorns nivå:</b> {niva}. Datorn har samma guld, priser och marsch som du på alla nivåer, och den ser inte mer än en spelare på dess plats.',
   'langd.normal': 'Normal',
   'langd.normal.text': 'Högst {n} turer, ungefär 2 timmar. Med uppdrag på kartan.',
   'langd.kort': 'Kort',

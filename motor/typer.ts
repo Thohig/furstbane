@@ -195,9 +195,9 @@ export interface Spelare {
   typ?: 'manniska' | 'ai'; plats?: number;
   /** datorns nivå, bara på en plats som var datorns från början. Saknas den är det normal */
   niva?: Egen;
-  /** bara tillsammans med niva: utforskade rutor där fursten vet att fyndet är borta */
+  /** utforskade rutor där fursten vet att fyndet är borta, det som datorn minns. Förs för alla platser, även människors, om datorn skulle ta över. Saknas i partier från före den 31 december 2026. HEMLIGT */
   tomt?: Ruta[];
-  /** lätt och svår: hjältens id, rutan och hur många turer i rad den har stått där */
+  /** bara datorns platser: hjältens id, rutan och hur många turer i rad den har stått där. HEMLIGT */
   stod?: [number, Ruta, number][];
 }
 /** En plats när partiet skapas. Utan rike lottas ett ledigt. */

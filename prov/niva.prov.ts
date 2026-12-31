@@ -20,7 +20,7 @@ import { andraDolt, andraStrid } from './dolt.ts';
 import { NORMAL, Provklient, Provklocka } from './hjalp.ts';
 import { kopia, nyckel, oMed, spela, tarning } from './spel.ts';
 
-const NIVAER = ['latt', 'normal', 'svar'] as const, SVARA = ['latt', 'svar'] as const;
+const NIVAER = ['latt', 'normal', 'svar'] as const;
 const ai = (niva: Niva): Platsval => ({ typ: 'ai', niva });
 function hus() {
   const klocka = new Provklocka(), u = { klocka, tider: TIDER, granser: GRANSER, logg: () => {} };
@@ -86,27 +86,33 @@ test('ett parti från före valet läses in och fortsätter på normal, och ett 
 });
 
 test('en plats som datorn tar över spelar alltid på normal', () => {
-  for (const niva of SVARA) {
+  for (const niva of ['latt', 'svar'] as const) {
     const b = new Bord('MMA', { k: 5, niva }); b.in(0, 1);
     for (let t = 0; t < 12 && b.S.players[1].typ === 'manniska'; t++) { b.klar(0); b.ga(400); }
     const S = b.S; assert.equal(S.players[1].typ, 'ai', 'platsen togs över'); assert.equal(S.players[1].niva, undefined); assert.equal(S.players[2].niva, niva);
-    assert.deepEqual(Engine.motorFor(S).nivaForslag(S, 1), []);
+    // datorn vet det som människan visste: minnet av tömda fynd fanns redan innan platsen togs över
+    const { sites } = b.parti.d.l.bas, v = Engine.motorFor(S).vis(b.parti.d.l.bas, 1);
+    for (const x of sites) if (x.done && v[x.i]) assert(S.players[1].tomt!.includes(x.i));
     // samma order som på en karta där ingen har någon nivå
-    const plan = (n: boolean) => { const K = kopia(b.parti.d.l.bas); if (n) for (const q of K.players) { delete q.niva; delete q.tomt; delete q.stod; } K.logg = []; Engine.motorFor(K).aiPlan(K, 1); return text(K.logg); };
+    const plan = (n: boolean) => { const K = kopia(b.parti.d.l.bas); if (n) for (const [p, q] of K.players.entries()) { delete q.niva; if (p !== 1) { delete q.tomt; delete q.stod; } } K.logg = []; Engine.motorFor(K).aiPlan(K, 1); return text(K.logg); };
     assert.equal(plan(true), plan(false));
   }
 });
 
-// ---- fusk
-const PLATSER: Platsval[][] = [[ai('svar'), ai('latt'), ai('svar'), ai('latt')], [ai('latt'), ai('svar')], [ai('svar'), ai('normal'), ai('latt')], [ai('svar'), { typ: 'manniska' }, ai('latt'), { typ: 'manniska' }]];
+// ---- fusk. Gäller alla nivåer, och även människornas platser: så skulle datorn planera om den tog över dem
+const PLATSER: Platsval[][] = [[ai('svar'), ai('latt'), ai('svar'), ai('latt')], [ai('latt'), ai('svar')], [ai('svar'), ai('normal'), ai('latt')], [ai('svar'), { typ: 'manniska' }, ai('latt'), { typ: 'manniska' }],
+  [ai('normal'), ai('normal'), ai('normal'), ai('normal')], [ai('normal'), { typ: 'manniska' }], [{ typ: 'ai' }, ai('normal'), { typ: 'manniska' }]];
 const forslag = (S: Parti, p: Plats): Loggorder[] => Engine.motorFor(S).nivaForslag(S, p);
 
 for (const [nr, platser] of PLATSER.entries()) test(`datorn planerar bara på det fursten vet, uppställning ${nr + 1}`, () => {
   const k = 900 + nr + 1000 * Number(process.env.FRO ?? 0), h = new Slump(nyckel(k)), r = tarning(k); let planer = 0, order = 0, rundor = 0;
   spela(k, platser, {
     borjan(l) {
-      for (const p of platser.keys()) if (l.S.players[p].niva) for (const mark of [false, true]) {
-        const E = Engine.motorFor(l.bas); if (mark && l.bas.players[p].pieces.length >= E.DIG) continue; // skattkartan säger hur många rutor som är kvar, även i osedd mark
+      for (const p of platser.keys()) for (const mark of [false, true]) {
+        const E = Engine.motorFor(l.bas), { seen, upp } = l.bas;
+        // går datorn mot en osedd ruta är det för att den ligger intill en stad eller ett uppdrag, aldrig för att reliken kan ligga där
+        if (!mark) for (const o of forslag(l.bas, p)) if (o.o === 'marsch' && !seen[p][o.till]) assert([o.till, ...E.NB[o.till]].some(i => E.cityAt(l.bas, i) || upp.some(q => q.kand[p] === i || (q.typ === 'karavan' && q.mal === i))), `tur ${l.S.turn} plats ${p}: mot den osedda rutan ${o.till}`);
+        if (mark && l.bas.players[p].pieces.length >= E.DIG) continue; // skattkartan säger hur många rutor som är kvar, även i osedd mark
         const x = andraDolt(r, h, { ...l, manniskor: [...new Set([...l.manniskor, p])] }, p, mark), a = forslag(l.bas, p); planer++;
         // en människa har minnet av platserna i l.minne. Datorns finns i läget: sorten på en sedd plats ändras aldrig, och det som är tömt framför ögonen är tömt
         x.bas.sites = x.bas.sites.filter(y => !l.bas.seen[p][y.i] || l.bas.sites.some(z => z.i === y.i)); // platser läggs ut när kartan görs, så en ny på sedd mark finns inte
@@ -118,9 +124,9 @@ for (const [nr, platser] of PLATSER.entries()) test(`datorn planerar bara på de
     // striderna mellan datorer avgörs direkt, så här spelas de på en kopia
     marsch(l, m) {
       for (const b0 of m.strider) {
-        const b = kopia(b0), E = Engine.motorFor(l.S), s = { rng: k + b.i }; if (![b.ao, b.dp].some(p => p >= 0 && l.S.players[p].niva)) continue;
+        const b = kopia(b0), E = Engine.motorFor(l.S), s = { rng: k + b.i }; 
         while (!b.done) {
-          for (const p of [b.ao, b.dp]) if (p >= 0 && l.S.players[p].niva) {
+          for (const p of [b.ao, b.dp]) if (p >= 0) {
             const sida = b.ao === p ? 0 : 1, x = andraStrid(r, b, p); rundor++;
             assert.equal(text(E.aiBattle(x, sida)), text(E.aiBattle(b, sida)), 'något dolt ändrade striden');
           }
@@ -132,9 +138,36 @@ for (const [nr, platser] of PLATSER.entries()) test(`datorn planerar bara på de
   console.log(`  ${planer} planer med ${order} order och ${rundor} stridsrundor, lika när allt dolt ändrades`); assert(planer > 30 && order > 100 && rundor > 50);
 });
 
+test('normal väljer som datorn före rättningen, när båda bara får veta det fursten vet', async () => {
+  const fil: string = '../motor/prov/gammaldator.js', gammaldator = (await import(fil)).default as (E: object) => { aiPlan(S: Parti, p: Plats): void }, slag: { [o: string]: number } = {}; let planer = 0, order = 0;
+  for (let k = 0; k < 9; k++) spela(980 + k, Array.from({ length: 2 + k % 3 }, () => ai('normal')), { borjan(l) {
+    const E = Engine.motorFor(l.bas), G = gammaldator({ ...E, uppdragFor: (S: Parti) => S.upp });
+    for (const p of l.S.players.keys()) {
+      if (l.bas.players[p].pieces.length >= E.DIG) continue; // skattkartan räknas ur hela läget, inte ur kopian
+      const S = kopia(l.bas); delete S.players[p].stod; // och regeln om hjältar som håller kvar varandra är ny
+      const K = E.kannedom(S, p); G.aiPlan(K, p); const utanVag = (L: Loggorder[]) => text(L.map(o => (o.o === 'marsch' ? { ...o, vag: 0 } : o))); // två lika snabba vägar kan gå över olika rutor
+      const a = forslag(S, p); assert.equal(utanVag(a), utanVag(K.logg!), `tur ${l.S.turn} plats ${p}`); planer++; order += a.length; for (const o of a) slag[o.o] = (slag[o.o] ?? 0) + 1;
+    }
+  } }, { langd: k % 4 === 3 ? 'kort' : 'normal' });
+  console.log(`  ${planer} planer med ${order} order lika: ${text(slag)}`); assert(planer > 200 && order > 1000);
+});
+
+test('ett parti från före rättningen, utan minnet i läget, går att spela klart och får sitt minne', () => {
+  for (let k = 0; k < 9; k++) {
+    const h = new Slump(nyckel(1200 + k)), platser: Platsval[] = Array.from({ length: 2 + k % 3 }, (_, p) => (p === 1 && k % 2 ? { typ: 'manniska' } : { typ: 'ai' })); let l = nyttParti(h, platser, k % 4 === 3 ? 'kort' : 'normal'); const vid = 2 + k;
+    while (!l.S.win) {
+      if (l.S.turn === vid) { l = kopia(l); for (const X of [l.S, l.bas]) for (const q of X.players) { delete q.tomt; delete q.stod; } }
+      if (l.S.turn === vid + 1) for (const q of l.S.players) assert(Array.isArray(q.tomt) && (q.typ === 'manniska') === (q.stod === undefined));
+      for (const p of platser.keys()) planeraDator(l, p);
+      const m = marschera(h, l); for (const b of m.strider) avgorStrid(h, l.S, b); avslutaAlla(h, l.S, m.strider, () => false); skorda(h, l, []); if (!l.S.win) borjaTur(l);
+    }
+    assert(l.S.turn > vid);
+  }
+});
+
 test('datorns order är sådana som en människa kunde ha gett, med samma guld, priser och marsch', () => {
   let n = 0; const nekade: string[] = [];
-  for (const [nr, niva] of SVARA.entries()) for (let k = 0; k < 4; k++) {
+  for (const [nr, niva] of NIVAER.entries()) for (let k = 0; k < 4; k++) {
     const fro = 940 + nr * 10 + k + 1000 * Number(process.env.FRO ?? 0), h = new Slump(nyckel(fro));
     spela(fro, [ai(niva), ai('normal'), ai(niva), ai(niva)], { borjan(l) {
       for (const p of [0, 2, 3]) {
@@ -148,7 +181,9 @@ test('datorns order är sådana som en människa kunde ha gett, med samma guld, 
           const [svar] = svaraOrder(h, b, p, oMed(b, m as Order)); n++; if (svar.t !== 'eget') nekade.push(`${niva} tur ${l.S.turn}: ${text(m)}`);
           if (o.o === 'varva' && svar.t === 'eget') { const ny = b.S.armies.at(-1)!; ids.set(o.ny, ny.id).set(o.hjalte, ny.hero); }
         }
-        const ut = (S: Parti) => text([S.players[p].gold, E.heroes(S, p).map(x => [x.i, x.units, x.path.length])]); if (!nekade.length) assert.equal(ut(b.S), ut(a.S), `${niva} tur ${l.S.turn} plats ${p}`);
+        // målet och vägens kostnad. Antalet rutor kan skilja mellan två lika snabba vägar
+        // Lätt och svår räknar vägen efter värvningen och går därför runt en armé som bara den nyvärvade ser. Det är känt och gäller bara de turer då de värvar
+        const varvar = niva !== 'normal' && K.logg.some(o => o.o === 'varva'), ut = (S: Parti) => text([S.players[p].gold, E.heroes(S, p).map(x => [x.i, x.units, ...(varvar ? [] : [x.path.at(-1), x.path.reduce((n, i) => n + E.cost(S, i, p), 0)])])]); if (!nekade.length) assert.equal(ut(b.S), ut(a.S), `${niva} tur ${l.S.turn} plats ${p}`);
       }
     } }, { turer: 12 });
   }
@@ -158,7 +193,7 @@ test('datorns order är sådana som en människa kunde ha gett, med samma guld, 
 test('datorn minns samma fynd som en människa på platsen: det som har försvunnit framför ögonen är struket', () => {
   let n = 0, strukna = 0;
   for (let k = 0; k < 8; k++) {
-    const platser = [0, 1, 2, 3].slice(0, 2 + k % 3).map((_, p) => ai(SVARA[(p + k) % 2])), h = new Slump(nyckel(700 + k)), l = nyttParti(h, platser, k % 2 ? 'kort' : 'normal');
+    const platser = [0, 1, 2, 3].slice(0, 2 + k % 3).map((_, p) => ai(NIVAER[(p + k) % 3])), h = new Slump(nyckel(700 + k)), l = nyttParti(h, platser, k % 2 ? 'kort' : 'normal');
     l.manniskor = l.S.players.map((_, p) => p); borjaTur(l); // minnet som servern för åt människor förs också åt datorns platser
     while (!l.S.win) {
       const E = Engine.motorFor(l.S), nr = (a: number[]) => text([...a].sort((x, y) => x - y));
@@ -182,6 +217,6 @@ test('ingen nivå låter en hjälte stå stilla i onödan', () => {
         for (const a of l.S.armies) if (a.hero && a.owner >= 0) { const f = sist.get(a.hero), n = f && f[0] === a.i ? f[1] + 1 : 0; turer++; if (n) still++; langst = Math.max(langst, n); sist.set(a.hero, [a.i, n]); }
       } });
     }
-    console.log(`  ${niva}: ${(100 * still / turer).toFixed(1)} % av hjältarnas turer på stället, som längst ${langst} i rad`); assert(still / turer < .2, `${niva} står för mycket`); if (niva !== 'normal') assert(langst <= 5, `${niva}: en hjälte stod ${langst} turer i rad`);
+    console.log(`  ${niva}: ${(100 * still / turer).toFixed(1)} % av hjältarnas turer på stället, som längst ${langst} i rad`); assert(still / turer < .2, `${niva} står för mycket`); assert(langst <= 5, `${niva}: en hjälte stod ${langst} turer i rad`);
   }
 });

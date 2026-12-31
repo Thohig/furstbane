@@ -43,7 +43,7 @@ const LISTA = [
   ['inkomst avrundas inte', '.guld || 0), 0) | 0', '.guld || 0), 0)'],
   ['nivå kräver en poäng mer', 'h.xp >= 50 * h.lvl * h.lvl', 'h.xp > 50 * h.lvl * h.lvl'],
   ['datorn värderar okänt land lite högre', 'spana:.8', 'spana:.81'],
-  ['datorn: närmaste relikruta blir fjärmaste', 'cand.reduce((x, c) => res.D[c] < res.D[x] ? c : x', 'cand.reduce((x, c) => res.D[c] > res.D[x] ? c : x'],
+  ['datorn: närmaste relikruta blir fjärmaste', "!taken.has('dig') ? skatt.sedda.reduce((x, c) => res.D[c] < res.D[x] ? c : x)", "!taken.has('dig') ? skatt.sedda.reduce((x, c) => res.D[c] > res.D[x] ? c : x)"],
   ['ordning: rutor i strid i den ordning de hittades', "ks = Object.keys(R).map(Number); let go", "ks = Object.keys(R).map(Number).sort((p, q) => R[p].length - R[q].length); let go"],
   ['ordning: lika tunga trupper byter plats', 'us.sort((a, b) => U[b.t].lead - U[a.t].lead)', 'us.reverse().sort((a, b) => U[b.t].lead - U[a.t].lead)'],
   ['sparat läge: manan minns bara i objektet', 'b.mana[z] -= q.cost;', "Object.defineProperty(b, 'dold', {value:1, configurable:true}); b.mana[z] -= q.cost;", 'if (o.guard) return;'],
@@ -107,6 +107,15 @@ const LISTA = [
   ['datorn ger aldrig bort föremål', 'if (b) for (const f of [...H_(s, a.hero) .fm])', 'if (false) for (const f of [...H_(s, a.hero) .fm])'],
   ['datorn skyddar karavanen även när det tar tre turer', 'Math.ceil(res.D[j] / tak) <= 2', 'Math.ceil(res.D[j] / tak) <= 3'],
   ['datorn tar emot skurken även när den är stark', "if (L < 80 * 1.25) { valjUppdrag(s, a, 'trupper')", "if (L < 80 * 9) { valjUppdrag(s, a, 'trupper')"],
+  // det som datorn på normal inte får veta, och regeln om hjältar som håller kvar varandra
+  ['datorn ser tömda fynd utom synhåll', '!(x.done && (v[x.i] || tomt.includes(x.i)))', '!x.done'],
+  ['datorn glömmer tömda fynd', '!(x.done && (v[x.i] || tomt.includes(x.i)))', '!(x.done && v[x.i])'],
+  ['datorn ser osedd mark', "sedd[i] ? t : '?'", 't'],
+  ['datorn väljer hjälte ur partiets frö', 'seed:p * 7919 + s.cities[p].i * 104729', 'seed:s.seed'],
+  ['datorn ser alla härar', 's.armies.filter(a => a.owner === p || v[a.i])', 's.armies.filter(a => true)'],
+  ['datorn går runt det som bara en nyvärvad hjälte ser', 'nivaAv(s, p) ? null : blocks(s, p));', 'null);'],
+  ['hjältar håller kvar varandra i fyra turer', 'const VILA = 3', 'const VILA = 4'],
+  ['datorn gräver i osedd mark', 'sedda:kvar.filter(i => s.seen[p][i])', 'sedda:kvar'],
   ['avrundning i sista decimalen', 'c.stock[t] + c.prod * .5 / U[t].lead)', 'c.stock[t] + c.prod * (.5 / U[t].lead))'],
 ];
 // ett fel som bara syns när läget sparas: hjältens bonus räknas från ett dolt fält som JSON inte tar med

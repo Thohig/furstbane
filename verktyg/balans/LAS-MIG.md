@@ -73,6 +73,15 @@ node verktyg/balans/niva.js normal,latt --block 1000 --langd kort    # två furs
 node verktyg/balans/niva.js svar,svar,svar,svar --block 2500         # rikenas fördelning när alla är svåra
 ```
 
+En furste kan också spela med datorn i en annan version av motorn. Nivån heter då `gammal`:
+
+```sh
+git show f72e8d6:spel/engine.js > /tmp/fore.cjs
+node verktyg/balans/niva.js normal,gammal,gammal,gammal --gammal /tmp/fore.cjs --block 1000
+```
+
+Orderna kommer från den andra motorn. Reglerna och striderna är den nya motorns för alla.
+
 Den första nivån byter plats med de andra, så att varje karta spelas från varje hörn med samma riken. Utskriften har andelen vinster med felmarginal, rikena, längden och datorns tänketid. Efter en ändring av nivåerna ska en svår bland tre normala vinna minst 35 %, en normal bland tre lätta minst 35 %, och rikena ligga nära fördelningen för normal.
 
 ## Nya mått och nya funktioner i spelet
