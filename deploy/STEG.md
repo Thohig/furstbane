@@ -353,7 +353,7 @@ Servern skriver en logg per parti, `<partiet>.handelser` bredvid partiets fil, s
 
 - **Innehåll:** partinyckeln och allt som är dolt för spelarna, men inget om personerna. Rättigheterna är desamma som för partiets fil: bara tjänstens användare och root. Den går inte att nå genom webben och hamnar inte i systemets logg.
 - **Tak** (`delat/tal.ts`): 512 kB per parti och 40 MB i allt. Blir det fullt tas de äldsta avslutade bort, sedan de som har vilat längst. Mappen kan alltså bli högst ungefär 140 MB, och `furstbane-byt` vill ha plats för en kopia av partierna räknat på hela mappen.
-- **Gallring:** loggen försvinner med partiets fil. Är partiet slut ligger den kvar, men aldrig längre än 7 dygn.
+- **Gallring:** loggen försvinner med partiets fil. Är partiet slut, eller gick filen inte att läsa vid starten, ligger den kvar, men aldrig längre än 7 dygn.
 - **Går den inte att skriva** spelas partierna vidare. Då står det `Händelseloggen gick inte att skriva` i systemets logg, högst en gång i timmen. Är disken så full att ett parti inte går att spara tar servern bort loggar för att ge plats.
 - **Kostnad,** mätt på ägarens dator med 40 partier med flera människor och 60 mot datorn, med serverns minnesgräns, medan datorn var upptagen med annat: ungefär 3 % av serverns egen processortid, 0,1 ms per händelse och 1,3 kB per parti och tur. Minnet var lika med och utan. Partiernas filer skriver ungefär 0,47 MB per parti och tur, så skrivningarna märks inte.
 

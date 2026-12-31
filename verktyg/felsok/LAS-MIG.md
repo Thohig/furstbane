@@ -111,7 +111,13 @@ Avvisade meddelanden räknas bara (`nej`). Loggen har aldrig adress, inloggning,
 
 **En del per version.** Verktyget slår ihop delar som samma version skrev och spelar upp dem i ett svep, med omstarterna som egna steg. Har servern bytt version blir det flera, och `kolla` skriver ut dem alla. Den som hör till koden här väljs, annars den sista. Välj en annan med `--del=<n>` och dess version med `--version`.
 
-**Hål.** Loggen skrivs ungefär en gång i sekunden. Dör servern saknas den sista sekunden, och nästa del börjar med läget ur partiets fil. Var disken full, filen trasig eller taket nått står det efter vilket steg det är ett hål. Delarna runt om går att spela.
+**Hål.** Loggen skrivs ungefär en gång i sekunden. Dör servern saknas den sista sekunden, och nästa del börjar med läget ur partiets fil. Delarna runt om går att spela, och `kolla`, `visa` och insynen säger efter vilket steg hålet är och mellan vilka turer:
+
+- en omstart där den nya delen inte börjar med det som loggen senast såg sparas: servern dog innan sista sekunden var skriven, eller så körde en äldre server utan logg emellan
+- disken var full, filen trasig, taket nått eller sista raden halv
+- partiets fil bredvid har något som loggen saknar: loggen slutade skrivas före partiet
+
+Då svarar `kolla` `LIKA, MEN LOGGEN HAR 1 HÅL`, fortfarande med kod 0: stegen som finns är lika. **Det som hände efter sista raden syns bara om partiets fil ligger bredvid,** så hämta alltid båda. Går den sista delens början inte att läsa spelas den sista hela delen upp i stället.
 
 **Vad jämförelsen kan se.** Bara steg med kontrollsumma jämförs, så `kolla` säger mellan vilka steg skillnaden kom. Med `--mot` körs två versioner sida vid sida, och då blir det exakt ett steg. Det som skickades till spelarna räknas fram men har inget facit. Ett fel som servern fångade står på raden, och uppspelningen ska få samma fel.
 

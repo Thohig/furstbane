@@ -550,7 +550,7 @@ export function nyFabrik(val: Fabriksval): Partifabrik & { partier: Map<string, 
       hall.gamla(gamla);
       bocker?.las(filer.finns);
       for (const d of sparade) {
-        try { hall.aterta(d.id, d.platser, utgang => lagg(d.id, utgang, d, false)); } catch { filer.trasig(d.id); }
+        try { hall.aterta(d.id, d.platser, utgang => lagg(d.id, utgang, d, false)); } catch { filer.trasig(d.id); bocker?.laget(d.id, 'slut'); } // loggen gallras som ett avslutat partis
       }
     },
   };

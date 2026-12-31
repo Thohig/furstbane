@@ -107,7 +107,7 @@ export function beskriv(e) {
   switch (e.t) {
     case 'start': return 'partiet börjar'; case 'anslut': return `spelare ${e.p} ansluter`; case 'bruten': return `spelare ${e.p} tappar förbindelsen`;
     case 'tid': return e.ms >= 100 ? `en klocka på ${+(e.ms / 1000).toFixed(1)} s går ut` : 'datorn tänker'; case 'dator': return `datorn ger order åt spelare ${e.p}`; case 'ingrepp': return 'läget ändrat av verktyget'; case 'stang': return 'servern stänger'; case 'kasta': return 'partiet kastas';
-    case 'klocka': return `klockan ${e.k} går ut`; case 'plan': return 'datorn tänker'; case 'nej': return `spelare ${e.p}: ${e.m} avvisas`; case 'omstart': return e.orsak === 'lucka' ? 'loggen börjar igen efter ett hål' : e.stangd ? 'servern startar igen' : 'servern startar igen efter att ha dött';
+    case 'klocka': return `klockan ${e.k} går ut`; case 'plan': return 'datorn tänker'; case 'nej': return `spelare ${e.p}: ${e.m} avvisas`; case 'omstart': return e.orsak === 'lucka' ? 'loggen börjar igen efter ett hål' : `${e.stangd ? 'servern startar igen' : 'servern startar igen efter att ha dött'}${e.hal ? ', efter ett hål i loggen' : ''}`;
     case 'ta': { const { t, o, nr, tur, ...mer } = m; return `spelare ${e.p}: ${t === 'o' ? `order ${o}` : t} ${JSON.stringify(mer)}`; }
     default: return e.t;
   }

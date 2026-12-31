@@ -13,11 +13,12 @@ import { TIDER } from '../../delat/tal.ts';
 import { kontrollsumma } from '../../server/handelser.ts';
 import { lasBand, Levande, spela } from '../../verktyg/felsok/band.mjs';
 import { bandAv, grupper, lasLogg } from '../../verktyg/felsok/logg.mjs';
+import { Insyn } from '../../verktyg/felsok/webb.mjs';
 import { hamta, ROT } from '../../verktyg/felsok/version.mjs';
 import { Bord } from '../bord.ts';
 import { Natklient, NORMAL, ORIGIN, tills } from '../hjalp.ts';
 import { Robot } from '../robot.ts';
-import { omRobot, skriv } from './loggparti.mjs';
+import { do_, omRobot, skriv } from './loggparti.mjs';
 
 const T = mkdtempSync(join(tmpdir(), 'handelser-prov-')), KOMMANDO = fileURLToPath(new URL('../../verktyg/felsok.mjs', import.meta.url)), DYGN = 24 * 3600_000; process.on('exit', () => rmSync(T, { recursive: true, force: true }));
 const v = await hamta(); let nr = 0; const mapp = () => { const m = join(T, `m${nr++}`); mkdirSync(m); return m; };
@@ -92,10 +93,47 @@ test('filen försvinner, är trasig eller går inte att skriva', async () => {
   // en mapp på filens plats
   const n = mapp(); mkdirSync(fil(n)); const c = till(bord(n), 4); await c.fabrik.bocker.skriv(); till(c, 99); assert.equal(c.parti.d.fas, 'slut');
   // skräp i filen, även mitt i en rad: verktyget säger var det slutar, och nästa del går att spela
-  const o = mapp(), d = till(bord(o), 3); skriv(d); d.omstart().in(0, 1); till(d, 5); skriv(d); const hel = readFileSync(fil(o), 'utf8').split('\n'), k = 12; writeFileSync(fil(o), [...hel.slice(0, k), hel[k].slice(0, 9), ...hel.slice(k + 1)].join('\n')); const l = las(o); assert.equal(l.delar.length, 2); assert.match(l.delar[0].avbrott.vad, /saknas/); lika(o, d);
+  const o = mapp(), d = till(bord(o), 3); d.parti.stang(); skriv(d); d.omstart(false).in(0, 1); till(d, 5); skriv(d); const hel = readFileSync(fil(o), 'utf8').split('\n'), k = 12; writeFileSync(fil(o), [...hel.slice(0, k), hel[k].slice(0, 9), ...hel.slice(k + 1)].join('\n')); const l = las(o); assert.equal(l.delar.length, 2); assert.match(l.delar[0].avbrott.vad, /saknas/); lika(o, d);
   const { kod, ut } = await kor(['kolla', fil(o)]); assert.equal(kod, 0, ut); assert.match(ut, /efter steg \d+ är det ett hål: händelserna \d+–\d+ saknas/); assert.match(ut, /1 rader går inte att läsa/);
   // början är borta, och allt är borta
   writeFileSync(fil(o), hel.slice(5).join('\n')); assert.match(las(o).anm[0], /början saknas/); lika(o, d); writeFileSync(fil(o), 'hej\n{"n":1}'); assert.equal((await kor(['kolla', fil(o)])).kod, 2); writeFileSync(fil(o), '{"logg":2,"kod":"x"}\n'); assert.match((await kor(['kolla', fil(o)])).ut, /nyare version/);
+});
+
+/** servern startar om, och robotarna börjar om med turen */
+const omstart = (b, ordnad = false) => { b.omstart(ordnad); for (const p of b.manniskor()) omRobot(b.spelare[p].robot); return b.in(...b.manniskor()); };
+
+test('händelser som saknas före en omstart är ett hål: en krasch, och en äldre server utan logg emellan', async () => {
+  const m = mapp(), b = till(bord(m, { kod: v.koder[0] }), 4); skriv(b); till(b, 6); do_(b); omstart(b); till(b, 8); skriv(b); const l = las(m); assert.equal(grupper(l).length, 1); assert.match(l.delar[0].avbrott.vad, /slutar i tur 4 och fortsätter i tur 6/); lika(m, b); const n = l.delar[0].rader.length;
+  const { kod, ut } = await kor(['kolla', fil(m)]); assert.equal(kod, 0, ut); assert.match(ut, /LIKA, MEN LOGGEN HAR 1 HÅL: /); assert.match(ut, new RegExp(`HÅL: efter steg ${n} är det ett hål: .*tur 4 .*tur 6\\. Steg ${n + 1} börjar om`)); assert.match(ut, /Loggen slutar i tur 8\. Hände något efter/);
+  assert.match((await kor(['visa', fil(m), '--steg', `${n + 1}`])).ut, /STEG \d+ av \d+: servern startar igen efter att ha dött, efter ett hål i loggen/); const i = new Insyn(v, () => [fil(m)], () => bandAv(l, grupper(l)[0])); assert.match(i.svar('rader', new URLSearchParams()).anm, /efter steg \d+ är det ett hål/);
+  // en äldre server spelar några turer utan att skriva
+  const o = mapp(), c = till(bord(o, { kod: v.koder[0] }), 4); c.parti.stang(); skriv(c); c.val.kod = undefined; omstart(c); till(c, 7); c.parti.stang(); c.val.kod = v.koder[0]; omstart(c); till(c, 8); skriv(c); lika(o, c);
+  const x = await kor(['kolla', fil(o)]); assert.equal(x.kod, 0, x.ut); assert.match(x.ut, /LIKA, MEN LOGGEN HAR 1 HÅL/); assert.match(x.ut, /slutar i tur 4 och fortsätter i tur 7/);
+  // också när versionen byts i skarven, där delarna spelas upp var för sig
+  const q = mapp(), d = till(bord(q), 4); skriv(d); till(d, 6); do_(d); d.val.kod = v.koder[0]; omstart(d); till(d, 7); skriv(d); assert.match((await kor(['kolla', fil(q)])).ut, /Del 1 av 2[\s\S]*hål[\s\S]*Delen gäller till och med steg \d+[\s\S]*Del 2 av 2/);
+  // inget saknas: inget hål
+  const r = mapp(), e = till(bord(r, { kod: v.koder[0] }), 4); e.parti.stang(); skriv(e); omstart(e); till(e, 6); skriv(e); do_(e); omstart(e); till(e, 7); skriv(e); const y = await kor(['kolla', fil(r)]); assert.match(y.ut, /\nLIKA: /); assert(!/hål/i.test(y.ut), y.ut);
+});
+
+test('slutet saknas: en halv sista rad, och en logg som slutade skrivas före partiets fil', async () => {
+  const m = mapp(), b = till(bord(m, { kod: v.koder[0] }), 6); skriv(b); const hel = readFileSync(fil(m)); for (const andel of [.4, .7]) { let k = Math.floor(hel.length * andel); while (hel[k - 1] === 10 || hel[k] === 10) k++; writeFileSync(fil(m), hel.subarray(0, k)); const n = las(m).delar[0].rader.length, { kod, ut } = await kor(['kolla', fil(m)]); assert.equal(kod, 0, ut); assert.match(ut, new RegExp(`efter steg ${n} är det ett hål: den sista raden är halv.*gäller till och med steg ${n}\\.`)); assert.match(ut, /LIKA, MEN LOGGEN HAR 2 HÅL/); assert.match(ut, /HÅL: Partiets fil \(tur 6\) finns inte i loggen/); }
+  // hel sista rad, men partiet gick vidare
+  const rader = hel.toString().split('\n'); writeFileSync(fil(m), `${rader.slice(0, 20).join('\n')}\n`); assert.match((await kor(['kolla', fil(m)])).ut, /LIKA, MEN LOGGEN HAR 1 HÅL/); rmSync(join(m, 'prov01.json')); const { ut } = await kor(['kolla', fil(m)]); assert.match(ut, /\nLIKA: /); assert.match(ut, /fil ligger inte bredvid/); assert.match(ut, /Hände något efter den sista raden syns det inte/);
+  // en rad med fel nummer är ingen dubblett
+  const sist = rader.findLastIndex(Boolean); writeFileSync(fil(m), rader.map((r, k) => (k === sist ? r.replace(/"n":\d+/, '"n":3') : r)).join('\n')); assert.match(las(m).delar[0].avbrott.vad, /går inte att läsa/); writeFileSync(fil(m), [...rader.slice(0, sist + 1), rader[sist], ''].join('\n')); assert.equal(las(m).delar[0].avbrott, null);
+});
+
+test('den sista delens läge är trasigt: listan skrivs ut, och delen före spelas upp', async () => {
+  const m = mapp(), b = till(bord(m, { kod: v.koder[0] }), 4); b.parti.stang(); skriv(b); omstart(b); till(b, 6); skriv(b); const hel = readFileSync(fil(m), 'utf8').split('\n'), i = hel.findLastIndex(x => x.includes('"slag":"lage"')), j = hel[i].indexOf('"d":"') + 200; hel[i] = `${hel[i].slice(0, j)}AAAA${hel[i].slice(j + 4)}`; writeFileSync(fil(m), hel.join('\n'));
+  const { kod, ut } = await kor(['kolla', fil(m)]); assert.equal(kod, 0, ut); assert.match(ut, /OBS: del 2, den sista, går inte att läsa\. Del 1 spelas upp/); assert.match(ut, /Del 1 av 2[\s\S]*Del 2 av 2/); assert.match(ut, /till tur 4/);
+  const x = await kor(['kolla', fil(m), '--del', '2']); assert.equal(x.kod, 2); assert.match(x.ut, /Del 1 av 2[\s\S]*Prova --del 1/);
+  // en hel del efter en trasig, med samma version, går att spela
+  omstart(b); till(b, 7); skriv(b); assert.equal(grupper(las(m)).length, 3); lika(m, b);
+});
+
+test('ett parti som inte går att återta: loggen gallras medan servern är i gång', () => {
+  const m = mapp(), b = till(bord(m), 3); skriv(b); const c = bord(m, { id: 'frisk1' }), d = JSON.parse(readFileSync(join(m, 'prov01.json'), 'utf8')); d.fas = 'konstig'; writeFileSync(join(m, 'prov01.json'), JSON.stringify(d)); const nu = c.datum + c.klocka.nu(); utimesSync(fil(m), nu / 1000, nu / 1000);
+  c.omstart(false); assert(existsSync(join(m, 'prov01.trasig'))); assert(existsSync(fil(m)), 'felet ska gå att undersöka'); c.klocka.ga(6 * DYGN); c.fabrik.bocker.stada(); assert(existsSync(fil(m))); c.klocka.ga(DYGN); c.fabrik.bocker.stada(); assert(!existsSync(fil(m)));
 });
 
 test('ett fel i själva loggen stoppar inte partiet', () => {

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { Band, beskriv, foljare, inspelande, Levande, spela } from './felsok/band.mjs';
 import { helaText, skiljerText, skillnadText, spelarText, tabell, Uppspelare } from './felsok/insyn.mjs';
 import { fortsatt, harStrid, lasFil, nyttHuvud, RIKEN, serverHuvud, sidnyckel, spelaFram, stopp, vantarPa, webbHuvud } from './felsok/lage.mjs';
-import { bandAv, grupper, loggtext } from './felsok/logg.mjs';
+import { bandAv, grupper, lasbar, loggtext } from './felsok/logg.mjs';
 import { hamta, hittaCommit, ROT } from './felsok/version.mjs';
 import { kontrollsumma } from '../server/handelser.ts';
 
@@ -49,7 +49,7 @@ Allmänt:
   --tak <s>         (kolla) så länge får ett steg ta innan det räknas som att det har hängt sig (förvalt 20)
   --ut <mapp>       banden (förvalt ut/felsok, som git inte tar med)
 
-Koder: 0 klart och lika. 1 något skiljer sig, gav fel eller hängde sig. 2 kommandot eller filen var fel.`;
+Koder: 0 klart och lika, men hål i en logg står på raden med LIKA. 1 något skiljer sig, gav fel eller hängde sig. 2 kommandot eller filen var fel.`;
 const MED = ['tur', 'rike', 'furstar', 'manniskor', 'langd', 'fro', 'skarm', 'sprak', 'storlek', 'steg', 'runda', 'handelse', 'spelare', 'mot-steg', 'version', 'mot', 'tak', 'fran', 'ut', 'del', 'vard'], UTAN = ['strid', 'utan-klocka', 'tips', 'enkel', 'oppna', 'server', 'hjalp', 'help'];
 class Fel extends Error {}
 
@@ -78,16 +78,20 @@ const oppna = adress => execFile(process.platform === 'darwin' ? 'open' : proces
 /** bandet att spela upp. Ur serverns logg blir det den del som versionen hör till, annars den sista. tyst: utan att berätta om loggen */
 function bandet(o, v, tyst = false) {
   const f = lasFil(o.fil); if (f.slag === 'logg') {
-    const G = grupper(f.x), dar = G.findLastIndex(g => v.koder.includes(g[0].kod)), k = o.del ? o.del - 1 : dar < 0 ? G.length - 1 : dar; if (!G[k]) throw new Fel(`loggen har ${G.length} ${G.length === 1 ? 'del' : 'delar'}`);
+    const G = grupper(f.x), dar = G.findLastIndex(g => lasbar(g) && v.koder.includes(g[0].kod)), hel = G.findLastIndex(lasbar), k = o.del ? o.del - 1 : dar >= 0 ? dar : hel >= 0 ? hel : G.length - 1; if (!G[k]) throw new Fel(`loggen har ${G.length} ${G.length === 1 ? 'del' : 'delar'}`);
+    if (!lasbar(G[k])) { sag(`${loggtext(f.x, G, -1, v.koder)}\n`); throw new Fel(`del ${k + 1} börjar med ett läge som inte går att läsa${hel >= 0 ? `. Prova --del ${hel + 1}` : ''}`); }
+    if (!tyst && !o.del && !lasbar(G.at(-1))) sag(`OBS: del ${G.length}, den sista, går inte att läsa. Del ${k + 1} spelas upp i stället.`);
     if (!tyst) { sag(loggtext(f.x, G, k, v.koder)); if (!v.koder.includes(G[k][0].kod)) { const c = hittaCommit(G[k][0].kod); sag(c ? `Versionen ${G[k][0].kod} är commiten ${c}.` : `Versionen ${G[k][0].kod} hittades inte bland de senaste commiterna här.`); } sag(''); }
     return bandAv(f.x, G[k]);
   }
   if (f.slag !== 'band') throw new Fel('filen är inget band. Öppna den först med oppna, så spelas den in'); if (!f.x.steg[0]) throw new Fel('bandet är tomt'); return f.x;
 }
-/** partiets egen fil bredvid loggen: vid vilket steg sparades den? summor: stegens kontrollsummor */
+/** partiets egen fil bredvid loggen: vid vilket steg sparades den? summor: stegens kontrollsummor. Svarar {text, hal}, där hal säger att filen har något som loggen saknar */
 function motFilen(o, summor) {
-  const fil = o.fil.replace(/\.handelser$/, '.json'); if (fil === o.fil || !existsSync(fil)) return; const { slag, x } = lasFil(fil); if (slag !== 'server') return; const s = kontrollsumma(JSON.stringify({ ...x, marschtid: false }), x.platser), n = summor.lastIndexOf(s);
-  sag(n >= 0 ? `Partiets fil är läget efter steg ${n}${n === summor.length - 1 ? ', det sista' : ''}.` : `Partiets fil (tur ${x.l.S.turn}) är inte som något steg här. Den kan vara nyare än loggens sista sekund, eller höra till en annan del. Öppna den för sig: oppna ${basename(fil)}`);
+  const fil = o.fil.replace(/\.handelser$/, '.json'); if (fil === o.fil || !existsSync(fil)) return { text: 'Partiets fil ligger inte bredvid, så den är inte jämförd.' }; let slag, x; try { ({ slag, x } = lasFil(fil)); } catch { /* trasig */ } if (slag !== 'server') return { text: 'Partiets fil bredvid går inte att läsa, så den är inte jämförd.' }; const s = kontrollsumma(JSON.stringify({ ...x, marschtid: false }), x.platser), n = summor.lastIndexOf(s);
+  if (n >= 0) return { text: `Partiets fil är läget efter steg ${n}${n === summor.length - 1 ? ', det sista' : ''}.` };
+  const G = grupper(lasFil(o.fil).x), del = G.findLastIndex(g => g.some(d => [d, ...d.rader].some(r => r.s === s))); if (del >= 0) return { text: `Partiets fil (tur ${x.l.S.turn}) hör till del ${del + 1} av loggen.` };
+  return { hal: true, text: `Partiets fil (tur ${x.l.S.turn}) finns inte i loggen: något som hände före den saknas här, eller så är den nyare än loggens sista sekund. Öppna den för sig: oppna ${basename(fil)}` };
 }
 let NR = 0; const bandnamn = () => `${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}-${process.pid}${NR++ ? `-${NR}` : ''}`;
 function utmapp(o) { const m = resolve(o.ut ?? join(ROT, 'ut/felsok')); mkdirSync(m, { recursive: true }); if (!o.ut) chmodSync(m, 0o700); return m; }
@@ -184,7 +188,8 @@ async function kollaHar(o) {
   }
   if (sist.ofullstandigt) sag(`Bandet slutar mitt i steg ${sist.n} (${beskriv(sist.e)}), men här gick det att köra klart.`);
   for (const f of fel) sag(`FEL i partiet, samma som på bandet: ${f}`);
-  sag(`${sist.ofullstandigt ? 'Stegen före är lika' : 'LIKA'}: ${b.steg.length} steg, till tur ${band.d.l.S.turn}, fas ${band.d.fas}. Partiet väntar på: ${vantarPa(band).join('; ') || 'INGET, det har fastnat'}`); if (logg) { sag(`Serverns kontrollsumma stämmer i ${b.steg.filter(s => s.kontroll).length} av stegen, och de andra har ingen.`); motFilen(o, summor); } return fel.length ? 1 : 0;
+  const f = logg ? motFilen(o, summor) : null, hal = logg ? b.hal.length + (f.hal ? 1 : 0) : 0;
+  sag(`${sist.ofullstandigt ? 'Stegen före är lika' : hal ? `LIKA, MEN LOGGEN HAR ${hal} HÅL` : 'LIKA'}: ${b.steg.length} steg, till tur ${band.d.l.S.turn}, fas ${band.d.fas}. Partiet väntar på: ${vantarPa(band).join('; ') || 'INGET, det har fastnat'}`); if (logg) { sag(`Serverns kontrollsumma stämmer i ${b.steg.filter(s => s.kontroll).length} av stegen, och de andra har ingen.`); for (const t of b.hal) sag(`HÅL: ${t}`); sag(`${f.hal ? 'HÅL: ' : ''}${f.text}`); } return fel.length ? 1 : 0;
 }
 async function visa(o) {
   const v = await hamta(o.version), b = bandet(o, v); if (b.steg.at(-1).ofullstandigt) { const s = b.steg.pop(); sag(`Steg ${s.n} (${beskriv(s.e)}) blev aldrig klart på bandet och tas inte med.\n`); }

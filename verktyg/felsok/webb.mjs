@@ -82,7 +82,7 @@ export class Insyn {
     if (vad === 'lista') return { filer: this.filer().map(f => basename(f)) };
     const x = this.band(+q.get('b') || 0); if (!x) return { rader: [], tomt: 'Inget parti är inspelat än.' }; const { u } = x;
     // ett fel i ett steg ska synas i insynen, inte stoppa den
-    if (vad === 'rader') { const rader = []; for (let n = +q.get('fran') || 0; n <= u.sista; n++) rader.push(u.rad(n)); return { rader, manniskor: u.band?.d.l.manniskor ?? [], forsta: u.forsta && skiljerText(u.forsta), oklart: x.oklart && `Steg ${x.oklart.n} har börjat men är inte klart` }; }
+    if (vad === 'rader') { const rader = []; for (let n = +q.get('fran') || 0; n <= u.sista; n++) rader.push(u.rad(n)); return { rader, anm: u.bandet.anm?.join('\n'), manniskor: u.band?.d.l.manniskor ?? [], forsta: u.forsta && skiljerText(u.forsta), oklart: x.oklart && `Steg ${x.oklart.n} har börjat men är inte klart` }; }
     if (vad === 'hitta') { const ord = q.get('ord'), fran = +q.get('n'), at = +q.get('at') || 1; for (let n = fran + at; n >= 0 && n <= u.sista; n += at) if (passar({ ...u.steg(n), e: u.bandet.steg[n].e }, ord)) return { n }; return { n: null }; }
     if (vad === 'steg') { const n = Math.min(+q.get('n') || 0, u.sista), s = u.steg(n), mot = q.get('mot') === '' || q.get('mot') === null ? n - 1 : +q.get('mot'); return { n, hela: helaText(this.v, s), spelare: spelarText(this.v, s, +q.get('p') || 0), skillnad: mot >= 0 ? skillnadText(u.steg(mot).d, s.d) : '  det första steget\n', mot }; }
     return null;
