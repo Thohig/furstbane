@@ -1,6 +1,6 @@
 # Så hänger Furstarnas bane ihop
 
-Kontrollerad mot koden den 31 december 2026 (protokoll 5, motorns `VER` 5, partiformat 3). Stämmer texten och koden inte överens gäller koden. All annan dokumentation finns i [innehållsförteckningen](README.md).
+Kontrollerad mot koden den 31 december 2026 (protokoll 5, motorns `VER` 5, partiformat 3). Den utlagda versionen är `f72e8d6`. Felsökningsläget och händelseloggen kom efter den och läggs ut nästa gång. Stämmer texten och koden inte överens gäller koden. All annan dokumentation finns i [innehållsförteckningen](README.md).
 
 ## Kort sagt
 
@@ -47,7 +47,7 @@ Kontrollerad mot koden den 31 december 2026 (protokoll 5, motorns `VER` 5, parti
 | `spel/engine.js` | sidan (`window.Engine`) och prov i Node |
 | `motor/bygge/engine.mjs` | servern, genom `delat/motor.ts` |
 | `delat/par.ts` | säger vilken sida och motor servern hör ihop med. Stämmer det inte startar servern inte |
-| `spel/flermotor.js` | samma fil som `engine.js`, för sidor från före protokoll 5. Tas bort i utläggningen efter den som inför partier mot datorn |
+| `spel/flermotor.js` | samma fil som `engine.js`, för sidor från före protokoll 5. Ska tas bort i nästa utläggning |
 
 Är en byggd fil ändrad för hand stannar bygget i stället för att skriva över den.
 

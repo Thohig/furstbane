@@ -1,11 +1,11 @@
 # Så läggs Furstbanes server och sida ut
 
-**Allt i steg 1–10 är gjort, och den första versionen lades ut den 30 december 2026.** Till vardags räcker de tre första avsnitten. Stegen behövs bara om något ska sättas upp på nytt.
+**Allt i steg 1–10 är gjort.** Den första versionen lades ut den 30 december 2026, och den med partier mot datorn den 31 december 2026 (commit `f72e8d6`, serverns version `4e60e17b61`, protokoll 5). Till vardags räcker de tre första avsnitten. Stegen behövs bara om något ska sättas upp på nytt.
 
 | Du vill | Läs |
 | --- | --- |
 | lägga ut en ny version, gå tillbaka eller stoppa | [Sedan, i vardagen](#sedan-i-vardagen) |
-| lägga ut versionen med partier mot datorn (protokoll 5), eller gå tillbaka från den | [Bytet till Mot datorn](#bytet-till-mot-datorn) |
+| gå tillbaka från versionen med partier mot datorn (protokoll 5), eller veta vilka gränser de har | [Bytet till Mot datorn](#bytet-till-mot-datorn) |
 | titta på ett parti som har gått fel | [Händelseloggen](#händelseloggen) |
 | veta vad som läggs ut och vilka gränser tjänsten har | [Vad som läggs ut](#vad-som-läggs-ut) och [Varför de andra spelen inte störs](#varför-de-andra-spelen-inte-störs) |
 | sätta upp något på nytt | [Uppsättningen, steg för steg](#uppsättningen-steg-för-steg) |
@@ -43,18 +43,13 @@ En version utan guldets köp har aldrig varit utlagd, så någon sådan finns in
 
 ## Bytet till Mot datorn
 
-Serverns tjänstfil har bara fått nya kommentarer, så steg 5 behöver inte göras om. Lägg ut servern och sedan sidan direkt efter, i samma stund: däremellan finns bara den gamla sidan, och den kan inte prata med den nya servern.
-
-1. `./kolla-publikt.sh` och `node prova.mjs allt` här. Ägaren säger ja till committen, och den pushas till `main`.
-2. `node lagg-ut.mjs allt`. Kommandot frågar GitHub, sidan och serverns hälsa men startar inget. Det visar om någon spelar. Spelar någon: vänta, bytet bryter partiet några minuter.
-3. `node lagg-ut.mjs allt --godkand=<commit>`: servern, sedan sidan, sedan jämförs filerna på nätet. Räkna med att spelet är otillgängligt för den som har den gamla sidan från serverns byte tills sidan är ute, och upp till tio minuter till om webbläsaren har kvar den gamla.
-4. `sh deploy/halsa.sh <webbnamnet>`, öppna sidan, börja ett parti mot datorn och titta på minnet och `ensamma`.
+**Utlagt den 31 december 2026** med `node lagg-ut.mjs allt`, servern och sidan direkt efter varandra. Avsnittet finns kvar för den som ska gå tillbaka, och för gränserna och mätningarna.
 
 **Backa** (allt ska backas, servern först): `furstbane-byt tillbaka` på servern, och sidan enligt slutet av steg 9 med commit `452ed24`. Dess paket är `1c05fc51ce`, samma som den förra versionen på servern, så sidans flöde godtar den. Har något mer lagts ut däremellan stämmer inte det: `cat /opt/furstbane/lage` och `forra` visar vad som gäller. Partier som har börjat i den nya versionen följer med åt båda hållen (prov: `webb-motdatorn-byte`, `-glapp` och `-backa`).
 
 - **Pågående partier** på version `1c05fc51ce` fortsätter. Provat med den versionens paket och sida: partiet avbröts i tur 2 och fortsatte i samma läge.
-- **Den som har den gamla sidan öppen** i ett parti laddas om en gång av sig själv när servern byts. Är den nya sidan ute då får spelaren den och kan fortsätta. Är den inte det kommer den gamla startskärmen, och Fortsätt ditt parti svarar att spelet har uppdaterats och att sidan ska laddas om. Det går först när sidan är ute, och då är partiet kvar i samma läge. Den som öppnar "Spela med andra" får samma sak. Så länge den gamla sidan ligger ute går dess ensamspel att spela. Därför läggs `spel/flermotor.js` ut en gång till. Ta bort den ur `bygg.mjs` och `verktyg/sida/pages.js` i utläggningen efter.
-- **Webbläsarens cache:** GitHub Pages låter webbläsaren behålla filerna i ungefär tio minuter. `deploy/sida.mjs` sätter därför varje skripts och stilmalls summa i adressen (`engine.js?v=…`), så att den nya sidan aldrig körs med den gamlas skript. Den gamla sidan kan fortfarande ligga kvar hel, och bilder, ljud och `karta/delar/data.js` har ingen summa. Efter en backning kan någon ha den nya sidan kvar lika länge. Ladda om hjälper i båda fallen. Lägg ut när ingen spelar.
+- **Den som har den gamla sidan öppen** i ett parti laddas om en gång av sig själv när servern byts. Är den nya sidan ute då får spelaren den och kan fortsätta. Är den inte det kommer den gamla startskärmen, och Fortsätt ditt parti svarar att spelet har uppdaterats och att sidan ska laddas om. Det går först när sidan är ute, och då är partiet kvar i samma läge. Den som öppnar "Spela med andra" får samma sak. För den gamla sidans skull lades `spel/flermotor.js` ut en gång till. Den tas bort ur `bygg.mjs` och `verktyg/sida/pages.js` i nästa utläggning.
+- **Webbläsarens cache:** GitHub Pages låter webbläsaren behålla filerna i ungefär tio minuter. `deploy/sida.mjs` sätter därför varje skripts och stilmalls summa i adressen (`engine.js?v=…`), så att den nya sidan aldrig körs med den gamlas skript. Den gamla sidan kan fortfarande ligga kvar hel, och bilder, ljud och `karta/delar/data.js` har ingen summa. Efter en backning kan någon ha den nya sidan kvar lika länge. Ladda om hjälper i båda fallen. 
 - **Partier som sparades i webbläsaren** av det gamla ensamspelet går att spela klart på samma dator. Inga nya sådana kan startas.
 - **När servern är nere går spelet inte att spela.** Startskärmen säger det, med en knapp för att försöka igen. Kolla `sh deploy/halsa.sh` efter varje utläggning.
 
@@ -71,7 +66,7 @@ Mätt med robotar på ägarens dator, med samma minnesgräns som servern (`prov/
 
 Många starter på en gång: tio adresser som startade och kastade 190 partier efter varandra fick en order i ett parti med två människor att vänta högst 0,14 s. När 60 spelare tryckte på samma gång började det sista partiet efter ungefär 2 s.
 
-`ensamma` i hälsan är antalet pågående partier mot datorn. Titta på det och på minnet första kvällen.
+`ensamma` i hälsan är antalet pågående partier mot datorn. Titta på det och på minnet ibland.
 
 ## Händelseloggen
 
