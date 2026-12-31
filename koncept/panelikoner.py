@@ -4,7 +4,7 @@ import cv2, json, numpy as np, os, re, sys
 S = sys.argv[1].rstrip('/') + '/'; R = 128; K = 8
 las = lambda f, n: json.loads(re.search(n + r'=(\{.*\})', open(S + f, encoding='utf-8').read(), re.S).group(1))
 D = las('strid/data.js', 'STRID_DATA')['figurer']; H = las('karta/figurer.js', 'KARTFIGURER')
-B = {k: json.loads(v) for k, v in re.findall(r'(\w+):(\[[^\]]*\])', re.sub(r'(?<![\d])\.(\d)', r'0.\1', re.search(r'const BROST = \{(.*?)\};', open(S + 'stridsvy.js', encoding='utf-8').read()).group(1)))}
+B = {k: json.loads(v) for k, v in re.findall(r'(\w+):(\[[^\]]*\])', re.sub(r'(?<![\d])\.(\d)', r'0.\1', re.search(r'const BROST\s*= \{(.*?)\};', open(S + 'stridsvy.js', encoding='utf-8').read()).group(1)))}
 T = 'milis bage svard prast riddare gruv armb dvarg bjorn golem skelett gast lich vampyr bendrake alva alvb varg enhorn ent goblin orch grip cyklop troll drake'.split()
 HB = {0: (.18, 1.70, 1.5), 1: (.12, 1.42, 1.5), 2: (.0, 1.85, 1.6), 3: (.0, 1.72, 1.6)}      # hjältarna: framåt, höjd, sida i meter
 EGNA = {'tyra': (.22, 1.60, 1.5), 'elin': (.12, 1.55, 1.5), 'osric': (.15, 1.60, 1.5), 'ragna': (.15, 1.60, 1.5)}      # Kungarikets övriga

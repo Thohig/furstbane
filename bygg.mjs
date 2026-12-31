@@ -43,6 +43,7 @@ function motorn() {
 /** klientens skript, ett för varje klient/<namn>.ts: [fil, text]. Summan i huvudet är av koden efter det, så att en ändring för hand syns */
 const HUVUD = /^\/\* Byggd av bygg\.mjs från (klient\/[\w-]+\.ts)\. Ändra inte här\. (\w{16}) \*\/ /, kort = text => createHash('sha256').update(text).digest('hex').slice(0, 16);
 function klienten() {
+  if (!existsSync(join(ROT, 'klient'))) return []; // felsökningsläget kontrollerar motorn i en mapp utan klienten. Saknas mappen i en riktig kopia säger kolla ifrån om varje byggd fil
   return readdirSync(join(ROT, 'klient')).filter(f => f.endsWith('.ts') && !f.endsWith('.d.ts')).sort().map(f => {
     const fran = 'klient/' + f, till = `spel/${f.slice(0, -3)}.js`, kalla = readFileSync(join(ROT, fran), 'utf8'), UDDA = /[^\S \n]/g; let kod;
     if (UDDA.test(kalla)) slut(fran + ' har tabbar eller hårda blanktecken. Använd vanliga blanksteg');
@@ -65,7 +66,7 @@ function kolla() {
     fel++; const a = (nu ?? '').split('\n'), b = text.split('\n'), rad = b.findIndex((r, i) => r !== a[i]), i = rad < 0 ? b.length : rad;
     console.error(nu === null ? `FEL: ${fil} saknas` : `FEL: ${fil} stämmer inte med ${kalla(fil)}, första gången på rad ${i + 1}:\n  filen:  ${(a[i] ?? '').slice(0, 200)}\n  källan: ${(b[i] ?? '').slice(0, 200)}`);
   }
-  for (const f of readdirSync(join(ROT, 'spel'))) if (f.endsWith('.js') && !filer.some(x => x[0] === 'spel/' + f) && HUVUD.test(readFileSync(join(ROT, 'spel', f), 'utf8'))) { fel++; console.error(`FEL: spel/${f} är byggd, men källan i klient/ finns inte`); }
+  if (existsSync(join(ROT, 'spel'))) for (const f of readdirSync(join(ROT, 'spel'))) if (f.endsWith('.js') && !filer.some(x => x[0] === 'spel/' + f) && HUVUD.test(readFileSync(join(ROT, 'spel', f), 'utf8'))) { fel++; console.error(`FEL: spel/${f} är byggd, men källan i klient/ finns inte`); }
   if (!par('kolla', 'spel', '.')) fel++;
   // GitHub kör .github/workflows, och deploy/actions är källan
   const A = 'deploy/actions', B = '.github/workflows', las = (d, f) => existsSync(join(ROT, d, f)) ? readFileSync(join(ROT, d, f), 'utf8') : null;
