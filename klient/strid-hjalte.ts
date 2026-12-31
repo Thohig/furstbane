@@ -29,7 +29,7 @@ interface StridshjalteApi {
 declare var Stridshjalte: StridshjalteApi;
 (function () {
 'use strict';
-const TUSCH = '#17100f', kl = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x, mix = (a: number, b: number, t: number) => a + (b - a) * t, B: { [fil: string]: Bild } = {}, V: { [fil: string]: Promise<HTMLImageElement> } = {};
+const TUSCH = '#17100f', mix = (a: number, b: number, t: number) => a + (b - a) * t, B: { [fil: string]: Bild } = {}, V: { [fil: string]: Promise<HTMLImageElement> } = {};
 const data = () => window.STRID_DATA && window.STRID_DATA.hjaltar;
 const hamta = (f: string) => V[f] = V[f] || new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => { delete V[f]; x(new Error('Bilden saknas: ' + f)); }; i.src = (Stridshjalte.bas || 'strid/') + f; });
 // samma varma ton som trupperna, plus lite dis: hjälten står längre bort och ska vara lugnare än trupperna

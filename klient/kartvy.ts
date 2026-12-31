@@ -442,7 +442,7 @@ function terrang(S: any, W: number, H: number, NB: any, nat: any, hus: any, glan
     for (const q of sjo) { const e = x - q[0], f = y - q[1]; if (e * e + f * f > 9) continue; const ex = e + (fbm(bx * 1.3 + 9, by * 1.3) - .5) * 1.1, fy = f + (fbm(bx * 1.3 + 40, by * 1.3 + 20) - .5) * .9, l = q[2] * q[2] + q[3] * q[3], u = kl((ex * q[2] + fy * q[3]) / l), d = Math.hypot(ex - q[2] * u, fy - q[3] * u); v[2] = Math.max(v[2], s * kl(.5 + (q[4] - d) * .95)); }
     v[2] *= nyp[o];
     for (let k = 0; k < 4; k++) A[o * 4 + k] = v[k] / s * 255;
-    const vat = v[2] / s, kul = v[3] / s; let z = (fbm(bx * .55 + 9, by * .55) - .4) * .34 + kul * (fbm(bx * .95, by * .95 + 44) - .2) * .3; if (z < 0) z *= .3;
+    const kul = v[3] / s; let z = (fbm(bx * .55 + 9, by * .55) - .4) * .34 + kul * (fbm(bx * .95, by * .95 + 44) - .2) * .3; if (z < 0) z *= .3;
     Z0[o] = Math.max(0, z);
   }
   kullar(S, W, H, NB, sd, x0, y0, w, h, A, Z0);
@@ -536,7 +536,7 @@ function plantera(S: any, T: any, W: number, H: number, NB: any, opt: any, hus: 
   // skymd av ett berg framför: foten, kronans kanter eller skuggan
   const dold1 = (x: number, y: number) => { const h = T.hojd(x, y); for (let z = .1; z < 2.2; z += .1) if (T.hojd(x, y + z) > z + h - .02 + (z < .5 ? .1 : 0)) return true; return false; };
   const dold = (x: number, y: number) => [0, -.18, .22, .45, .7].some(d => dold1(x + d, y - Math.max(0, d) * .2));
-  const nara = (x: number, y: number, d: any) => { let m = 9e9; const r = Math.ceil(d), a = Math.floor(x), b = Math.floor(y), o: any[] = []; for (let j = b - r; j <= b + r; j++) for (let i = a - r; i <= a + r; i++) for (const q of ruta[j * 999 + i] || []) { const e = Math.hypot(q.gx - x, q.gy - y); if (e < d) o.push([q, e]); } return o; };
+  const nara = (x: number, y: number, d: any) => { const r = Math.ceil(d), a = Math.floor(x), b = Math.floor(y), o: any[] = []; for (let j = b - r; j <= b + r; j++) for (let i = a - r; i <= a + r; i++) for (const q of ruta[j * 999 + i] || []) { const e = Math.hypot(q.gx - x, q.gy - y); if (e < d) o.push([q, e]); } return o; };
   const satt = (lista: any, x: number, y: number, s: number, r: any): any => {
     if (!lista.length) return; let bast: any = null, bp = -1;
     for (const d of lista) { const p = ((lista.indexOf(d) + Math.floor(x / .72) * 2 + Math.floor(y / .64) * 3) % lista.length + lista.length) % lista.length + r() * 1.9; if (p > bp) { bp = p; bast = d; } }
@@ -652,7 +652,7 @@ function flagga(g: Rita, x: number, y: number, l: any, f: any, t: any, linje: an
 // ---- sikt: vad spelaren har utforskat. Osedd mark plattas till och töms i de fält som skuggaren och all placering läser, med mjuk övergång en bit in på den sedda sidan (dimman ligger ovanpå).
 // Fullständiga kopior sparas och läggs tillbaka hex för hex när mer blir sett. Därför kan inget i bilden bero på en osedd hex.
 function siktlager(S: any, T: any, W: number, H: number, sedd: (i: number) => any, ram: number[]): any {
-  const N = W * H, {w, h, w2, h2, x0, y0} = T, A0 = T.A.slice(), Z0 = T.Z.slice(), B0 = T.BA.slice(), V0 = T.V.slice(), KOD: { [nyckel: string]: any } = {f:0, m:1, w:2, h:3}, sett = new Uint8Array(N), hx = new Int16Array(w * h), D_ = new Float32Array(w * h), F = new Float32Array(w * h), F2 = new Float32Array(w * h), F3 = new Float32Array(w * h);
+  const N = W * H, {w, h, w2, x0, y0} = T, A0 = T.A.slice(), Z0 = T.Z.slice(), B0 = T.BA.slice(), V0 = T.V.slice(), KOD: { [nyckel: string]: any } = {f:0, m:1, w:2, h:3}, sett = new Uint8Array(N), hx = new Int16Array(w * h), D_ = new Float32Array(w * h), F = new Float32Array(w * h), F2 = new Float32Array(w * h), F3 = new Float32Array(w * h);
   const hexat = (x: number, y: number, inne?: any) => { const q = Math.round(y / DY); let b = -1, bd = 9; for (let j = q - 1; j <= q + 1; j++) { const f = .5 * (j & 1), c = Math.round(x / DX - f), d = (x - DX * (c + f)) ** 2 + (y - DY * j) ** 2; if (d < bd) { bd = d; b = inne ? kl(j, 0, H - 1) * W + kl(c, 0, W - 1) : j < 0 || c < 0 || j >= H || c >= W ? -1 : j * W + c; } } return b; };
   for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) hx[o] = hexat(x0 + (i + .5) / G, y0 + (j + .5) / G, true);
   const c = 6, gw = Math.ceil((ram[2] - ram[0]) / c), gh = Math.ceil((ram[3] - ram[1]) / c), hex = new Int16Array(gw * gh), tackt = new Uint8Array(gw * gh).fill(1);

@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. 67570235645ebb6b */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
+/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. 5cd0a9f20d585ca7 */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
 // Reglerna och klicken ligger kvar i index.html. Den här filen frågar efter läget (opt.lage) varje gång något ska ritas och ändrar det aldrig.
 //   lage() => {S, V, jag, plan, val, peka, vag, anim, gravplatser}
 //     anim: {armies, cities, steps, t, clash, efter?}. Ett steg med to null går ur sikte (tonas ut), och ett med from lika med to kommer in i sikte (tonas in). efter: arméerna när marschen är klar, om S inte har dem än
@@ -249,7 +249,7 @@ function ny(opt         ) {
   let E        = opt.motor ? opt.motor() : root.Engine; const ruta = opt.ruta, cv = duk(1, 1), {Q, K} = root.Kartvy, telefon = Math.min(screen.width, screen.height) < 600; cv.id = 'malad'; cv.setAttribute('aria-hidden', 'true'); ruta.prepend(cv);
   const vanta = document.createElement('div'); vanta.className = 'malar'; vanta.setAttribute('role', 'status'); vanta.innerHTML = '<span></span><i><b></b></i>'; vanta.hidden = true; vanta.firstChild .textContent = TEXT.laddar; ruta.append(vanta);
   const framsteg = (f        ) => { (vanta.lastChild .firstChild               ).style.width = Math.round(f * 100) + '%'; };
-  let lage = 'av', vy      = null, dim      = null, blad      = null, S              = null , jag = 0, mal              = null, jobb = 0, L      = null, forraV      = null, forraA      = null, forraF = '', resa      = null; const hall = new Map              ();
+  let lage = 'av', vy      = null, dim      = null, blad      = null, S              = null , jag = 0, mal              = null, jobb = 0, L      = null, forraV      = null, forraF = '', resa      = null; const hall = new Map              ();
   const lyft = () => { if (dim && L) { dim.byt(L.V); blad.oppna(vy, S, dim.fri); } };
 
   // ---- arméernas platser. En väg genom osedd mark följer aldrig vägnätet, för då skulle vägen synas
@@ -276,7 +276,7 @@ function ny(opt         ) {
   const kommer = (id     ) => { const q = L.anim.steps.find((q     ) => q.a === id); return !!q && q.from === q.to; };
   let upp      = {}, visad = new Map          (), kopPlats      = null; const stallen = (syn     ) => { const n = (l     ) => l.map((a     ) => a.id + ':' + a.i).join(), kop = L.handel && L.handel.kop ? [{id:'kopman', i:L.handel.kop.i, hjalte:false, agare:-1}] : [] /* köpmannen får en egen plats vid porten */, efter = (L.anim ? synligt({S:L.anim.efter ? {...S, armies:L.anim.efter} : S, V:L.V, jag, motor:E}).armeer : syn.armeer).concat(kop), fore = syn.armeer.concat(kop), nyckel = n(fore) + '|' + n(efter); if (upp.vy !== vy) visad = new Map(); if (upp.vy !== vy || upp.nyckel !== nyckel) { const f = uppstallning(L.anim ? fore.filter((a     ) => !kommer(a.id)) : fore); upp = {vy, nyckel, f, e:L.anim ? uppstallning(efter) : f}; } return upp; };
   function foremal() {
-    if (!L) return []; const z = vy.kamera.z, kz = kl(.72 / z, 1, 1.45), ut = [], V = L.V, an = L.anim, syn = synligt(L), flest = {}, ordn                            = {};
+    if (!L) return []; const z = vy.kamera.z, kz = kl(.72 / z, 1, 1.45), ut = [], V = L.V, an = L.anim, syn = synligt(L), ordn                            = {};
     const stall = stallen(syn); for (const a of syn.armeer) (ordn[a.i] = ordn[a.i] || []).push(a); for (const i in ordn) ordn[i].sort((a, b) => b.hjalte - a.hjalte);
     if (an && (!resa || resa.an !== an)) { resa = {an, t0:performance.now(), vag:{}, fran:new Map(visad)}; for (const q of an.steps) (resa.vag[q.a] = resa.vag[q.a] || []).push(q); } if (!an) resa = null;
     // gravhögen: bilden ritas för sig och får ingen hex, eftersom slagskuggan når långt åt höger. Klicket tas av en osynlig ruta lika stor som högen. Träden på samma ruta står bakom den öppna högen (fr), och arméer på marsch framför den genomsökta

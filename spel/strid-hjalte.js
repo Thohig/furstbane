@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/strid-hjalte.ts. Ändra inte här. 9055e823b2a87a39 */ // Hjälten i striden: syns men deltar inte. Sitter till häst på en målad kulle bakom sina trupper, eller visas som porträtt på små skärmar.
+/* Byggd av bygg.mjs från klient/strid-hjalte.ts. Ändra inte här. 52be32b1893775bb */ // Hjälten i striden: syns men deltar inte. Sitter till häst på en målad kulle bakom sina trupper, eller visas som porträtt på små skärmar.
 // Vyn (stridsvy.js) äger duken och tiden. Den här filen äger läget (pose), platsen, kullen, figuren och banerduken. Sida 0 och 1 är motorns sidor; ingen av dem antas vara betraktaren.
 
 
@@ -29,7 +29,7 @@
 ;
 (function () {
 'use strict';
-const TUSCH = '#17100f', kl = (x        , a        , b        ) => x < a ? a : x > b ? b : x, mix = (a        , b        , t        ) => a + (b - a) * t, B                          = {}, V                                               = {};
+const TUSCH = '#17100f', mix = (a        , b        , t        ) => a + (b - a) * t, B                          = {}, V                                               = {};
 const data = () => window.STRID_DATA && window.STRID_DATA.hjaltar;
 const hamta = (f        ) => V[f] = V[f] || new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => { delete V[f]; x(new Error('Bilden saknas: ' + f)); }; i.src = (Stridshjalte.bas || 'strid/') + f; });
 // samma varma ton som trupperna, plus lite dis: hjälten står längre bort och ska vara lugnare än trupperna

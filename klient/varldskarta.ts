@@ -249,7 +249,7 @@ function ny(opt: Kartval) {
   let E: Motor = opt.motor ? opt.motor() : root.Engine; const ruta = opt.ruta, cv = duk(1, 1), {Q, K} = root.Kartvy, telefon = Math.min(screen.width, screen.height) < 600; cv.id = 'malad'; cv.setAttribute('aria-hidden', 'true'); ruta.prepend(cv);
   const vanta = document.createElement('div'); vanta.className = 'malar'; vanta.setAttribute('role', 'status'); vanta.innerHTML = '<span></span><i><b></b></i>'; vanta.hidden = true; vanta.firstChild!.textContent = TEXT.laddar; ruta.append(vanta);
   const framsteg = (f: number) => { (vanta.lastChild!.firstChild as HTMLElement).style.width = Math.round(f * 100) + '%'; };
-  let lage = 'av', vy: any = null, dim: any = null, blad: any = null, S: Klientparti = null!, jag = 0, mal: Ruta | null = null, jobb = 0, L: any = null, forraV: any = null, forraA: any = null, forraF = '', resa: any = null; const hall = new Map<any, boolean>();
+  let lage = 'av', vy: any = null, dim: any = null, blad: any = null, S: Klientparti = null!, jag = 0, mal: Ruta | null = null, jobb = 0, L: any = null, forraV: any = null, forraF = '', resa: any = null; const hall = new Map<any, boolean>();
   const lyft = () => { if (dim && L) { dim.byt(L.V); blad.oppna(vy, S, dim.fri); } };
 
   // ---- arméernas platser. En väg genom osedd mark följer aldrig vägnätet, för då skulle vägen synas
@@ -276,7 +276,7 @@ function ny(opt: Kartval) {
   const kommer = (id: any) => { const q = L.anim.steps.find((q: any) => q.a === id); return !!q && q.from === q.to; };
   let upp: any = {}, visad = new Map<any, any>(), kopPlats: any = null; const stallen = (syn: any) => { const n = (l: any) => l.map((a: any) => a.id + ':' + a.i).join(), kop = L.handel && L.handel.kop ? [{id:'kopman', i:L.handel.kop.i, hjalte:false, agare:-1}] : [] /* köpmannen får en egen plats vid porten */, efter = (L.anim ? synligt({S:L.anim.efter ? {...S, armies:L.anim.efter} : S, V:L.V, jag, motor:E}).armeer : syn.armeer).concat(kop), fore = syn.armeer.concat(kop), nyckel = n(fore) + '|' + n(efter); if (upp.vy !== vy) visad = new Map(); if (upp.vy !== vy || upp.nyckel !== nyckel) { const f = uppstallning(L.anim ? fore.filter((a: any) => !kommer(a.id)) : fore); upp = {vy, nyckel, f, e:L.anim ? uppstallning(efter) : f}; } return upp; };
   function foremal() {
-    if (!L) return []; const z = vy.kamera.z, kz = kl(.72 / z, 1, 1.45), ut = [], V = L.V, an = L.anim, syn = synligt(L), flest = {}, ordn: { [ruta: string]: any[] } = {};
+    if (!L) return []; const z = vy.kamera.z, kz = kl(.72 / z, 1, 1.45), ut = [], V = L.V, an = L.anim, syn = synligt(L), ordn: { [ruta: string]: any[] } = {};
     const stall = stallen(syn); for (const a of syn.armeer) (ordn[a.i] = ordn[a.i] || []).push(a); for (const i in ordn) ordn[i].sort((a, b) => b.hjalte - a.hjalte);
     if (an && (!resa || resa.an !== an)) { resa = {an, t0:performance.now(), vag:{}, fran:new Map(visad)}; for (const q of an.steps) (resa.vag[q.a] = resa.vag[q.a] || []).push(q); } if (!an) resa = null;
     // gravhögen: bilden ritas för sig och får ingen hex, eftersom slagskuggan når långt åt höger. Klicket tas av en osynlig ruta lika stor som högen. Träden på samma ruta står bakom den öppna högen (fr), och arméer på marsch framför den genomsökta

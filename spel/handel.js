@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/handel.ts. Ändra inte här. 2c6001d348c54b13 */ // Guldet i klienten: stärk stadsvakten, köpmannens butik och legoknektarna. Panelerna, märkena på kartan och köpmannens bild.
+/* Byggd av bygg.mjs från klient/handel.ts. Ändra inte här. cd189a69f0899c2f */ // Guldet i klienten: stärk stadsvakten, köpmannens butik och legoknektarna. Panelerna, märkena på kartan och köpmannens bild.
 // Allt läses med motorns vaktFor, kopmanFor, legoStader och legoFor, som bara lämnar det spelaren får veta. Läs aldrig s.kop, q.lego, q.vakt eller andra furstars a.kop.
 // Ändringarna går genom kopplingen, l.K, som order: vara, angra-vara, hyra och vakt.
 // l är samma läge som stadsvyn får: {S, E, K, jag, sel, a, varv, flik, plan …}. a är den valda hjältens armé.
@@ -49,7 +49,7 @@ function varfor(l           , k           , x      ) {
   return h === 'kopt' ? k.kopt ? txt('handel.nej.kopt', {n:k.byt}) : txt('handel.nej.annan', {namn:hjalte(l, b )}) : h === 'fullpackat' ? txt('handel.nej.fullpackat', {namn:hjalte(l, a), n:E.MAXF}) : h === 'guld' ? txt('handel.nej.guld', {g:tal(x.pris - S.players[jag].gold - (a.kop ? a.kop.g : 0))}) : txt('handel.nej.annars');
 }
 function butik(l           , k           ) {
-  const {S, E, a} = l, val = a && a.kop ? a.kop.f : null, nej = new Set        (); let rader = '';
+  const {E, a} = l, val = a && a.kop ? a.kop.f : null, nej = new Set        (); let rader = '';
   if (!k.varor) rader = `<p>${txt('handel.osedd')}</p>`;
   else for (const x of k.varor) { if (!x) { rader += `<div class="hdv sald"><span class="hdt">${txt('handel.sald')}</span></div>`; continue; } const t = E.foremalText(x.f), n = varfor(l, k, x), tagen = val === x.f; if (n && !tagen) nej.add(n);
     rader += `<div class="hdv${tagen ? ' tagen' : ''}"><canvas data-sy="${x.f}"></canvas><span class="hdt"><b>${FV.ord(t.namn)}</b><small>${FV.ord(t.verkan)}</small></span><em>${txt('guld.antal', {g:tal(x.pris)})}</em>${!a ? '' : tagen ? `<button data-hu="${x.f}" aria-label="${txt('handel.angra')}: ${FV.ord(t.namn)}">${txt('handel.angra')}</button>` : `<button data-hk="${x.f}" aria-label="${txt('handel.kop')}: ${FV.ord(t.namn)}, ${txt('guld.antal', {g:tal(x.pris)})}" ${n ? 'disabled' : ''}>${txt('handel.kop')}</button>`}</div>`; }

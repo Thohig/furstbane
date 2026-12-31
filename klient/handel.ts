@@ -49,7 +49,7 @@ function varfor(l: Panellage, k: Kopmansvy, x: Vara) {
   return h === 'kopt' ? k.kopt ? txt('handel.nej.kopt', {n:k.byt}) : txt('handel.nej.annan', {namn:hjalte(l, b!)}) : h === 'fullpackat' ? txt('handel.nej.fullpackat', {namn:hjalte(l, a), n:E.MAXF}) : h === 'guld' ? txt('handel.nej.guld', {g:tal(x.pris - S.players[jag].gold - (a.kop ? a.kop.g : 0))}) : txt('handel.nej.annars');
 }
 function butik(l: Panellage, k: Kopmansvy) {
-  const {S, E, a} = l, val = a && a.kop ? a.kop.f : null, nej = new Set<string>(); let rader = '';
+  const {E, a} = l, val = a && a.kop ? a.kop.f : null, nej = new Set<string>(); let rader = '';
   if (!k.varor) rader = `<p>${txt('handel.osedd')}</p>`;
   else for (const x of k.varor) { if (!x) { rader += `<div class="hdv sald"><span class="hdt">${txt('handel.sald')}</span></div>`; continue; } const t = E.foremalText(x.f), n = varfor(l, k, x), tagen = val === x.f; if (n && !tagen) nej.add(n);
     rader += `<div class="hdv${tagen ? ' tagen' : ''}"><canvas data-sy="${x.f}"></canvas><span class="hdt"><b>${FV.ord(t.namn)}</b><small>${FV.ord(t.verkan)}</small></span><em>${txt('guld.antal', {g:tal(x.pris)})}</em>${!a ? '' : tagen ? `<button data-hu="${x.f}" aria-label="${txt('handel.angra')}: ${FV.ord(t.namn)}">${txt('handel.angra')}</button>` : `<button data-hk="${x.f}" aria-label="${txt('handel.kop')}: ${FV.ord(t.namn)}, ${txt('guld.antal', {g:tal(x.pris)})}" ${n ? 'disabled' : ''}>${txt('handel.kop')}</button>`}</div>`; }

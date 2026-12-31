@@ -12,8 +12,7 @@
     "moduleDetection": "legacy",
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
-    // av så länge flytten pågår: då ändras bara typer, och oanvända namn i den gamla koden får stå kvar
-    "noUnusedLocals": false,
+    "noUnusedLocals": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true
