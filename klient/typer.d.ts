@@ -8,12 +8,38 @@ type Magi = import('../motor/typer.ts').Magi;
 type Foremalsnamn = import('../motor/typer.ts').Foremalsnamn;
 type Klassnamn = import('../motor/typer.ts').Klassnamn;
 type Uppdragstyp = import('../motor/typer.ts').Uppdrag['typ'];
+type Uppdragsval = import('../motor/typer.ts').Uppdragsval;
+type Uppdragsvy = import('../motor/typer.ts').Uppdragsvy;
+type Fyndfraga = import('../motor/typer.ts').Fyndfraga;
+type Guldvy = import('../motor/typer.ts').Guldvy;
+type Arme = import('../motor/typer.ts').Arme;
+type Stad = import('../motor/typer.ts').Stad;
+type Hjalte = import('../motor/typer.ts').Hjalte;
+type Kistval = import('../motor/typer.ts').Kistval;
+type Vinst = import('../motor/typer.ts').Vinst;
+type Steg = import('../motor/typer.ts').Steg;
+type Strid = import('../motor/typer.ts').Strid;
+type Stridsorder = import('../motor/typer.ts').Stridsorder;
+type Stridshandelse = import('../motor/typer.ts').Stridshandelse;
+type Magiorder = import('../motor/typer.ts').Magiorder;
+type Motor = import('../motor/engine.ts').Motor;
+/** Meddelandena mellan sidan och servern, se delat/protokoll.ts */
+type FranKlient = import('../delat/protokoll.ts').FranKlient;
+type FranServer = import('../delat/protokoll.ts').FranServer;
+type Ut<T extends FranServer['t']> = import('../delat/protokoll.ts').Ut<T>;
+type Order = import('../delat/protokoll.ts').Order;
+type Vy = import('../delat/protokoll.ts').Vy;
+type Eget = import('../delat/protokoll.ts').Eget;
+type Lage = import('../delat/protokoll.ts').Lage;
+type Slutlage = import('../delat/protokoll.ts').Slutlage;
+type Seger = import('../delat/protokoll.ts').Seger;
+type Namn = import('../delat/protokoll.ts').Namn;
 /** Rutans nummer på kartan: rad × bredd + kolumn */
 type Ruta = number;
 type Rita = CanvasRenderingContext2D;
 
 /** Sidans motor, spel/engine.js */
-declare var Engine: typeof import('../motor/engine.ts').Engine;
+declare var Engine: Motor;
 
 /** Ett ark med rutor: måtten på en ruta, C kolumner, ankaret (marken mitt under figuren), punkter per meter och åt vilket håll figuren tittar */
 interface Arkmatt { w: number; h: number; C: number; ax: number; ay: number; ppu: number; vand: number }

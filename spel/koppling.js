@@ -1,4 +1,4 @@
-// Kopplingen mellan klienten och partiet (PLAN.md avsnitt 6). Klienten ändrar aldrig läget själv: den ger order och väntar på svar.
+/* Byggd av bygg.mjs från klient/koppling.ts. Ändra inte här. 3db2f182cbba45f6 */ // Kopplingen mellan klienten och partiet (PLAN.md avsnitt 6). Klienten ändrar aldrig läget själv: den ger order och väntar på svar.
 //   K = Koppling.lokal({S, jag, rapport, E})   motorn körs i webbläsaren. Bara för partier som sparades i webbläsaren medan ensamspelet fanns, och som bakgrund till startskärmen. Inga nya partier startas så
 //   K = Koppling.server({nyckel})              motorn körs på servern, se längre ned
 // Fälten:  typ, jag, S (läget), V (rutor som syns nu), E (motorn för partiets kartstorlek), rapport, hem (rutan kartan visar när inget annat gäller)
@@ -15,51 +15,137 @@
 //   tur() → {rapport, slut}   ny tur: S och V är uppdaterade. slut är null eller {p, how}
 //   spar() det som sparas, spara(), glom(), pa(namn, f), stang()
 // Slingan i index.html väntar på marsch, nastaRunda, fragor och tur, eftersom en server kan låta dem komma utan att spelaren har gjort något.
-(root => {
+/** Svaret på en order. ny är den värvade hjältens armé, kod säger varför det inte gick */
+
+/** En öppen fråga: vad en kista ska ge, eller vilket föremål som ska bort. nr skiljer flera frågor till samma hjälte. frist är performance.now() när tiden går ut */
+
+/** Det spelaren ser av partiet. Samma form som motorns läge, men från servern är det dolda tomt. Därför kan motorns egna funktioner läsa det */
+
+
+
+
+
+
+
+
+/** En strid som visas. sida och styr finns bara från servern, och där är motståndarens mana null */
+
+
+
+
+
+
+
+
+
+
+/** Det som kartan, panelerna och striden använder, lika för båda sorterna */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/** Det webbläsaren minns om platsen i ett parti, under PLATS */
+
+
+
+/** En tur. nu är den som visas, sen den som servern är i */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                 ;
+/** Bara det som används här, tills segervy.js är flyttad */
+
+((root                   ) => {
 'use strict';
 const SPAR = 'baner-relik-5';
 
-function lokal({S, jag = 0, rapport = [], E = root.Engine.motorFor ? root.Engine.motorFor(S) : root.Engine}) { // partiets längd ger motorn
-  let strider = [], styrda = [], svar = [], given = null, stangd = false, klarnar, beordrad;
-  const vanta = () => { beordrad = new Promise(r => { klarnar = r; }); }; vanta();
-  const syn = () => E.vis(S, jag), egen = b => b.ao === jag || b.dp === jag, sida = b => b.ao === jag ? 0 : 1, strid = i => strider.find(b => b.i === i);
-  const arme = id => S.armies.find(a => a.id === id && a.owner === jag && a.hero);
+function lokal({S, jag = 0, rapport = [], E = root.Engine.motorFor ? root.Engine.motorFor(S) : root.Engine}                                                                     )                { // partiets längd ger motorn
+  let strider          = [], styrda          = [], svar            = [], given                                       = null, stangd = false, klarnar            , beordrad               ;
+  const vanta = () => { beordrad = new Promise      (r => { klarnar = r; }); }; vanta();
+  const syn = () => E.vis(S, jag), egen = (b       ) => b.ao === jag || b.dp === jag, sida = (b       ) => b.ao === jag ? 0 : 1, strid = (i      ) => strider.find(b => b.i === i);
+  const arme = (id        ) => S.armies.find(a => a.id === id && a.owner === jag && a.hero);
   // skattkartan, samma fält som servern skickar. Ligger som en dold egenskap på läget, så att den varken sparas eller räknas till läget.
   // rutor: [plats i mönstret, mark, rutans nummer]. Numret styr bara var träden ritas och finns inte i flerspel
   Object.defineProperty(S, 'skatt', {configurable:true, enumerable:false, get() {
     const alla = E.candidates(S, jag), har = S.players[jag].pieces; if (!alla) return null;
-    return {rutor:S.patch.map((i, k) => [k, S.map[i], i]).filter(q => har.includes(S.pmap[q[0]])), n:alla.length, synliga:alla.filter(i => S.seen[jag][i])};
+    return {rutor:S.patch.map((i, k)                           => [k, S.map[i], i]).filter(q => har.includes(S.pmap[q[0]])), n:alla.length, synliga:alla.filter(i => S.seen[jag][i])};
   }});
 
-  const ORDER = {
+  const ORDER                                                                    = {
     marsch({a, till}) { const x = arme(a), p = x && E.findPath(S, jag, x.i, till); return {ok:!!p && E.march(S, x, p)}; },
     stopp({a}) { const x = arme(a); if (x) x.path = []; return {ok:!!x}; },
     grav({a, pa}) { const x = arme(a); if (x) x.dig = !!pa; return {ok:!!x}; },
-    kop({a, slag, n}) { const x = arme(a); return {ok:!!x && E.buy(S, x, slag, n)}; },
-    ge({a, till, slag, n}) { const x = arme(a), y = arme(till); return {ok:!!x && !!y && E.give(S, x, y, slag, n)}; },
+    kop({a, slag, n}) { const x = arme(a); return {ok:!!x && E.buy(S, x, slag             , n)}; },
+    ge({a, till, slag, n}) { const x = arme(a), y = arme(till); return {ok:!!x && !!y && E.give(S, x, y, slag             , n)}; },
     varva({i, namn}) { const x = E.hire(S, jag, i, namn); return x ? {ok:true, ny:x.id} : {ok:false}; },
     losen({h}) { return {ok:!!E.payRansom(S, jag, h)}; },
-    foremal({a, till, f}) { const x = arme(a), y = arme(till); return {ok:!!x && !!y && !!E.geForemal(S, x, y, f)}; },
-    fynd({h, bort}) { return {ok:!!E.valjFynd(S, jag, h, bort)}; },
+    foremal({a, till, f}) { const x = arme(a), y = arme(till); return {ok:!!x && !!y && !!E.geForemal(S, x, y, f                )}; },
+    fynd({h, bort}) { return {ok:!!E.valjFynd(S, jag, h, bort                )}; },
     uppdrag({a, val}) { const x = arme(a); return {ok:!!x && !!E.valjUppdrag(S, x, val)}; },
-    vakt({i, slag, n}) { return {ok:!!E.forstark(S, jag, i, slag, n)}; },
-    vara({a, f}) { const x = arme(a); return {ok:!!x && !!E.kopa(S, x, f)}; },
+    vakt({i, slag, n}) { return {ok:!!E.forstark(S, jag, i, slag             , n)}; },
+    vara({a, f}) { const x = arme(a); return {ok:!!x && !!E.kopa(S, x, f                )}; },
     'angra-vara'({a}) { const x = arme(a); return {ok:!!x && !!E.kopAngra(S, x)}; },
     hyra({a, i, n}) { const x = arme(a); return {ok:!!x && !!E.hyra(S, x, i, n)}; },
     'lamna-uppdrag'({a}) { const x = arme(a); return {ok:!!x && !!E.lamnaUppdrag(S, x)}; },
   };
 
-  const K = {
+  const K                = {
     typ:'lokal', jag, S, E, V:syn(), rapport,
     get hem() { return S.cities[jag].i; },
-    async order(o) { return Object.hasOwn(ORDER, o.o) ? ORDER[o.o](o) : {ok:false}; },
+    async order(o) { return Object.hasOwn(ORDER, o.o) ? (ORDER[o.o]                           )(o) : {ok:false}; },
     klar(pa = true) { if (pa && !stangd) klarnar(); },
     fynd:() => E.fyndFor(S, jag), uppdrag:() => E.uppdragFor(S, jag), uppval:a => E.uppdragVal(S, a),
 
     async marsch() {
       await beordrad; vanta();
       S.players.forEach((_, p) => { if (p !== jag) E.aiPlan(S, p); });
-      const armies = JSON.parse(JSON.stringify(S.armies)), cities = S.cities.map(c => ({...c})); S.log = [];
+      const armies         = JSON.parse(JSON.stringify(S.armies)), cities = S.cities.map(c => ({...c})); S.log = [];
       const m = E.resolveMoves(S), after = syn(); K.V = K.V.map((v, i) => v || after[i]); after.forEach((v, i) => { if (v) S.seen[jag][i] = 1; });
       strider = m.battles; const syns = strider.filter(b => egen(b) || K.V[b.i]);
       return {armies, cities, steps:m.steps, V:K.V, clash:syns.map(b => b.i), egna:syns.filter(egen), strider:syns, fragor:[]};
@@ -69,7 +155,7 @@ function lokal({S, jag = 0, rapport = [], E = root.Engine.motorFor ? root.Engine
     runda(i, ord, magi) { given = {i, ord:magi ? {...ord, spell:magi} : ord}; },
     auto() { given = null; }, // utan order spelar datorn sidan
     async nastaRunda(i) {
-      const b = strid(i), o = [E.aiBattle(b, 0), E.aiBattle(b, 1)]; if (given && given.i === i) o[sida(b)] = given.ord; given = null;
+      const b = strid(i) , o = [E.aiBattle(b, 0), E.aiBattle(b, 1)]; if (given && given.i === i) o[sida(b)] = given.ord; given = null;
       return {strid:b, h:E.battleRound(S, b, o[0], o[1])};
     },
 
@@ -83,7 +169,7 @@ function lokal({S, jag = 0, rapport = [], E = root.Engine.motorFor ? root.Engine
         else { const p = S.players.find(x => x.heroes.some(h => h.id === q.h)), h = E.hero(S, q.h); if (h && E.rnd(S) < .5) h.bonus += q.lead; else if (p) p.gold += q.gold; }
       }
       if (!svar.length) S.ask = null;
-      return svar.map((q, n) => ({h:q.h, nr:svar.slice(0, n).filter(x => x.h === q.h).length, namn:(E.hero(S, q.h) || {}).name || null, typ:'kista', guld:q.gold, folk:q.lead}));
+      return svar.map((q, n) => ({h:q.h, nr:svar.slice(0, n).filter(x => x.h === q.h).length, namn:(E.hero(S, q.h) || {}                   ).name || null, typ:'kista', guld:q.gold, folk:q.lead}));
     },
     async svara({h}, val) {
       const k = svar.findIndex(q => q.h === h); if (k < 0) return {ok:false}; const [q] = svar.splice(k, 1), x = E.hero(S, h); if (!svar.length) S.ask = null;
@@ -106,9 +192,9 @@ function lokal({S, jag = 0, rapport = [], E = root.Engine.motorFor ? root.Engine
 }
 
 const glom = () => { try { localStorage.removeItem(SPAR); } catch (e) {} };
-const sparat = () => { try { return JSON.parse(localStorage.getItem(SPAR)); } catch (e) { return null; } };
+const sparat = () => { try { return JSON.parse(localStorage.getItem(SPAR) ); } catch (e) { return null; } };
 // Vilken annan furste som en order till ruta i anfaller, så långt spelaren vet, annars -1. Samma svar som motorns egen räkning, men ur vyn
-function mot({S, E, jag}, i) {
+function mot({S, E, jag}                                           , i      ) {
   const a = S.armies.find(x => x.i === i && x.owner >= 0 && x.owner !== jag), c = E.cityAt(S, i);
   return a && E.vis(S, jag)[i] ? a.owner : c && c.owner >= 0 && c.owner !== jag && S.seen[jag][i] ? c.owner : -1;
 }
@@ -133,43 +219,43 @@ const PROTOKOLL = 7, PLATS = 'furstbane-plats', LADDAT = 'furstbane-laddat', VAN
 // Serverns adress, till exempel wss://…/furstbane. Tom: flerspel går inte att öppna
 let adress = '';
 // slut: när partiet tog slut. Servern minns resultatet i en timme. sedd: turen vars segerskärm spelaren har stängt
-const plats = () => { try { const p = JSON.parse(localStorage.getItem(PLATS)); return p && p.slut && Date.now() - p.slut > SLUTSPARAT ? null : p; } catch (e) { return null; } };
+const plats = ()                     => { try { const p = JSON.parse(localStorage.getItem(PLATS) ); return p && p.slut && Date.now() - p.slut > SLUTSPARAT ? null : p; } catch (e) { return null; } };
 const glomPlats = () => { try { localStorage.removeItem(PLATS); } catch (e) {} };
 // Motorn för 2–4 furstar är samma engine.js för alla partier. Prövas ändå: webbläsaren kan ha kvar en äldre engine.js bredvid den här filen
-const flera = M => { try { return !!M.motorForAntal(2); } catch (e) { return false; } };
-const flermotor = () => flera(root.Engine) ? Promise.resolve(root.Engine) : Promise.reject(new Error('motorn är för gammal för flerspel'));
+const flera = (M       ) => { try { return !!M.motorForAntal(2); } catch (e) { return false; } };
+const flermotor = ()                 => flera(root.Engine) ? Promise.resolve(root.Engine) : Promise.reject(new Error('motorn är för gammal för flerspel'));
 
 // Vad som krävs för att vinna, partiets längd och freden står i partiet: servern kan ha andra regler än motorfilen här. Resten är motorns egna funktioner
-const malmotorer = new Map();
-function partimotor(M, {players, karta}) {
-  const E = M.motorFor({players, karta}), k = [E.W, E.H, karta.stader, karta.bitar, karta.maxt, karta.fred, karta.langd].join();
-  if (!malmotorer.has(k)) malmotorer.set(k, Object.create(E, {goal:{value:() => karta.stader}, DIG:{value:karta.bitar}, MAXT:{value:karta.maxt}, FRED:{value:karta.fred}})); return malmotorer.get(k);
+const malmotorer = new Map               ();
+function partimotor(M       , {players, karta}                                          )        {
+  const E = M.motorFor({players, karta}                    ), k = [E.W, E.H, karta.stader, karta.bitar, karta.maxt, karta.fred, karta.langd].join();
+  if (!malmotorer.has(k)) malmotorer.set(k, Object.create(E, {goal:{value:() => karta.stader}, DIG:{value:karta.bitar}, MAXT:{value:karta.maxt}, FRED:{value:karta.fred}})); return malmotorer.get(k) ;
 }
-const frageId = q => `${q.h}|${q.typ}`; // en hjälte kan ha en fråga av varje sort samtidigt. nr säger vilken i ordningen
+const frageId = (q                            ) => `${q.h}|${q.typ}`; // en hjälte kan ha en fråga av varje sort samtidigt. nr säger vilken i ordningen
 
-function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u => new WebSocket(u)} = {}) {
-  const nu_ = () => performance.now(), frist = kvar => kvar == null ? null : nu_() + kvar, rensa = root.Sprak.rensa, lyss = {}, S = {};
-  const sand = (namn, ...a) => { for (const f of lyss[namn] || []) f(...a); };
-  let M = null, ws = null, fragat = null, varv = 0, senast = 0, forsok = 0, brutenNar = null, timer = 0, stangd = false, slutat = false;
+function server({nyckel = (plats() || {}                        ).nyckel, motor = flermotor, koppla = u => new WebSocket(u)}            = {})                 {
+  const nu_ = () => performance.now(), frist = (kvar                           ) => kvar == null ? null : nu_() + kvar, rensa = root.Sprak.rensa, lyss                                                = {}, S = {}               ;
+  const sand = (namn        , ...a           ) => { for (const f of lyss[namn] || []) f(...a); };
+  let M        = null , ws                   = null, fragat                = null, varv = 0, senast = 0, forsok = 0, brutenNar                = null, timer      = 0, stangd = false, slutat = false;
   // En post per tur. nu är den som klienten visar, sen den som servern är i. steg säger var klienten är: 'order' eller 'strid'
-  let nu = null, sen = null, steg = 'order', vill = false, aktiv = false, missad = false, harTur = 0, harNar = 0, villHar = false, nr = 0, klarRedo, osaker = 0;
-  const skickade = new Map(), oppna = new Map(); // skickade: orderns nummer → {o, svar, nekad}. En nekad order följs av eget, och svaret väntar på det, så att skälet går att räkna ut ur en vy som stämmer
+  let nu       = null , sen       = null , steg                    = 'order', vill = false, aktiv = false, missad = false, harTur = 0, harNar = 0, villHar = false, nr = 0, klarRedo                             , osaker      = 0;
+  const skickade = new Map                                                                 (), oppna = new Map               (); // skickade: orderns nummer → {o, svar, nekad}. En nekad order följs av eget, och svaret väntar på det, så att skälet går att räkna ut ur en vy som stämmer
 
   // ---- vänta: varje löfte är en fråga som ställs om efter varje meddelande
-  let seger = null, vantare = [];
-  const vanta = f => new Promise(r => { vantare.push({f, r}); prova(); });
+  let seger               = null, vantare                                  = [];
+  const vanta =    (f                     )             => new Promise(r => { vantare.push({f, r}); prova(); });
   function prova() { if (stangd) return; for (const v of [...vantare]) { const x = v.f(); if (x !== undefined) { vantare = vantare.filter(y => y !== v); v.r(x); } } }
-  const om = ms => setTimeout(prova, ms);
+  const om = (ms        ) => setTimeout(prova, ms);
 
   // ---- förbindelsen
-  function natlage(lage) { K.nat = {lage, trog:false, lange:brutenNar != null && nu_() - brutenNar >= LANGE}; sand('anslutning', K.nat); }
-  function skicka(m) { if (!ws || ws.readyState !== 1 || K.nat.lage !== 'pa') return false; ws.send(JSON.stringify(m)); if (m.t === 'o' || ensam() && /^(klar|valj|strid|auto)$/.test(m.t)) fragat ??= nu_(); return true; }
+  function natlage(lage        ) { K.nat = {lage, trog:false, lange:brutenNar != null && nu_() - brutenNar >= LANGE}; sand('anslutning', K.nat); }
+  function skicka(m            ) { if (!ws || ws.readyState !== 1 || K.nat.lage !== 'pa') return false; ws.send(JSON.stringify(m)); if (m.t === 'o' || ensam() && /^(klar|valj|strid|auto)$/.test(m.t)) fragat ??= nu_(); return true; }
   // fragat: när spelaren gjorde något som servern alltid svarar på direkt. Med flera människor kan svaret på en runda dröja, så där räknas bara orderna
   function anslut() {
     clearTimeout(timer); if (stangd || slutat) return; slapp(); if (!adress) return hejdad('nere'); natlage(brutenNar == null ? 'ansluter' : K.nat.lage === 'omstart' ? 'omstart' : 'bruten');
-    let w; try { w = koppla(adress); } catch (e) { return brutet(); } ws = w; varv++; senast = nu_();
+    let w           ; try { w = koppla(adress); } catch (e) { return brutet(); } ws = w; varv++; senast = nu_();
     w.onopen = () => { if (w === ws) w.send(JSON.stringify({t:'hej', v:PROTOKOLL, ver:M.VER, ...(nyckel ? {nyckel} : {})})); };
-    w.onmessage = e => { if (w !== ws) return; senast = nu_(); fragat = null; let m; try { m = rensa(JSON.parse(e.data)); } catch (x) { return; } if (Object.hasOwn(TA, m.t)) TA[m.t](m); if (skickade.size) fragat ??= nu_(); if (K.nat.trog) { K.nat = {...K.nat, trog:false}; sand('anslutning', K.nat); } prova(); };
+    w.onmessage = e => { if (w !== ws) return; senast = nu_(); fragat = null; let m; try { m = rensa(JSON.parse(e.data)); } catch (x) { return; } if (Object.hasOwn(TA, m.t)) TA[m.t                   ](m         ); if (skickade.size) fragat ??= nu_(); if (K.nat.trog) { K.nat = {...K.nat, trog:false}; sand('anslutning', K.nat); } prova(); };
     w.onclose = () => { if (w === ws) brutet(); }; w.onerror = () => {};
   }
   function slapp() { const w = ws; ws = null; fragat = null; if (w) { w.onopen = w.onmessage = w.onclose = null; try { w.close(); } catch (e) {} } const bort = [...skickade.values()]; skickade.clear(); for (const f of bort) f.svar({ok:false, kod:'nat'}); if (bort.length && !stangd) sand('nej', 'nat-osaker'); }
@@ -180,7 +266,7 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
   // servern vill inte ha oss: försök inte igen av oss själva
   // en gammal sida laddas om en gång. Hjälper det inte ligger den nya inte ute än
   function laddaOm() { let gjort = true; try { gjort = !!sessionStorage.getItem(LADDAT); sessionStorage.setItem(LADDAT, '1'); } catch (e) {} hejdad('laddaom'); if (!gjort) location.reload(); }
-  function hejdad(kod) { slutat = true; clearTimeout(timer); slapp(); natlage(kod); }
+  function hejdad(kod        ) { slutat = true; clearTimeout(timer); slapp(); natlage(kod); }
   const klocka = setInterval(() => {
     if (ws && nu_() - senast > (ws.readyState === 1 && K.nat.lage === 'pa' ? TYST : OPPNA)) brutet();
     if (fragat != null && K.nat.lage === 'pa') { const s = nu_() - fragat; if (s > DOD) brutet(); else if (s > TROG && !K.nat.trog) { K.nat = {...K.nat, trog:true}; sand('anslutning', K.nat); } } // tyst nät, till exempel vid byte mellan wifi och mobilnät
@@ -189,47 +275,47 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
 
   // ---- läget. S är samma objekt hela partiet, eftersom kartan och ljudet jämför det
   // det webbläsaren minns om den egna platsen
-  function minns(f) { const p = plats(); if (p && p.nyckel === nyckel) try { localStorage.setItem(PLATS, JSON.stringify({...p, ...f(p)})); } catch (e) {} }
+  function minns(f                                          ) { const p = plats(); if (p && p.nyckel === nyckel) try { localStorage.setItem(PLATS, JSON.stringify({...p, ...f(p)})); } catch (e) {} }
   /** mot datorn kommer segerskärmen tillbaka efter en omladdad sida, tills spelaren har stängt den. Med flera människor går tiden, så där visas den bara en gång */
-  const osedd = x => ensam() && (plats() || {}).sedd !== x.tur;
+  const osedd = (x      ) => ensam() && (plats() || {}                        ).sedd !== x.tur;
   const ensam = () => !!K.lage && K.lage.platser.filter(x => x.namn).length === 1;
-  const jagLage = () => (K.lage && K.lage.platser.find(x => x.p === K.jag)) || {};
+  const jagLage = ()                     => (K.lage && K.lage.platser.find(x => x.p === K.jag)) || {};
   // servern skickar bara det beställda målet. Vägen räknas på det spelaren ser, och osedd mark kostar som skog
-  function vagen(a) {
+  function vagen(a                          )         {
     const mal = a.path[0]; if (mal == null || mal === a.i) return []; const p = K.E.findPath(S, K.jag, a.i, mal); if (p) return p;
-    const C = K.E.costs(S, a.i, K.E.blocks(S, K.jag), K.jag); let b = null; // målet visade sig inte gå att nå: hjälten går så nära den kan
+    const C = K.E.costs(S, a.i, K.E.blocks(S, K.jag), K.jag); let b                                = null; // målet visade sig inte gå att nå: hjälten går så nära den kan
     for (let i = 0; i < K.E.N; i++) { if (K.E.cityAt(S, i) || !S.seen[K.jag][i] && i !== a.i) continue; const q = i === a.i ? [] : K.E.pathTo(C, i); if (q && (!b || K.E.dist(i, mal) < K.E.dist(b.i, mal) || K.E.dist(i, mal) === K.E.dist(b.i, mal) && q.length < b.q.length)) b = {i, q}; }
     return b ? b.q : [];
   }
-  const syns = L => { const v = Array(K.E.N).fill(0); for (const i of L) v[i] = 1; return v; };
+  const syns = (L        ) => { const v           = Array(K.E.N).fill(0); for (const i of L) v[i] = 1; return v; };
   const TOMT = () => ({gomda:[], lagda:[], odjur:[], uppTur:0}); // motorns fält som aldrig skickas
-  function satt({vy, rapport}) {
+  function satt({vy, rapport}                                   ) {
     const {map, road, sedd, V, handel, ...rest} = vy; K.jag = vy.jag; K.E = partimotor(M, vy);
     Object.assign(S, rest, {map:[...map], road:[...road].map(Number), seen:vy.players.map((_, p) => p === vy.jag ? [...sedd].map(Number) : []), rng:null, nid:0, log:[], hist:[], relic:-1, patch:[], pmap:[], ...TOMT()});
-    for (const a of S.armies) a.path = a.owner === K.jag ? vagen(a) : []; K.E.guldlas(S, K.jag, handel); K.V = syns(V); K.rapport = rapport; typer();
+    for (const a of S.armies) a.path = a.owner === K.jag ? vagen(a) : []; K.E.guldlas(S, K.jag, handel          ); K.V = syns(V); K.rapport = rapport; typer();
   }
-  function sattEget(e) {
-    Object.assign(S.players[K.jag], {gold:e.gold, heroes:e.heroes}); S.armies = [...S.armies.filter(a => a.owner !== K.jag), ...e.armies].sort((a, b) => a.i - b.i || a.id - b.id);
-    for (const c of e.cities) { const x = S.cities.find(y => y.i === c.i); if (x) Object.assign(x, c); } for (const f of ['fynd', 'upp', 'uppval']) S[f] = e[f];
-    for (const a of S.armies) if (a.owner === K.jag) a.path = vagen(a); K.E.guldlas(S, K.jag, e.handel);
+  function sattEget(e      ) {
+    Object.assign(S.players[K.jag], {gold:e.gold, heroes:e.heroes}); S.armies = [...S.armies.filter(a => a.owner !== K.jag), ...e.armies          ].sort((a, b) => a.i - b.i || a.id - b.id);
+    for (const c of e.cities) { const x = S.cities.find(y => y.i === c.i); if (x) Object.assign(x, c); } for (const f of ['fynd', 'upp', 'uppval']            ) S[f] = e[f]                                  ;
+    for (const a of S.armies) if (a.owner === K.jag) a.path = vagen(a); K.E.guldlas(S, K.jag, e.handel          );
   }
-  function sattSlut({jag, S:x, rapport}) {
+  function sattSlut({jag, S:x, rapport}                       ) {
     const fore = S.players || []; K.jag = jag; K.E = partimotor(M, x);
     Object.assign(S, {v:M.VER, jag:K.jag, brott:x.players.map(() => 0), log:[], patch:[], pmap:[], fynd:[], upp:[], uppval:{}, ...TOMT()}, x, {map:[...x.map], road:[...x.road].map(Number), ask:null, skatt:null, armies:[],
-      seen:x.players.map((_, p) => p === K.jag ? Array(K.E.N).fill(1) : []), cities:x.cities.map(c => ({...c, inc:0, can:[], stock:{}})), players:x.players.map((q, p) => ({gold:0, heroes:[], ...fore[p], ...q, lego:{}}))}); // köpen är över, och de vilda trupperna följer inte med i slutläget
+      seen:x.players.map((_, p) => p === K.jag ? Array(K.E.N).fill(1) : []), cities:x.cities.map(c => ({...c, inc:0, can:[], stock:{}})), players:x.players.map((q, p) => ({gold:0, heroes:[], ...fore[p]      , ...q, lego:{}}))}); // köpen är över, och de vilda trupperna följer inte med i slutläget
     K.V = Array(K.E.N).fill(1); K.rapport = rapport;
   }
   // vem som styr varje furste kan ändras efter vyn, till exempel när en övertagen spelare får tillbaka sin plats i ett pausat parti
   function typer() { if (S.players && K.lage) for (const p of K.lage.platser) if (S.players[p.p]) S.players[p.p].typ = p.typ; }
-  function nyPost(x) {
+  function nyPost(x        ) {
     const forst = !sen; sen = {tur:x.slut ? x.slut.S.turn : x.vy.turn, ...x, marsch:null, strider:{}, rundor:{}, fragor:[], vald:null, given:null, auto:false, valt:undefined}; oppna.clear();
     if (steg === 'order' && !x.slut || forst) { nu = sen; seger = (forst ? !x.slut && osedd(sen) : true) && x.seger || null; nyttLage(); x.slut ? sattSlut(x.slut) : satt(x); if (forst) klarRedo(K); else sand('ny', true); } else sand('forbi');
   }
   function nyttLage() { vill = aktiv = !!jagLage().klar && !jagLage().taget; K.vantarAter = false; S.ask = null; oppna.clear(); }
-  function sattLage(l) { const fore = K.lage; K.lage = {...l, frist:frist(l.kvar)}; if (!!(plats() || {}).ensam !== ensam()) minns(() => ({ensam:ensam()})); /* startskärmen visar vad som går att fortsätta */ if (fore && jagLage().taget === false && (fore.platser.find(x => x.p === K.jag) || {}).taget) vill = false; if (steg === 'order' && nu === sen) typer(); sand('lage', K.lage, fore); }
+  function sattLage(l                    ) { const fore = K.lage; K.lage = {...l, frist:frist(l.kvar)}; if (!!(plats() || {}                        ).ensam !== ensam()) minns(() => ({ensam:ensam()})); /* startskärmen visar vad som går att fortsätta */ if (fore && jagLage().taget === false && (fore.platser.find(x => x.p === K.jag) || {}                      ).taget) vill = false; if (steg === 'order' && nu === sen) typer(); sand('lage', K.lage, fore); }
 
   // ---- det servern skickar
-  const TA = {
+  const TA                                                 = {
     valkommen(m) {
       K.namn = m.namn; K.parti = m.parti; if (m.nyckel) { nyckel = m.nyckel; try { localStorage.setItem(PLATS, JSON.stringify({nyckel, id:m.parti, namn:m.namn})); } catch (e) {} }
       if (sen && !m.parti) { K.glom(); return hejdad('gammalt'); }
@@ -264,7 +350,7 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
       if (forut) { if (sen.valt !== undefined && m.egna.filter(b => b.styr).length > 1) skicka({t:'valj', tur:sen.tur, i:sen.valt}); om(1600); }
     },
     strid(m) {
-      if (!sen || !sen.marsch) return; const i = m.strid.i, g = sen.given; sen.strider[i] = {strid:m.strid, frist:frist(m.kvar), vantar:m.vantar};
+      if (!sen || !sen.marsch) return; const i = m.strid.i, g = sen.given; sen.strider[i] = {strid:m.strid                         , frist:frist(m.kvar), vantar:m.vantar};
       if (sen.auto && m.strid.styr) skicka({t:'auto', tur:sen.tur, i}); // de här två kan ha gått förlorade när förbindelsen bröts
       else if (g && g.varv !== varv && g.m.i === i && g.m.runda === m.strid.round + 1 && m.strid.styr && skicka(g.m)) g.varv = varv;
       sand('strid', i);
@@ -279,7 +365,7 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
 
   // L är frågor från servern. alla: det finns inga andra, så en öppen fråga som inte är med har servern redan avgjort.
   // Samma fråga igen får bara ny tid. Har den fått ett nytt nummer gick tiden ut för den förra, och då byts hela frågan
-  function nyaFragor(L, alla) {
+  function nyaFragor(L         , alla          ) {
     for (const q of L) {
       const id = frageId(q), x = oppna.get(id), k = sen.fragor.findIndex(y => frageId(y) === id);
       if (x && x.nr === q.nr) { x.frist = q.frist; sand('fragan', x); continue; } if (x) { oppna.delete(id); sand('fragan', x); }
@@ -288,9 +374,9 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
     if (alla) for (const [id, x] of [...oppna]) if (!L.some(q => frageId(q) === id)) { oppna.delete(id); sand('fragan', x); }
   }
 
-  const forbi = () => nu !== sen, sida = b => b.sida;
-  const K = {
-    typ:'server', fler:true, jag:null, S, E:null, V:null, rapport:[], namn:null, parti:null, lage:null, rum:null, nat:{lage:'ansluter', lange:false}, vantarAter:false,
+  const forbi = () => nu !== sen, sida = (b                   ) => b.sida;
+  const K                 = {
+    typ:'server', fler:true, jag:null , S, E:null , V:null , rapport:[], namn:null, parti:null, lage:null, rum:null, nat:{lage:'ansluter', lange:false}, vantarAter:false,
     redo:new Promise(r => { klarRedo = r; }),
     get hem() { const c = S.cities.find(x => x.owner === K.jag), a = S.armies.find(x => x.owner === K.jag); return c ? c.i : a ? a.i : (K.E.H >> 1) * K.E.W + (K.E.W >> 1); },
     get jagLage() { return jagLage(); },
@@ -299,16 +385,16 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
     get gavUpp() { return !!nu && nu.auto; }, // spelaren lät själv datorn ta striden, och det går inte att ångra
     sag:m => skicka(m),
     pa(namn, f) { (lyss[namn] ||= []).push(f); },
-    fynd:() => S.fynd || [], uppdrag:() => S.upp || [], uppval:a => (S.uppval || {})[a.hero] || [],
+    fynd:() => S.fynd                           || [], uppdrag:() => S.upp                            || [], uppval:a => (S.uppval || {})[a.hero] || [],
     finns:q => oppna.get(frageId(q)) === q,
     far:() => steg === 'order' && !!K.lage && K.lage.fas === 'order' && !vill && !jagLage().taget,
     har(knapp) {
       if (knapp) { if (skicka({t:'har'})) { aktiv = true; harTur = sen ? sen.tur : 0; K.vantarAter = true; } return; }
       if (ensam()) { if (nu_() - harNar > LIV && skicka({t:'har'})) harNar = nu_(); return; } // servern pausar partiet när den inget har hört på en halvtimme
-      if (sen && steg === 'order' && K.lage.fas === 'order' && !jagLage().taget && harTur !== sen.tur && skicka({t:'har'})) { harTur = sen.tur; aktiv = true; }
+      if (sen && steg === 'order' && K.lage .fas === 'order' && !jagLage().taget && harTur !== sen.tur && skicka({t:'har'})) { harTur = sen.tur; aktiv = true; }
     },
     igen(har) { if (stangd || K.nat.lage === 'pa') return; villHar = !!har; slutat = false; forsok = 0; brutenNar = null; anslut(); },
-    get kanAngra() { return !ensam() && steg === 'order' && vill && !forbi() && !nu.marsch && !jagLage().taget && K.lage.fas === 'order'; },
+    get kanAngra() { return !ensam() && steg === 'order' && vill && !forbi() && !nu.marsch && !jagLage().taget && K.lage .fas === 'order'; },
     /** servern har gått vidare eller frågar något: stå inte kvar i en strid som är slut */
     get bradskar() { return !ensam() && (forbi() || nu.fragor.length > 0); },
 
@@ -320,54 +406,54 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
 
     async marsch() {
       const m = await vanta(() => sen.slut ? null : sen.marsch || undefined); if (!m) return {hopp:true}; steg = 'strid'; missad = !aktiv && !jagLage().taget && !sen.direkt;
-      const armies = m.armeer.map(a => ({...a, path:[]})), cities = S.cities.map(c => ({...c}));
-      for (const h of m.hjaltar) { const L = S.players[h.p].heroes, i = L.findIndex(x => x.id === h.id); if (i < 0) L.push(h); else L[i] = h; }
+      const armies = m.armeer.map(a => ({...a, path:[]})                   ), cities = S.cities.map(c => ({...c}));
+      for (const h of m.hjaltar) { const L = S.players[h.p].heroes, i = L.findIndex(x => x.id === h.id); if (i < 0) L.push(h                     ); else L[i] = h                     ; }
       for (const [i, mark, vag] of m.nytt.rutor) { S.map[i] = mark; S.road[i] = vag; S.seen[K.jag][i] = 1; }
       S.miljo = m.nytt.miljo; // före 'mark', så att kartan och slagfältet får miljön på de nya rutorna
       for (const x of m.nytt.platser) if (!S.sites.some(y => y.i === x.i)) S.sites.push(x);
       K.V = syns(m.V); if (m.nytt.rutor.length) sand('mark', m.nytt.rutor.map(q => q[0]));
-      return {armies, cities, steps:m.steg, V:K.V, clash:m.strider, egna:m.egna, strider:m.egna, efter:armies.flatMap(a => { const q = m.steg.findLast(x => x.a === a.id), i = q ? q.to : a.i; return i == null ? [] : [{...a, i}]; }), fragor:sen.fragor, direkt:sen.direkt || nu_() - sen.nar > 3000};
+      return {armies, cities, steps:m.steg          , V:K.V, clash:m.strider, egna:m.egna                           , strider:m.egna                           , efter:armies.flatMap(a => { const q = m.steg.findLast(x => x.a === a.id), i = q ? q.to : a.i; return i == null ? [] : [{...a, i}]; }), fragor:sen.fragor, direkt:sen.direkt || nu_() - sen.nar  > 3000};
     },
     // valet: null när inget återstår att välja. Tiden är serverns
-    get val() { const m = !forbi() && nu.marsch, L = m ? m.egna.filter(b => b.styr) : []; return L.length > 1 && nu.valt === undefined ? {L, frist:nu.fristVal} : null; },
+    get val() { const m = !forbi() && nu.marsch, L = m ? m.egna.filter(b => b.styr)                            : []; return L.length > 1 && nu.valt === undefined ? {L, frist:nu.fristVal} : null; },
     async valj(i) {
-      const p = nu, sedd = ensam() && p.marsch.egna.length === 1 && !p.marsch.egna[0].styr && Object.values(p.strider)[0]; if (sedd) return p.vald = sedd.strid; // en stadsvakts strid: servern har redan räknat klart, och den spelas upp
+      const p = nu, sedd = ensam() && p.marsch .egna.length === 1 && !p.marsch .egna[0].styr && Object.values(p.strider)[0]; if (sedd) return p.vald = sedd.strid; // en stadsvakts strid: servern har redan räknat klart, och den spelas upp
       if (forbi()) return null; if (K.val) { p.valt = i ?? null; skicka({t:'valj', tur:p.tur, i:i ?? null}); if (i == null) return null; }
-      const styr = p.marsch.egna.some(b => b.styr) || p.valt != null, slut = !styr ? nu_() + (p.direkt ? 700 : 0) : p.fristVal == null ? null : Math.max(nu_(), p.fristVal) + 3000; if (slut != null) om(slut - nu_() + 20);
-      const x = await vanta(() => { if (p !== sen) return null; const L = Object.values(p.strider); if (L.length) return L[0].strid; if (p.synkad && nu_() - p.nar > 1500 && !p.marsch.egna.some(b => b.styr)) return null; return slut != null && nu_() >= slut && K.nat.lage === 'pa' ? null : undefined; }); p.vald = x; return x;
+      const styr = p.marsch .egna.some(b => b.styr) || p.valt != null, slut = !styr ? nu_() + (p.direkt ? 700 : 0) : p.fristVal == null ? null : Math.max(nu_(), p.fristVal) + 3000; if (slut != null) om(slut - nu_() + 20);
+      const x = await vanta(() => { if (p !== sen) return null; const L = Object.values(p.strider); if (L.length) return L[0].strid; if (p.synkad && nu_() - p.nar  > 1500 && !p.marsch .egna.some(b => b.styr)) return null; return slut != null && nu_() >= slut && K.nat.lage === 'pa' ? null : undefined; }); p.vald = x; return x;
     },
     get strid() { const x = nu && nu.vald && nu.strider[nu.vald.i]; return forbi() || !x ? null : x; }, // frist och vantar för striden som visas
     runda(i, ord, magi) {
-      const b = nu.vald, o = {}; if (forbi() || !b) return; for (const x of b.st) if (x.side === sida(b) && x.n > 0 && ord[x.id]) { const {target, to} = ord[x.id]; if (target != null) o[x.id] = {target}; else if (to != null) o[x.id] = {to}; }
-      const m = {t:'strid', tur:nu.tur, i, runda:b.round + 1, ord:o, ...(magi ? {magi:{s:magi.s, ...(magi.t != null ? {t:magi.t} : {})}} : {})}; nu.given = {m, varv:skicka(m) ? varv : -1};
+      const b = nu.vald, o                                                      = {}; if (forbi() || !b) return; for (const x of b.st) if (x.side === sida(b) && x.n > 0 && ord[x.id]) { const {target, to} = ord[x.id]; if (target != null) o[x.id] = {target}; else if (to != null) o[x.id] = {to}; }
+      const m                                      = {t:'strid', tur:nu.tur, i, runda:b.round + 1, ord:o, ...(magi ? {magi:{s:magi.s, ...(magi.t != null ? {t:magi.t} : {})}} : {})}; nu.given = {m, varv:skicka(m) ? varv : -1};
     },
     auto(i) { if (forbi()) return; nu.auto = true; skicka({t:'auto', tur:nu.tur, i}); },
-    finnsRunda:i => !!nu.vald && ((nu.rundor[i] || []).some(m => m.runda > nu.vald.round) || (nu.strider[i] ? nu.strider[i].strid.round > nu.vald.round : nu.synkad && nu_() - nu.nar > 4000 && K.nat.lage === 'pa' && !nu.marsch.egna.some(b => b.i === i && b.styr))), // inte skickad igen efter ett avbrott: striden är slut
+    finnsRunda:i => !!nu.vald && ((nu.rundor[i] || []).some(m => m.runda > nu.vald .round) || (nu.strider[i] ? nu.strider[i].strid.round > nu.vald .round : nu.synkad  && nu_() - nu.nar  > 4000 && K.nat.lage === 'pa' && !nu.marsch .egna.some(b => b.i === i && b.styr))), // inte skickad igen efter ett avbrott: striden är slut
     nastaRunda(i) {
-      const p = nu, b = p.vald, hade = b.styr;
-      return vanta(() => {
+      const p = nu, b = p.vald , hade = b.styr;
+      return vanta(()                       => {
         const L = p.rundor[i] = (p.rundor[i] || []).filter(m => m.runda > b.round), x = p.strider[i];
-        if (L.length) { const m = L.shift(); return {strid:m.strid, h:m.h}; } if (p !== sen) return {borta:true};
+        if (L.length) { const m = L.shift() ; return {strid:m.strid                         , h:m.h                    }; } if (p !== sen) return {borta:true};
         if (x && x.strid.round > b.round) return {strid:x.strid, h:[]}; // rundor som räknades medan förbindelsen var bruten
         if (x && x.strid.round === b.round && x.strid.styr && !hade && !p.auto) { b.styr = true; return {styr:true}; }
-        return !x && p.synkad && nu_() - p.nar > 1500 && K.nat.lage === 'pa' ? {borta:true} : undefined;
+        return !x && p.synkad && nu_() - p.nar  > 1500 && K.nat.lage === 'pa' ? {borta:true} : undefined;
       });
     },
 
     async fragor(bara) {
       const p = nu; if (bara) { const till = nu_() + (p.svarat && nu_() - p.svarat < 600 ? 600 : 0); if (till > nu_()) om(till - nu_() + 20); return vanta(() => p !== sen ? [] : p.fragor.length ? ta() : nu_() >= till ? [] : undefined); }
       return vanta(() => p !== sen ? [] : p.fragor.length ? ta() : undefined);
-      function ta() { const L = p.fragor; p.fragor = []; for (const q of L) oppna.set(frageId(q), q); S.ask = L.filter(q => q.typ === 'kista'); return L; } // S.ask läses av ljudet, som bara känner till kistor
+      function ta() { const L = p.fragor; p.fragor = []; for (const q of L) oppna.set(frageId(q), q); S.ask = L.filter(q => q.typ === 'kista')                        ; return L; } // S.ask läses av ljudet, som bara känner till kistor
     },
     async svara(q, val) {
       const oppen = K.finns(q); if (oppen) oppna.delete(frageId(q)); if (val == null || !oppen || forbi()) return {ok:false}; nu.svarat = nu_();
-      const ok = skicka({t:'svar', tur:nu.tur, h:q.h, nr:q.nr, typ:q.typ, val}); if (!ok) sand('nej', 'nat'); return {ok}; // utan förbindelse kommer frågan tillbaka med marschen
+      const ok = skicka({t:'svar', tur:nu.tur, h:q.h, nr:q.nr, typ:q.typ, val}                                      ); if (!ok) sand('nej', 'nat'); return {ok}; // utan förbindelse kommer frågan tillbaka med marschen
     },
 
     async tur() {
       await vanta(() => forbi() || nu.slut ? true : undefined); nu = sen; steg = 'order'; seger = (!ensam() || osedd(nu)) && nu.seger || null; nyttLage();
       if (nu.slut) { sattSlut(nu.slut); slutat = true; clearTimeout(timer); return {rapport:K.rapport, slut:S.win}; }
-      satt(nu); return {rapport:K.rapport, slut:null};
+      satt(nu                     ); return {rapport:K.rapport, slut:null};
     },
 
     /** utgången av den egna striden förra turen (delat/segerrapport.ts), en gång. segerSedd(): spelaren har stängt den, se osedd */
@@ -378,7 +464,7 @@ function server({nyckel = (plats() || {}).nyckel, motor = flermotor, koppla = u 
     stang() { if (stangd) return; stangd = true; clearInterval(klocka); clearTimeout(timer); clearTimeout(osaker); slapp(); vantare = []; },
   };
   motor().then(m => { M = m; anslut(); }, async e => { // en äldre engine.js ur webbläsarens cache: hämta den nya förbi cachen, annars kan omladdningen ge den gamla igen
-    console.warn(e.message); try { await fetch(document.querySelector('script[src^="engine.js"]')?.src ?? 'engine.js', {cache:'reload'}); } catch (e) {} if (!stangd) laddaOm();
+    console.warn(e.message); try { await fetch(document.querySelector                   ('script[src^="engine.js"]')?.src ?? 'engine.js', {cache:'reload'}); } catch (e) {} if (!stangd) laddaOm();
   });
   return K;
 }
