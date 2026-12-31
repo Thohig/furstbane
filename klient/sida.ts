@@ -297,7 +297,7 @@ async function slutet(k = K, slut = S.win) {
 }
 
 // ---- strider: alla bräden går i takt. stridsvy.js ritar i stil C, bDraw är reserv om bilderna inte går att ladda
-let F: any = null, tempo = 1; const VY = window.Stridsvy; if (VY) VY.ladda().catch(e => console.warn('Stridsbilderna saknas, det enkla brädet används.', e.message));
+let F: any = null, tempo = 1; const VY = window.Stridsvy; if (VY) efterStart(() => VY.ladda().catch(e => console.warn('Stridsbilderna saknas, det enkla brädet används.', e.message)));
 try { tempo = localStorage.getItem(KEY + '-tempo') === '2' ? 2 : 1; } catch (e: any) {}
 let sen = false; // har bilderna dröjt en gång väntar vi inte igen, men byter till den nya vyn när de väl är framme
 // miljön på rutan där striden står: slagfältet, hindren och kullarna följer den. Bilderna hämtas när striden är känd, och dröjer de mer än fyra sekunder visas dagens fält
@@ -667,7 +667,7 @@ function start(old: any) {
   $('s2').onclick = () => flerspel.nytt(); $('s3').onclick = () => { help(true); poster(); };
   return new Promise<any>((r: any) => { $('s1').onclick = () => { $('start').hidden = true; r(); }; });
 }
-const open = (k: any, mala?: any) => { if (K) K.stang(); rivStrid(); stangDialog(); stangSeger(); Handel.nytt(); K = k; ({S, E, jag} = k); ({W, H, N} = E); report = k.rapport; anim = null; if (k.fler) folj(k); $('bClock').hidden = medandra(); (document.body.dataset as any).fler = +medandra(); natRita(); fit(); cam.s = startS(); if (!malad()) drawTerr(); startPlan(); const h = E.heroes(S, jag)[0], i = h ? h.i : K.hem; karta.till(i, true); if (malad()) mala ? MK.oppna(S, jag, i) : MK.hamta().catch(() => {}); slinga(k); return h; };
+const open = (k: any, mala?: any) => { if (K) K.stang(); rivStrid(); stangDialog(); stangSeger(); Handel.nytt(); K = k; ({S, E, jag} = k); ({W, H, N} = E); report = k.rapport; anim = null; if (k.fler) folj(k); $('bClock').hidden = medandra(); (document.body.dataset as any).fler = +medandra(); natRita(); fit(); cam.s = startS(); if (!malad()) drawTerr(); startPlan(); const h = E.heroes(S, jag)[0], i = h ? h.i : K.hem; karta.till(i, true); if (malad()) mala ? MK.oppna(S, jag, i) : efterStart(() => MK.hamta().catch(() => {})); slinga(k); return h; };
 async function begin(d: any) {
   if (d) open(Koppling.lokal({S:d.S, rapport:d.report || [], jag:d.jag || 0}), true);
   if (!S || K.fler) { open(Koppling.lokal({S:Engine.newGame((Date.now() % 2147483647) | 0)})); K.glom(); } // bara en bakgrund till startskärmen

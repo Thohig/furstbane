@@ -30,7 +30,7 @@ function bygg(rot: HTMLElement, val: { mapp?: string; lugn?: boolean } = {}): St
   q('h1')!.after(m);
   const duk = bild.querySelector('canvas')!, g = duk.getContext('2d')!, IM: { [k: string]: HTMLImageElement } = Object.fromEntries(LAGER.map(l => [l[0], bild.querySelector(`[data-l="${l[0]}"]`)!]));
   // figurer, bord och sken tonas in tillsammans när alla lager är hämtade och uppackade, så att inget sken syns utan sin figur
-  const kvar = new Set(Object.values(IM)), packad = (i: HTMLImageElement) => { kvar.delete(i); if (!kvar.size) bild.classList.add('fv-klar'); };
+  const kvar = new Set(Object.values(IM)), alla = new Set(bild.querySelectorAll('img')), packad = (i: HTMLImageElement) => { kvar.delete(i); if (!kvar.size) bild.classList.add('fv-klar'); alla.delete(i); if (!alla.size) window.efterStart?.klar(); };
   // saknas en bildfil göms bilden, och skenet som hör till den ritas inte
   bild.querySelectorAll('img').forEach(i => { i.onerror = () => { i.style.visibility = 'hidden'; packad(i); if (!ram && !rot.hidden) rita(20); }; i.onload = () => { i.style.visibility = ''; Promise.race([i.decode().catch(() => 0), new Promise(r => setTimeout(r, 1500))]).then(() => packad(i)); if (!ram && !rot.hidden) rita(20); }; });
   const syns = (k: string) => IM[k].complete && IM[k].naturalWidth > 0;

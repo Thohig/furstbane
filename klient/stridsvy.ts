@@ -15,7 +15,7 @@ declare var Stridsvy: {
 const B = 1600, H = 900, TUSCH = '#17100f', TAU = 6.28319, E = (): any => window.Engine, ord = (k: string, d?: Textdata) => window.Sprak.t(k, d);
 const kl = (x: number, a: any, b: any) => x < a ? a : x > b ? b : x, mix = (a: any, b: any, t: any) => a + (b - a) * t, ss = (a: any, b: any, t: any) => { t = kl((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const duk = (w: number, h: any) => { const c = document.createElement('canvas'); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0); return c; };
-const bild = (u: any) => new Promise((r, x) => { const i = new Image(), t = setTimeout(() => x(new Error('Bilden dröjer: ' + u)), 6000); i.onload = () => { clearTimeout(t); r(i); }; i.onerror = () => { clearTimeout(t); x(new Error('Bilden saknas: ' + u)); }; i.src = u; });
+const bild = (u: any) => new Promise((r, x) => { const i = new Image(), t = setTimeout(() => x(new Error('Bilden dröjer: ' + u)), 60000); i.onload = () => { clearTimeout(t); r(i); }; i.onerror = () => { clearTimeout(t); x(new Error('Bilden saknas: ' + u)); }; i.src = u; });
 
 // ---- trupper: [högst antal figurer, skala, höjd i meter]
 const TY: { [nyckel: string]: any } = {milis:[5, .70, 1.95], bage:[4, .70, 1.95], svard:[4, .70, 2.05], prast:[3, .72, 2.1], riddare:[2, .70, 2.55], gruv:[5, .80, 1.45], armb:[4, .80, 1.45], dvarg:[4, .82, 1.6], bjorn:[2, .68, 2.55], golem:[2, .84, 2.1],

@@ -66,7 +66,7 @@ B.city3 = [['#6b4426', 'M38 40h24l4 54q-16 6-32 0z'], ['#8a6240', 'M38 40h12l-2 
 const pc: { [d: string]: Path2D } = {}, P = (d: string) => pc[d] || (pc[d] = new Path2D(d));
 // Målade figurer från Blender: [bildens storlek mot figurens höjd, fotpunktens läge i bilden]. Finns ingen bild ritas vektorfiguren.
 const PIC: { [namn: string]: [storlek: number, fot: number] } = {svard:[1.5, .86], skelett:[1.5, .86], riddare:[1.55, .835], city0:[1.3, .93]}, CI: { [farg: string]: number } = {'#e0423a':0, '#3a8bf0':1, '#a066e6':2, '#19b39c':3, '#b8ad9c':4}, IM: { [fil: string]: HTMLImageElement & { ok?: 1 } } = {};
-for (const n in PIC) for (const c of n === 'city0' ? [0, 4] : [0, 1, 2, 3, 4]) { const i: HTMLImageElement & { ok?: 1 } = IM[n + c] = new Image(); i.onload = () => { i.ok = 1; dispatchEvent(new Event('spritar')); }; i.src = `img/${n}-${c}.webp`; }
+for (const n in PIC) for (const c of n === 'city0' ? [0, 4] : [0, 1, 2, 3, 4]) { const i: HTMLImageElement & { ok?: 1 } = IM[n + c] = new Image(); i.onload = () => { i.ok = 1; dispatchEvent(new Event('spritar')); }; efterStart(() => { i.src = `img/${n}-${c}.webp`; }); }
 // x = mitten, y = fötterna, s = höjd
 window.sprite = function (g: Rita, name: string, x: number, y: number, s: number, col: string[], flip?: unknown, plain?: unknown) {
   const nm = name === 'city' ? 'city0' : name, im = window.sprite.paint !== false && PIC[nm] && IM[nm + CI[col[0]]];

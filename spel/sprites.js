@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/sprites.ts. Ändra inte här. 1e7018976104c279 */ // Figurer som vektorbanor i en ruta på 100x100, fötterna vid y=96. 'c' och 'd' är ägarens färg och skugga.
+/* Byggd av bygg.mjs från klient/sprites.ts. Ändra inte här. aa90ac87147a1d96 */ // Figurer som vektorbanor i en ruta på 100x100, fötterna vid y=96. 'c' och 'd' är ägarens färg och skugga.
 /** En bana i en figur: färgen och formen. 'c' och 'd' är ägarens färg och skugga */
                                         ;
 /** x är mitten, y fötterna och s höjden. paint: false ritar vektorfiguren även när det finns en bild */
@@ -66,7 +66,7 @@ B.city3 = [['#6b4426', 'M38 40h24l4 54q-16 6-32 0z'], ['#8a6240', 'M38 40h12l-2 
 const pc                          = {}, P = (d        ) => pc[d] || (pc[d] = new Path2D(d));
 // Målade figurer från Blender: [bildens storlek mot figurens höjd, fotpunktens läge i bilden]. Finns ingen bild ritas vektorfiguren.
 const PIC                                                     = {svard:[1.5, .86], skelett:[1.5, .86], riddare:[1.55, .835], city0:[1.3, .93]}, CI                             = {'#e0423a':0, '#3a8bf0':1, '#a066e6':2, '#19b39c':3, '#b8ad9c':4}, IM                                                   = {};
-for (const n in PIC) for (const c of n === 'city0' ? [0, 4] : [0, 1, 2, 3, 4]) { const i                                = IM[n + c] = new Image(); i.onload = () => { i.ok = 1; dispatchEvent(new Event('spritar')); }; i.src = `img/${n}-${c}.webp`; }
+for (const n in PIC) for (const c of n === 'city0' ? [0, 4] : [0, 1, 2, 3, 4]) { const i                                = IM[n + c] = new Image(); i.onload = () => { i.ok = 1; dispatchEvent(new Event('spritar')); }; efterStart(() => { i.src = `img/${n}-${c}.webp`; }); }
 // x = mitten, y = fötterna, s = höjd
 window.sprite = function (g      , name        , x        , y        , s        , col          , flip          , plain          ) {
   const nm = name === 'city' ? 'city0' : name, im = window.sprite.paint !== false && PIC[nm] && IM[nm + CI[col[0]]];

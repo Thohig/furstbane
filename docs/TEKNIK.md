@@ -118,7 +118,7 @@ Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan f
 
 ## Sidan
 
-`spel/index.html` laddar vanliga skript i ordning. Det finns inget ramverk. Klienten är skriven i TypeScript: ett skript som börjar med `/* Byggd av bygg.mjs från klient/...` ändras i `klient/` och byggs med `node bygg.mjs`. Sidans eget skript, som binder ihop de andra, är `klient/sida.ts`. Texterna och bildernas mått är data och ändras direkt i `spel/`. Se [`klient/LAS-MIG.md`](../klient/LAS-MIG.md).
+`spel/index.html` laddar vanliga skript i ordning. Det finns inget ramverk. Klienten är skriven i TypeScript: ett skript som börjar med `/* Byggd av bygg.mjs från klient/...` ändras i `klient/` och byggs med `node bygg.mjs`. Sidans eget skript, som binder ihop de andra, är `klient/sida.ts`. Texterna och bildernas mått är data och ändras direkt i `spel/`. Bilder som inte behövs på startskärmen hämtas genom `efterStart` (`klient/efterstart.ts`), så att startbilden kommer först. Se [`klient/LAS-MIG.md`](../klient/LAS-MIG.md).
 
 | Del | Filer |
 | --- | --- |

@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/foremalbild.ts. Ändra inte här. 0b9ed5c826bc9985 */ // De tecknade bilderna till föremålen, karavanen, odjurets spår och uppdragens märken. Laddas efter foremalvy.js och tar över dess ritfunktioner.
+/* Byggd av bygg.mjs från klient/foremalbild.ts. Ändra inte här. a13399a90cb5b4b1 */ // De tecknade bilderna till föremålen, karavanen, odjurets spår och uppdragens märken. Laddas efter foremalvy.js och tar över dess ritfunktioner.
 // Bilderna ligger i foremal/ och görs av arbete/foremal-bilder (se INFOR.md där). Går en bild inte att hämta används den enkla formen i foremalvy.js.
 
 ((root                   ) => {
@@ -10,7 +10,7 @@ const KARAVAN = {"w": 420, "h": 264, "n": 7, "ax": 209.5, "ay": 200.64, "ppu": 1
 const varm = (b      ) => { const c = document.createElement('canvas'), g = c.getContext('2d') ; c.width = b.width; c.height = b.height; g.drawImage(b, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f7e8d2'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); return c; };
 for (const n in {foremal:1, karavan:1, spar:1, marken:1}) {
   const b = new Image(), klar = (ok         ) => { B[n] = ok ? n === 'karavan' ? varm(b) : b : null; if (n === 'foremal') { const k = [...vantar]; vantar.clear(); for (const [c, a] of k) F.symbol(c, ...a); } root.dispatchEvent(new Event('foremalbild')); };
-  b.onload = () => klar(true); b.onerror = () => { console.warn('Saknar bilden foremal/' + n); klar(false); }; b.src = `foremal/${n}.webp`;
+  b.onload = () => klar(true); b.onerror = () => { console.warn('Saknar bilden foremal/' + n); klar(false); }; const hamta = () => { b.src = `foremal/${n}.webp`; }; if (root.efterStart) root.efterStart(hamta); else hamta();
 }
 // medan en bild hämtas ritas ingenting, och händelsen foremalbild säger till när den är klar
 F.symbol = (c, id, px = 40) => {

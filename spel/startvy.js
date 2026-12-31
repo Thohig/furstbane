@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/startvy.ts. Ändra inte här. 197b9a84ae212f54 */ // Startskärmen "Fyra riken": bilden i lager, som flyttas om i stående format, och lugn rörelse ritad med kod.
+/* Byggd av bygg.mjs från klient/startvy.ts. Ändra inte här. fdf4832db4088554 */ // Startskärmen "Fyra riken": bilden i lager, som flyttas om i stående format, och lugn rörelse ritad med kod.
 //   const vy = Startvy.bygg(document.getElementById('start'), {mapp:'img/start/'});
 // Elementet ska innehålla rubriken, #s1 (fortsätt), #s2 (nytt) och #s3 (regler). Vyn följer elementets hidden: dold = ingen rörelse, inga bilder hämtas.
 // Varje val skickas som händelsen 'startval' på elementet, detail.val = 'fortsatt', 'nytt' eller 'regler'. Texterna sköts utanför.
@@ -30,7 +30,7 @@ function bygg(rot             , val                                    = {})    
   q('h1') .after(m);
   const duk = bild.querySelector('canvas') , g = duk.getContext('2d') , IM                                    = Object.fromEntries(LAGER.map(l => [l[0], bild.querySelector(`[data-l="${l[0]}"]`) ]));
   // figurer, bord och sken tonas in tillsammans när alla lager är hämtade och uppackade, så att inget sken syns utan sin figur
-  const kvar = new Set(Object.values(IM)), packad = (i                  ) => { kvar.delete(i); if (!kvar.size) bild.classList.add('fv-klar'); };
+  const kvar = new Set(Object.values(IM)), alla = new Set(bild.querySelectorAll('img')), packad = (i                  ) => { kvar.delete(i); if (!kvar.size) bild.classList.add('fv-klar'); alla.delete(i); if (!alla.size) window.efterStart?.klar(); };
   // saknas en bildfil göms bilden, och skenet som hör till den ritas inte
   bild.querySelectorAll('img').forEach(i => { i.onerror = () => { i.style.visibility = 'hidden'; packad(i); if (!ram && !rot.hidden) rita(20); }; i.onload = () => { i.style.visibility = ''; Promise.race([i.decode().catch(() => 0), new Promise(r => setTimeout(r, 1500))]).then(() => packad(i)); if (!ram && !rot.hidden) rita(20); }; });
   const syns = (k        ) => IM[k].complete && IM[k].naturalWidth > 0;
