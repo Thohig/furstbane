@@ -16,7 +16,7 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 ## Regler för koden
 
 - **Motorn finns på ett ställe,** `motor/engine.ts`. `spel/engine.js`, `motor/bygge/engine.mjs` och `delat/par.ts` byggs ur den: kör `node bygg.mjs` efter varje ändring och ändra aldrig de tre för hand. `node bygg.mjs kolla` säger ifrån om något inte stämmer, och körs även i utläggningen.
-- **Klienten flyttas till TypeScript** en fil i taget. Ett skript i `spel/` som börjar med `/* Byggd av bygg.mjs från klient/...` ändras i `klient/`, aldrig i `spel/`. Se `klient/LAS-MIG.md`.
+- **Klienten är skriven i TypeScript** i `klient/`. Ett skript i `spel/` som börjar med `/* Byggd av bygg.mjs från klient/...` ändras i `klient/`, aldrig i `spel/`. Se `klient/LAS-MIG.md`.
 - **Motorn är ren.** Den känner inte till sidan. Samma frö och samma order ska alltid ge samma parti. Använd aldrig `Math.random` eller klockan i den.
 - **Flera spelare.** Ny kod får inte utgå från att människan är spelare 0. Motorn skickar händelser med data, aldrig färdiga texter. En spelare får aldrig se dold information, till exempel frö eller motståndarens mana. Relikens plats och stadsbytena (`S.relic` och `S.hist`) får visas först när partiet är slut.
 - **Två språk.** Skriv aldrig text direkt i koden. Lägg den i `spel/texter-sv.js` och `spel/texter-en.js` och kör `node spel/kolla.js spel`, som ska svara "Rent". Språket följer webbläsaren. Bilder får inte innehålla text.
@@ -31,16 +31,16 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 - **Miljöernas regler** finns i både `klient/miljo.ts` och `delat/miljo.ts`. Ändra dem ihop, inget prov jämför dem. Alla miljöer finns inte på varje karta: varje parti får ett urval som är lika för alla spelare.
 - **Enheter i ordning:** dator, iPad, telefon. Telefonens prestanda får inte hindra grafiken på dator. Den målade kartan kräver WebGL 2.
 - Skriv aldrig `//`-kommentarer mitt i långa rader.
-- Panelernas stil ligger i `spel/kant.css`, och måtten i `zoner` i `index.html` måste ändras ihop med den.
-- **Nycklarna i webbläsaren** får inte bytas utan att det sparade flyttas med: `baner-relik-3` i `index.html` (tempo och kartans utseende) och `baner-relik-5` i `koppling.js` (partier från det gamla ensamspelet, som ska gå att spela klart).
+- Panelernas stil ligger i `spel/kant.css`, och måtten i `zoner` i `klient/sida.ts` måste ändras ihop med den.
+- **Nycklarna i webbläsaren** får inte bytas utan att det sparade flyttas med: `baner-relik-3` i `klient/sida.ts` (tempo och kartans utseende) och `baner-relik-5` i `koppling.js` (partier från det gamla ensamspelet, som ska gå att spela klart).
 
 ## Mappar
 
 | Mapp | Innehåll |
 | --- | --- |
 | `docs/` | `TEKNIK.md` och listan över all dokumentation |
-| `spel/` | Spelet. `engine.js` är reglerna, byggd ur `motor/`, `index.html` klienten, `stridsvy.js` striden, `kartvy.js` och `varldskarta.js` kartan, `startvy.js` och `slutvy.js` start och slut, `ljud.js` ljudet |
-| `klient/` | Källan till de av sidans skript som är flyttade till TypeScript, se `klient/LAS-MIG.md` |
+| `spel/` | Spelet. `engine.js` är reglerna, byggd ur `motor/`, `index.html` sidan, `sida.js` dess eget skript, `stridsvy.js` striden, `kartvy.js` och `varldskarta.js` kartan, `startvy.js` och `slutvy.js` start och slut, `ljud.js` ljudet |
+| `klient/` | Källan till sidans skript i TypeScript, se `klient/LAS-MIG.md` |
 | `server/`, `delat/`, `prov/` | Spelets server, det den delar med klienten och proven. Servern bestämmer allt, klienten får bara sin egen vy |
 | `motor/` | Motorn i TypeScript, den enda källan för reglerna på sidan och på servern. Så ändras och provas den: `motor/LAS-MIG.md` |
 | `bygg.mjs` | Bygger allt som är härlett ur motorn och ur `klient/`, och med `sida` och `paket` även det som läggs ut |

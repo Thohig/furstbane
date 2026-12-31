@@ -118,7 +118,7 @@ Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan f
 
 ## Sidan
 
-`spel/index.html` laddar vanliga skript i ordning. Det finns inget ramverk. Klienten flyttas till TypeScript en fil i taget: ett skript som börjar med `/* Byggd av bygg.mjs från klient/...` ändras i `klient/` och byggs med `node bygg.mjs`, de andra ändras direkt i `spel/`. Se [`klient/LAS-MIG.md`](../klient/LAS-MIG.md).
+`spel/index.html` laddar vanliga skript i ordning. Det finns inget ramverk. Klienten är skriven i TypeScript: ett skript som börjar med `/* Byggd av bygg.mjs från klient/...` ändras i `klient/` och byggs med `node bygg.mjs`. Sidans eget skript, som binder ihop de andra, är `klient/sida.ts`. Texterna och bildernas mått är data och ändras direkt i `spel/`. Se [`klient/LAS-MIG.md`](../klient/LAS-MIG.md).
 
 | Del | Filer |
 | --- | --- |
@@ -240,7 +240,7 @@ Var annat ändras:
 
 | Ändring | Var, utöver det som ändras |
 | --- | --- |
-| Bara utseende | `spel/`, eller `klient/` för de skript som byggs därifrån. Panelernas mått står både i `spel/kant.css` och i `zoner` i `spel/index.html` |
+| Bara utseende | `spel/`, eller `klient/` för de skript som byggs därifrån. Panelernas mått står både i `spel/kant.css` och i `zoner` i `klient/sida.ts` |
 | En ny order | `Loggorder` i `motor/typer.ts`, motorn, `delat/protokoll.ts`, `delat/order.ts`, båda sorterna av koppling i `spel/koppling.js` och panelen |
 | Något nytt som spelaren ska se | motorn, `delat/protokoll.ts` och `delat/vy.ts`, och ett prov att det inte läcker |
 | Något nytt som ändrar partiet utifrån | genom `gor()` i `server/parti.ts`, annars går partiet inte att spela upp |

@@ -1,8 +1,8 @@
 # Klienten i TypeScript
 
-Här ligger källan till de av sidans skript som är flyttade till TypeScript. `node bygg.mjs` stryker typerna och skriver ett vanligt skript i `spel/` för varje fil. Sidan, utläggningen och proven använder filerna i `spel/` precis som förut.
+Här ligger källan till sidans skript. `node bygg.mjs` stryker typerna och skriver ett vanligt skript i `spel/` för varje fil. Sidan, utläggningen och proven använder filerna i `spel/` precis som förut.
 
-**Flytten pågår.** Alla fristående skript är flyttade. Kvar är skriptet i `spel/index.html`. Ett skript i `spel/` som börjar med `/* Byggd av bygg.mjs från klient/...` ändras här. De andra ändras direkt i `spel/` tills de är flyttade.
+**Alla skript är flyttade.** Det som låg inuti `spel/index.html` är nu `sida.ts`, och sidan laddar `sida.js` sist. Ett skript i `spel/` som börjar med `/* Byggd av bygg.mjs från klient/...` ändras här.
 
 ## Ändra
 
@@ -27,6 +27,6 @@ Här ligger källan till de av sidans skript som är flyttade till TypeScript. `
 4. Sök efter verktyg som läser skriptet som text (`verktyg/sida/pages.js`, `koncept/panelikoner.py`). Där en typ har stått blir det mellanslag kvar, så mönster ska ha `\s*` före likhetstecknet. `node verktyg/sida/pages.js <tillfällig mapp>` ska ge samma `pages.txt` som före flytten.
 5. `node prova.mjs`.
 
-`noUnusedLocals` är avstängt i `tsconfig.json` tills allt är flyttat, eftersom den gamla koden har några namn som inte används.
+`noUnusedLocals` är avstängt i `tsconfig.json`, eftersom den flyttade koden har några namn som inte används. Slå på det när de är borttagna, i en egen commit.
 
-**Löst typat:** `kartvy.ts`, `stridsvy.ts`, `nyborjare.ts`, `varldskarta.ts` och `slutvy.ts` har `any` på många ställen, mest för stridens läge, höjdfältet och WebGL. Där fångar kompilatorn färre fel än i de andra filerna. Byt `any` mot riktiga typer när en del ändå ändras, eller i egna commits.
+**Löst typat:** `sida.ts`, `kartvy.ts`, `stridsvy.ts`, `nyborjare.ts`, `varldskarta.ts` och `slutvy.ts` har `any` på många ställen, mest för stridens läge, höjdfältet och WebGL. Där fångar kompilatorn färre fel än i de andra filerna. Byt `any` mot riktiga typer när en del ändå ändras, eller i egna commits.

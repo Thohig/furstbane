@@ -21,7 +21,9 @@ function skillnad(a, b, vag = '') {
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const s = skillnad(a[k], b[k], `${vag}/${k}`); if (s) return s; }
   return null;
 }
-const gammal = n => { try { return execFileSync('git', ['show', `${fore}:spel/${n}.js`], { cwd: ROT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 }); } catch { return null; } };
+const visa = fil => { try { return execFileSync('git', ['show', `${fore}:spel/${fil}`], { cwd: ROT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 }); } catch { return null; } };
+/** sidans eget skript låg i index.html innan det blev sida.js */
+const gammal = n => visa(n + '.js') ?? (n === 'sida' ? /<script>\n([\s\S]*?)<\/script><\/body>/.exec(visa('index.html') ?? '')?.[1] ?? null : null);
 let fel = 0, antal = 0;
 for (const n of namn.length ? namn : readdirSync(join(ROT, 'klient')).filter(f => f.endsWith('.ts') && !f.endsWith('.d.ts')).map(f => f.slice(0, -3))) {
   const a = gammal(n); if (a === null) { console.log(`${n}: ny, fanns inte i ${fore}`); continue; }

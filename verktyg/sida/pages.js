@@ -4,10 +4,10 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const HAR = __dirname, ROT = path.resolve(HAR, '../..'), SPEL = ROT + '/spel/', TILL = path.resolve(process.argv[2] || HAR), UT = TILL + '/pages/';
 const las = f => fs.readFileSync(SPEL + f, 'utf8'), orsak = new Map(), med = (f, varfor) => { if (!orsak.has(f)) orsak.set(f, varfor); };
-// 1. sidan, och allt den laddar med src och href
-med('index.html', 'sidan'); const sida = las('index.html');
-for (const m of sida.matchAll(/<(?:script|link|img)[^>]*?\b(?:src|href)="([^"$]+)"/g)) if (!/^(https?:|data:|\/\/)/.test(m[1])) med(m[1], 'index.html');
-for (const m of sida.matchAll(/\.src = '([^']+)'/g)) med(m[1], 'index.html');
+// 1. sidan och dess eget skript, och allt de laddar med src och href
+med('index.html', 'sidan'); const sida = las('index.html') + las('sida.js');
+for (const m of sida.matchAll(/<(?:script|link|img)[^>]*?\b(?:src|href)="([^"$]+)"/g)) if (!/^(https?:|data:|\/\/)/.test(m[1])) med(m[1], 'index.html och sida.js');
+for (const m of sida.matchAll(/\.src = '([^']+)'/g)) med(m[1], 'sida.js');
 // det som stilmallarna hämtar (typsnitt), och typsnittens licenser, som måste följa med
 for (const f of [...orsak.keys()].filter(f => f.endsWith('.css'))) for (const m of las(f).matchAll(/url\(["']?([^"')]+)["']?\)/g)) if (!/^(https?:|data:|\/\/)/.test(m[1])) med(path.posix.join(path.posix.dirname(f), m[1]), f);
 for (const d of new Set([...orsak.keys()].filter(f => /\.woff2?$/.test(f)).map(f => path.posix.dirname(f)))) for (const x of fs.readdirSync(SPEL + d)) if (/^(OFL|LICEN[SC]E)/i.test(x)) med(d + '/' + x, 'licens');

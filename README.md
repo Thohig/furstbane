@@ -22,7 +22,7 @@ python3 -m http.server 8000 --directory spel
 | Mapp | Innehåll |
 | --- | --- |
 | `docs/` | [Hur delarna hänger ihop](docs/TEKNIK.md) och en [lista över all dokumentation](docs/README.md) |
-| `spel/` | Spelet. `engine.js` är reglerna, utan koppling till sidan, och byggs ur `motor/`. `index.html` är klienten |
+| `spel/` | Spelet. `engine.js` är reglerna, utan koppling till sidan, och byggs ur `motor/`. `index.html` och `sida.js` är klienten, vars skript byggs ur `klient/` |
 | `klient/` | Källan till de av sidans skript som är flyttade till TypeScript. `node bygg.mjs` bygger dem till `spel/` |
 | `server/`, `delat/` | Spelets server och det den delar med klienten. Node 22 kör TypeScript som det är, utan byggsteg och utan paket |
 | `motor/` | Regelmotorn i TypeScript, den enda källan för reglerna. `node bygg.mjs` bygger `spel/engine.js` och serverns motor ur den |
