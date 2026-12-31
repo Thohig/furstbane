@@ -88,8 +88,8 @@ export async function korAlla(jobb, { max, maxWebb, kora, minneNu = () => Infini
   fall = fall.sort((a, b) => a.p.sek - b.p.sek); if (fall.length && !stopp()) sag(`\nKör om ${fall.length} som föll, ett i taget`);
   for (const { p, r } of fall) {
     if (stopp()) break;
-    const t = Date.now(); nu.set(p, t); const r2 = await kora(p, true), hogt = hogtNu(); nu.delete(p); const sek = Math.round((Date.now() - t) / 1000); if (stopp()) break;
-    const hur = r2.hur === 'fel' ? 'föll två gånger' : r2.hur === 'rätt' ? 'föll under belastning' : 'gick inte';
+    const t = Date.now(); nu.set(p, t); const r2 = await kora(p, true); nu.delete(p); const sek = Math.round((Date.now() - t) / 1000); if (stopp()) break;
+    const hur = r2.hur === 'fel' ? 'föll två gånger' : r2.hur === 'rätt' ? 'föll under belastning' : 'gick inte', hogt = r2.hur === 'fel' ? hogtNu() : '';
     svar.push({ namn: p.namn, hur, varfor: hur === 'föll under belastning' ? r.varfor : r2.varfor, sek, hogt }); sag(`${(hur === 'föll två gånger' ? 'FEL' : hur === 'gick inte' ? 'INTE' : 'last').padEnd(6)} ${p.namn.padEnd(34)} ${String(sek).padStart(4)} s  ${hur}${hogt ? `. ${hogt}` : ''}`);
   }
   clearInterval(klocka); return svar;

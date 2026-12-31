@@ -7,8 +7,8 @@ process.on('exit', () => { for (const b of igang) b.kill('SIGKILL'); });
 // mappen med serverns kod: vald med --server, annars den som ligger bredvid spelets mapp. null om versionen inte har någon
 const serverkod = (mapp, vald) => [vald, path.dirname(mapp), mapp].filter(Boolean).find(m => fs.existsSync(path.join(m, 'server/index.ts')) && fs.existsSync(path.join(m, 'delat/motor.ts'))) || null;
 
-async function starta(rot, vilken) {
-  const b = fork(path.join(__dirname, 'flerserver.mjs'), [path.resolve(rot), vilken], {stdio:['ignore', 'ignore', 'pipe', 'ipc'], execArgv:process.features.typescript ? ['--no-warnings'] : ['--no-warnings', '--experimental-strip-types']}), vantar = new Map(); let nr = 0, fel = '', dod = null, klar; igang.add(b);
+async function starta(rot, vilken, omslag) {
+  const b = fork(path.join(__dirname, 'flerserver.mjs'), [path.resolve(rot), vilken, ...(omslag ? [omslag] : [])], {stdio:['ignore', 'ignore', 'pipe', 'ipc'], execArgv:process.features.typescript ? ['--no-warnings'] : ['--no-warnings', '--experimental-strip-types']}), vantar = new Map(); let nr = 0, fel = '', dod = null, klar; igang.add(b);
   b.stderr.on('data', d => { fel = (fel + d).slice(-2000); }); const forst = new Promise((ok, nej) => { klar = {ok, nej}; });
   const slut = t => { if (dod) return; dod = new Error(t); igang.delete(b); klar.nej(dod); for (const v of vantar.values()) v.nej(dod); vantar.clear(); };
   b.on('message', m => { if (m.nr) { const v = vantar.get(m.nr); vantar.delete(m.nr); if (v) m.fel ? v.nej(new Error('den lokala servern: ' + m.fel.split('\n')[0])) : v.ok(m.svar); } else if (m.klar) klar.ok(m); else klar.nej(new Error('den lokala servern: ' + String(m.fel).split('\n')[0])); });

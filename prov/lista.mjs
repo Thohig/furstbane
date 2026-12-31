@@ -56,6 +56,8 @@ const webb = [
   w('hela', 'tva', '', '', 420, { miljo: { KORT: '1' }, karnor: 3, minne: 1500 }), w('hela', 'tvadator', '', '', 300, { miljo: { TILL: '9' }, karnor: 3, minne: 1500 }), w('hela', 'tre', '', '', 300, { miljo: { TILL: '8' }, karnor: 3, minne: 1800 }),
   { ...w('jag', 'spel', '', '', 90), namn: 'webb-jag-dator', kor: ['python', 'prov/webb/jag.py', 'spel', 'dator', 'sv'], sek: 200, kvitto: /RÄTT SPELARE/ },
   { ...w('jag', 'spel', '', '', 90), namn: 'webb-jag-telefon', kor: ['python', 'prov/webb/jag.py', 'spel', 'telefon', 'en'], sek: 200, kvitto: /RÄTT SPELARE/ },
+  // felsökningsläget startar sin egen server och sida
+  ...[['strid', 40], ['flera', 30], ['insyn', 20], ['skarm', 60], ['webbparti', 30]].map(([p, sek]) => w('felsok', p, '', '', sek)),
   // det som läggs ut: sidan byggd som i flödet, mot den packade servern. I alla tre webbläsarna
   ...['chromium', 'firefox', 'webkit'].map(wl => w('sidan', '', '', '', 60, { wl, namn: `webb-sidan-${wl}`, kraver: ['playwright', wl, 'openssl'] })),
   // det viktigaste även i Firefox och WebKit
@@ -99,6 +101,7 @@ export const PROV = [
   { namn: 'ut-paket', grupp: 'utlaggning', sek: 420, karnor: 2, minne: 700, kor: ['sh', 'deploy/testa-paket.sh'], kvitto: /ALLT OK/ },
 
   { namn: 'verktyg-prova', grupp: 'verktyg', sek: 15, snabb: true, kor: [...TEST, 'prov/verktyg/prova.prov.mjs'] },
+  { namn: 'verktyg-felsok', grupp: 'verktyg', sek: 25, karnor: 2, kor: [...TEST, 'prov/verktyg/felsok.prov.mjs'] },
   { namn: 'verktyg-lagg-ut', grupp: 'verktyg', sek: 60, kor: [...TEST, 'prov/verktyg/lagg-ut.prov.mjs'] },
 
   ...webb, ...lika,
@@ -118,9 +121,11 @@ export const REGLER = [
   // [filer, prov, varför]
   [/^(rapporter|artefakter|blender|koncept)\/|^LICENSE$|^\.gitignore$|\.md$/, [], 'text och bildverkstad: inget av det körs'],
   [/^motor\/prov\//, ['motor'], 'motorns egna prov'],
-  [/^(motor\/|spel\/engine\.js$|delat\/par\.ts$)/, ['motor', 'server', 'typer', 'texter', 'utlaggning', 'webb'], 'reglerna: allt bygger på dem'],
-  [/^(server|delat)\//, ['server', 'typer', 'utlaggning', 'webb'], 'servern, och det den delar med klienten'],
+  [/^(motor\/|spel\/engine\.js$|delat\/par\.ts$)/, ['motor', 'server', 'typer', 'texter', 'utlaggning', 'webb', 'verktyg-felsok'], 'reglerna: allt bygger på dem'],
+  [/^(server|delat)\//, ['server', 'typer', 'utlaggning', 'webb', 'verktyg-felsok'], 'servern, och det den delar med klienten'],
+  [/^(verktyg\/felsok(\/|\.mjs$)|prov\/verktyg\/felsok\.prov\.mjs$|prov\/webb\/felsok\.py$)/, ['verktyg-felsok', 'webb-felsok', 'ut-sidflode'], 'felsökningsläget, som inte får följa med ut'],
   [/^prov\/webb\//, ['webb', 'typer'], 'webbläsarproven. De tre som är gemensamma används av alla de andra'],
+  [/^verktyg\/bilder\/(skarmar|fler|fanga|lagebygge)\.js$|^verktyg\/bilder\/(flerserver\.mjs|lagen\/.*)$/, ['webb-felsok'], 'bildverktygets skärmar, som felsökningsläget också använder'],
   [/^(prov\/verktyg\/|prov\/lista\.mjs$|prova\.mjs$|lagg-ut\.mjs$|deploy\/lagg-ut\.mjs$)/, ['verktyg', 'ut-halsa'], 'de här kommandona'],
   [/^prov\//, ['server', 'typer', 'ut-paket', 'webb-natet', 'webb-hela'], 'serverns prov. Några av filerna används också av webbproven'],
   [/^(deploy|\.github|verktyg\/sida)\//, ['utlaggning', 'verktyg', 'webb-sidan'], 'utläggningen'],
