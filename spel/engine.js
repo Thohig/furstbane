@@ -39,6 +39,8 @@ const BAS         = {
   karGuld:100, karFolk:12, karBit:.5, karPlundra:50, karTurer:5, karTakt:5, karTaktFalt:7, // karavanen: lön, trupper, chans till en kartbit, byte vid plundring, turer på sig, marsch per tur, marsch med en fältherre
   odjurVakt:40, odjurGuld:70, odjurKrigare:.1, // odjuret: styrka i ledarskap, guld, krigarens extra skada mot det
   skurkFolk:45,                            // trupper från en skurk som byter sida. Han lämnar också sin kartbit
+  provTurer:5, provSkytt:7, provVakt:25, aiProv:30, // Skyttarnas prov: turer på sig, för en skytt, minsta vakt i ledarskap som räknas, datorns värdering
+  byAvst:5, byMagiker:.8, aiBy:100, uppNytt:1, // den förbannade byn: högst så långt till ruinen, så stor del av vakten möter en magiker, datorns värdering utöver ruinens. uppNytt 0 stänger av båda uppdragen
   // guldet. Ett pris som är 0 stänger av den delen
   vaktPris:5, vaktKop:70, vaktKopHuvud:110, vaktEn:1, vaktSort:2, // stärk stadsvakten: guld per ledarskap, så långt går det att köpa, i en huvudstad, bara en stad per tur, rikets så många enklaste slag
   kopByte:5, kopVaror:2, kopPris:150, kopPrisV:25,               // köpmannen: turer mellan byten, varor, pris = kopPris + kopPrisV x föremålets värde
@@ -620,9 +622,10 @@ function mkBattle(s       , b      )        {
   const comb = (as        ) => { const u          = []; as.forEach(a => a.units.forEach(x => addU(u, x.t, x.n))); return u; };
   const best = (as        ) => as.reduce               ((m, a) => { const h = a.hero ? H_(s, a.hero) : null; return h && (!m || h.lvl > m.lvl) ? h : m; }, null);
   const ah = best(b.att), dh = best(b.def), c = cityAt(s, b.i), v = b.def.find(a => a.vill), dj = b.def.find(a => a.odjur);
+  const svag = b.dp < 0 && !!ah && ah.klass === 'magiker' && s.upp.some(q => q.typ === 'by' && !q.slut && q.i === b.i); // en magiker försvagar vakten i den förbannade byns ruin
   // bara hjälten som leder sidan räknas
   const bon                 = [plus(bonus(ah), dj && ah && ah.klass === 'krigare' ? {nar:R.odjurKrigare} : null), bonus(dh)];
-  const strid = setup(s, comb(b.att), comb(b.def), {city:c, ah:ah && ah.lvl, dh:dh && dh.lvl, fac:[facOf(s, b.ao), facOf(s, b.dp)], bon,
+  const strid = setup(s, comb(b.att), svag ? comb(b.def).map(u => ({t:u.t, n:Math.max(1, Math.round(u.n * R.byMagiker))})) : comb(b.def), {city:c, ah:ah && ah.lvl, dh:dh && dh.lvl, fac:[facOf(s, b.ao), facOf(s, b.dp)], bon,
     x:{hid:[ah && ah.id, dh && dh.id], odjur:dj && dj.odjur, hn:[ah && ah.name, dh && dh.name], i:b.i, ao:b.ao, dp:b.dp, attIds:b.att.map(a => a.id), defIds:b.def.map(a => a.id), help:b.help || [], terr:s.map[b.i],
       where:c ? c.name : {k:v ? 'plats.lager' : siteAt(s, b.i) ? (siteAt(s, b.i) .grav ? 'plats.hog' : 'plats.ruin') : 'mark.' + s.map[b.i]}, vill:v && v.vill}});
   const niva = [b.ao, b.dp].map(p => nivaAv(s, p))                              ; if (niva[0] || niva[1]) strid.niva = niva; // bara när någon sida inte spelar på normal
@@ -949,7 +952,7 @@ function finishBattle(s       , b       )       {
       x.done = true; s.players[b.ao].gold += x.gold ; say(s, b.ao, 'h.beloning', {skurk:{k:'skurk.' + x.name}, g:x.gold }, b.i); if (a.hero) piece(s, b.ao);
       if (rnd(s) < R.fSkurk) hitta(s, b.ao, a.hero, b.i);
     }
-    if (b.odjur) uppOdjur(s, b, a);
+    if (b.odjur) uppOdjur(s, b, a); uppProv(s, b, A);
     take(s, a);
   }
   tidy(s);
@@ -983,7 +986,7 @@ function search(s       , p       , a      , h        , x      )       {
   let t                   = null, n = 0; const L = x.grav ? R.gravFolk : x.deep ? 0 : R.folk;
   if (L) { t = FAC[facOf(s, p)].units[ri(s, 2, 3)]; n = Math.min(Math.max(1, Math.round(L / U[t].lead)), canAdd(s, a, t)); if (n > 0) addU(a.units, t, n); }
   say(s, p, n > 0 ? (x.grav ? 'h.hog.folk' : 'h.ruin.folk') : (x.grav ? 'h.hog' : 'h.ruin'), {namn:h.name, g, trupper:trupp(t, n)}, a.i);
-  if (x.deep) piece(s, p);
+  if (x.deep) piece(s, p); uppBy(s, p, x.i);
   if (rnd(s) < (x.grav ? R.fHog : x.deep ? R.fRuinDjup : R.fRuin)) hitta(s, p, h.id, a.i);
 }
 // Från tur gravFran öppnas en gravhög varje tur någonstans i ödemarken. Alla får veta var.
@@ -1049,6 +1052,38 @@ const platsen = (s       , q         )       => q.typ === 'odjur' ? (s.armies.fi
 const ledig = (s       , i      )          => !!cost(s, i) && !at(s, i).length && !cityAt(s, i) && !siteAt(s, i) && !s.upp.some(q => !q.slut && platsen(s, q) === i);
 const kvart = (i      )         => (i % W >= W / 2 ? 1 : 0) + ((i / W | 0) >= H / 2 ? 2 : 0);
 const langtBort = (s       , i      )          => s.cities.every(c => dist(c.i, i) > (c.cap ? 2 : 1)) && s.armies.every(a => a.owner < 0 || dist(a.i, i) > 3);
+function nyttProv(s       , kv        )          {
+  const o         = []; for (let i = 0; i < N; i++) if (kvart(i) === kv && i !== s.relic && ledig(s, i) && langtBort(s, i)) o.push(i);
+  if (!o.length) return false;
+  s.upp.push({id:s.nid++, typ:'prov', i:pick(s, o), slut:0, kand:s.players.map(() => null), p:-1, h:null, sista:0}); return true;
+}
+// Bara från början, alltså högst en by per parti. Aldrig en huvudstad och aldrig i ödemarken
+function nyBy(s       , kv        )          {
+  const djup = djupkarta(s), o                 = [];
+  for (const c of s.cities) if (c.owner < 0 && !c.cap && !djup[c.i]) for (const x of s.sites) if (x.kind === 'ruin' && !x.done && !x.grav && kvart(x.i) === kv && dist(x.i, c.i) <= R.byAvst) o.push([x.i, c.i]);
+  if (!o.length) return false; const [i, mal] = pick(s, o);
+  s.upp.push({id:s.nid++, typ:'by', i, slut:0, kand:s.players.map(() => null), mal}); return true;
+}
+const forbannad = (s       , c      )          => s.upp.some(q => q.typ === 'by' && !q.slut && q.mal === c.i);
+// Ruinen är rensad av spelaren p: är staden ännu neutral blir den spelarens, annars börjar den ge guld igen
+function uppBy(s       , p       , i      )       {
+  for (const q of s.upp) if (q.typ === 'by' && !q.slut && q.i === i) {
+    const c = cityAt(s, q.mal) ; q.slut = 1;
+    if (c.owner >= 0) { say(s, c.owner, 'h.by.fri', {stad:c.name}, c.i); continue; }
+    if (at(s, c.i).some(a => a.owner >= 0)) continue;
+    s.armies = s.armies.filter(a => a.i !== c.i); if (s.hist) s.hist.push([s.turn, s.cities.indexOf(c), c.owner, p]);
+    c.owner = p; restock(s, c); say(s, p, 'h.by.tack', {stad:c.name}, c.i);
+  }
+}
+// Provet är klarat när hjälten vinner mot en tillräckligt stor neutral vakt utan att någon av trupperna i striden dör ut
+function uppProv(s       , b       , A        )       {
+  if (b.done !== 'A' || b.dp >= 0 || b.st.some(x => x.side === 0 && x.n0 > 0 && x.n <= 0) || b.st.reduce((a, x) => a + (x.side === 1 ? x.n0 * U[x.t].lead : 0), 0) < R.provVakt) return;
+  for (const a of A) {
+    const h = H_(s, a.hero), q = h && h.prov && uppId(s, h.prov); if (!h || !q) continue;
+    q.slut = 1; h.prov = null; const k = s.gomda.map(f => FOREMAL[f].for === 'skytt').lastIndexOf(true), f = k >= 0 ? s.gomda.splice(k, 1)[0] : s.gomda.pop();
+    if (f) tilldela(s, b.ao, h.id, f, b.i, x => say(s, b.ao, 'h.prov.klarat', x, b.i));
+  }
+}
 function nyKaravan(s       , kv        )          {
   const o         = []; for (let i = 0; i < N; i++) if (s.road[i] && kvart(i) === kv && ledig(s, i) && langtBort(s, i)) o.push(i);
   shuffle(s, o);
@@ -1070,19 +1105,21 @@ function uppStart(s       )       {
   s.gomda = shuffle(s, nycklar(FOREMAL).filter(f => !FOREMAL[f].odjur)); s.fynd = []; s.lagda = []; s.upp = []; s.odjur = shuffle(s, nycklar(ODJUR)); s.uppTur = 1;
   if (!R.uppOppna) return;
   const kv = shuffle(s, [0, 1, 2, 3]), sk = s.sites.filter(x => x.kind === 'villain');
-  for (const q of kv.slice(0, 2)) { const x = sk.find(x => kvart(x.i) === q); if (x) s.upp.push({id:s.nid++, typ:'skurk', i:x.i, slut:0, kand:s.players.map(() => null), namn:x.name }); }
-  nyKaravan(s, kv[2]); nyttOdjur(s, kv[3]);
+  const by = !!R.uppNytt && nyBy(s, kv[1]);
+  for (const q of kv.slice(0, by ? 1 : 2)) { const x = sk.find(x => kvart(x.i) === q); if (x) s.upp.push({id:s.nid++, typ:'skurk', i:x.i, slut:0, kand:s.players.map(() => null), namn:x.name }); }
+  if (!(R.uppNytt && rnd(s) < .5 && nyttProv(s, kv[2]))) nyKaravan(s, kv[2]); nyttOdjur(s, kv[3]);
 }
 function uppNya(s       )       {
   const op = s.upp.filter(q => !q.slut); if (op.length >= R.uppOppna || s.turn - s.uppTur < R.uppVar || s.turn > MAXT - R.uppSist) return;
   const kv = [0, 1, 2, 3].filter(k => !op.some(q => kvart(platsen(s, q)) === k)), k = kv.length ? pick(s, kv) : ri(s, 0, 3);
+  if (R.uppNytt && rnd(s) < 1 / 3 && nyttProv(s, k)) { s.uppTur = s.turn; return; }
   if (rnd(s) < .5 ? nyKaravan(s, k) || nyttOdjur(s, k) : nyttOdjur(s, k) || nyKaravan(s, k)) s.uppTur = s.turn;
 }
 // Vem vet vad: ett uppdrag blir känt när rutan syns, och glöms när spelaren ser att det inte är kvar.
 function kandUpp(s       )       {
   s.players.forEach((_, p) => {
     const v = vis(s, p);
-    for (const q of s.upp) { const i = platsen(s, q), k = q.kand[p]; if (!q.slut && !(q.typ === 'karavan' && q.p >= 0) && v[i]) q.kand[p] = i; else if (k != null && v[k]) q.kand[p] = null; }
+    for (const q of s.upp) { const i = platsen(s, q), k = q.kand[p]; if (!q.slut && !((q.typ === 'karavan' || q.typ === 'prov') && q.p >= 0) && v[i]) q.kand[p] = i; else if (k != null && v[k]) q.kand[p] = null; }
   });
   s.upp = s.upp.filter(q => !q.slut || q.kand.some(x => x != null));
 }
@@ -1090,10 +1127,10 @@ function kandUpp(s       )       {
 function uppdragFor(s       , p       )               {
   const v = vis(s, p), ut               = [];
   for (const q of s.upp) {
-    const eget = !q.slut && q.typ === 'karavan' && q.p === p ? q : null, spar = q.typ === 'odjur' && !q.slut ? q.spar.filter(i => v[i]) : [];
+    const eget = !q.slut && (q.typ === 'karavan' || q.typ === 'prov') && q.p === p ? q : null, spar = q.typ === 'odjur' && !q.slut ? q.spar.filter(i => v[i]) : [];
     const i = eget ? s.armies.find(a => a.hero === eget.h) .i : q.kand[p] ?? (spar.length ? spar[0] : null); if (i == null) continue;
-    const d = q.typ === 'karavan' ? {stad:cityAt(s, q.mal) .name, g:R.karGuld, n:R.karTurer, p:Math.round(R.karBit * 100)} : q.typ === 'odjur' ? {namn:{k:'odjur.' + q.namn}, g:R.odjurGuld} : {skurk:{k:'skurk.' + q.namn}};
-    ut.push({id:q.id, typ:q.typ, i, namn:{k:'uppdrag.' + q.typ}, text:{k:'uppdrag.' + q.typ + '.text', d}, ...(q.typ === 'karavan' ? {mal:q.mal} : {}), ...(eget ? {eget:eget.h , kvar:eget.sista - s.turn + 1} : {}), ...(spar.length ? {spar} : {})});
+    const d = q.typ === 'karavan' ? {stad:cityAt(s, q.mal) .name, g:R.karGuld, n:R.karTurer, p:Math.round(R.karBit * 100)} : q.typ === 'odjur' ? {namn:{k:'odjur.' + q.namn}, g:R.odjurGuld} : q.typ === 'prov' ? {n:R.provTurer, m:R.provSkytt, l:R.provVakt} : q.typ === 'by' ? {stad:cityAt(s, q.mal) .name} : {skurk:{k:'skurk.' + q.namn}};
+    ut.push({id:q.id, typ:q.typ, i, namn:{k:'uppdrag.' + q.typ}, text:{k:'uppdrag.' + q.typ + '.text', d}, ...(q.typ === 'karavan' || q.typ === 'by' ? {mal:q.mal} : {}), ...(eget ? {eget:eget.h , kvar:eget.sista - s.turn + 1} : {}), ...(spar.length ? {spar} : {})});
   }
   return ut;
 }
@@ -1106,10 +1143,11 @@ function skurkTrupp(s       , q              , a      )               {
 }
 // Valen som hjälten i armén a har just nu: karavanen på samma ruta, eller en skurk på rutan intill. Att slåss mot skurken eller odjuret är en vanlig marsch dit.
 function uppdragVal(s       , a      )                {
-  const h = H_(s, a.hero), ut                = []; if (!h || h.upp) return ut;
+  const h = H_(s, a.hero), ut                = []; if (!h || h.upp || h.prov) return ut;
   const lagg = (id        , val                    , d                 ) => ut.push({id, val, text:{k:'uppdrag.val.' + val}, verkan:{k:'uppdrag.val.' + val + '.verkan', d}});
   for (const q of s.upp) if (!q.slut) {
     if (q.typ === 'karavan' && q.p < 0 && q.i === a.i) { lagg(q.id, 'skydda', {stad:cityAt(s, q.mal) .name, g:R.karGuld, n:R.karTurer, p:Math.round(R.karBit * 100)}); lagg(q.id, 'plundra', {g:R.karPlundra}); }
+    if (q.typ === 'prov' && q.p < 0 && q.i === a.i) lagg(q.id, 'prov', {n:h.klass === 'skytt' ? R.provSkytt : R.provTurer, l:R.provVakt});
     if (q.typ === 'skurk' && NB[a.i].includes(q.i)) { const u = skurkTrupp(s, q, a); if (u) lagg(q.id, 'trupper', {trupper:trupp(u.t, u.n)}); }
   }
   return ut;
@@ -1130,6 +1168,7 @@ function uppVal(s       )       {
     const v = a.val, x = uppdragVal(s, a).find(x => x.val === v), h = H_(s, a.hero) ; delete a.val; if (!x) continue;
     const q = uppId(s, x.id) , p = a.owner;
     if (q.typ === 'karavan' && v === 'skydda') { q.p = p; q.h = h.id; q.sista = s.turn + R.karTurer - 1; h.upp = q.id; }
+    else if (q.typ === 'prov') { q.p = p; q.h = h.id; q.sista = s.turn + (h.klass === 'skytt' ? R.provSkytt : R.provTurer) - 1; h.prov = q.id; }
     else if (v === 'plundra') { q.slut = 1; s.players[p].gold += R.karPlundra; say(s, p, 'h.karavan.plundrad', {namn:h.name, g:R.karPlundra}, a.i); }
     else if (q.typ === 'skurk') {
       const u = skurkTrupp(s, q, a) ; a.path = []; addU(a.units, u.t, u.n); q.slut = 1; siteAt(s, q.i) .done = true; s.armies = s.armies.filter(b => !(b.i === q.i && b.vill));
@@ -1145,6 +1184,7 @@ function uppOdjur(s       , b       , a      )       {
 }
 // Slås hjälten är karavanen förlorad. En furste som segrar får lika mycket som den som plundrar.
 function uppFall(s       , p       , h        , by       )       {
+  const o = h.prov && uppId(s, h.prov); if (o) { o.slut = 1; say(s, p, 'h.prov.forlorat', {namn:h.name}); } h.prov = null;
   const q = h.upp && uppId(s, h.upp); h.upp = null; if (!q) return;
   q.slut = 1; say(s, p, 'h.karavan.forlorad', {namn:h.name});
   if (by >= 0) { s.players[by].gold += R.karPlundra; say(s, by, 'h.karavan.tagen', {namn:h.name, g:R.karPlundra}); }
@@ -1160,6 +1200,11 @@ function uppSkord(s       )       {
         say(s, q.p, n ? 'h.karavan.framme.folk' : 'h.karavan.framme', {namn:h.name, stad:c.name, g:R.karGuld, trupper:trupp(t, n)}, a.i); if (rnd(s) < R.karBit) piece(s, q.p);
       }
       else if (s.turn >= q.sista) { q.slut = 1; h.upp = null; say(s, q.p, 'h.karavan.sen', {namn:h.name}, a.i); }
+    }
+    if (q.typ === 'by' && siteAt(s, q.i)?.kind !== 'ruin') q.slut = 1;
+    if (q.typ === 'prov' && q.p >= 0) {
+      const h = H_(s, q.h ); if (!s.armies.some(a => a.hero === q.h)) { q.slut = 1; if (h) h.prov = null; }
+      else if (s.turn >= q.sista) { q.slut = 1; h .prov = null; say(s, q.p, 'h.prov.sent', {namn:h .name}); }
     }
     if (q.typ === 'odjur') {
       const a = s.armies.find(a => a.id === q.arme); if (!a) { q.slut = 1; continue; }
@@ -1186,6 +1231,7 @@ function aiUppdrag(s       , p       , a      , L        , res       , bl       
     const j = intill(q.mal); if (j == null || res.D[j] > (q.sista - s.turn + 1) * mpFor(s, a) + 2) { lamnaUppdrag(s, a); return false; }
     if (j !== a.i) march(s, a, pathTo(res, j)); return true;
   }
+  if (uppdragVal(s, a).some(x => x.val === 'prov')) { valjUppdrag(s, a, 'prov'); return false; }
   const val = uppdragVal(s, a), kar = val.find(x => x.val === 'skydda'); if (!val.length) return false;
   if (kar) {
     const j = intill((uppId(s, kar.id)           ).mal), tak = H_(s, a.hero) .klass === 'falt' ? R.karTaktFalt : R.karTakt;
@@ -1384,7 +1430,7 @@ function frams(s       , sc          )        {
   return kvar.length > 1 ? pick(s, kvar) : kvar[0];
 }
 const score = (s       , p       )         => s.cities.filter(c => c.owner === p).length + s.players[p].pieces.length;
-const income = (s       , p       )         => s.cities.reduce((a, c) => a + (c.owner === p ? c.inc : 0), 0) * (facOf(s, p) === 0 ? 1.2 : 1) + heroes(s, p).reduce((a, x) => a + (bonus(H_(s, x.hero)).guld || 0), 0) | 0;
+const income = (s       , p       )         => s.cities.reduce((a, c) => a + (c.owner === p && !forbannad(s, c) ? c.inc : 0), 0) * (facOf(s, p) === 0 ? 1.2 : 1) + heroes(s, p).reduce((a, x) => a + (bonus(H_(s, x.hero)).guld || 0), 0) | 0;
 
 // ---- AI-furstar, på alla nivåer. Datorn planerar på en kopia som bara har det fursten vet: utforskad mark, egna trupper och städer, och det som syns just nu.
 // Kopian görs fält för fält, som en spelares vy på servern (delat/vy.ts), så att inget dolt kan påverka ett val. Allt sorteras, eftersom motorns ordning följer när något skapades. Orderna i kopians logg utförs sedan i det riktiga läget.
@@ -1411,7 +1457,7 @@ const kartfro = (s       , p       )         => s.map.reduce((h, t, i) => s.seen
 const storst = (l         )          => l.map(u => ({...u})).sort((a, b) => U[b.t].lead - U[a.t].lead || (a.t < b.t ? -1 : 1));
 function kannedom(s       , p       )        {
   const q = s.players[p], v = snabbsyn(s, p), sedd = s.seen[p], tomt = q.tomt || [], syns = s.armies.filter(a => a.owner === p || v[a.i]);
-  const upp = uppdragFor(s, p).map(u => ({id:u.id, typ:u.typ, i:u.i, slut:0, kand:[], ...(u.typ === 'karavan' ? {mal:u.mal , p:u.eget ? p : -1, h:u.eget || null, sista:u.eget ? s.turn + u.kvar  - 1 : 0} : u.typ === 'odjur' ? {namn:'garm', arme:-1, hem:u.i, spar:[]} : {namn:''})})                      );
+  const upp = uppdragFor(s, p).map(u => ({id:u.id, typ:u.typ, i:u.i, slut:0, kand:[], ...(u.typ === 'by' ? {mal:u.mal } : u.typ === 'karavan' || u.typ === 'prov' ? {mal:u.mal , p:u.eget ? p : -1, h:u.eget || null, sista:u.eget ? s.turn + u.kvar  - 1 : 0} : u.typ === 'odjur' ? {namn:'garm', arme:-1, hem:u.i, spar:[]} : {namn:''})})                      );
   const K = {
     v:s.v, seed:nivaAv(s, p) ? p * 7919 + s.cities[p].i * 104729 : kartfro(s, p), rng:0, turn:s.turn, map:s.map.map((t, i) => sedd[i] ? t : '?'), road:s.road.map((x, i) => sedd[i] ? x : 0),
     cities:s.cities.map((c)       => c.owner === p ? {...c, prod:0, slots:[], wild:null, stock:Object.fromEntries(c.can.map(t => [t, Math.floor(c.stock[t])]))} : {i:c.i, name:c.name, owner:c.owner, cap:c.cap, inc:0, prod:0, stock:{}, slots:[], theme:c.theme, wild:null, can:[]}),
@@ -1503,6 +1549,8 @@ function planeraNormal(s       , p       , skatt              )       {
     for (const u of upp) { // karavaner, spår efter odjur, och skurkar som är för starka att slå men vill byta sida
       if (u.typ === 'karavan') { if (u.i !== i) add(u.i, R.aiKar, 0); }
       else if (u.typ === 'odjur') add(u.i, R.aiOdjur, (v[u.i] ? defP(u.i) : R.odjurVakt) * 1.35); // ett sårat odjur lockar fler
+      else if (u.typ === 'prov') { if (u.i !== i && u.p < 0 && !H_(s, a.hero) .prov) add(u.i, R.aiProv, 0); }
+      else if (u.typ === 'by') { const x = siteAt(s, u.i), c = cityAt(s, u.mal); if (x && c && c.owner < 0) add(u.i, (x.deep ? 110 : 80) + R.aiBy + krig, v[u.i] ? defP(u.i) : x.deep ? R.ruin1 : R.ruin0); }
       else if (L < 80 * 1.25 && cap(s, a) - lead(a.units) >= R.skurkFolk / 2) for (const n of NB[u.i]) if (!bl[n]) add(n, R.aiSkurk, 0);
     }
     aiHandelsresa(s, p, a, bl, add);
@@ -1570,6 +1618,8 @@ function planera(s       , p       , niva      , skatt              )       {
     for (const u of upp) {
       if (u.typ === 'karavan') { if (u.i !== i) add(u.i, R.aiKar, 0); }
       else if (u.typ === 'odjur') add(u.i, R.aiOdjur, (v[u.i] ? defP(u.i) : R.odjurVakt) * 1.35);
+      else if (u.typ === 'prov') { if (u.i !== i && u.p < 0 && !H_(s, a.hero) .prov) add(u.i, R.aiProv, 0); }
+      else if (u.typ === 'by') { const x = siteAt(s, u.i), c = cityAt(s, u.mal); if (x && c && c.owner < 0) add(u.i, (x.deep ? 110 : 80) + R.aiBy + krig, v[u.i] ? defP(u.i) : x.deep ? R.ruin1 : R.ruin0); }
       else if (L < 80 * 1.25 && cap(s, a) - lead(a.units) >= R.skurkFolk / 2) for (const n of NB[u.i]) if (!bl[n]) add(n, R.aiSkurk, 0);
     }
     aiHandelsresa(s, p, a, bl, add);

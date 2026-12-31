@@ -91,7 +91,7 @@ function fusk(r: Tarning, b: Bord, p: number): TillParti {
     () => ({ t: 'valj', tur, i }), () => ({ t: 'strid', tur, i, runda: r.hel(1, 9), ord: { 1: { to: 0 }, 99: { target: 99 }, 6: { target: 1 } }, magi: { s: slag, t: r.hel(1, 20) } }),
     () => ({ t: 'svar', tur, h: id, nr: r.hel(0, 1), typ: 'kista', val: 'folk' }), () => ({ t: 'svar', tur, h: id, nr: r.hel(0, 1), typ: 'fynd', val: r.ta(['spade', 'constructor', ...Object.keys(Engine.FOREMAL)]) }),
     () => ({ t: 'o', nr, tur, o: 'foremal', a: id, till: h.alias(p, r.ta(S.armies).id), f: r.ta(Object.keys(Engine.FOREMAL)) }), () => ({ t: 'o', nr, tur, o: 'fynd', h: id, bort: r.ta(Object.keys(Engine.FOREMAL)) }),
-    () => ({ t: 'o', nr, tur, o: 'uppdrag', a: id, val: r.ta(['skydda', 'plundra', 'trupper', null] as const) }), () => ({ t: 'o', nr, tur, o: 'lamna-uppdrag', a: id }), () => ({ t: 'klar', tur: S.turn + 1, pa: true }),
+    () => ({ t: 'o', nr, tur, o: 'uppdrag', a: id, val: r.ta(['skydda', 'plundra', 'trupper', 'prov', null] as const) }), () => ({ t: 'o', nr, tur, o: 'lamna-uppdrag', a: id }), () => ({ t: 'klar', tur: S.turn + 1, pa: true }),
   ])();
 }
 

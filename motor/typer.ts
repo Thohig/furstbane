@@ -27,6 +27,7 @@ export type Regler = Record<
   'vaktStad' | 'vaktHuvud' | 'vaktNy' | 'vaktVaxt' | 'spana' | 'aiStad' | 'aiHuvud' | 'aiMal' | 'aiFalt' | 'aiGrav' | 'aiKar' | 'aiSkydda' | 'aiOdjur' | 'aiSkurk' |
   'fKista' | 'fRuin' | 'fRuinDjup' | 'fHog' | 'fSkurk' | 'uppOppna' | 'uppSist' | 'uppVar' | 'karGuld' | 'karFolk' | 'karBit' | 'karPlundra' | 'karTurer' | 'karTakt' | 'karTaktFalt' |
   'odjurVakt' | 'odjurGuld' | 'odjurKrigare' | 'skurkFolk' |
+  'provTurer' | 'provSkytt' | 'provVakt' | 'aiProv' | 'byAvst' | 'byMagiker' | 'aiBy' | 'uppNytt' |
   'vaktPris' | 'vaktKop' | 'vaktKopHuvud' | 'vaktEn' | 'vaktSort' | 'kopByte' | 'kopVaror' | 'kopPris' | 'kopPrisV' | 'legoPris' | 'legoFolk' | 'legoVila' | 'legoMoral' | 'legoMoralDod' | 'legoMod' | 'aiKop' | 'aiKopKassa' | 'aiLego' | 'aiVaktKassa', number>;
 
 declare global {
@@ -128,16 +129,22 @@ export interface Karavan extends Uppdragsgrund { typ: 'karavan'; mal: Ruta; p: P
 /** spar: de senaste rutorna, den nyaste först */
 export interface Odjursuppdrag extends Uppdragsgrund { typ: 'odjur'; namn: Odjursnamn; arme: number; hem: Ruta; spar: Ruta[] }
 export interface Skurkuppdrag extends Uppdragsgrund { typ: 'skurk'; namn: string }
-export type Uppdrag = Karavan | Odjursuppdrag | Skurkuppdrag;
+/** Skyttarnas prov. p, h och sista gäller när någon har tagit det, annars är p -1 */
+export interface Provuppdrag extends Uppdragsgrund { typ: 'prov'; p: Plats; h: number | null; sista: number }
+/** Den förbannade byn: i är ruinen som är orsaken, mal stadens ruta */
+export interface Byuppdrag extends Uppdragsgrund { typ: 'by'; mal: Ruta }
+export type Uppdrag = Karavan | Odjursuppdrag | Skurkuppdrag | Provuppdrag | Byuppdrag;
 /** Ett uppdrag så som spelaren känner till det. eget är hjälten som utför det, kvar turerna som är kvar */
 export interface Uppdragsvy {
   id: number; typ: Uppdrag['typ']; i: Ruta; namn: Textnyckel; text: Textnyckel;
   mal?: Ruta; eget?: number; kvar?: number; spar?: Ruta[];
 }
-export interface Uppdragsval { id: number; val: 'skydda' | 'plundra' | 'trupper'; text: Textnyckel; verkan: Textnyckel }
+export interface Uppdragsval { id: number; val: 'skydda' | 'plundra' | 'trupper' | 'prov'; text: Textnyckel; verkan: Textnyckel }
 
 // ---- partiet
 export interface Hjalte {
+  /** provet som hjälten har tagit, uppdragets id */
+  prov?: number | null;
   id: number; name: string; klass: Klassnamn;
   /** föremål, högst MAXF. Hemliga för de andra */
   fm: Foremalsnamn[];
@@ -261,7 +268,7 @@ export interface Parti extends Slump {
 
 // ---- händelser: nyckel i texttabellerna plus data
 /** En text som slås upp på läsarens språk. */
-export interface Textnyckel { k: string; d?: { n?: number; g?: number; p?: number; stad?: string; namn?: Textnyckel; skurk?: Textnyckel; trupper?: Textnyckel } }
+export interface Textnyckel { k: string; d?: { n?: number; g?: number; p?: number; m?: number; l?: number; stad?: string; namn?: Textnyckel; skurk?: Textnyckel; trupper?: Textnyckel } }
 export type Platstext = string | Textnyckel;
 interface Slagtext { plats: Platstext; mot: Textnyckel }
 interface Foremalstext { namn: string; foremal: Textnyckel; verkan: Textnyckel }
@@ -311,6 +318,11 @@ export interface Handelsedata {
   'h.karavan.tagen': { namn: string; g: number };
   'h.karavan.forlorad': { namn: string };
   'h.karavan.sen': { namn: string };
+  'h.prov.klarat': Foremalstext;
+  'h.prov.forlorat': { namn: string };
+  'h.prov.sent': { namn: string };
+  'h.by.tack': { stad: string };
+  'h.by.fri': { stad: string };
   'h.karavan.framme': Framme;
   'h.karavan.framme.folk': Framme;
   'h.skurk.bytte': { skurk: Textnyckel; trupper: Textnyckel; namn: string };

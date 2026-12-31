@@ -16,7 +16,7 @@ const nagra = (r: Tarning) => SLAG.filter(() => r() < .15).slice(0, 4).map(t => 
 
 /** det ingen annan än ägaren vet om en armé som syns */
 function armensDolda(r: Tarning, a: Arme, N: number): void {
-  a.path = Array.from({ length: r.hel(0, 5) }, () => r.hel(0, N - 1)); a.dig = r() < .5; a.mot = r.hel(-1, 3); a.val = r.ta([undefined, 'skydda', 'plundra', 'trupper'] as const);
+  a.path = Array.from({ length: r.hel(0, 5) }, () => r.hel(0, N - 1)); a.dig = r() < .5; a.mot = r.hel(-1, 3); a.val = r.ta([undefined, 'skydda', 'plundra', 'trupper', 'prov'] as const);
   if (r() < .4) a.kop = { f: r.ta(FOREMAL), g: r.hel(1, 300) }; else delete a.kop;
   r.blanda(a.units).sort((x, y) => Engine.U[y.t].lead - Engine.U[x.t].lead); // lika stora trupper i en annan ordning
 }

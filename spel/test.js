@@ -89,5 +89,16 @@ for(const t of E.WILD){const {s,n,c,a}=lego(t),x=E.legoFor(s,a)[0],L=E.U[t].lead
 // hela partier: vakten växer aldrig över taket av köp, och guldet blir aldrig negativt
 for(let k=0;k<Math.min(n,6);k++){const s=E.newGame(90+k,k%4);while(!s.win){const f=s.cities.map(c=>c.owner<0?0:vakt(s,c.i));for(let p=0;p<4;p++)E.aiPlan(s,p);s.cities.forEach((c,j)=>ok(c.owner<0||vakt(s,c.i)<=Math.max(f[j],E.vaktTak(c)),'vakten över taket'));ok(s.players.every(q=>q.gold>=0&&Number.isFinite(q.gold)),'negativt guld');for(const b of E.resolveMoves(s).battles){E.autoBattle(s,b);E.finishBattle(s,b)}s.ask=null;E.harvest(s);ok(s.armies.every(a=>!a.kop&&(!a.hero||E.lead(a.units)<=E.cap(s,a))),'order eller för stor här kvar');ok(s.log.filter(x=>/kopman/.test(x.k)).every(x=>s.players[x.p].heroes.some(h=>h.name===x.d.namn)),'köpet nämns för andra');s.log=[]}}}
 // <<<
+// Skyttarnas prov och Den förbannade byn
+const upp3=typ=>{for(let k=1;k<200;k++){const s=E.newGame(k,0),q=s.upp.find(q=>q.typ===typ);if(q)return{s,q,a:E.heroes(s,0)[0]}}};
+const mot=(s,a,i,n)=>{s.armies=s.armies.filter(x=>x.owner>=0||x.i!==i);s.armies.push({id:s.nid++,owner:-1,i,units:[{t:'goblin',n}],hero:0,path:[]});a.units=[{t:'drake',n:30}];E.march(s,a,[i]);slass(s)};
+const granneTill=(s,a)=>E.NB[a.i].find(i=>fri(s,i));
+{const {s,a,q}=upp3('prov');a.i=q.i;ok(E.uppdragVal(s,a).map(x=>x.val).join()==='prov','provets val');E.valjUppdrag(s,a,'prov');E.resolveMoves(s);const h=H(s,a);ok(h.prov===q.id&&!h.upp&&q.p===0&&E.mpFor(s,a)>=E.MP,'provet taget');
+  const n=h.fm.length+s.fynd.length;mot(s,a,granneTill(s,a),1);ok(!q.slut&&h.fm.length+s.fynd.length===n,'för liten vakt räknas inte');
+  mot(s,a,granneTill(s,a),40);ok(q.slut&&!h.prov&&h.fm.length+s.fynd.length===n+1&&s.log.some(x=>x.k==='h.prov.klarat'),'provet klarat')}
+{const {s,a,q}=upp3('prov');a.i=q.i;H(s,a).klass='krigare';E.valjUppdrag(s,a,'prov');for(let t=0;t<E.REGEL.provTurer;t++){ok(!q.slut,'provet gav upp för tidigt');E.resolveMoves(s);E.harvest(s)}ok(q.slut&&!H(s,a).prov&&s.log.some(x=>x.k==='h.prov.sent'),'provets tid')}
+{const {s,a,q}=upp3('by'),c=E.cityAt(s,q.mal);ok(c.owner<0&&!c.cap&&!E.deep(c.i,s)&&E.dist(q.i,c.i)<=E.REGEL.byAvst,'byns läge');s.armies=s.armies.filter(x=>x.i!==q.i);a.i=q.i;E.harvest(s);ok(q.slut&&c.owner===0&&!s.armies.some(x=>x.i===c.i&&x.owner<0)&&s.log.some(x=>x.k==='h.by.tack'),'byn tackar')}
+{const {s,q}=upp3('by'),c=E.cityAt(s,q.mal),fore=E.income(s,1);c.owner=1;ok(E.income(s,1)===fore,'en förbannad stad ger inget guld');q.slut=1;ok(E.income(s,1)>fore,'stadens guld är tillbaka')}
+for(let k=1;k<60;k++){const s=E.newGame(k,0);ok(s.upp.filter(q=>q.typ==='by').length<=1&&s.upp.length<=E.REGEL.uppOppna,'för många uppdrag')}
 console.log('föremål, klasser och uppdrag',fel.length?'FEL: '+fel.join(', '):'ok');if(fel.length)process.exitCode=1}
 // <<<
