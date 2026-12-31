@@ -54,7 +54,7 @@ function bygg({rot, app, oppna, nytt:valj, farger}) {
     const p = Koppling.plats(), L = lista || [], h = [];
     if (lista === false) { byt(remsa, `<p role="status">${txt(nere())}</p><div><button class="go" ${FAS}="s-igen">${txt('nat.igen')}</button></div>`); remsa.hidden = false; return; }
     if (p && (lista || p.ensam)) h.push(`<button class="go" ${FAS}="s-fortsatt"><b>${txt(rubrik(p))}</b>${vem(p)}</button>`);
-    for (const r of L.slice(0, 3 - h.length)) h.push(`<button data-id="${r.id}" ${FAS}="s-${r.id}"><b>${namn(r.vard)}</b><small>${platsText(r)}<br>${langdText(r.langd)}</small><em>${txt('fler.gain')}</em></button>`);
+    for (const r of L.slice(0, 3 - h.length)) h.push(`<button data-id="${r.id}" ${FAS}="s-${r.id}"><b>${namn(r.vard)}</b><small>${platsText(r)}<br>${langdText(r.langd)}${r.tomma === 'ai' ? `<br>${txt('niva.datorn', {niva:nivaText(r.niva)})}` : ''}</small><em>${txt('fler.gain')}</em></button>`);
     byt(remsa, h.length ? `${L.length ? `<h2>${txt('fler.oppna.antal', {n:L.length})}</h2>` : p && p.ensam ? '' : `<h2>${txt('fler.knapp')}</h2>`}<div>${h.join('')}</div>` : ''); remsa.hidden = !h.length;
   }
   remsa.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.id) gaIn(b.dataset.id); else if (b.getAttribute(FAS) === 's-igen') { b.textContent = txt('fler.ansluter'); remsa.nu = null; hamta(); } else fortsatt(); };

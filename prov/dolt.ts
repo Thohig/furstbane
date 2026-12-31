@@ -72,7 +72,7 @@ function andraLaget(r: Tarning, S: Parti, bas: Parti, p: Plats, kanda: Set<Ruta>
     q.plats = r.hel(0, 3);
     if (k === p) return;
     q.jord = r() < .5 ? [r.hel(0, S.map.length - 1)] : undefined; if (!q.jord) delete q.jord;
-    if (q.niva) q.tomt = r() < .5 ? [r.hel(0, S.map.length - 1)] : [];
+    if (q.niva) { q.tomt = r() < .5 ? [r.hel(0, S.map.length - 1)] : []; q.stod = q.heroes.map(x => [x.id, r.hel(0, S.map.length - 1), r.hel(0, 9)]); }
     q.gold = r.hel(0, 5000); q.pieces = q.pieces.map(() => r.hel(0, 7));
     for (const x of q.heroes) {
       Object.assign(x, { xp: r.hel(0, 900), bonus: r.hel(0, 90), fm: packning(r), upp: r.ta([null, 3, 8_500_000]) });
@@ -151,7 +151,7 @@ export function andraEfterStrid(r: Tarning, S: Parti, p: Plats): Parti {
   x.armies = r.blanda(x.armies.flatMap(a => (a.owner === p ? [a] : r() < .4 ? [] : [{ ...a, units: nagra(r), path: [], id: r.hel(5_000_000, 6_000_000) }])));
   x.players.forEach((q, k) => {
     if (k === p) return;
-    if (q.niva) q.tomt = r() < .5 ? [r.hel(0, S.map.length - 1)] : [];
+    if (q.niva) { q.tomt = r() < .5 ? [r.hel(0, S.map.length - 1)] : []; q.stod = q.heroes.map(x => [x.id, r.hel(0, S.map.length - 1), r.hel(0, 9)]); }
     q.gold = r.hel(0, 5000); q.pieces = q.pieces.map(() => r.hel(0, 7));
     for (const h of q.heroes) { Object.assign(h, { xp: r.hel(0, 900), bonus: r.hel(0, 90), fm: packning(r), upp: r.ta([null, 3]), id: r.hel(6_000_000, 7_000_000) }); if (h.by !== p) Object.assign(h, { lvl: r.hel(1, 9), back: r.hel(0, 7), by: r.ta([null, (p + 1) % n]) }); }
     r.blanda(q.heroes);

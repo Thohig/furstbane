@@ -39,7 +39,7 @@ const STAD = { i: 'S', name: 'S', owner: 'S', cap: 'S', theme: 'S', inc: 'O', ca
 const FYND = { i: 'S', kind: 'S', deep: 'S', name: 'S', grav: 'S', vakt: 'S', done: 'O', gold: 'D' } satisfies Tabell<Fynd>;
 const ARME = { id: 'O', i: 'S', owner: 'S', units: 'S', hero: 'O', vill: 'S', odjur: 'S', val: 'O', kop: 'O', dig: 'O', path: 'O', mot: 'D', stop: 'D', dead: 'D' } satisfies Tabell<Arme>;
 const HJALTE = { id: 'O', name: 'S', lvl: 'S', xp: 'O', bonus: 'O', back: 'O', by: 'O', klass: 'S', fm: 'O', upp: 'O' } satisfies Tabell<Hjalte>;
-const SPELARE = { fac: 'S', typ: 'S', gold: 'O', pieces: 'O', heroes: 'O', lego: 'O', vakt: 'O', plats: 'D', jord: 'D', /** bara genom karta.niva */ niva: 'O', tomt: 'D' } satisfies Tabell<Parti['players'][number]>;
+const SPELARE = { fac: 'S', typ: 'S', gold: 'O', pieces: 'O', heroes: 'O', lego: 'O', vakt: 'O', plats: 'D', jord: 'D', /** bara genom karta.niva */ niva: 'O', tomt: 'D', stod: 'D' } satisfies Tabell<Parti['players'][number]>;
 const FRAGA = { p: 'S', gold: 'S', lead: 'S', h: 'O' } satisfies Tabell<Kistval>;
 const VANTANDE = { p: 'O', h: 'O', f: 'O' } satisfies Tabell<Vantande>;
 /** bara genom uppdragFor och uppdragVal. i är den verkliga rutan, och spelaren får rutan i kand */
@@ -68,7 +68,7 @@ function stridensFalt(b: Strid, ev: Motorstridshandelse[]): void {
 }
 
 // ---- 3 och 5: varje meddelande följer avtalet och har inget hemligt i sig
-const DOLDA = new Set(['gar', 'sett', 'bl', 'rng', 'nid', 'log', 'logg', 'lottat', 'nyckel', 'hist', 'relic', 'patch', 'pmap', 'prod', 'slots', 'wild', 'gomda', 'lagda', 'uppTur', 'seen', 'mot', 'plats', 'ini', 'ret', 'attIds', 'defIds', 'help', 'live', 'closed', 'mal', 'minne', 'losen', 'stop', 'dead', 'hid', 'kand', 'hem', 'arme', 'sista', 'slut', 'tomt']);
+const DOLDA = new Set(['gar', 'sett', 'bl', 'rng', 'nid', 'log', 'logg', 'lottat', 'nyckel', 'hist', 'relic', 'patch', 'pmap', 'prod', 'slots', 'wild', 'gomda', 'lagda', 'uppTur', 'seen', 'mot', 'plats', 'ini', 'ret', 'attIds', 'defIds', 'help', 'live', 'closed', 'mal', 'minne', 'losen', 'stop', 'dead', 'hid', 'kand', 'hem', 'arme', 'sista', 'slut', 'tomt', 'stod']);
 const ARID = new Set(['id', 'hero', 'a', 'h', 'eget', 'upp']);
 function granska(m: FranServer, l: Partilage, k: number): string {
   const text = JSON.stringify(m), v = JSON.parse(text), fel = kollaUt(v), riktiga = new Set([...l.S.armies, ...l.S.players.flatMap(q => q.heroes), ...l.S.upp, ...l.bas.upp].map(x => x.id));

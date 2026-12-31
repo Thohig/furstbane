@@ -11,7 +11,7 @@ import type { Niva, Order } from '../delat/protokoll.ts';
 import { planeraDator, svaraOrder } from '../delat/order.ts';
 import type { Partilage } from '../delat/vy.ts';
 import { GRANSER, TIDER } from '../delat/tal.ts';
-import { nyttParti } from '../server/lage.ts';
+import { avgorStrid, avslutaAlla, borjaTur, marschera, nyttParti, skorda } from '../server/lage.ts';
 import { nyFabrik } from '../server/parti.ts';
 import { Hall } from '../server/rum.ts';
 import { Slump } from '../server/slump.ts';
@@ -44,7 +44,7 @@ test('mot datorn: nivån hamnar på datorns platser, och klienten får veta den'
     const h = hus(), a = h.in_(); h.hall.ta(a, { t: 'mot-datorn', antal, langd: antal === 3 ? 'kort' : 'normal', niva, rike: 1 }); h.klocka.ga(0);
     const d = h.parti(a), { vy } = a.sista('vy'), egen = niva === 'normal' ? undefined : niva;
     assert.deepEqual(d.l.S.players.map(q => q.niva), d.platser.map(x => (x.typ === 'ai' ? egen : undefined))); assert.equal(d.installning.niva, niva);
-    assert.equal(vy.karta.niva, egen); assert(!vy.players.some(q => 'niva' in q || 'tomt' in q));
+    assert.equal(vy.karta.niva, egen); assert(!vy.players.some(q => 'niva' in q || 'tomt' in q || 'stod' in q));
     for (const m of a.alla) assert.equal(kollaUt(kopia(m)), null);
   }
 });
@@ -67,7 +67,7 @@ test('normal lämnar inget spår i partiet: samma läge, tecken för tecken, som
   for (let k = 1; k <= 6; k++) {
     const p = (n?: Niva): Platsval[] => [{ typ: 'manniska', rike: 0 }, ...[1, 2, 3].map((rike): Platsval => ({ typ: 'ai', rike, ...(n ? { niva: n } : null) }))];
     const a = nyttParti(new Slump(nyckel(k)), p()), b = nyttParti(new Slump(nyckel(k)), p('normal')); for (const q of [1, 2, 3]) { planeraDator(a, q); planeraDator(b, q); }
-    assert.equal(text(a), text(b)); assert(!text(b).includes('niva') && !text(b).includes('tomt'));
+    assert.equal(text(a), text(b)); assert(!text(b).includes('niva') && !text(b).includes('tomt') && !text(b).includes('stod'));
   }
 });
 
@@ -92,7 +92,7 @@ test('en plats som datorn tar över spelar alltid på normal', () => {
     const S = b.S; assert.equal(S.players[1].typ, 'ai', 'platsen togs över'); assert.equal(S.players[1].niva, undefined); assert.equal(S.players[2].niva, niva);
     assert.deepEqual(Engine.motorFor(S).nivaForslag(S, 1), []);
     // samma order som på en karta där ingen har någon nivå
-    const plan = (n: boolean) => { const K = kopia(b.parti.d.l.bas); if (n) for (const q of K.players) { delete q.niva; delete q.tomt; } K.logg = []; Engine.motorFor(K).aiPlan(K, 1); return text(K.logg); };
+    const plan = (n: boolean) => { const K = kopia(b.parti.d.l.bas); if (n) for (const q of K.players) { delete q.niva; delete q.tomt; delete q.stod; } K.logg = []; Engine.motorFor(K).aiPlan(K, 1); return text(K.logg); };
     assert.equal(plan(true), plan(false));
   }
 });
@@ -155,15 +155,33 @@ test('datorns order är sådana som en människa kunde ha gett, med samma guld, 
   console.log(`  ${n} order prövade som en människas`); assert.deepEqual(nekade, []); assert(n > 500);
 });
 
+test('datorn minns samma fynd som en människa på platsen: det som har försvunnit framför ögonen är struket', () => {
+  let n = 0, strukna = 0;
+  for (let k = 0; k < 8; k++) {
+    const platser = [0, 1, 2, 3].slice(0, 2 + k % 3).map((_, p) => ai(SVARA[(p + k) % 2])), h = new Slump(nyckel(700 + k)), l = nyttParti(h, platser, k % 2 ? 'kort' : 'normal');
+    l.manniskor = l.S.players.map((_, p) => p); borjaTur(l); // minnet som servern för åt människor förs också åt datorns platser
+    while (!l.S.win) {
+      const E = Engine.motorFor(l.S), nr = (a: number[]) => text([...a].sort((x, y) => x - y));
+      for (const p of platser.keys()) {
+        const { sites, seen, players } = l.bas, v = E.vis(l.bas, p), t = players[p].tomt || [], tror = sites.filter(x => seen[p][x.i] && !(x.done && (v[x.i] || t.includes(x.i)))).map(x => x.i);
+        assert.equal(nr(tror), nr(l.minne[p].filter(x => seen[p][x.i]).map(x => x.i)), `parti ${k} tur ${l.S.turn} plats ${p}`); n++; strukna += t.length;
+        planeraDator(l, p);
+      }
+      const m = marschera(h, l); for (const b of m.strider) avgorStrid(h, l.S, b); avslutaAlla(h, l.S, m.strider, () => false); skorda(h, l, []); if (!l.S.win) borjaTur(l);
+    }
+  }
+  console.log(`  ${n} minnen jämförda`); assert(n > 300 && strukna > 0);
+});
+
 test('ingen nivå låter en hjälte stå stilla i onödan', () => {
   for (const niva of NIVAER) {
     let turer = 0, still = 0, langst = 0;
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < 15; k++) {
       const sist = new Map<number, [number, number]>();
       spela(970 + k, [ai(niva), ai(niva), ai(niva), ai(niva)], { borjan(l) {
         for (const a of l.S.armies) if (a.hero && a.owner >= 0) { const f = sist.get(a.hero), n = f && f[0] === a.i ? f[1] + 1 : 0; turer++; if (n) still++; langst = Math.max(langst, n); sist.set(a.hero, [a.i, n]); }
       } });
     }
-    console.log(`  ${niva}: ${(100 * still / turer).toFixed(1)} % av hjältarnas turer på stället, som längst ${langst} i rad`); assert(still / turer < .35, `${niva} står för mycket`);
+    console.log(`  ${niva}: ${(100 * still / turer).toFixed(1)} % av hjältarnas turer på stället, som längst ${langst} i rad`); assert(still / turer < .2, `${niva} står för mycket`); if (niva !== 'normal') assert(langst <= 5, `${niva}: en hjälte stod ${langst} turer i rad`);
   }
 });

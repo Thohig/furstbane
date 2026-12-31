@@ -525,6 +525,7 @@ function resolveMoves(s: Parti): Forflyttning {
   kollaKarta(s);
   uppVal(s); kopVal(s); // valen och köpen gäller innan någon går
   const steps: Steg[] = [], battles: Mote[] = [], T0: {[id: number]: number} = {}, busy = new Map<number, Mote>();
+  const minns = s.players.map((_, p) => nivaAv(s, p) ? snabbsyn(s, p) : null);
   const mpa: {[id: number]: number} = {}; for (const a of s.armies) if (a.hero) { if (a.dig) a.path = []; /* den som gräver står still */ mpa[a.id] = mpFor(s, a); } // marschen räknas ut när turen börjar
   // Kommer två furstars arméer fram exakt samtidigt avgör en lottad ordning, ny varje tur. Annars skulle lägst spelarnummer alltid gå först.
   const tur = shuffle(s, s.players.map((_, p) => p)), rang = (p: Plats) => p < 0 ? 99 : tur.indexOf(p);
@@ -559,6 +560,7 @@ function resolveMoves(s: Parti): Forflyttning {
     take(s, a);
   }
   s.armies.forEach(a => delete a.stop);
+  minns.forEach((fore, p) => { if (fore) { const nu = snabbsyn(s, p); minnsTomt(s, p, i => fore[i] || nu[i]); } });
   // hjältar på rutorna intill rycker in på sin sida, högst tre arméer och tio truppslag per sida
   for (const b of battles) for (const [k, p] of [['att', b.ao], ['def', b.dp]] satisfies ['att' | 'def', Plats][]) if (p >= 0) {
     for (const a of heroes(s, p).filter(a => a.units.length && !busy.has(a.id) && NB[b.i].includes(a.i)).sort((x, y) => lead(y.units) - lead(x.units))) {
@@ -1363,8 +1365,13 @@ function harvest(s: Parti): void {
   if (!s.win && s.turn >= MAXT) { const sc = s.players.map((q, p) => score(s, p)); s.win = {p:frams(s, sc), how:'time'}; }
   if (!s.win) { s.turn++; mound(s); uppNya(s); }
   kandUpp(s); delete s.gar; guldTur(s);
-  s.players.forEach((q, p) => { if (nivaAv(s, p)) { const v = vis(s, p), t = q.tomt || []; q.tomt = [...t, ...s.sites.filter(x => x.done && v[x.i] && !t.includes(x.i)).map(x => x.i)]; } }); // det fursten ser är borta
+  s.players.forEach((q, p) => {
+    if (!nivaAv(s, p)) return; const v = snabbsyn(s, p), f = q.stod || []; minnsTomt(s, p, i => v[i]);
+    q.stod = heroes(s, p).map((a): [number, Ruta, number] => { const x = f.find(y => y[0] === a.hero); return [a.hero, a.i, x && x[1] === a.i ? x[2] + 1 : 0]; }); // så många turer har hjälten stått på rutan
+  });
 }
+// datorn på lätt och svår minns att ett fynd är borta när fursten har sett det. En människas minne rättas likadant på servern: efter det som syns när marschen börjar, när den är slut och när turen är slut
+const minnsTomt = (s: Parti, p: Plats, syns: (i: Ruta) => unknown): void => { const q = s.players[p], t = q.tomt || []; q.tomt = [...t, ...s.sites.filter(x => x.done && syns(x.i) && !t.includes(x.i)).map(x => x.i)]; };
 const goal = (s: Parti): number => Math.ceil(s.cities.length * R.mal);
 // Lika poäng när tiden är ute: flest städer, sedan störst ledarskap i trupper, sedan mest guld, sist lott
 function frams(s: Parti, sc: number[]): Plats {
@@ -1504,11 +1511,11 @@ function nivaForslag(s: Parti, p: Plats): Loggorder[] {
 }
 const nivaPlan = (s: Parti, p: Plats): void => utforPlan(s, p, nivaForslag(s, p));
 // Så skiljer sig nivåerna. marg: hur mycket starkare hären ska vara än neutrala vakter, marF: än datorns furstar, marM: än människor. kop: hur stor del av det möjliga köpet som görs på en gång. kassa: guld som ska finnas kvar efter en värvning.
-// ihop: två hjältar anfaller samma mål. flykt: drag som slutar nära en starkare fiende är värda mindre. hot: hur gärna en hotad stad försvaras. nast: ett av så många val blir det näst bästa målet
-interface Satt { marg: number; marF: number; marM: number; kop: number; kassa: number; ihop: number; flykt: number; hot: number; nast: number }
+// ihop: två hjältar anfaller samma mål. flykt: drag som slutar nära en starkare fiende är värda mindre. hot: hur gärna en hotad stad försvaras. nast: ett av så många val blir det näst bästa målet. vila: så många turer står en hjälte kvar i en hotad stad innan den går vidare ändå
+interface Satt { marg: number; marF: number; marM: number; kop: number; kassa: number; ihop: number; flykt: number; hot: number; nast: number; vila: number }
 const SATT: Record<Egen, Satt> = {
-  latt:{marg:1.25, marF:1.4, marM:1.7, kop:.8, kassa:100, ihop:0, flykt:.3, hot:0, nast:4},
-  svar:{marg:1.1, marF:1.25, marM:1.25, kop:1, kassa:60, ihop:1, flykt:.3, hot:.25, nast:0},
+  latt:{marg:1.25, marF:1.4, marM:1.7, kop:.8, kassa:100, ihop:0, flykt:.3, hot:0, nast:4, vila:3},
+  svar:{marg:1.1, marF:1.25, marM:1.25, kop:1, kassa:60, ihop:1, flykt:.3, hot:.25, nast:0, vila:3},
 };
 interface Mal { j: Ruta; sc: number; d: number; val: number; need: number }
 function planera(s: Parti, p: Plats, niva: Egen, skatt: {n: number, sedda: Ruta[]} | null): void {
@@ -1540,7 +1547,8 @@ function planera(s: Parti, p: Plats, niva: Egen, skatt: {n: number, sedda: Ruta[
     const L = styrkan(a), threat = here ? Math.max(0, ...foes.filter(f => f.owner >= 0 && avst(f.i)[i] <= 4).map(styrkan)) : 0;
     const digAt = skatt && skatt.sedda.length && skatt.n <= 4 && !graver ? skatt.sedda.reduce((x, c) => res.D[c] < res.D[x] ? c : x) : null;
     if (digAt != null && res.D[digAt] < 1e9) { graver = true; if (digAt === i) grav(s, a, true); else march(s, a, pathTo(res, digAt)); continue; }
-    if (threat > L * .8) continue;
+    const vantat = ((q.stod || []).find(x => x[0] === a.hero) || [])[2] || 0, slapp = vantat >= X.vila; // två lika starka hjältar i var sin stad ska inte hålla kvar varandra till partiets slut
+    if (threat > L * .8 && !slapp) continue;
     const kar = aiUppdrag(s, p, a, L, res, bl); if (kar === true) continue;
     const M = new Map<Ruta, Mal>();
     const add = (j: Ruta, val: number, need: number) => {
@@ -1564,7 +1572,7 @@ function planera(s: Parti, p: Plats, niva: Egen, skatt: {n: number, sedda: Ruta[
     if (X.hot) for (const c of own) {
       let F = 0; for (const f of farliga) if (avst(f.f.i)[c.i] <= 5) F = Math.max(F, f.S); if (!F) continue;
       const g = garrison(s, p, c.i), G = g ? lead(g.units) * 1.25 : 0; if (F < G || F > (L + G) * 1.15) continue;
-      const val = X.hot * ((c.cap ? R.aiHuvud : R.aiStad) + krig); if (c.i === i) M.set(i, {j:i, sc:val / 8, d:0, val, need:0}); else if (res.D[c.i] <= mp * 2) add(c.i, val, 0);
+      const val = X.hot * ((c.cap ? R.aiHuvud : R.aiStad) + krig); if (c.i === i) !slapp && M.set(i, {j:i, sc:val / 8, d:0, val, need:0}); else if (res.D[c.i] <= mp * 2) add(c.i, val, 0);
     }
     H.push({a, L, res, mp, mal:[...M.values()].sort((x, y) => y.sc - x.sc), kar});
   }

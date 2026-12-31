@@ -295,6 +295,7 @@ Object.assign(S.TEXT.en, {
   'niva.datorn': 'Computer level: {niva}',
   'niva.fyller': 'The computer fills empty seats, level: {niva}',
   'niva.rum': '<b>Computer level: {niva}.</b> For the seats the computer fills.',
+  'niva.tagen': 'When the computer plays for someone, it plays at Normal.',
   'hjalp.niva': '<b>Computer level:</b> {niva}. The computer has the same gold, prices and march as you on every level.',
   'langd.normal': 'Normal',
   'langd.normal.text': 'At most {n} turns, about 2 hours. With quests on the map.',

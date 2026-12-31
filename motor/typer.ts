@@ -197,6 +197,8 @@ export interface Spelare {
   niva?: Egen;
   /** bara tillsammans med niva: utforskade rutor där fursten vet att fyndet är borta */
   tomt?: Ruta[];
+  /** lätt och svår: hjältens id, rutan och hur många turer i rad den har stått där */
+  stod?: [number, Ruta, number][];
 }
 /** En plats när partiet skapas. Utan rike lottas ett ledigt. */
 export interface Platsval { typ: 'manniska' | 'ai' | 'tom'; rike?: Rike | null; niva?: Niva | null }
