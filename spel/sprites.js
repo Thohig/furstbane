@@ -1,10 +1,14 @@
-// Figurer som vektorbanor i en ruta på 100x100, fötterna vid y=96. 'c' och 'd' är ägarens färg och skugga.
+/* Byggd av bygg.mjs från klient/sprites.ts. Ändra inte här. 1e7018976104c279 */ // Figurer som vektorbanor i en ruta på 100x100, fötterna vid y=96. 'c' och 'd' är ägarens färg och skugga.
+/** En bana i en figur: färgen och formen. 'c' och 'd' är ägarens färg och skugga */
+                                        ;
+/** x är mitten, y fötterna och s höjden. paint: false ritar vektorfiguren även när det finns en bild */
+
 (function () {
-const C = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+const C = (x        , y        , r        ) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
 const SK = '#ecba8d', ST = '#dfe6ec', SD = '#9aa6b4', WD = '#8a5a33', DK = '#2a1a20', GO = '#f2bf3f';
-const horse = (h, hd) => [[hd, 'M18 56q-13 6-9 30 9-9 13-21z'], [hd, 'M36 70h8v26h-8zM58 70h8l1 26h-8z'], [h, 'M23 68h9l-2 28h-8zM69 66h8l6 30h-8z'],
+const horse = (h        , hd        )         => [[hd, 'M18 56q-13 6-9 30 9-9 13-21z'], [hd, 'M36 70h8v26h-8zM58 70h8l1 26h-8z'], [h, 'M23 68h9l-2 28h-8zM69 66h8l6 30h-8z'],
   [h, 'M18 58q3-14 22-12h24q8-17 16-23l3-7 4 8 10 13-4 7-10-2-5 13q0 10-7 14H31q-13 1-13-11z'], [hd, 'M66 42q6-14 14-20l-3-3q-12 6-17 22z'], [DK, C(87, 29, 1.8)]];
-const A = {
+const A                              = {
   milis: [['#4a3526', 'M39 72h9v24H37zM52 72h9l2 24H53z'], ['c', 'M35 45q15-9 30 0l3 33H32z'], ['d', 'M52 41q8 1 13 4l3 33H56z'], [DK, 'M33 66h34v4H33z'], [SK, C(50, 32, 10)], ['#d9b24a', 'M30 28q20-7 40 0l-10-4q-10-16-20 0z'], [DK, C(55, 32, 1.6)], [WD, 'M73 22h4v72h-4z'], [ST, 'M66 6h3v14h4V6h4v14h4V6h3v18H66z'], [SK, 'M60 49l16 7-2 7-15-5z']],
   bage: [['#4a3526', 'M39 72h9v24H37zM52 72h9l2 24H53z'], ['c', 'M36 45q14-9 27 0l4 33H32z'], ['d', 'M34 46q-8 18-7 38l9-6z'], ['d', 'M36 38q-2-22 15-22t13 18l-4 9H40z'], [SK, C(54, 34, 7.5)], [DK, C(58, 33, 1.5)], [WD, 'M70 14q26 34 0 68l-1-4q19-30 0-60z'], [ST, 'M69 16h1.6v64H69z'], [GO, 'M46 48h42l-4-4 13 5.5L84 55l4-4H46z'], [SK, 'M58 46l16 1v6l-16 3z']],
   svard: [[SD, 'M38 72h10v24H36zM52 72h10l2 24H53z'], [ST, 'M34 44q16-9 32 0l2 30H32z'], ['c', 'M41 42h18l3 40H38z'], ['d', 'M51 42h8l3 40H52z'], [ST, 'M39 38V26q0-12 12-12t12 12v12z'], [SD, 'M52 14q11 1 11 12v12h-8z'], [DK, 'M48 25h15v4H48z'], [ST, 'M76 6l4 7v45h-8V13z'], [GO, 'M67 57h18v4H67zM74 61h4v10h-4z'], [SK, C(76, 64, 4.5)], ['d', 'M16 46q13-6 26 0 0 26-13 34-13-8-13-34z'], ['c', 'M20 49q9-4 18 0 0 20-9 26-9-6-9-26z'], [GO, 'M27 50h4v8h6v4h-6v10l-4 0V62h-6v-4h6z']],
@@ -15,7 +19,7 @@ const A = {
   drake: [['d', 'M44 50Q40 16 66 2q0 14 10 16 2 10 14 14-18 6-24 24z'], ['c', 'M16 74Q0 76 3 94q4-10 16-8 22 10 44 0 14-8 14-28l8-12q12 0 14-9l-14-13q-12-6-18 6-2 14-12 18-30-2-39 26z'], ['d', 'M30 76h12l2 20H32zM54 76h11l4 20H57z'], ['#ffe2a0', 'M38 84q20 4 30-12 6-8 6-22l6 4q0 26-14 34-14 6-28 2z'], [GO, 'M72 24q-6-8-14-8 6 4 6 12zM78 22q-2-9-8-13 2 6 1 13z'], ['#fff', C(82, 31, 3.2)], [DK, C(83, 31, 1.6)], ['c', 'M34 58Q4 48 6 12q12 10 20 9 4 8 14 8 12 10 12 30z'], ['d', 'M34 58Q14 44 6 12q14 20 20 24 12 6 18 22z'], ['#ff9b2f', 'M97 38l10 0-7 4 6 5-10-3z']],
   hero: [['#f0e2bd', 'M25 2h4v52h-4z'], ['c', 'M25 3q-12 7-25 0l5 11L0 25q13 6 25 0z'], [GO, C(12, 14, 4)], ...horse('#f7f1e6', '#cbbfae'), ['c', 'M29 48h35l5 32q-21 7-43 0z'], [GO, 'M26 76q21 7 43 0l1 5q-22 7-45 0z'], ['d', 'M29 48h12l-3 34-12-2z'], [SD, 'M45 56h9l4 24h-9z'], ['d', 'M42 24q-18 12-18 36l16-6z'], [ST, 'M40 26h19l4 28H37z'], ['c', 'M45 26h10l2 28H44z'], [SK, C(51, 18, 9)], ['#6b3e20', 'M42 20q-2-12 9-12 5 0 6 4-9 0-10 12z'], [GO, 'M42 11l-1-10 6 5 4-6 4 6 6-5-1 10z'], [DK, C(56, 19, 1.5)], [ST, 'M66 34l24-26 4-1-1 4-24 26z'], [GO, 'M62 32l9 9-3 3-9-9z']],
 };
-const B = {
+const B                              = {
   city: [['#8f8377', 'M8 60h84v32H8z'], ['#e2d7c6', 'M8 60h50v32H8z'], ['#c4b7a6', 'M30 34h40v40H30z'], ['#eee4d5', 'M30 34h22v40H30z'], ['#e2d7c6', 'M4 44h20v50H4z'], ['#a99c8e', 'M16 44h8v50h-8z'], ['#c4b7a6', 'M76 44h20v50H76z'], ['#8f8377', 'M88 44h8v50h-8z'], ['c', 'M0 46L14 18l14 28zM72 46l14-28 14 28zM25 36L50 4l25 32z'], ['d', 'M14 18l14 28H17zM86 18l14 28H89zM50 4l25 32H54z'], [DK, 'M40 94V76q10-14 20 0v18z'], ['#8a5a33', 'M43 94V78q7-9 14 0v16z'], [DK, 'M10 56h5v9h-5zM83 56h5v9h-5zM47 44h6v11h-6z']],
   ruin: [['#8b8791', 'M14 40h14v54H14zM70 28h14v66H70z'], ['#c3bfc9', 'M14 40l7-6 3 8v52H14zM70 28l8 5v61h-8zM36 58h10v36H36z'], ['#a7a2ae', 'M10 88h80v8H10zM64 22h26v8H64zM52 72l14 6-4 12-13-3z'], ['#6fa050', 'M14 66q8 4 8 20h-8zM76 30q8 10 4 26l-6-10zM34 94q4-10 14-6l2 6z']],
   chest: [['#5e3518', 'M18 60h64v34H18z'], ['#9a5f2e', 'M18 60h64v30H18z'], ['#b97839', 'M16 60q0-24 20-24h30q20 0 18 24z'], [GO, 'M16 58h68v6H16zM30 38h7v56h-7zM64 38h7v56h-7zM44 56h13v15H44z'], [DK, 'M49 61h3v6h-3z']],
@@ -25,12 +29,12 @@ const B = {
   hill: [['#7fa045', 'M4 92Q28 34 54 66q18-20 42 26z'], ['#a3c05a', 'M4 92Q28 34 50 66 30 70 26 92z']],
 };
 // ---- rikenas trupper
-const eyes = (x, y, w, c = DK) => [c, C(x, y, 1.7) + C(x + w, y, 1.7)];
-const dw = (...x) => [...A.dvarg.slice(0, 11), ...x];
-const bear = (h, hd) => [[hd, 'M30 68h12v28H28zM58 68h11l2 28H59z'], [h, 'M14 62q2-20 26-18h22q6-12 20-12 14 0 16 14 0 12-12 16l-6 4q0 10-6 14H28q-14-2-14-18zM20 74h13l-1 22H20zM66 70h13l1 26H68z'], [h, C(76, 33, 5) + C(89, 33, 5)], ['#d8b48c', 'M88 44q12-2 12 6-2 8-13 6z'], [DK, C(98, 46, 2.4) + C(85, 42, 1.8)]];
-const stag = [['#7d5230', 'M36 70h7v26h-7zM58 70h7l1 26h-7z'], ['#b07a48', 'M22 66h8l-2 30h-7zM70 64h7l5 32h-7z'], ['#b07a48', 'M16 58q3-14 22-12h24q8-17 14-24l14 2 6 10-4 6-12-2-5 14q0 10-7 14H30q-13 1-14-8z'], ['#f0e4cc', 'M14 54q-6 6 0 14l7-4z'], ['#f0e4cc', 'M76 24q-10-6-12-22h4l3 9 3-11h4l-2 14 6 8zM84 22q6-6 6-20h4l1 8 4-6 1 3q-4 14-12 18z'], [DK, C(87, 28, 1.8)]];
-const rider = (body, face, ...x) => [['c', 'M29 48h35l5 32q-21 7-43 0z'], [GO, 'M26 76q21 7 43 0l1 5q-22 7-45 0z'], ['d', 'M29 48h12l-3 34-12-2z'], ['d', 'M42 24q-18 12-18 36l16-6z'], [body, 'M40 26h19l4 28H37z'], ['c', 'M45 26h10l2 28H44z'], [face, C(51, 18, 9)], ...x];
-const flag = [['#f0e2bd', 'M25 2h4v52h-4z'], ['c', 'M25 3q-12 7-25 0l5 11L0 25q13 6 25 0z']];
+const eyes = (x        , y        , w        , c = DK)       => [c, C(x, y, 1.7) + C(x + w, y, 1.7)];
+const dw = (...x        ) => [...A.dvarg.slice(0, 11), ...x];
+const bear = (h        , hd        )         => [[hd, 'M30 68h12v28H28zM58 68h11l2 28H59z'], [h, 'M14 62q2-20 26-18h22q6-12 20-12 14 0 16 14 0 12-12 16l-6 4q0 10-6 14H28q-14-2-14-18zM20 74h13l-1 22H20zM66 70h13l1 26H68z'], [h, C(76, 33, 5) + C(89, 33, 5)], ['#d8b48c', 'M88 44q12-2 12 6-2 8-13 6z'], [DK, C(98, 46, 2.4) + C(85, 42, 1.8)]];
+const stag         = [['#7d5230', 'M36 70h7v26h-7zM58 70h7l1 26h-7z'], ['#b07a48', 'M22 66h8l-2 30h-7zM70 64h7l5 32h-7z'], ['#b07a48', 'M16 58q3-14 22-12h24q8-17 14-24l14 2 6 10-4 6-12-2-5 14q0 10-7 14H30q-13 1-14-8z'], ['#f0e4cc', 'M14 54q-6 6 0 14l7-4z'], ['#f0e4cc', 'M76 24q-10-6-12-22h4l3 9 3-11h4l-2 14 6 8zM84 22q6-6 6-20h4l1 8 4-6 1 3q-4 14-12 18z'], [DK, C(87, 28, 1.8)]];
+const rider = (body        , face        , ...x        )         => [['c', 'M29 48h35l5 32q-21 7-43 0z'], [GO, 'M26 76q21 7 43 0l1 5q-22 7-45 0z'], ['d', 'M29 48h12l-3 34-12-2z'], ['d', 'M42 24q-18 12-18 36l16-6z'], [body, 'M40 26h19l4 28H37z'], ['c', 'M45 26h10l2 28H44z'], [face, C(51, 18, 9)], ...x];
+const flag         = [['#f0e2bd', 'M25 2h4v52h-4z'], ['c', 'M25 3q-12 7-25 0l5 11L0 25q13 6 25 0z']];
 Object.assign(A, {
   prast: [['c', 'M34 44q16-8 32 0l8 50H26z'], ['#fbf4e4', 'M42 42h16l5 52H37z'], [GO, 'M48 50h4v8h7v4h-7v18h-4V62h-7v-4h7z'], [SK, C(50, 32, 10)], ['#fbf4e4', 'M39 26q-2-14 11-22 13 8 11 22-11-4-22 0z'], [GO, 'M48.500 8h3v16h-3z'], eyes(48, 33, 7), [WD, 'M76 24h4v72h-4z'], [GO, C(78, 16, 10)], ['#fff6cf', C(78, 16, 5)], ['c', 'M62 48l18 8-2 8-18-4z'], [SK, C(78, 60, 4.500)]],
   gruv: dw([WD, 'M80 34h5v58h-5z'], [SD, 'M62 40q20-18 42 2-12-6-20-5-10 0-22 3z'], [SK, C(82, 64, 5)], [GO, C(51, 23, 5)], ['#fff6cf', C(51, 23, 2.500)]),
@@ -59,12 +63,12 @@ B.city0 = B.city;
 B.city1 = [['#6d6876', 'M2 96L14 34l20-10L50 2l18 20 20 12 10 62z'], ['#8f8a99', 'M2 96L14 34l20-10L50 2l-4 40-14 20 4 34z'], ['#fff', 'M50 2l12 14-8 0-4 7-8-6z'], ['#d8d2de', 'M22 56h56v40H22z'], ['#b3acbb', 'M56 56h22v40H56z'], ['c', 'M18 46h64v11H18z'], ['d', 'M56 46h26v11H56z'], [DK, 'M38 96V78l12-12 12 12v18z'], [GO, 'M41 96V80l9-9 9 9v16z'], [DK, 'M49 74h2v22h-2z'], ['#ffd66b', 'M27 64h6v9h-6zM67 64h6v9h-6z'], ['#d8d2de', 'M18 38h8v8h-8zM34 38h8v8h-8zM58 38h8v8h-8zM74 38h8v8h-8z']];
 B.city2 = [['#3a3044', 'M8 60h84v34H8z'], ['#56496a', 'M8 60h48v34H8z'], ['#4a3f5c', 'M34 34h32v60H34z'], ['#665878', 'M34 34h18v60H34z'], ['#56496a', 'M6 44h16v50H6zM78 44h16v50H78z'], ['#3a3044', 'M15 44h7v50h-7zM87 44h7v50h-7z'], ['c', 'M2 46L14 8l12 38zM74 46L86 8l12 38zM30 36L50-8l20 44z'], ['d', 'M14 8l12 38H16zM86 8l12 38H88zM50-8l20 44H53z'], ['#fbf6e8', C(50, 62, 9) + 'M45 68h10v6H45z'], [DK, C(46.500, 62, 2.500) + C(53.500, 62, 2.500)], [DK, 'M42 96V84q8-10 16 0v12z'], ['#7dff9b', 'M11 56h5v10h-5zM84 56h5v10h-5zM47 42h6v10h-6z']];
 B.city3 = [['#6b4426', 'M38 40h24l4 54q-16 6-32 0z'], ['#8a6240', 'M38 40h12l-2 56q-8 0-14-2z'], ['#2c6b34', C(50, 26, 26) + C(22, 40, 18) + C(78, 40, 18)], ['#4a9b4a', C(42, 18, 17) + C(18, 35, 11) + C(72, 32, 11)], ['#f0e4cc', 'M4 66h22v28H4zM74 66h22v28H74zM38 46h24v18H38z'], ['c', 'M0 68l15-20 15 20zM70 68l15-20 15 20zM33 48l17-20 17 20z'], ['d', 'M15 48l15 20H18zM85 48l15 20H88zM50 28l17 20H53z'], [DK, 'M42 96V80q8-12 16 0v16zM46 52h8v12h-8z'], ['#ffe27a', 'M11 74h7v9h-7zM82 74h7v9h-7z'], ['#6b4426', 'M24 62q12 8 16 2v5q-6 6-16-1zM60 64q6 6 16-2v6q-10 7-16 1z']];
-const pc = {}, P = d => pc[d] || (pc[d] = new Path2D(d));
+const pc                          = {}, P = (d        ) => pc[d] || (pc[d] = new Path2D(d));
 // Målade figurer från Blender: [bildens storlek mot figurens höjd, fotpunktens läge i bilden]. Finns ingen bild ritas vektorfiguren.
-const PIC = {svard:[1.5, .86], skelett:[1.5, .86], riddare:[1.55, .835], city0:[1.3, .93]}, CI = {'#e0423a':0, '#3a8bf0':1, '#a066e6':2, '#19b39c':3, '#b8ad9c':4}, IM = {};
-for (const n in PIC) for (const c of n === 'city0' ? [0, 4] : [0, 1, 2, 3, 4]) { const i = IM[n + c] = new Image(); i.onload = () => { i.ok = 1; dispatchEvent(new Event('spritar')); }; i.src = `img/${n}-${c}.webp`; }
+const PIC                                                     = {svard:[1.5, .86], skelett:[1.5, .86], riddare:[1.55, .835], city0:[1.3, .93]}, CI                             = {'#e0423a':0, '#3a8bf0':1, '#a066e6':2, '#19b39c':3, '#b8ad9c':4}, IM                                                   = {};
+for (const n in PIC) for (const c of n === 'city0' ? [0, 4] : [0, 1, 2, 3, 4]) { const i                                = IM[n + c] = new Image(); i.onload = () => { i.ok = 1; dispatchEvent(new Event('spritar')); }; i.src = `img/${n}-${c}.webp`; }
 // x = mitten, y = fötterna, s = höjd
-window.sprite = function (g, name, x, y, s, col, flip, plain) {
+window.sprite = function (g      , name        , x        , y        , s        , col          , flip          , plain          ) {
   const nm = name === 'city' ? 'city0' : name, im = window.sprite.paint !== false && PIC[nm] && IM[nm + CI[col[0]]];
   if (im && im.ok) { const w = s * PIC[nm][0]; g.save(); g.translate(x, y); if (nm !== 'city0') { g.fillStyle = 'rgba(20,8,16,.34)'; g.beginPath(); g.ellipse(0, 0, s * (nm === 'riddare' ? .46 : .3), s * .09, 0, 0, 7); g.fill(); } if (flip) g.scale(-1, 1); g.imageSmoothingQuality = 'high'; g.drawImage(im, -w / 2, -w * PIC[nm][1], w, w); g.restore(); return; }
   const L = A[name] || B[name], k = s / 100; g.save(); g.translate(x, y); g.scale(flip ? -k : k, k); g.translate(-50, -96);

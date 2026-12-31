@@ -86,7 +86,7 @@ interface Post {
   valt: Ruta | null | undefined;
   nar?: number; direkt?: boolean; synkad?: boolean; synk?: boolean; fristVal?: number | null; svarat?: number;
 }
-interface Serverval { nyckel?: string; motor?: () => Promise<Motor>; koppla?: (adress: string) => WebSocket }
+interface Serverval { nyckel?: string | null; motor?: () => Promise<Motor>; koppla?: (adress: string) => WebSocket }
 interface KopplingApi {
   lokal(o: { S: Klientparti; jag?: number; rapport?: Rapportrad[]; E?: Motor }): Lokalkoppling;
   server(o?: Serverval): Serverkoppling;
