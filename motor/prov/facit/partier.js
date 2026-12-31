@@ -112,6 +112,13 @@ function lista() {
   for (let k = 0; k < 2; k++) ett({namn:'liten', sort:'parti', fro:300 + k, rike:k, karta:{W:24, H:16}});
   ett({namn:'trang', sort:'parti', fro:400, rike:2, karta:{stad:9, ruin:3, kista:6, fred:4, maxt:16}});
   ett({namn:'full', sort:'parti', fro:410, rike:1, karta:{W:20, H:14, stad:16, ruin:1, kista:1, maxt:8}});
+  // datorn på normal som den spelar i motorn, efter att den slutade använda det som fursten inte vet
+  const ny = d => ett({sort:'parti', nydator:true, ...d});
+  for (let k = 0; k < 20; k++) ny({namn:'nyai', fro:1000 + k * 77, rike:k % 4});
+  for (let k = 0; k < 8; k++) ny({namn:'nyslump', fro:9000 + k * 41, rike:k % 4, slump:[0], egna:k % 2 ? 50 : 100});
+  // här får en nyvärvad hjälte syn på en furste som freden skyddar, på väg dit en annan hjälte ska. Det händer i ungefär ett parti av hundra
+  for (const [fro, rike] of [[2656, 0], [2797, 1], [2832, 0]]) ny({namn:'nysyn', fro, rike});
+  ny({namn:'nytrang', fro:400, rike:2, karta:{stad:9, ruin:3, kista:6, fred:4, maxt:16}});
   return ut;
 }
 module.exports = {lott, omladdat, fyndsvar, slumporder, slumpstrid, runda, strider, kistor, tur, parti, lista};

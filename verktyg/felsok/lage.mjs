@@ -9,10 +9,10 @@ export const RIKEN = ['kungariket', 'bergariket', 'dodsriket', 'skogsriket'];
 /** nyckeln som sidan loggar in med. Bara för partier här på datorn, och densamma för samma frö så att två körningar går att jämföra */
 export const sidnyckel = (fro, p) => sha(`felsok sida ${fro} ${p}`, 32);
 
-export function nyttHuvud(v, { fro = 1, furstar = 4, manniskor = 1, rike = 0, langd = 'normal', tider = v.TIDER }) {
+export function nyttHuvud(v, { fro = 1, furstar = 4, manniskor = 1, rike = 0, langd = 'normal', niva = 'normal', tider = v.TIDER }) {
   const riken = [0, 1, 2, 3].map(k => (rike + k) % 4).slice(0, furstar);
   const platser = riken.map((r, p) => (p < manniskor ? { typ: 'manniska', rike: r, namn: [p, p], nyckelhash: sha(sidnyckel(fro, p), 64) } : { typ: 'ai', rike: r, namn: null, nyckelhash: null }));
-  return { fro, start: { slag: 'skapa', nyckel: sha(`felsok ${fro}`, 64), start: { id: 'felsok', installning: { antal: furstar, tomma: 'ai', langd }, platser } }, tider, granser: v.GRANSER };
+  return { fro, start: { slag: 'skapa', nyckel: sha(`felsok ${fro}`, 64), start: { id: 'felsok', installning: { antal: furstar, tomma: 'ai', langd, niva }, platser } }, tider, granser: v.GRANSER };
 }
 
 /** Datorn spelar alla platser, genom samma meddelanden som sidan skickar, tills till(l) är sant eller partiet är slut. Svarar om det blev så */

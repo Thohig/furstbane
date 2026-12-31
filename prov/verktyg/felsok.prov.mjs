@@ -25,8 +25,8 @@ test('kommandots val', () => {
   for (const [a, m] of [[['--tur'], /behöver ett värde/], [['--tur', 'x'], /ett tal/], [['--furstar', '2', '--manniskor', '3'], /fler människor/], [['--skarm', 'strid', '--tur', '3'], /--tur går inte ihop/], [['kolla'], /behöver en fil/], [['--hittpå'], /okänt val/], [['visa', 'x', '--strid'], /går inte ihop/], [['--rike', '9'], /rike/]]) assert.throws(() => argument(a), m);
 });
 
-for (const o of [{ fro: 1 }, { fro: 2, furstar: 2, manniskor: 2, rike: 3 }, { fro: 3, furstar: 3, manniskor: 3, langd: 'kort' }, { fro: 4, manniskor: 4 }]) test(`ett helt parti blir likadant ur bandet: ${JSON.stringify(o)}`, () => {
-  const f = fil(), l = new Levande(v, nyttHuvud(v, o), { fil: f }); spelaFram(l, () => false); assert.equal(l.band.d.fas, 'slut'); const b = lasBand(f); assert.equal(b.steg.length, l.band.n + 1); assert(b.steg.length > 40);
+for (const o of [{ fro: 1 }, { fro: 2, furstar: 2, manniskor: 2, rike: 3 }, { fro: 3, furstar: 3, manniskor: 3, langd: 'kort' }, { fro: 4, manniskor: 4 }, { fro: 5, niva: 'latt' }, { fro: 6, furstar: 3, niva: 'svar' }]) test(`ett helt parti blir likadant ur bandet: ${JSON.stringify(o)}`, () => {
+  const f = fil(), l = new Levande(v, nyttHuvud(v, o), { fil: f }); spelaFram(l, () => false); assert.equal(l.band.d.fas, 'slut'); for (const q of l.band.d.l.S.players) if (q.typ === 'ai') assert.equal(q.niva ?? 'normal', o.niva ?? 'normal'); const b = lasBand(f); assert.equal(b.steg.length, l.band.n + 1); assert(b.steg.length > 40);
   let n = 0; assert.equal(spela(v, b, { vid: r => { n++; assert.equal(r.fel, ''); } }).forsta, null); assert.equal(n, b.steg.length); assert.equal(statSync(f).mode & 0o77, 0);
 });
 

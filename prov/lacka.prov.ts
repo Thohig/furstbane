@@ -15,11 +15,11 @@ import { efterStrid, foreStrid } from '../delat/segerrapport.ts';
 import type { Seger } from '../delat/protokoll.ts';
 import { andraDolt, andraEfterStrid, andraMarsch, andraStrid } from './dolt.ts';
 import { kopia, oMed, nyckel, slumporder, spela, stall, tarning } from './spel.ts';
-import { avslutaStrid, nyttParti } from '../server/lage.ts';
+import { avslutaStrid, borjaTur, nyttParti } from '../server/lage.ts';
 import { Slump } from '../server/slump.ts';
 
-const M: Platsval = { typ: 'manniska' }, A: Platsval = { typ: 'ai' };
-const UPPSTALLNINGAR: Platsval[][] = [[A, M], [M, A, M], [M, A, M, A], [M, M], [A, M, M], [A, M, M, M]];
+const M: Platsval = { typ: 'manniska' }, A: Platsval = { typ: 'ai' }, S_: Platsval = { typ: 'ai', niva: 'svar' }, L: Platsval = { typ: 'ai', niva: 'latt' };
+const UPPSTALLNINGAR: Platsval[][] = [[S_, M], [M, A, M], [M, L, M, L], [M, M], [A, M, M], [A, M, M, M]];
 const PARTIER = Number(process.env.PARTIER ?? 2 * UPPSTALLNINGAR.length), FRO = Number(process.env.FRO ?? 1);
 const antal: { [vad: string]: number } = {};
 const rakna = (vad: string, n = 1) => { antal[vad] = (antal[vad] ?? 0) + n; };
@@ -39,7 +39,7 @@ const STAD = { i: 'S', name: 'S', owner: 'S', cap: 'S', theme: 'S', inc: 'O', ca
 const FYND = { i: 'S', kind: 'S', deep: 'S', name: 'S', grav: 'S', vakt: 'S', done: 'O', gold: 'D' } satisfies Tabell<Fynd>;
 const ARME = { id: 'O', i: 'S', owner: 'S', units: 'S', hero: 'O', vill: 'S', odjur: 'S', val: 'O', kop: 'O', dig: 'O', path: 'O', mot: 'D', stop: 'D', dead: 'D' } satisfies Tabell<Arme>;
 const HJALTE = { id: 'O', name: 'S', lvl: 'S', xp: 'O', bonus: 'O', back: 'O', by: 'O', klass: 'S', fm: 'O', upp: 'O' } satisfies Tabell<Hjalte>;
-const SPELARE = { fac: 'S', typ: 'S', gold: 'O', pieces: 'O', heroes: 'O', lego: 'O', vakt: 'O', plats: 'D', jord: 'D' } satisfies Tabell<Parti['players'][number]>;
+const SPELARE = { fac: 'S', typ: 'S', gold: 'O', pieces: 'O', heroes: 'O', lego: 'O', vakt: 'O', plats: 'D', jord: 'D', /** bara genom karta.niva */ niva: 'O', tomt: 'D', stod: 'D' } satisfies Tabell<Parti['players'][number]>;
 const FRAGA = { p: 'S', gold: 'S', lead: 'S', h: 'O' } satisfies Tabell<Kistval>;
 const VANTANDE = { p: 'O', h: 'O', f: 'O' } satisfies Tabell<Vantande>;
 /** bara genom uppdragFor och uppdragVal. i är den verkliga rutan, och spelaren får rutan i kand */
@@ -50,7 +50,7 @@ const UPPDRAG = {
 };
 const STRID = {
   W: 'S', H: 'S', obs: 'O', round: 'S', done: 'S', broke: 'S', city: 'S', terr: 'S', where: 'S', i: 'S', ao: 'S', dp: 'S', vill: 'S', fac: 'S', hn: 'S', hero: 'S',
-  mana: 'O', st: 'O', bon: 'O', odjur: 'S', hid: 'D', attIds: 'D', defIds: 'D', help: 'D', live: 'D', closed: 'D', bl: 'D',
+  mana: 'O', st: 'O', bon: 'O', odjur: 'S', hid: 'D', attIds: 'D', defIds: 'D', help: 'D', live: 'D', closed: 'D', bl: 'D', niva: 'D',
 } satisfies Tabell<Strid>;
 const TRUPP = {
   id: 'S', side: 'S', t: 'S', n: 'S', n0: 'S', hp: 'S', pos: 'S', bless: 'S', curse: 'S', stone: 'S', hold: 'S', root: 'S', guard: 'S', ini: 'D', ret: 'D',
@@ -68,7 +68,7 @@ function stridensFalt(b: Strid, ev: Motorstridshandelse[]): void {
 }
 
 // ---- 3 och 5: varje meddelande följer avtalet och har inget hemligt i sig
-const DOLDA = new Set(['gar', 'sett', 'bl', 'rng', 'nid', 'log', 'logg', 'lottat', 'nyckel', 'hist', 'relic', 'patch', 'pmap', 'prod', 'slots', 'wild', 'gomda', 'lagda', 'uppTur', 'seen', 'mot', 'plats', 'ini', 'ret', 'attIds', 'defIds', 'help', 'live', 'closed', 'mal', 'minne', 'losen', 'stop', 'dead', 'hid', 'kand', 'hem', 'arme', 'sista', 'slut']);
+const DOLDA = new Set(['gar', 'sett', 'bl', 'rng', 'nid', 'log', 'logg', 'lottat', 'nyckel', 'hist', 'relic', 'patch', 'pmap', 'prod', 'slots', 'wild', 'gomda', 'lagda', 'uppTur', 'seen', 'mot', 'plats', 'ini', 'ret', 'attIds', 'defIds', 'help', 'live', 'closed', 'mal', 'minne', 'losen', 'stop', 'dead', 'hid', 'kand', 'hem', 'arme', 'sista', 'slut', 'tomt', 'stod']);
 const ARID = new Set(['id', 'hero', 'a', 'h', 'eget', 'upp']);
 function granska(m: FranServer, l: Partilage, k: number): string {
   const text = JSON.stringify(m), v = JSON.parse(text), fel = kollaUt(v), riktiga = new Set([...l.S.armies, ...l.S.players.flatMap(q => q.heroes), ...l.S.upp, ...l.bas.upp].map(x => x.id));
@@ -143,8 +143,10 @@ for (let nr = 0; nr < PARTIER; nr++) test(`parti ${nr + 1}: dolt ändrar inget, 
       if (l.minneEfter || r() < .5) continue;
       // samma order i båda lägena, en efter en. Svaret, det egna och vyn ska följas åt
       const a = kopia(l);
-      for (let j = 0; j < 12; j++) {
-        const o: Order = slumporder(r, vyFor(h, a, p, true), a.S.armies[0].id), sa = svaraOrder(h, a, p, oMed(a, o, j)), sx = svaraOrder(h, x, p, oMed(x, o, j));
+      // den som följer en karavan är ovanlig, så uppdraget lämnas alltid sist
+      const foljer = Engine.heroes(a.S, p).find(y => Engine.hero(a.S, y.hero)!.upp);
+      for (let j = 0; j < (foljer ? 13 : 12); j++) {
+        const o: Order = j === 12 ? { o: 'lamna-uppdrag', a: h.alias(p, foljer!.id) } : slumporder(r, vyFor(h, a, p, true), a.S.armies[0].id), sa = svaraOrder(h, a, p, oMed(a, o, j)), sx = svaraOrder(h, x, p, oMed(x, o, j));
         rakna(`${o.o} ${sa[0].t === 'eget' ? 'ja' : 'nej'}`);
         lika(sa.map(m => granska(m, a, k)).join(), sx.map(m => granska(m, x, k)).join(), `svaret på ${o.o}`);
       }
@@ -154,6 +156,11 @@ for (let nr = 0; nr < PARTIER; nr++) test(`parti ${nr + 1}: dolt ändrar inget, 
   const { l } = spela(k, platser, {
     borjan(l) {
       if (l.S.turn % 3 !== 2) for (const p of manniskor(l.S)) for (const vad of ['packning', 'uppdrag', 'kopman', 'lego'] as const) if (r() < .5 && stall(l, r, p, vad)) rakna(`ställd: ${vad}`);
+      // att en människa följer en karavan är ovanligt: 6 av 1 100 turer. Den som står vid en får därför ofta uppdraget direkt
+      if (r() < .5) for (const p of manniskor(l.S)) {
+        const E = Engine.motorFor(l.S), a = E.heroes(l.S, p).find(y => !E.hero(l.S, y.hero)!.upp && l.S.upp.some(q => q.typ === 'karavan' && q.p < 0 && !q.slut && q.i === y.i)), q = a && l.S.upp.find(q => q.typ === 'karavan' && q.i === a.i && !q.slut);
+        if (a && q?.typ === 'karavan') { Object.assign(q, { p, h: a.hero, sista: l.S.turn + E.REGEL.karTurer - 1 }); E.hero(l.S, a.hero)!.upp = q.id; borjaTur(l); rakna('ställd: följer karavan'); }
+      }
       aterstall = krydda(l, r); if (r() < .3) lagen(l);
     },
     order: lagen,

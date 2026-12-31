@@ -20,7 +20,7 @@ const HJALTE = ['by', 'klass', 'fm', 'upp'], UPPDRAG = ['mal', 'eget', 'kvar', '
 const STRID = ['broke', 'vill', 'klass', 'bon', ...['bless', 'curse', 'stone', 'hold', 'root', 'guard'].map(f => `st[].${f}`)];
 const under = (vag: string, l: string[]) => l.map(f => `${vag}.${f}`);
 const SEGER = ['vy', 'slut'].flatMap(t => [`${t}.seger.beloning.odjur`, `${t}.seger.rader[].i`, `${t}.seger.trupper[][].ater`, ...['verkan', 'fran', 'odjur', 'till'].map(f => `${t}.seger.foremal[].${f}`)]);
-const VALFRIA = new Set(['strid.strid.odjur', 'vy.vy.karta.langd', 'slut.S.karta.langd', ...SEGER,
+const VALFRIA = new Set(['strid.strid.odjur', 'vy.vy.karta.langd', 'slut.S.karta.langd', 'vy.vy.karta.niva', 'slut.S.karta.niva', ...SEGER,
   'hej.nyckel', 'lamna.kasta', 'o.namn', 'strid.magi', 'strid.magi.t', 'valkommen.nyckel', 'nej.nr',
   ...under('vy.vy.players[].heroes[]', HJALTE), ...under('eget.eget.heroes[]', HJALTE), 'marsch.hjaltar[].klass',
   ...under('vy.vy.upp[]', UPPDRAG), ...under('eget.eget.upp[]', UPPDRAG),
@@ -86,7 +86,7 @@ test('heltal och gränser', () => {
     assert.equal(kollaIn({ t: 'o', nr: 1, tur: 1, ...o, n: 1 }), null); assert(kollaIn({ t: 'o', nr: 1, tur: 1, ...o }) !== null);
     for (const n of [0.5, 0, -1, 1e9, NaN, Infinity, '1', null, [1], true]) assert(kollaIn({ t: 'o', nr: 1, tur: 1, ...o, n }) !== null);
   }
-  for (const antal of [1, 5, 2.5]) assert(kollaIn({ t: 'skapa', antal, tomma: 'ai', langd: 'normal', rike: null }) !== null);
+  for (const antal of [1, 5, 2.5]) assert(kollaIn({ t: 'skapa', antal, tomma: 'ai', langd: 'normal', niva: 'normal', rike: null }) !== null);
   for (const ord of [{ 1: { target: 2, to: 3 } }, { 1: { to: 35 } }, { 0: { to: 3 } }, { a: { to: 3 } }, { 1: {} }]) assert(kollaIn({ t: 'strid', tur: 1, i: 1, runda: 1, ord }) !== null);
   assert(kollaIn({ t: 'hej', v: 1, ver: 5, nyckel: 'ABCDEF0123456789abcdef0123456789' }) !== null);
 });
@@ -137,7 +137,7 @@ test('namnen', () => {
 
 // Typerna: raderna med @ts-expect-error ska vara fel. Slutar de vara det säger tsc ifrån.
 export const typprov = () => {
-  const skapa: In<'skapa'> = { t: 'skapa', antal: 2, tomma: 'ai', langd: 'normal', rike: null };
+  const skapa: In<'skapa'> = { t: 'skapa', antal: 2, tomma: 'ai', langd: 'normal', niva: 'normal', rike: null };
   const order: Order = { o: 'marsch', a: 1, till: 2 };
   const nej: Ut<'nej'> = { t: 'nej', kod: 'fullt' };
   // @ts-expect-error okänd kod

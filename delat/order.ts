@@ -197,7 +197,7 @@ export function planeraDator(l: Partilage, p: Plats): number {
     else if (o.o === 'ge' || o.o === 'foremal') verkstall(l, p, { ...o, a: id(o.a), till: id(o.till) });
     else if (o.o === 'vakt') verkstall(l, p, o); // gäller en stad, ingen armé
     else if (o.o === 'losen' || o.o === 'fynd') verkstall(l, p, { ...o, h: id(o.h) });
-    // spelaren som datorn spelar åt får se målet, men inte en osedd ruta: datorn gräver där hela kartan säger att reliken kan ligga
+    // spelaren som datorn spelar åt får se målet, men aldrig en osedd ruta
     else if (o.o === 'marsch') verkstall(l, p, { ...o, a: id(o.a) }, tittar && l.bas.seen[p][o.till] ? o.till : null);
     else verkstall(l, p, { ...o, a: id(o.a) });
   }

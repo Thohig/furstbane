@@ -18,7 +18,7 @@ const ROT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TEST = ['node', '--test-reporter=tap'];
 
 // ---- serverns prov: varje prov/*.prov.ts är med av sig själv, även en ny fil som inte står här
-const SERVERSEK = { angrepp: 25, drift: 11, falska: 3, foremal: 200, fusk: 35, granskning: 40, kaos: 9, klientform: 13, klientlas: 8, klocka: 4, kop: 10, krasch: 12, lacka: 40, lackfel: 200, lager: 10, langd: 18, miljo: 10, natet: 28, order: 40, par: 1, parti: 10, protokoll: 1, rum: 1, segerrapport: 12, server: 3 };
+const SERVERSEK = { angrepp: 25, drift: 11, falska: 3, foremal: 200, fusk: 35, granskning: 40, kaos: 9, klientform: 13, klientlas: 8, klocka: 4, kop: 10, krasch: 12, lacka: 40, lackfel: 200, lager: 10, langd: 18, miljo: 10, natet: 28, niva: 30, order: 40, par: 1, parti: 10, protokoll: 1, rum: 1, segerrapport: 12, server: 3 };
 const SNABBA = ['drift', 'falska', 'kaos', 'klientform', 'klientlas', 'klocka', 'krasch', 'par', 'protokoll', 'rum', 'segerrapport', 'server'];
 // de långsamma delas i oberoende delar. Tillsammans provar delarna allt som filen provar när den körs hel
 const DELAR = {
@@ -47,7 +47,7 @@ const webb = [
   w('motdatorn', 'helt', D, 'sv', 60), { ...w('motdatorn', 'helt', T, 'en', 60, { miljo: { KORT: '1', DATORER: '1' }, del: 'kort' }) }, w('motdatorn', 'helt', L, 'sv', 90, { miljo: { DATORER: '2' }, wl: 'webkit' }),
   ...['nytt', 'seger', 'slutet', 'tyst', 'stilla', 'fullt', 'gammalt', 'karta'].map((p, k) => w('motdatorn', p, [T, L, I, D][k % 4], k % 2 ? 'en' : 'sv', 60)), w('motdatorn', 'slutmeny', D, 'sv', 70), w('motdatorn', 'slutmeny', T, 'en', 70, { wl: 'webkit' }), w('motdatorn', 'nere', T, 'en', 15, { snabb: true }), w('motdatorn', 'nere', L, 'sv', 20, { wl: 'firefox' }), w('motdatorn', 'byte', D, 'sv', 40), w('motdatorn', 'glapp', T, 'sv', 60), w('motdatorn', 'backa', D, 'en', 60),
   w('skarmar', 'nere', L, 'sv', 8), w('skarmar', 'nere', T, 'en', 8), w('skarmar', 'lista', T, 'en', 9, { snabb: true }), w('skarmar', 'rum', L, 'sv', 12), w('skarmar', 'parti', T, 'sv', 30), w('skarmar', 'strid', D, 'en', 56), w('skarmar', 'tangent', D, 'sv', 6, { snabb: true }), w('skarmar', 'slut', I, 'en', 12),
-  w('tillagg', 'langd', T, 'sv', 11, { snabb: true }), w('tillagg', 'miljo', D, 'en', 12), w('tillagg', 'seger', L, 'en', 75), w('tillagg', 'segertid', T, 'sv', 117), w('tillagg', 'gammal', D, 'sv', 6),
+  w('tillagg', 'langd', T, 'sv', 11, { snabb: true }), w('tillagg', 'niva', D, 'en', 14), w('tillagg', 'niva', T, 'sv', 14, { snabb: true }), w('tillagg', 'niva', D, 'sv', 20, { wl: 'webkit' }), w('tillagg', 'niva', I, 'en', 20, { wl: 'webkit' }), w('tillagg', 'niva', L, 'sv', 20, { wl: 'firefox' }), w('tillagg', 'miljo', D, 'en', 12), w('tillagg', 'seger', L, 'en', 75), w('tillagg', 'segertid', T, 'sv', 117), w('tillagg', 'gammal', D, 'sv', 6),
   ...['kopa', 'nekat', 'bruten', 'lott', 'vidare', 'slut', 'strid'].map((p, k) => w('kop', p, [D, T, L, I][k % 4], k % 2 ? 'en' : 'sv', 25)),
   ...['paneler', 'fragor', 'bruten', 'lamna', 'strid', 'stad', 'regler', 'valt'].map((p, k) => w('foremal', p, [T, L, D, I][k % 4], k % 2 ? 'sv' : 'en', 30)),
   w('skylt', 'skylt', L, 'sv', 55), w('stridrad', 'rad', L, 'sv', 20, { snabb: true }), w('stridrad', 'rad', T, 'en', 20), w('stridrad', 'rad', D, 'en', 20), w('stridrad', 'rad', I, 'sv', 20),
@@ -96,7 +96,7 @@ export const PROV = [
   { namn: 'motor-platser', grupp: 'motor', sek: 90, kor: ['node', 'motor/prov/prov-platser.js'], kvitto: /Alla \d+ prov gick igenom/ },
   { namn: 'motor-granska', grupp: 'motor', sek: 60, kor: ['node', 'motor/prov/granska.js'], kvitto: /^Klart\./m },
   { namn: 'motor-facit', grupp: 'motor', sek: 110, karnor: 3, minne: 900, kor: ['node', 'motor/prov/facit/facit.js', 'jamfor', 'spel/engine.js', '--tradar', '3'], kvitto: /^Lika/m },
-  // ändrar motorn på 98 ställen, ett i taget, och ser efter att facit fångar varje ändring
+  // ändrar motorn på 107 ställen, ett i taget, och ser efter att facit fångar varje ändring
   { namn: 'motor-felprov', grupp: 'motor', sek: 540, karnor: 4, minne: 1200, miljo: { TRADAR: '4' }, kor: ['node', 'motor/prov/facit/felprov.js'], kvitto: /(\d+) av \1 ändringar fångades/ },
 
   ...server,

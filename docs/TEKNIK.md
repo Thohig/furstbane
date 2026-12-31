@@ -1,6 +1,6 @@
 # Så hänger Furstarnas bane ihop
 
-Kontrollerad mot koden den 31 december 2026 (protokoll 5, motorns `VER` 5, partiformat 3). Den utlagda versionen är `f72e8d6`. Felsökningsläget och händelseloggen kom efter den och läggs ut nästa gång. Då försvinner också `spel/flermotor.js`, en kopia av motorn för sidor från före protokoll 5. Stämmer texten och koden inte överens gäller koden. All annan dokumentation finns i [innehållsförteckningen](README.md).
+Kontrollerad mot koden den 31 december 2026 (protokoll 6, motorns `VER` 5, partiformat 3). Den utlagda servern är `f72e8d6` och sidan `487eb8d`, protokoll 5. Felsökningsläget, händelseloggen, nybörjarhjälpens förklaringar och datorns nivåer kom efter dem och läggs ut nästa gång. Då försvinner också `spel/flermotor.js`, en kopia av motorn för sidor från före protokoll 5. Stämmer texten och koden inte överens gäller koden. All annan dokumentation finns i [innehållsförteckningen](README.md).
 
 ## Kort sagt
 
@@ -60,7 +60,7 @@ Kontrollerad mot koden den 31 december 2026 (protokoll 5, motorns `VER` 5, parti
 
 Kort parti slutar i tur 18, kräver 6 kartbitar och har inga uppdrag. Freden varar till och med tur 4 med två furstar och tur 5 med tre eller fyra, och med fyra räcker 11 städer. Klienten har inga egna tal, de följer med i vyn.
 
-**Datorns furstar** planeras av motorn (`aiPlan`), på servern. **Svårighetsgraderna lätt, normal och svår finns inte i den här versionen.** De byggs i en egen gren.
+**Datorns furstar** planeras av motorn (`aiPlan`), på servern. Den som skapar partiet väljer nivå för alla datorplatser: **lätt, normal eller svår** (`niva` i `skapa`, `val` och `mot-datorn`). På alla nivåer planerar datorn på en kopia som bara har det fursten vet (`kannedom`), och orderna utförs sedan i det riktiga läget. En plats som datorn tar över efter en människa spelas på normal. Se `motor/LAS-MIG.md`.
 
 Hur en regel ändras och provas står i [`motor/LAS-MIG.md`](../motor/LAS-MIG.md).
 
@@ -112,7 +112,7 @@ Den styrs med miljövariabler: `FURSTBANE_HOST`, `FURSTBANE_PORT`, `FURSTBANE_OR
 - **Ut:** `valkommen`, `ladda-om`, `nej`, `rum`, `vy`, `lage`, `eget`, `marsch`, `strid`, `runda`, `fraga`, `slut`, `puls`, `hejda`.
 - **Order:** `marsch`, `stopp`, `grav`, `kop`, `ge`, `varva`, `losen`, `foremal`, `fynd`, `uppdrag`, `lamna-uppdrag`, och guldets köp `vakt`, `vara`, `angra-vara` och `hyra`.
 
-Ändras något höjs `PROTOKOLL` där och i `spel/koppling.js`. 2 var föremål, klasser och uppdrag, 3 kort parti, miljöer och segerskärmen, 4 guldets köp, 5 partier mot datorn. En sida med fel nummer laddas om en gång och säger sedan att spelet har uppdaterats.
+Ändras något höjs `PROTOKOLL` där och i `spel/koppling.js`. 2 var föremål, klasser och uppdrag, 3 kort parti, miljöer och segerskärmen, 4 guldets köp, 5 partier mot datorn, 6 datorns nivåer. En sida med fel nummer laddas om en gång och säger sedan att spelet har uppdaterats.
 
 Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan fortsätta.
 

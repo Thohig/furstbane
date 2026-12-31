@@ -1,9 +1,9 @@
 // Slumpade giltiga och ogiltiga order på alla platser i två motorer. Jämför svar, undantag och hela läget (nyckelordning och undefined) efter varje steg, även med läget sparat mitt i turen eller striden och inläst i den andra motorn, åt båda håll.
 //   node motor/prov/slumpprov.js <motor A> <motor B> <antal> <första frö> ['{"W":24,"H":16}' eller null] ['{"bitar":3}']   de två sista är KARTA och SKATT
-//   LANGD=kort ger korta partier. FURSTAR=2, 3 eller 4 ger partier med platser i motorn för så många, annars ensamspelet.
+//   LANGD=kort ger korta partier. FURSTAR=2, 3 eller 4 ger partier med platser i motorn för så många, annars ensamspelet. DATOR=gammal som i jamfor.js.
 const [,,fa,fb,antal,fro0,k,sk]=process.argv;
 if(k&&k!=='null')globalThis.KARTA=JSON.parse(k); if(sk&&sk!=='null')globalThis.SKATT=JSON.parse(sk);
-const FURSTAR=+process.env.FURSTAR||0,LANGD=process.env.LANGD,motor=f=>{const M=require(require('path').resolve(f));return FURSTAR||LANGD?M.motorForAntal(FURSTAR||4,LANGD):M},ANT=FURSTAR||4;
+const FURSTAR=+process.env.FURSTAR||0,LANGD=process.env.LANGD,motor=f=>{const M=require(require('path').resolve(f));const E=FURSTAR||LANGD?M.motorForAntal(FURSTAR||4,LANGD):M;return process.env.DATOR==='gammal'?require('./gammaldator.js')(E):E},ANT=FURSTAR||4;
 const A=motor(fa),B=motor(fb); if(A===B)throw 1;
 const nytt=(E,f,rike)=>FURSTAR?E.newGame(f,0,Array.from({length:FURSTAR},(_,p)=>({typ:p?'ai':'manniska',rike:(rike+p*(f%2?1:3))%4}))):E.newGame(f,rike);
 const noga=v=>JSON.stringify(v,(k,x)=>x===undefined?'(u)':Object.is(x,-0)?'(-0)':typeof x==='number'&&!Number.isFinite(x)?String(x):x);

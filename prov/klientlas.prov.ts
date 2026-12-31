@@ -150,8 +150,8 @@ async function spela(fro: number, ensam = false): Promise<void> {
   const r = tarning(fro), v = new Varld(fro), n = ensam ? 1 : r.ta([2, 2, 3]), dator = r() < .25 ? 1 : 0, ms = () => r.ta([5, 40, 300]), alla: Spelare[] = [];
   const ga = (t: number) => v.klocka.ga(t);
   for (let k = 0; k < n; k++) alla.push(new Spelare(v, fro * 100 + k, ms())); for (const s of alla) s.slinga(); await ga(2000);
-  if (ensam) { alla[0].flik.K.sag({ t: 'mot-datorn', antal: 2 + fro % 3, langd: r.ta(['normal', 'kort']), rike: fro % 4 }); }
-  else { alla[0].flik.K.sag({ t: 'skapa', antal: n + dator, tomma: 'ai', langd: 'normal', rike: null }); await ga(1500); const { id } = v.hall.lista()[0];
+  if (ensam) { alla[0].flik.K.sag({ t: 'mot-datorn', antal: 2 + fro % 3, langd: r.ta(['normal', 'kort']), niva: 'normal', rike: fro % 4 }); }
+  else { alla[0].flik.K.sag({ t: 'skapa', antal: n + dator, tomma: 'ai', langd: 'normal', niva: 'normal', rike: null }); await ga(1500); const { id } = v.hall.lista()[0];
     for (const s of alla.slice(1)) { s.flik.K.sag({ t: 'ga-in', id }); await ga(700); } if (dator) alla[0].flik.K.sag({ t: 'starta' }); }
   for (let t = 0; t < 17000 && !v.parti; t += 50) await ga(50); assert(v.parti, 'partiet startade'); if (ensam) assert.deepEqual(v.hall.lista(), []);
   // hjältarna börjar vid köpen, och klienterna läser om vyn. Direkt när partiet finns: väntade provet hann snabba spelare ibland ur orderfasen, och då blev det inga köp
@@ -209,7 +209,7 @@ for (let k = 0; k < PARTIER; k++) test(`parti mot datorn med frö ${FRO * 1000 +
 const vila = async (v: Varld) => { await new Promise<void>(r => { setImmediate(r); }); await v.klocka.ga(500); };
 /** en flik i ett nytt parti mot datorn. lagrat är webbläsarens minne, som finns kvar när sidan laddas om */
 async function ensam(v: Varld, lagrat = new Map<string, string>()): Promise<Flik> {
-  const f = flik(v, 20, undefined, lagrat); f.K.pa('anslutning', (n: any) => { if (n.lage === 'pa' && !f.K.parti) f.K.sag({ t: 'mot-datorn', antal: 2, langd: 'normal', rike: 1 }); }); await vila(v); assert.equal(f.K.ensam, true, JSON.stringify([f.K.nat, f.K.parti, v.fel])); return f;
+  const f = flik(v, 20, undefined, lagrat); f.K.pa('anslutning', (n: any) => { if (n.lage === 'pa' && !f.K.parti) f.K.sag({ t: 'mot-datorn', antal: 2, langd: 'normal', niva: 'normal', rike: 1 }); }); await vila(v); assert.equal(f.K.ensam, true, JSON.stringify([f.K.nat, f.K.parti, v.fel])); return f;
 }
 test('nätet tystnar utan att förbindelsen bryts: besked efter några sekunder, ny förbindelse strax därefter, och inget beslut går förlorat', async () => {
   const v = new Varld(7), f = await ensam(v), { K } = f; await v.klocka.ga(60_000); assert.deepEqual([K.nat.lage, K.nat.trog], ['pa', false], 'utan order är tystnad inget fel');

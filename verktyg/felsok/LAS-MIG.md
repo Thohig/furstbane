@@ -18,7 +18,7 @@ Det kräver Node 22.18 eller nyare, som resten av verktygen, och git när en äl
 
 Kommandot skriver ut en adress per människa och en till **insynen**. Med `--oppna` öppnas spelets sidor direkt. Varje människa har en egen port och därför ett eget minne i webbläsaren, så två spelare går att ha i två flikar. Ctrl-c avslutar allt. Banden ligger i `ut/felsok/`, som git inte tar med.
 
-Partiet får frö 1 om inget annat anges, och samma frö ger alltid samma parti. Finns det ingen strid i det provas nästa frö, och det skrivs ut vilket det blev. Valen gäller partiet när det skapas: `--furstar`, `--manniskor`, `--rike` (den första spelarens), `--langd`. Väntar du länge i ett parti med flera människor tar servern över som vanligt: `--utan-klocka` gör tiderna tusen gånger längre.
+Partiet får frö 1 om inget annat anges, och samma frö ger alltid samma parti. Finns det ingen strid i det provas nästa frö, och det skrivs ut vilket det blev. Valen gäller partiet när det skapas: `--furstar`, `--manniskor`, `--rike` (den första spelarens), `--langd`, `--niva` (datorns, `latt`, `normal` eller `svar`). Väntar du länge i ett parti med flera människor tar servern över som vanligt: `--utan-klocka` gör tiderna tusen gånger längre.
 
 Sidans ljud och minne är som i spelet. Webbläsaren stoppar själv ljudet tills du trycker någonstans.
 

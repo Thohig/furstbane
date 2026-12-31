@@ -71,7 +71,7 @@ const ensamma: Latt[] = [];
 for (let n = 0; n < ENSAMMA; n++) { const k = await new Latt().hej(); k.ensam = true; k.robot = new Robot(FRO * 1000 + 5000 + n); ensamma.push(k); }
 // alla startar på en gång: då börjar deras turer samtidigt, vilket är det värsta fallet
 for (const b of bord) b[0].skicka({ t: 'starta' });
-for (const k of ensamma) k.skicka({ t: 'mot-datorn', antal: 4, langd: 'normal', rike: null });
+for (const k of ensamma) k.skicka({ t: 'mot-datorn', antal: 4, langd: 'normal', niva: 'normal', rike: null });
 klienter.push(...ensamma);
 for (const k of klienter) await k.vanta('vy');
 P.send({ igang: true });

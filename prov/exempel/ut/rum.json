@@ -1,4 +1,4 @@
 [
-  {"t":"rum","id":"k3x9qa","jag":1,"vard":0,"antal":3,"tomma":"ai","langd":"normal","kvar":null,"platser":[{"namn":[3,17],"rike":2,"ansluten":true},{"namn":[11,0],"rike":null,"ansluten":true},{"namn":null,"rike":null,"ansluten":false}]},
-  {"t":"rum","id":"k3x9qa","jag":0,"vard":0,"antal":2,"tomma":"tom","langd":"kort","kvar":15000,"platser":[{"namn":[3,17],"rike":2,"ansluten":true},{"namn":[11,0],"rike":0,"ansluten":false}]}
+  {"t":"rum","id":"k3x9qa","jag":1,"vard":0,"antal":3,"tomma":"ai","langd":"normal","niva":"latt","kvar":null,"platser":[{"namn":[3,17],"rike":2,"ansluten":true},{"namn":[11,0],"rike":null,"ansluten":true},{"namn":null,"rike":null,"ansluten":false}]},
+  {"t":"rum","id":"k3x9qa","jag":0,"vard":0,"antal":2,"tomma":"tom","langd":"kort","niva":"normal","kvar":15000,"platser":[{"namn":[3,17],"rike":2,"ansluten":true},{"namn":[11,0],"rike":0,"ansluten":false}]}
 ]

@@ -1,16 +1,17 @@
 // Spelar AI-partier i två motorer och jämför hela läget som JSON efter varje steg. Till skillnad från facit räknas även ordningen på nycklarna.
 //   node motor/prov/jamfor.js <motor A> <motor B> [antal partier] [första frö]
 //   LANGD=kort ger korta partier. FURSTAR=2, 3 eller 4 ger partier med platser, annars ensamspelet.
+//   DATOR=gammal låter den gamla datorn ge orderna i båda, se gammaldator.js. Det behövs mot en motor från före den 1 januari 2027: då jämförs reglerna, inte datorns val.
 // Motorn före en ändring: git show <version>:spel/engine.js > <fil>.cjs. Motorerna får vara byggda engine.js eller engine.ts. Efter förflyttningen och skörden skrivs läget med undefined synligt (noga), så att inte heller
 // sådana fält kan komma eller försvinna. Övriga steg jämförs som vanlig JSON, för det går mycket fortare.
 'use strict';
-const {pathToFileURL} = require('node:url'), {resolve} = require('node:path'), innehall = require('./nytt.js');
+const {pathToFileURL} = require('node:url'), {resolve} = require('node:path'), innehall = require('./nytt.js'), gammaldator = require('./gammaldator.js');
 const [filA, filB, antal = '200', fro0 = '250001'] = process.argv.slice(2);
 if (!filA || !filB) { console.error('Användning: node jamfor.js <motor A> <motor B> [antal] [första frö]'); process.exit(2); }
 const noga = v => JSON.stringify(v, (k, x) => x === undefined ? '(undefined)' : Object.is(x, -0) ? '(-0)' : typeof x === 'number' && !Number.isFinite(x) ? String(x) : x);
 
 const FURSTAR = +process.env.FURSTAR || 0, {LANGD} = process.env;
-async function ladda(fil) { const m = await import(pathToFileURL(resolve(fil)).href), M = m.Engine || m.default; return FURSTAR || LANGD ? M.motorForAntal(FURSTAR || 4, LANGD) : M; }
+async function ladda(fil) { const m = await import(pathToFileURL(resolve(fil)).href), M = m.Engine || m.default, E = FURSTAR || LANGD ? M.motorForAntal(FURSTAR || 4, LANGD) : M; return process.env.DATOR === 'gammal' ? gammaldator(E) : E; }
 const nytt = (E, fro, rike) => FURSTAR ? E.newGame(fro, 0, Array.from({length:FURSTAR}, (_, p) => ({typ:'ai', rike:(rike + p * (fro % 2 ? 1 : 3)) % 4}))) : E.newGame(fro, rike);
 // Ett parti som en följd av texter, en för varje steg.
 function* parti(E, fro, rike) {

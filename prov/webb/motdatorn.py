@@ -75,8 +75,12 @@ PLAN = "document.getElementById('start').hidden && spel.phase === 'plan' && docu
 def klick(q, s): q.wait_for_timeout(500); q.locator(s).click()
 def nytt(q, rike=1, datorer=3, kort=False):
     klick(q, '#s2'); q.locator('.facs').wait_for(); q.wait_for_timeout(500); q.locator(f'[name=datorer][value="{datorer}"]').check(force=True); kort and q.locator('[name=langd][value=kort]').check(force=True); q.locator('#dlg .fac').nth(rike).click(); q.wait_for_function(PLAN)
+def svara(q): # en fråga kan ligga framme när turen börjar, till exempel om packningen är full
+    for _ in range(50):
+        if q.evaluate("() => { const d = document.getElementById('dlg'); if (d.hidden) return true; d.querySelector('[data-v]')?.click(); return false; }"): return
+        q.wait_for_timeout(100)
 def tur(q, t0lim=60):
-    q.wait_for_timeout(450); q.evaluate(DRIV); t = q.evaluate('driv()'); t1 = time.time(); q.locator('#bEnd').click()
+    q.wait_for_timeout(450); q.evaluate(DRIV); svara(q); t = q.evaluate('driv()'); svara(q); t1 = time.time(); q.locator('#bEnd').click()
     while time.time() - t1 < t0lim:
         x = q.evaluate('t => { const d = document.getElementById("nat"); window.natrad ??= []; if (d && !d.hidden) natrad.push(d.innerText); const e = document.getElementById("fTid"); if (e && !e.hidden) natrad.push("KLOCKA"); return vidare(t); }', t)
         if x: return x

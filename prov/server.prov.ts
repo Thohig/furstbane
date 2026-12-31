@@ -21,7 +21,7 @@ test('hela vägen: skapa, lista, gå in, starta, spela en tur, tappa förbindels
   const a = await new Natklient(s.port).hej();
   a.skicka({ ...NORMAL, t: 'skapa', antal: 3 });
   const { id } = await a.vanta('rum');
-  assert.deepEqual(await (await hamta(s, 'lista')).json(), [{ id, vard: a.sista('valkommen').namn, antal: 3, inne: 1, tomma: 'ai', langd: 'normal' }]);
+  assert.deepEqual(await (await hamta(s, 'lista')).json(), [{ id, vard: a.sista('valkommen').namn, antal: 3, inne: 1, tomma: 'ai', langd: 'normal', niva: 'normal' }]);
   const b = await new Natklient(s.port).hej();
   b.skicka({ t: 'ga-in', id });
   await b.vanta('rum');
@@ -75,7 +75,7 @@ test('listan och hälsan: CORS, metod, okänd väg och högst 60 per minut', () 
 }));
 
 test('versionen: gammal klient får ladda om, även om dess hej ser annorlunda ut', () => med({}, async s => {
-  assert.equal(PROTOKOLL, 5); // 3 är klienten före köpen
+  assert.equal(PROTOKOLL, 6); // 3 är klienten före köpen
   for (const hej of [{ t: 'hej', v: PROTOKOLL + 1, ver: 5 }, { t: 'hej', v: 3, ver: 5 }, { t: 'hej', v: 3, ver: 5, nyckel: '0'.repeat(32) }, { t: 'hej', v: PROTOKOLL, ver: 4 }, { t: 'hej', v: 0, ver: 5, gammalt: 'fält' }]) {
     const k = new Natklient(s.port);
     await tills('öppen', () => k.oppen);

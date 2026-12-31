@@ -41,7 +41,7 @@ const rakna = () => { const s = {in:0, ut:0, oppna:sidans.size, bort}; for (cons
 
 // ---- de andra spelarna
 class Annan { constructor(nyckel) { this.ip = 'annan' + mina.size; this.namn = [0, 0]; this.alla = []; mina.add(this); hall.hej(this, nyckel); } send(m) { this.alla.push(m); if (m.nyckel) this.plats = {nyckel:m.nyckel, id:m.parti, namn:m.namn}; } sag(m) { hall.ta(this, m); return this; } bort() { hall.bort(this); return this; } }
-const skapa = (rike, mer = {}) => new Annan().sag({t:'skapa', antal:4, tomma:'ai', langd:'normal', rike, ...mer}), rummet = () => hall.lista()[0].id, in_ = (id, rike) => { const k = new Annan().sag({t:'ga-in', id}); if (rike != null) k.sag({t:'rike', rike}); return k; };
+const skapa = (rike, mer = {}) => new Annan().sag({t:'skapa', antal:4, tomma:'ai', langd:'normal', niva:'normal', rike, ...mer}), rummet = () => hall.lista()[0].id, in_ = (id, rike) => { const k = new Annan().sag({t:'ga-in', id}); if (rike != null) k.sag({t:'rike', rike}); return k; };
 // ett parti där sidan får plats 0 (Kungariket) och den andra människan plats 1. andra(S, E) ställer upp läget
 function parti({andra, mer, antal = 2} = {}) {
   const a = skapa(0, mer), id = rummet(), L = []; for (let i = 1; i < antal; i++) L.push(in_(id, i)); a.sag({t:'starta'}); const p = fabrik.partier.get(id); if (!p) throw new Error('partiet startade inte: ' + JSON.stringify(a.alla.at(-1)));
@@ -49,7 +49,7 @@ function parti({andra, mer, antal = 2} = {}) {
 }
 // ett parti mot datorn: sidan är enda människan och har Kungariket
 async function ensamt(andra) {
-  const a = new Annan().sag({t:'mot-datorn', antal:4, langd:'normal', rike:0}); for (let i = 0; i < 50 && !a.plats; i++) await ga(100); const p = a.plats && fabrik.partier.get(a.plats.id); if (!p) throw new Error('partiet mot datorn startade inte: ' + JSON.stringify(a.alla.at(-1)));
+  const a = new Annan().sag({t:'mot-datorn', antal:4, langd:'normal', niva:'normal', rike:0}); for (let i = 0; i < 50 && !a.plats; i++) await ga(100); const p = a.plats && fabrik.partier.get(a.plats.id); if (!p) throw new Error('partiet mot datorn startade inte: ' + JSON.stringify(a.alla.at(-1)));
   const {l} = p.d, E = Engine.motorFor(l.S); if (andra) { andra(l.S, E); borjaTur(l); } return {a, L:[], p, S:l.S, E, h:new Slump(p.d.nyckel)};
 }
 const marsch = (P, k, p, a, till) => k.sag({t:'o', nr:1, tur:P.S.turn, o:'marsch', a:P.h.alias(p, a.id), till});
@@ -71,7 +71,7 @@ const fortsatt = async () => { await ga(1000); const {plats} = P.a; P.a.bort(); 
 // ---- uppställningarna. plats: sidan har redan en plats i partiet och trycker på Fortsätt ditt parti
 const STALL = {
   async tomt() { return {}; }, async gammal() { skapa(1); return {}; },
-  async oppna() { skapa(null, {antal:3, tomma:'tom', langd:'kort'}); skapa(2); in_(rummet(), 3); skapa(1, {antal:2, tomma:'tom'}); return {}; },
+  async oppna() { skapa(null, {antal:3, tomma:'tom', langd:'kort'}); skapa(2, {niva:'svar'}); in_(rummet(), 3); skapa(1, {antal:2, tomma:'tom'}); return {}; },
   async order() { P = parti({mer:{antal:4}, antal:3}); return fortsatt(); }, async tva() { P = parti(); return fortsatt(); },
   async ensam() { P = await ensamt(); return fortsatt(); }, async 'ensam-strid'() { P = await ensamt(vild); marsch(P, P.a, 0, P.E.heroes(P.S, 0)[0], P.S.armies.at(-1).i); return fortsatt(); },
   async 'ensam-kista'() { P = await ensamt(kistan); marsch(P, P.a, 0, P.E.heroes(P.S, 0)[0], P.S.sites.at(-1).i); return fortsatt(); }, async 'ensam-slut'() { P = await ensamt((S, E) => { S.turn = E.MAXT; }); return fortsatt(); },

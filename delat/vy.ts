@@ -91,8 +91,10 @@ function foremalOchUppdrag(h: Hemligt, E: Motor, bas: Parti, S: Parti, p: Plats)
   };
 }
 
+/** Datorns nivå, som den som skapade partiet valde. Alla datorplatser har samma. En plats som datorn har tagit över efter en människa har ingen, och spelas som normal */
+const nivafakta = (S: Parti): Pick<Vy['karta'], 'niva'> | null => { const niva = S.players.find(q => q.niva)?.niva; return niva ? { niva } : null; };
 /** Kartans mått och vad som krävs för att vinna, ur partiets egna regler */
-const kartfakta = (E: Motor, S: Parti): Vy['karta'] => ({ W: E.W, H: E.H, maxt: E.MAXT, fred: E.FRED, stader: E.goal(S), bitar: E.DIG, ...(S.karta?.langd ? { langd: S.karta.langd } : null) });
+const kartfakta = (E: Motor, S: Parti): Vy['karta'] => ({ W: E.W, H: E.H, maxt: E.MAXT, fred: E.FRED, stader: E.goal(S), bitar: E.DIG, ...(S.karta?.langd ? { langd: S.karta.langd } : null), ...nivafakta(S) });
 /** Kartan med bara det vatten som hör till en sjö där spelaren har sett minst tre rutor. Mindre sjöar har aldrig kust, så annars skulle en enda kustruta visa att det finns mer vatten intill */
 function kandaSjoar(E: Motor, S: Parti, ar: (i: Ruta) => boolean): string[] {
   const karta: string[] = S.map.map(t => (t === 'w' ? 'g' : t)), klara = new Set<Ruta>();

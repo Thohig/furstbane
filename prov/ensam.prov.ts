@@ -12,7 +12,7 @@ import { arEnsam, Hall } from '../server/rum.ts';
 import { Bord, duell, falt, text } from './bord.ts';
 import { Provklient, Provklocka } from './hjalp.ts';
 
-const TIM = 3600, DYGN = 24 * TIM, ENSAM = { t: 'mot-datorn', antal: 4, langd: 'normal', rike: 1 } as const;
+const TIM = 3600, DYGN = 24 * TIM, ENSAM = { t: 'mot-datorn', antal: 4, langd: 'normal', niva: 'normal', rike: 1 } as const;
 const med = (f: (mapp: string) => void) => () => { const mapp = mkdtempSync(`${tmpdir()}/furstbane-ensam-`); try { f(mapp); } finally { rmSync(mapp, { recursive: true, force: true }); } };
 
 /** hallen med det riktiga partiet */
@@ -24,7 +24,7 @@ function hus(granser: Partial<Granser> = {}, mapp?: string, start = 0) {
   const in_ = (nyckel?: string, ip = `127.0.0.${++n}`) => { const k = new Provklient(ip); hall.hej(k, nyckel); klocka.ga(0); return k; };
   const nytt = (k: Provklient, m: object = {}) => { hall.ta(k, { ...ENSAM, ...m }); klocka.ga(0); }; // starten väntar på sin tur
   const ensam = (ip?: string, m: object = {}) => { const k = in_(undefined, ip); nytt(k, m); return k; };
-  const flera = () => { const a = in_(), b = in_(); hall.ta(a, { t: 'skapa', antal: 2, tomma: 'tom', langd: 'normal', rike: null }); hall.ta(b, { t: 'ga-in', id: a.sista('rum').id }); hall.ta(a, { t: 'starta' }); klocka.ga(0); return [a, b]; };
+  const flera = () => { const a = in_(), b = in_(); hall.ta(a, { t: 'skapa', antal: 2, tomma: 'tom', langd: 'normal', niva: 'normal', rike: null }); hall.ta(b, { t: 'ga-in', id: a.sista('rum').id }); hall.ta(a, { t: 'starta' }); klocka.ga(0); return [a, b]; };
   return { klocka, logg, fabrik, hall, in_, nytt, ensam, flera, parti: (k: Provklient) => fabrik.partier.get(k.sista('valkommen').parti!)! };
 }
 
@@ -54,7 +54,7 @@ test('ingen annan ser partiet eller kommer in i det', () => {
   const c = h.in_('0'.repeat(32)); assert.deepEqual(c.koder(), ['nyckel']);
   assert.equal(b.alla.some(m => m.t === 'vy'), false);
   // mitt i ett parti går det inte att skapa eller gå in i något annat
-  for (const m of [ENSAM, { t: 'skapa', antal: 4, tomma: 'ai', langd: 'normal', rike: null }, { t: 'ga-in', id }, { t: 'starta' }, { t: 'val', antal: 2, tomma: 'ai', langd: 'kort' }] as const) h.hall.ta(a, m);
+  for (const m of [ENSAM, { t: 'skapa', antal: 4, tomma: 'ai', langd: 'normal', niva: 'normal', rike: null }, { t: 'ga-in', id }, { t: 'starta' }, { t: 'val', antal: 2, tomma: 'ai', langd: 'kort', niva: 'normal' }] as const) h.hall.ta(a, m);
   assert.deepEqual(a.koder(), ['fas', 'fas', 'fas', 'fas', 'fas']); assert.equal(h.fabrik.partier.size, 1);
 });
 
@@ -195,7 +195,7 @@ test('starten väntar på sin tur: en i taget, efter partier med flera människo
   for (const k of l) for (let i = 0; i < 19; i++) { h.hall.ta(k, ENSAM); if (i < 18) h.hall.ta(k, { t: 'lamna' }); }
   assert.equal(h.fabrik.partier.size, n, 'inget skapas medan meddelandet tas emot'); assert(l.every(k => !k.koder().length)); assert(h.klocka.antal > 0);
   // två till på samma förbindelse nekas, och den som försvinner får inget parti
-  h.hall.ta(l[0], ENSAM); h.hall.ta(l[0], { t: 'skapa', antal: 2, tomma: 'ai', langd: 'normal', rike: null }); assert.deepEqual(l[0].koder(), ['fas', 'fas']);
+  h.hall.ta(l[0], ENSAM); h.hall.ta(l[0], { t: 'skapa', antal: 2, tomma: 'ai', langd: 'normal', niva: 'normal', rike: null }); assert.deepEqual(l[0].koder(), ['fas', 'fas']);
   h.hall.bort(l[1]); h.klocka.ga(0); assert.equal(h.fabrik.partier.size, n + 4); assert.deepEqual(h.hall.rakna(), { partier: 1, ensamma: 4, rum: 0, pausade: 0 }); assert.equal(a.koder().length, 0);
   for (const k of [l[0], l[2], l[3], l[4]]) assert.equal(k.alla.filter(m => m.t === 'vy').length, 1);
   // servern stängs medan någon väntar

@@ -291,8 +291,8 @@ test('slumpade följder: inget låser sig, inget läcker, ingen får se en annan
       else {
         const idn = [...hall.lista().map(x => x.id), 'aaaaaa'];
         const m = val<Exclude<FranKlient, { t: 'hej' }>>([
-          { t: 'skapa', antal: val([2, 3, 4]), tomma: val(['ai', 'tom']), langd: val(['normal', 'kort']), rike: val([null, 0, 3]) }, { t: 'ga-in', id: val(idn) }, { t: 'ga-in', id: val(idn) },
-          { t: 'rike', rike: val([null, 0, 1, 2, 3]) }, { t: 'val', antal: val([2, 3, 4]), tomma: 'tom', langd: val(['normal', 'kort']) }, { t: 'starta' }, { t: 'lamna' }, { t: 'klar', tur: 1, pa: true }, { t: 'har' },
+          { t: 'skapa', antal: val([2, 3, 4]), tomma: val(['ai', 'tom']), langd: val(['normal', 'kort']), niva: 'normal', rike: val([null, 0, 3]) }, { t: 'ga-in', id: val(idn) }, { t: 'ga-in', id: val(idn) },
+          { t: 'rike', rike: val([null, 0, 1, 2, 3]) }, { t: 'val', antal: val([2, 3, 4]), tomma: 'tom', langd: val(['normal', 'kort']), niva: 'normal' }, { t: 'starta' }, { t: 'lamna' }, { t: 'klar', tur: 1, pa: true }, { t: 'har' },
         ]);
         hall.ta(val([...oppna]), m);
       }

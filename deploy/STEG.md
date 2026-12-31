@@ -35,6 +35,8 @@ En version utan guldets köp har aldrig varit utlagd, så någon sådan finns in
 
 **Undantag: en version före Mot datorn (protokoll 4).** Partiformatet är detsamma, så att pågående partier följer med in i den nya. Går man tillbaka läser den gamla servern även partierna mot datorn, men som vanliga partier med en människa. De går att fortsätta, fortfarande utan klocka (prov: `webb-motdatorn-backa`). De räknas dessutom in i dess 200 filer, så är det många försvinner de äldsta. Den nya sidan kan inte prata med den gamla servern och ber spelaren ladda om, så backa sidan också.
 
+**Undantag: en version före datorns nivåer (protokoll 5).** Pågående partier fortsätter åt båda hållen. Går man tillbaka spelar alla datorer på normal. Backa sidan också.
+
 **Stoppa:** `systemctl stop furstbane`. Partierna sparas. En utläggning startar den igen, så stäng också av `furstbane-byt.timer` om den ska vara stoppad länge.
 
 **Ändrad tjänstfil eller ändrat skript i `deploy/`** följer inte med utläggningen. Gör steg 5 igen med en ny mapp på servern, och `systemctl restart furstbane` när ingen spelar.
@@ -92,7 +94,7 @@ Filerna hamnar i `ut/felsok/partier/`, som git inte tar med. Fortsättningen st�
 
 ## Vad som läggs ut
 
-Server, sida och motor hör ihop: **protokoll 5, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
+Server, sida och motor hör ihop: **protokoll 6, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
 
 Paketet är vanlig JavaScript, och `version` räknas på de filer som faktiskt körs.
 

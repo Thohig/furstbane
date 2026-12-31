@@ -15,7 +15,7 @@
 //    fabrik.aterta(hall) en gång, innan den börjar lyssna. Nycklar till partier från en äldre version går till hall.gamla().
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { ledigtNamn } from '../delat/namn.ts';
-import type { FranKlient, FranServer, In, Kod, Langd, Namn, Tomma } from '../delat/protokoll.ts';
+import type { FranKlient, FranServer, In, Kod, Langd, Niva, Namn, Tomma } from '../delat/protokoll.ts';
 import type { Granser, Tider } from '../delat/tal.ts';
 
 export interface Klocka { nu(): number; /** svarar med en funktion som avbryter */ om(ms: number, f: () => void): () => void }
@@ -33,7 +33,7 @@ export interface Partiplats { typ: 'manniska' | 'ai'; rike: number; namn: Namn |
 export interface Utgang { ut(p: number, m: FranServer): void; klar(): void }
 export interface Partistart extends Utgang {
   id: string;
-  installning: { antal: number; tomma: Tomma; langd: Langd };
+  installning: { antal: number; tomma: Tomma; langd: Langd; /** saknas i partier från före valet: normal */ niva?: Niva };
   /** i spelarordning: platser[p] */
   platser: Partiplats[];
 }
@@ -63,7 +63,7 @@ export interface Partifabrik {
   aterta?(hall: Pick<Hall, 'aterta' | 'gamla'>): void;
 }
 
-export interface Listrad { id: string; vard: Namn; antal: number; inne: number; tomma: Tomma; langd: Langd }
+export interface Listrad { id: string; vard: Namn; antal: number; inne: number; tomma: Tomma; langd: Langd; niva: Niva }
 
 /** Högst max gånger per tid och adress. Räknar bara det som släpps igenom. */
 export class Takt {
@@ -93,7 +93,7 @@ interface Plats {
 }
 interface Rum {
   slag: 'rum'; id: string; skapare: string;
-  antal: number; tomma: Tomma; langd: Langd;
+  antal: number; tomma: Tomma; langd: Langd; niva: Niva;
   platser: (Plats | null)[];
   vard: Plats;
   start: { nar: number; avbryt: () => void } | null;
@@ -138,7 +138,7 @@ export class Hall {
   lista(): Listrad[] {
     return [...this.rum.values()].reverse()
       .filter(r => r.platser.includes(null) && r.platser.some(x => x?.klient))
-      .map(r => ({ id: r.id, vard: r.vard.namn, antal: r.antal, inne: inne(r).length, tomma: r.tomma, langd: r.langd }));
+      .map(r => ({ id: r.id, vard: r.vard.namn, antal: r.antal, inne: inne(r).length, tomma: r.tomma, langd: r.langd, niva: r.niva }));
   }
 
   hej(k: Klient, nyckel?: string): void {
@@ -216,7 +216,7 @@ export class Hall {
         // färre platser: de som sitter längst bak flyttar fram, annars sitter alla kvar
         if (hem.platser.slice(m.antal).some(Boolean)) hem.platser = med;
         hem.platser = Array.from({ length: m.antal }, (_, i) => hem.platser[i] ?? null);
-        hem.antal = m.antal; hem.tomma = m.tomma; hem.langd = m.langd;
+        hem.antal = m.antal; hem.tomma = m.tomma; hem.langd = m.langd; hem.niva = m.niva;
         break;
       }
       case 'starta': {
@@ -261,7 +261,7 @@ export class Hall {
     if ([...this.rum.values()].filter(r => r.skapare === k.ip).length >= g.oppnaPerAdress) return 'manga';
     if (!this.skapade.ta(k.ip)) return 'manga';
     const r = {
-      slag: 'rum', id: this.nyttId(), skapare: k.ip, antal: m.antal, tomma: m.tomma, langd: m.langd,
+      slag: 'rum', id: this.nyttId(), skapare: k.ip, antal: m.antal, tomma: m.tomma, langd: m.langd, niva: m.niva,
       platser: Array<Plats | null>(m.antal).fill(null), start: null, avbrytStilla: () => {},
     } as Omit<Rum, 'vard'> as Rum;
     this.rum.set(r.id, r);
@@ -299,7 +299,7 @@ export class Hall {
     if (m.rike !== null) riken.unshift(m.rike);
     const platser = riken.slice(0, m.antal).map((rike, i): Partiplats => (i ? { typ: 'ai', rike, namn: null, nyckelhash: null } : { typ: 'manniska', rike, namn: k.namn, nyckelhash: hash }));
     let p: Pagaende;
-    try { p = this.nyttParti(this.nyttId(), { antal: m.antal, tomma: 'ai', langd: m.langd }, platser, hem => platser.map(x => (x.typ === 'manniska' ? { hem, namn: k.namn, hash, ip: k.ip, klient: null, rike: x.rike, avbrytBort: null } : null))); } catch (e) {
+    try { p = this.nyttParti(this.nyttId(), { antal: m.antal, tomma: 'ai', langd: m.langd, niva: m.niva }, platser, hem => platser.map(x => (x.typ === 'manniska' ? { hem, namn: k.namn, hash, ip: k.ip, klient: null, rike: x.rike, avbrytBort: null } : null))); } catch (e) {
       this.val.logg(`Partiet gick inte att skapa: ${felText(e)}`);
       return 'server-full';
     }
@@ -359,7 +359,7 @@ export class Hall {
     else if (!r.start) this.raknaNed(r);
     const platser = r.platser.map(x => ({ namn: x?.namn ?? null, rike: x?.rike ?? null, ansluten: !!x?.klient }));
     r.platser.forEach((x, jag) => x?.klient?.send({
-      t: 'rum', id: r.id, jag, vard: r.platser.indexOf(r.vard), antal: r.antal, tomma: r.tomma, langd: r.langd,
+      t: 'rum', id: r.id, jag, vard: r.platser.indexOf(r.vard), antal: r.antal, tomma: r.tomma, langd: r.langd, niva: r.niva,
       kvar: r.start ? Math.max(0, Math.ceil(r.start.nar - klocka.nu())) : null, platser,
     }));
   }
@@ -394,7 +394,7 @@ export class Hall {
     }));
     let p: Pagaende;
     try {
-      p = this.nyttParti(r.id, { antal: r.antal, tomma: r.tomma, langd: r.langd }, platser, () => med);
+      p = this.nyttParti(r.id, { antal: r.antal, tomma: r.tomma, langd: r.langd, niva: r.niva }, platser, () => med);
     } catch (e) {
       this.val.logg(`Partiet gick inte att skapa: ${felText(e)}`);
       return 'server-full';

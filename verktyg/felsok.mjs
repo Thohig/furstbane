@@ -28,6 +28,7 @@ Nytt parti:
   --tur <n>         börja i den turen          --strid            börja i en strid som du styr, tidigast i --tur
   --rike <namn>     ${RIKEN.join(', ')}, eller 0-3
   --furstar <2-4>   --manniskor <1-4>          --langd normal|kort
+  --niva <nivå>     datorns: latt, normal, svar (förvalt normal)
   --fro <n>         samma frö ger samma parti (förvalt 1)
   --utan-klocka     tiderna i flerspel blir tusen gånger längre
 Skärm:
@@ -52,7 +53,7 @@ Allmänt:
   --ut <mapp>       banden (förvalt ut/felsok, som git inte tar med)
 
 Koder: 0 klart och lika, men hål i en logg står på raden med LIKA. 1 något skiljer sig, gav fel eller hängde sig. 2 kommandot eller filen var fel.`;
-const MED = ['tur', 'rike', 'furstar', 'manniskor', 'langd', 'fro', 'skarm', 'sprak', 'storlek', 'steg', 'runda', 'handelse', 'spelare', 'mot-steg', 'version', 'mot', 'tak', 'fran', 'ut', 'del', 'vard'], UTAN = ['strid', 'utan-klocka', 'tips', 'enkel', 'oppna', 'server', 'hjalp', 'help'];
+const MED = ['tur', 'rike', 'furstar', 'manniskor', 'langd', 'niva', 'fro', 'skarm', 'sprak', 'storlek', 'steg', 'runda', 'handelse', 'spelare', 'mot-steg', 'version', 'mot', 'tak', 'fran', 'ut', 'del', 'vard'], UTAN = ['strid', 'utan-klocka', 'tips', 'enkel', 'oppna', 'server', 'hjalp', 'help'];
 class Fel extends Error {}
 
 export function argument(a) {
@@ -64,13 +65,13 @@ export function argument(a) {
   const tal = (k, min, max) => { if (o[k] === undefined) return; const n = Number(o[k]); if (!Number.isInteger(n) || n < min || n > max) throw new Fel(`--${k} ska vara ett tal från ${min} till ${max}`); o[k] = n; };
   tal('tur', 1, 99); tal('furstar', 2, 4); tal('manniskor', 1, 4); tal('fro', 0, 1e9); tal('steg', 0, 1e6); tal('runda', 0, 99); tal('spelare', 0, 3); tal('mot-steg', 0, 1e6); tal('tak', 1, 3600); tal('fran', 0, 1e6); tal('del', 1, 999);
   if (o.rike !== undefined) { const r = RIKEN.indexOf(o.rike.toLowerCase().replace(/ö/g, 'o')); o.rike = r >= 0 ? r : /^[0-3]$/.test(o.rike) ? +o.rike : (() => { throw new Fel(`--rike ska vara ${RIKEN.join(', ')} eller 0-3`); })(); }
-  for (const [k, L] of [['langd', ['normal', 'kort']], ['sprak', ['sv', 'en']]]) if (o[k] !== undefined && !L.includes(o[k])) throw new Fel(`--${k} ska vara ${L.join(' eller ')}`);
+  for (const [k, L] of [['langd', ['normal', 'kort']], ['niva', ['latt', 'normal', 'svar']], ['sprak', ['sv', 'en']]]) if (o[k] !== undefined && !L.includes(o[k])) throw new Fel(`--${k} ska vara ${L.join(', ').replace(/, ([^,]*)$/, ' eller $1')}`);
   if (o.storlek !== undefined) { const m = /^(\d{3,4})x(\d{3,4})$/.exec(o.storlek); if (!m) throw new Fel('--storlek ska vara till exempel 390x844'); o.storlek = { id: o.storlek, w: +m[1], h: +m[2] }; }
   if ((o.manniskor ?? 1) > (o.furstar ?? 4)) throw new Fel('det kan inte vara fler människor än furstar');
   const [vad = 'nytt', fil, ...mer] = ord; if (!['nytt', 'oppna', 'kolla', 'visa', 'insyn', 'skarmar', 'partier', 'hamta'].includes(vad)) throw new Fel(`okänt: ${vad}`); if (mer.length) throw new Fel(`okänt: ${mer.join(' ')}`);
   if (['oppna', 'kolla', 'visa', 'insyn', 'hamta'].includes(vad) !== !!fil) throw new Fel(fil ? `${vad} tar ingen fil` : vad === 'hamta' ? 'hamta behöver partiets namn, ur listan från partier' : `${vad} behöver en fil`);
   // ett val som inte gör något ska inte se ut som att det gjorde det
-  const NYTT = ['strid', 'rike', 'furstar', 'manniskor', 'langd', 'fro'], VART = ['steg', 'runda', 'handelse'], SIDAN = ['sprak', 'storlek', 'tips', 'enkel', 'oppna'], far = { nytt: o.skarm ? ['skarm', 'sprak', 'storlek', 'oppna', 'enkel', 'version', 'ut'] : [...NYTT, 'tur', 'utan-klocka', ...SIDAN, 'version', 'ut'], oppna: [...VART, 'tur', 'del', 'server', 'utan-klocka', ...SIDAN, 'version', 'ut'], kolla: ['version', 'mot', 'tak', 'fran', 'del'], visa: [...VART, 'tur', 'del', 'spelare', 'mot-steg', 'version'], insyn: ['version', 'oppna', 'del'], skarmar: [], partier: ['vard'], hamta: ['vard', 'ut'] }[vad];
+  const NYTT = ['strid', 'rike', 'furstar', 'manniskor', 'langd', 'niva', 'fro'], VART = ['steg', 'runda', 'handelse'], SIDAN = ['sprak', 'storlek', 'tips', 'enkel', 'oppna'], far = { nytt: o.skarm ? ['skarm', 'sprak', 'storlek', 'oppna', 'enkel', 'version', 'ut'] : [...NYTT, 'tur', 'utan-klocka', ...SIDAN, 'version', 'ut'], oppna: [...VART, 'tur', 'del', 'server', 'utan-klocka', ...SIDAN, 'version', 'ut'], kolla: ['version', 'mot', 'tak', 'fran', 'del'], visa: [...VART, 'tur', 'del', 'spelare', 'mot-steg', 'version'], insyn: ['version', 'oppna', 'del'], skarmar: [], partier: ['vard'], hamta: ['vard', 'ut'] }[vad];
   const fel = Object.keys(o).filter(k => !far.includes(k) && !/^hj?[ae]lp$/.test(k)); if (fel.length) throw new Fel(`${fel.map(k => `--${k}`).join(' och ')} går inte ihop med ${o.skarm ? '--skarm' : vad}`);
   return { vad, fil, ...o };
 }
