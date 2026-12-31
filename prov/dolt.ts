@@ -29,11 +29,11 @@ function andraUppdrag(r: Tarning, S: Parti, bas: Parti, p: Plats, v: number[], o
   const E = Engine.motorFor(bas), egna = new Set([...S.armies, ...bas.armies].filter(a => a.owner === p && a.hero).map(a => a.i)), karta = (i: Ruta) => r() < .5 ? i : r.ta(osynliga);
   const kand = (k: Ruta | null) => S.players.map((_, j) => (j === p ? k : r.ta([null, r.hel(0, E.N - 1)])));
   S.upp = r.blanda(S.upp.flatMap((q): Uppdrag[] => {
-    if (q.typ === 'karavan' && q.p === p) return [{ ...q, kand: kand(q.kand[p]) }];
+    if ((q.typ === 'karavan' || q.typ === 'prov') && q.p === p) return [{ ...q, kand: kand(q.kand[p]) }];
     const spar = q.typ === 'odjur' ? q.spar.filter(i => v[i]) : [], kant = q.kand[p] !== null || spar.length > 0, vid = [q.i, ...E.NB[q.i]].some(i => egna.has(i));
     if (!kant && !vid) return r() < .4 ? [] : [{ ...q, i: karta(q.i), kand: kand(null) }];
     const x: Uppdrag = { ...q, kand: kand(q.kand[p]) };
-    if (!vid) { x.i = karta(q.i); if (!spar.length && r() < .3) x.slut = x.slut ? 0 : 1; if (x.typ === 'karavan') Object.assign(x, { p: r.ta([-1, (p + 1) % S.players.length]), h: r.hel(1, 99), sista: r.hel(1, 30) }); }
+    if (!vid) { x.i = karta(q.i); if (!spar.length && r() < .3) x.slut = x.slut ? 0 : 1; if (x.typ === 'karavan' || x.typ === 'prov') Object.assign(x, { p: r.ta([-1, (p + 1) % S.players.length]), h: r.hel(1, 99), sista: r.hel(1, 30) }); }
     // spåren utom synhåll, inflikade bland dem som syns
     if (x.typ === 'odjur') Object.assign(x, { arme: r.hel(1, 999), hem: r.ta(osynliga), spar: x.slut ? [] : spar.flatMap(i => (r() < .5 ? [i, r.ta(osynliga)] : [i])) });
     return [x];
