@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const kr = createRequire(import.meta.url), S = kr('../../spel/sprak.js'); kr('../../spel/texter-sv.js'); kr('../../spel/texter-en.js');
-const E = kr('../../spel/engine.js'), Ny = kr('../../spel/nyborjare.js'), { T, moralen, rada, PER_NIVA, XP, MANA } = Ny.forklaring;
+const E = kr('../../spel/engine.js'), Ny = kr('../../spel/nyborjare.js'), { T, moralen, kraften, rada, PER_NIVA, XP, MANA } = Ny.forklaring;
 const motor = readFileSync(new URL('../../motor/engine.ts', import.meta.url), 'utf8'), kopia = x => JSON.parse(JSON.stringify(x));
 /** texten på båda språken, utan luckor */
 function text(x, vad) { for (const sp of ['sv', 'en']) { S.satt(sp); const t = S.t(x.k, rada(x.d)); assert.ok(t && t !== x.k, `${vad}: ${x.k} saknas på ${sp}`); assert.doesNotMatch(t, /[{}]|undefined|NaN|null|\[object/, `${vad}: ${t}`); assert.ok(t.length < 170, `${vad}: för lång, ${t}`); assert.doesNotMatch(t, /!/); } S.satt('sv'); return S.t(x.k, rada(x.d)); }
@@ -60,4 +60,30 @@ test('tipset efter en förlust: rätt orsak, hela texter och inget dolt', () => 
   for (const { b } of lagen) if (b) for (const z of [0, 1]) if ((z ? b.dp : b.ao) >= 0) for (const s of [null, tom, { magi: 9, tot: 10, kast: false }]) k(vakta({ ...b, st: b.st.map(q => ({ ...q })) }, z), z, s);
   // rundornas händelser: den egna magin och fiendens känns igen
   const b = sak(jamn), s = { magi: 0, tot: 0, kast: false }, eld = Object.keys(E.SPELL).find(k => E.SPELL[k].on !== 'vän'); Ny.setts(E, b, 0, s, [{ k: 'spell', s: eld, tid: 0, dmg: 9, kill: 2, left: 38 }, { k: 'hit', id: 1, tid: 0, dmg: 9, kill: 2, left: 36 }, { k: 'move', id: 1, from: 1, path: [2] }]); assert.deepEqual(s, { magi: 2 * L('orch'), tot: 4 * L('orch'), kast: false }); Ny.setts(E, b, 0, s, [{ k: 'spell', s: eld, tid: 1, dmg: 9, kill: 2, left: 38 }]); assert.equal(s.kast, true);
+});
+
+test('varje besvärjelse räknas till den som kastade den, även när den inte ger någon händelse', () => {
+  const nya = () => ({ magi: 0, tot: 0, kast: false }); let n = 0, tysta = 0;
+  for (const [k, q] of Object.entries(E.SPELL)) for (const z of [0, 1]) for (const skadad of [true, false]) {
+    const fac = [0, 1]; fac[z] = q.fac; fac[1 - z] = (q.fac + 1) % 4; const b = E._setup({ rng: 5 }, [{ t: 'orch', n: 20 }, { t: 'varg', n: 9 }], [{ t: 'orch', n: 20 }, { t: 'varg', n: 9 }], { ah: 4, dh: 4, city: false, fac, bon: [{}, {}], x: { ao: 0, dp: 1 } });
+    if (skadad) for (const x of b.st) x.n = Math.ceil(x.n / 2); const b0 = kopia(b), mal = q.on === 'vän' ? b.st.find(x => x.side === z).id : q.on === 'fiende' ? b.st.find(x => x.side !== z).id : null, order = [{}, {}]; order[z] = { spell: { s: k, t: mal } };
+    const H = E.battleRound({ rng: 5 }, b, ...order), min = nya(), hans = nya(), bara = nya(); assert.equal(b.mana[z], b0.mana[z] - q.cost, `${k} kastades`); const magi = H.filter(e => e.k === 'spell');
+    Ny.setts(E, b0, z, min, H, b.mana[z]); assert.equal(min.kast, true, `${k}: den som kastade`); assert.notEqual(Ny.orsaken(E, b0, z, min)?.k, 'forlust.egenmagi');
+    Ny.setts(E, b0, 1 - z, hans, H, b.mana[1 - z]); assert.equal(hans.kast, false, `${k}: den andra sidan kastade inget`); n++;
+    if (magi.length) { Ny.setts(E, b0, z, bara, H); assert.equal(bara.kast, true, `${k}: känns igen på händelserna`); } else tysta++;
+  }
+  assert.equal(n, 48); assert.ok(tysta > 0, 'ingen besvärjelse utan verkan provades');
+});
+
+test('lösen: hjälten är fri efter så många turer som texten säger', () => { for (const back of [7, 6, 3, 2, 1]) { const s = E.newGame(5), h = s.players[0].heroes[0]; s.armies = s.armies.filter(a => a.hero !== h.id); h.by = 1; h.back = back; const x = T.losen({ S: s, E, jag: 0 }, el({ r: String(h.id) })); text(x, 'losen'); let n = 0; while (!s.armies.some(a => a.hero === h.id) && n < 9) { E.harvest(s); n++; } assert.equal(x.d.n, n); } });
+
+test('turen: den som har brutit freden får veta att den inte skyddar längre', () => { const s = E.newGame(5), k = jag => { const x = T.tur({ S: s, E, jag }, el({})); text(x, 'tur'); return x.k; }; assert.equal(k(0), 'fk.tur.fred'); s.brott[0] = 1; assert.equal(k(0), 'fk.tur.brott'); assert.equal(k(1), 'fk.tur.fred'); s.turn = E.FRED + 1; assert.equal(k(0), 'fk.tur'); });
+
+test('truppens skada: vanliga slag i motorn ligger inom talen i texten', () => {
+  let n = 0, lagst = 1, hogst = 0; for (const { b: b0 } of lagen) if (b0 && !b0.city) for (let fro = 1; fro < 6; fro++) {
+    const b = kopia(b0); b.bon = b.bon && [{ ...b.bon[0], varn: 0 }, { ...b.bon[1], varn: 0 }]; const o = [E.aiBattle(b, 0), E.aiBattle(b, 1)]; for (const x of o) delete x.spell; const fore = kopia(b), sett = new Set(), traffad = new Set();
+    for (const e of E.battleRound({ rng: fro * 977 }, b, ...o)) { if (e.k !== 'hit') continue; const x = fore.st.find(q => q.id === e.id), y = fore.st.find(q => q.id === e.tid), u = E.U[x.t], ren = !sett.has(e.id) && !traffad.has(e.id) && !e.ret && !e.sub && !e.fl && !u.charge && !u.pack && !!u.shot === !!e.shot && !(e.shot && E.U[y.t].armor) && !b.st.find(q => q.id === y.id).guard; sett.add(e.id); traffad.add(e.tid); if (!ren) continue;
+      const l = { E, jag: 0, F: { big: { b: fore, side: x.side, ord: {}, pick: x.id }, act: null, hov: null } }, t = T.kort(l, el({})); text(t, 'kort'); assert.ok(e.dmg >= t.d.a - 1 && e.dmg <= t.d.b + 1, `${x.t}: ${e.dmg} utanför ${t.d.a}–${t.d.b}`); const del = (e.dmg - t.d.a) / Math.max(1, t.d.b - t.d.a); lagst = Math.min(lagst, del); hogst = Math.max(hogst, del); n++; }
+  } assert.ok(n > 100, `bara ${n} slag`); assert.ok(lagst < .1 && hogst > .9, `talen är onödigt vida: ${lagst}–${hogst}`);
+  const b = { round: 1, hero: [2, 3], bon: [{ nar: .07 }, new Proxy({}, { get() { throw new Error('fiendens föremål lästes'); } })] }, u = E.U.orch; assert.ok(Math.abs(kraften(b, { side: 0 }, 0, u) - 1.16 * 1.07) < 1e-9); assert.ok(Math.abs(kraften(b, { side: 1, curse: 2 }, 0, u) - 1.24 * .6) < 1e-9); assert.ok(Math.abs(kraften(b, { side: 0, bless: 1 }, 0, u) - 1.16 * 1.07) < 1e-9, 'välsignelsen har gått ut');
 });

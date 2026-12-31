@@ -189,7 +189,7 @@ const nivan = h => ({k:'fk.niva', d:{p:PER_NIVA * h.lvl, nasta:h.lvl + 1, m:XP(h
 const gransen = (E, dod, bl) => dod ? bl ? E.REGEL.legoMoralDod : null : bl ? E.REGEL.legoMoral : .25;
 const bland = (E, b, z) => b.bl ? !!b.bl[z] : E.blandad(b.st.filter(q => q.side === z)), ledde = (E, b, z, f) => b.st.reduce((a, q) => a + (q.side === z ? q[f] * E.U[q.t].lead : 0), 0);
 const FKT = {
-  tur:l => l.S.turn <= l.E.FRED ? {k:'fk.tur.fred', d:{n:l.E.FRED, av:l.E.MAXT}} : {k:'fk.tur', d:{av:l.E.MAXT}},
+  tur:l => l.S.turn <= l.E.FRED ? {k:l.S.brott[l.jag] ? 'fk.tur.brott' : 'fk.tur.fred', d:{n:l.E.FRED, av:l.E.MAXT}} : {k:'fk.tur', d:{av:l.E.MAXT}},
   guld(l) {
     const {S, E, jag} = l, C = S.cities.filter(c => c.owner === jag), n = E.income(S, jag), bas = C.reduce((a, c) => a + c.inc, 0), bar = S.armies.filter(a => a.owner === jag && a.hero).reduce((a, x) => a + ((E.synligBonus(S, jag, E.hero(S, x.hero)) || {}).guld || 0), 0), rike = S.players[jag].fac === 0 ? n - bar - Math.floor(bas) : 0, L = delar([['rike', rike], ['foremal', bar]]);
     return L.length ? {k:'fk.guld.extra', d:{n, k:C.length, lista:L}} : {k:'fk.guld', d:{n, k:C.length}};
@@ -208,7 +208,7 @@ const FKT = {
   inkomst(l) { const c = l.sel && l.S.cities.find(c => c.i === l.sel.i); if (!c) return null; const extra = l.S.players[l.jag].fac === 0 ? Math.floor(c.inc * 1.2) - Math.floor(c.inc) : 0; return extra ? {k:'fk.inkomst.rike', d:{stad:c.name, n:extra}} : {k:'fk.inkomst', d:{stad:c.name}}; },
   vakt(l) { const c = l.sel && l.S.cities.find(c => c.i === l.sel.i); return c && {k:'fk.vakt', d:{n:l.E.REGEL.vaktVaxt, av:c.cap ? l.E.REGEL.vaktHuvud : l.E.REGEL.vaktStad}}; },
   varva(l) { const n = l.S.players[l.jag].heroes.length; return n ? {k:'fk.varva', d:{g:l.E.hireCost(l.S, l.jag) / n, n, av:l.E.MAXH}} : null; },
-  losen(l, e) { const h = l.S.players[l.jag].heroes.find(h => h.id === +e.dataset.r), r = n => l.E.ransom({lvl:n}); return h && {k:'fk.losen', d:{a:r(0), b:r(1) - r(0), namn:h.name, n:h.back - 1}}; },
+  losen(l, e) { const h = l.S.players[l.jag].heroes.find(h => h.id === +e.dataset.r), r = n => l.E.ransom({lvl:n}); return h && {k:'fk.losen', d:{a:r(0), b:r(1) - r(0), namn:h.name, n:h.back}}; },
   hjalte:(l, e) => { const x = minHar(l, +e.dataset.h); return x && nivan(x.h); },
   xp:(l, e) => { const h = l.S.players[l.jag].heroes.find(h => h.name === e.dataset.namn); return h && {k:'fk.xp', d:{namn:h.name, n:h.xp, nasta:h.lvl + 1, m:XP(h.lvl)}}; },
   // ---- striden
@@ -225,10 +225,14 @@ const FKT = {
   kostar(l, e) { const x = l.F && l.F.big, q = l.E.SPELL[e.dataset.k]; return x && q && x.b.mana[x.side] != null ? {k:'fk.kostar', d:{g:q.cost, n:x.b.mana[x.side]}} : null; },
   kort(l, e) {
     const x = l.F && (l.F.act || l.F.big); if (!x || x.b.done) return null; const M = !!e.closest('#bMal'), o = x.ord[x.pick] || {}, h = l.F.hov != null && l.F.hov !== x.pick ? l.F.hov : l.F.fire && l.F.mal ? l.F.mal.id : o.target, q = x.b.st.find(z => z.id === (M ? h : x.pick) && z.n > 0); if (!q) return null;
-    const u = l.E.U[q.t]; return {k:u.shot ? 'fk.kort.skott' : 'fk.kort', d:{n:q.n, a:q.n * u.d[0], b:q.n * u.d[1], s:u.spd}};
+    const u = l.E.U[q.t], m = kraften(x.b, q, x.side, u); return {k:(u.shot ? 'fk.kort.skott' : 'fk.kort') + (x.b.hero[q.side] ? '.hjalte' : ''), d:{n:q.n, a:Math.round(q.n * u.d[0] * m), b:Math.round(q.n * u.d[1] * m), s:u.spd}};
   },
   antal(l, e) { const x = l.F && (l.F.act || l.F.big), q = x && x.b.st.find(z => z.id === +e.dataset.i); return q && {k:'fk.antal', d:{n:q.n, av:q.n0, l:q.n * l.E.U[q.t].lead}}; },
 };
+// så mycket mer eller mindre skada truppen gör i nästa runda: hjältens nivå, välsignelse och förbannelse, och för de egna klassen och föremålen. Fiendens föremål är dolda och läses aldrig
+function kraften(b, q, jag, u) {
+  const bon = q.side === jag && b.bon && b.bon[jag] || {}, r = b.round + 1; return (1 + PER_NIVA / 100 * b.hero[q.side]) * (1 + ((u.shot ? bon.skott : bon.nar) || 0)) * (q.bless >= r ? 1.4 : 1) * (q.curse >= r ? .6 : 1);
+}
 function moralen(l, b, z) {
   const {E} = l; if (!b.hero[z]) return {k:'fk.moral.utan', d:{}}; const bl = bland(E, b, z), g = gransen(E, b.fac[z] === 2, bl); if (g == null) return {k:'fk.moral.dod', d:{}};
   return {k:bl ? 'fk.moral.bland' : 'fk.moral', d:{n:procent(ledde(E, b, z, 'n') / Math.max(1, ledde(E, b, z, 'n0'))), p:procent(g)}};
@@ -283,6 +287,8 @@ function fkStarta() {
   addEventListener('pointerover', e => { if (e.pointerType === 'touch' || e.buttons || fkKlick && Math.hypot(e.clientX - fkKlick[0], e.clientY - fkKlick[1]) < 4) return; fkKlick = null; const m = fkVid(e.target), n = m && fkNyckel(m); if (fk && fk.hur === 'mus') { if (fk.e === m) return; fkGom(); } if (fkVant && fkVant.hur === 'mus') { if (fkVant.e === m) return; fkAvbryt(); } if (n !== fkKlar) fkKlar = null; if (m && !fkKlar) fkVanta(m, 'mus', VILA); }, L);
   addEventListener('pointerout', e => { if (!e.relatedTarget && e.pointerType !== 'touch') { fkAvbryt(); if (fk && fk.hur === 'mus') fkGom(); } }, L);
   addEventListener('pointerdown', e => { fkSvalj = false; fkAvbryt(); fkGom(); const m = fkVid(e.target); if (e.pointerType === 'mouse') { fkKlick = [e.clientX, e.clientY]; return; } /* den som klickar vill göra något: ingen rad förrän musen har flyttats, även när panelen ritas om under den */ if (!e.isPrimary) return; if (m) fkVanta(m, 'pek', HALL, e.clientX, e.clientY); }, L);
+  // ett klick får inte flytta fokus till talet, då skulle nästa Enter visa raden i stället för att styra spelet. Utan tabindex gör webbläsaren som den gjorde innan talen gick att nå med Tab
+  addEventListener('mousedown', e => { const L = []; for (let p = e.target; p && p.dataset; p = p.parentElement) if (p.dataset.nyfk && p.tabIndex === 0) { p.removeAttribute('tabindex'); L.push(p); } if (L.length) setTimeout(() => { for (const p of L) p.tabIndex = 0; }); }, true);
   addEventListener('pointermove', e => { if (fkVant && fkVant.hur === 'pek' && Math.hypot(e.clientX - fkVant.x, e.clientY - fkVant.y) > RUBB) fkAvbryt(); }, L);
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (fkVant && fkVant.hur === 'pek') fkAvbryt(); }, L);
   addEventListener('click', e => { if (!fkSvalj || !e.detail) return; fkSvalj = false; e.preventDefault(); e.stopImmediatePropagation(); }, true); // släppet efter ett långt tryck. Lyssnaren ligger före pekskyddets
@@ -313,15 +319,15 @@ function orsaken(E, b, z, s) {
   if (b.city && !z && (s || !b.hero[1 - z])) return {k:'forlust.murar', d:{p:25}};
   return kvot >= FLER ? antal : null;
 }
-// lägger en rundas händelser till det som har synts
-function setts(E, b, z, s, H) {
-  const T = {}; for (const q of b.st) T[q.id] = q;
-  for (const e of H) { const t = T[e.tid]; if (!t) continue; const m = e.k === 'spell' && E.SPELL[e.s]; if (m && (m.on === 'vän') === (t.side === z)) s.kast = true; if (t.side !== z || !e.kill || e.up) continue; const l = e.kill * E.U[t.t].lead; s.tot += l; if (m) s.magi += l; }
+// lägger en rundas händelser till det som har synts. mana: den egna efter rundan, för en besvärjelse utan verkan ger ingen händelse men kostar mana
+function setts(E, b, z, s, H, mana) {
+  const T = {}; if (mana < b.mana[z]) s.kast = true; for (const q of b.st) T[q.id] = q;
+  for (const e of H) { const t = T[e.tid]; if (!t) continue; const m = e.k === 'spell' && E.SPELL[e.s]; if (m && (!!e.up || m.on === 'vän') === (t.side === z)) s.kast = true; /* det som läker och det som riktas mot en vän kommer från truppens egen sida */ if (t.side !== z || !e.kill || e.up) continue; const l = e.kill * E.U[t.t].lead; s.tot += l; if (m) s.magi += l; }
   return s;
 }
 let slagen = {}; // rutan → den senaste marschens egna strider
 const slag = L => { slagen = {}; if (minne.av || !o) return; const l = o(); for (const b of L || []) { const z = b.ao === l.jag ? 0 : b.dp === l.jag ? 1 : -1; if (z >= 0) slagen[b.i] = b.i in slagen ? null : {tur:l.S.turn, z, s:{magi:0, tot:0, kast:false}, r:0, b:{st:b.st.map(q => ({id:q.id, side:q.side, t:q.t, n0:q.n0})), hero:[...b.hero], fac:[...b.fac], city:b.city, mana:[0, 1].map(k => k === z ? b.mana[k] : 0)}}; } };
-const runda = (b, H) => { const x = slagen[b.i]; if (x && o) { x.r++; if (x.r !== b.round) x.s = null; if (x.s) setts(o().E, x.b, x.z, x.s, H); } };
+const runda = (b, H) => { const x = slagen[b.i]; if (x && o) { x.r++; if (x.r !== b.round) x.s = null; if (x.s) setts(o().E, x.b, x.z, x.s, H, b.mana[x.z]); } };
 // rutan är stridens, r segervyns rapport om den finns. Efter en omladdning finns bara antalet i den
 function forlust(i, r, el) {
   if (minne.av || !o) return ''; try { const l = o(), x = slagen[i], d = x && l.S.turn - x.tur, f = x && d >= 0 && d < 2 ? orsaken(l.E, x.b, x.z, x.r ? x.s : null) : x !== null && r ? orsaken(l.E, {st:r.trupper.flatMap((T, side) => T.map(q => ({side, t:q.t, n0:q.n0})))}, r.z, null) : null; return f ? `<${el} class="nyrad">${txt(f.k, f.d)}</${el}>` : ''; } catch (e) { console.warn('Tipset efter striden hoppas över.', e.message); return ''; }
@@ -330,6 +336,6 @@ const forlustrad = r => /^h\.(nederlag|forlorad)$/.test(r.k) && r.i != null ? fo
 
 // vantar: tipset kommer att visas, så klienten behöver inte säga samma sak
 const vantar = id => !!klocka && !minne.sedda.includes(id);
-root.Nyborjare = {starta, vantar, kopt, flikar, val, koppla, satt, syn, synStrid, galler, slag, runda, forlust, forlustrad, orsaken, setts, get pa() { return !!klocka; }, get aktivt() { return akt && akt.fran ? akt.t.id : null; }, get sedda() { return [...minne.sedda]; }, forklaring:{T:FKT, moralen, rada, PER_NIVA, XP, MANA}, get forklarar() { return fk ? fkRuta.textContent : null; }};
+root.Nyborjare = {starta, vantar, kopt, flikar, val, koppla, satt, syn, synStrid, galler, slag, runda, forlust, forlustrad, orsaken, setts, get pa() { return !!klocka; }, get aktivt() { return akt && akt.fran ? akt.t.id : null; }, get sedda() { return [...minne.sedda]; }, forklaring:{T:FKT, moralen, kraften, rada, PER_NIVA, XP, MANA}, get forklarar() { return fk ? fkRuta.textContent : null; }};
 if (typeof module !== 'undefined') module.exports = root.Nyborjare;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

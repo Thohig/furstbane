@@ -1,6 +1,7 @@
 """python3 forklaring.py <prov> [1440x900] [sv|en]      Förklaringen vid pekning, och tipset efter en förlorad strid.
 svep     musen över varje förklarat tal på kartan, i hjältens panel, i staden, i listorna och i striden: raden ligger aldrig på talet, på en knapp eller utanför fönstret, och går bort när musen går
 finger   långt tryck visar raden och gör inget annat, ett kort tryck gör samma sak som förut, och den som drar får ingen rad
+klick    ett musklick på ett tal flyttar inte fokus dit, så nästa Enter styr spelet som förut: turen ges över och rundan körs
 tangent  Tab når talen, skärmläsaren får texten, och Enter på ett tal ger inte över turen
 forlust  raden på nederlagets skärm och i rapporten, och ingenting när tipsen är avstängda
 flera    samma sak i ett parti på servern: inget skickas och klockan går
@@ -76,6 +77,19 @@ def finger(w):
     r = halla(s, *mitt(s, '[data-fk=niva]'), dra=60); kolla(not r, 'den som drar får ingen rad'); s.p.wait_for_timeout(300)
     n = s.p.evaluate("() => { const S = spel.S; return JSON.stringify([S.turn, S.players[0].gold]); }"); kolla(n == s.p.evaluate("() => JSON.stringify([spel.S.turn, spel.S.players[0].gold])"), 'partiet är oförändrat')
 
+def klick(w):
+    i = "() => { const e = document.activeElement; return !!(e && e.dataset.nyfk); }"; tur = "t => { const v = [...document.querySelectorAll('#dlg:not([hidden]) [data-v]')]; if (v.length) v[0].click(); return spel.phase !== 'plan' || spel.S.turn !== t; }"
+    for v in ('[data-fk=tur]', '[data-fk=guld]', '[data-fk=stad]', '[data-fk=niva]'):
+        s = Lokal(w); s.p.locator('#kHj [data-h]').first.click(); s.p.wait_for_timeout(400); s.p.evaluate("() => document.activeElement && document.activeElement.blur()"); t = s.p.evaluate('spel.S.turn'); s.p.mouse.click(*mitt(s, v)); s.p.wait_for_timeout(150); f = s.p.evaluate(i); k = s.p.evaluate("v => document.querySelector(v).tabIndex", v); s.p.keyboard.press('Enter')
+        try: s.p.wait_for_function(tur, arg=t, timeout=8000, polling=100); ok = True
+        except Exception: ok = False
+        kolla(not f and ok, f'klick på {v} och Enter ger över turen (fokus på talet: {f})'); kolla(k == 0, f'{v} går att nå med Tab efter klicket'); s.c.close()
+    for v in ('#bNamn>span', '#bH', '#bVald span'):
+        s = Lokal(w, 'laget'); s.strid(); r = s.p.evaluate('spel.F.big.b.round'); s.p.mouse.click(*mitt(s, v)); s.p.wait_for_timeout(150); f = s.p.evaluate(i); s.p.keyboard.press('Enter')
+        try: s.p.wait_for_function('r => !spel.F || spel.F.big.b.round > r', arg=r, timeout=8000, polling=100); ok = True
+        except Exception: ok = False
+        kolla(not f and ok, f'klick på {v} i striden och Enter kör rundan (fokus på talet: {f})'); s.c.close()
+
 def tangent(w):
     s = Lokal(w); s.p.evaluate("() => document.activeElement && document.activeElement.blur()"); tur = s.p.evaluate('spel.S.turn'); sett = {}
     T = 'Alt+Tab' if WL == 'webkit' else 'Tab' # Safari når bara knapparna med Alt
@@ -118,5 +132,5 @@ def _kor(f): # ett avbrutet prov är ett fel, med raden det hände på
         except Exception as e:
             import traceback; fel.append('avbrutet: ' + ' < '.join(f'{r.name} {r.lineno}' for r in traceback.extract_tb(e.__traceback__)[1:4]) + ': ' + str(e)[:400])
     return g
-for _n in ('svep', 'finger', 'tangent', 'forlust', 'flera', 'server'): globals()[_n] = _kor(globals()[_n])
+for _n in ('svep', 'finger', 'klick', 'tangent', 'forlust', 'flera', 'server'): globals()[_n] = _kor(globals()[_n])
 exec('srv = subprocess' + _k.split('\nsrv = subprocess')[1])

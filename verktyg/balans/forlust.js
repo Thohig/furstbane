@@ -42,7 +42,7 @@ const ut = []; let nr = 0;
 for (const {slag, b:b0} of L) {
   if (ut.length >= tak) break; nr++; const z0 = b0.hero[0] && b0.ao >= 0 && (nr % 4 === 1 || !b0.hero[1]) ? 0 : 1; if (nr % 2 && b0.hero[z0]) b0.tyst = z0;
   const b = kopia(b0), H = [], d = spela({rng:nr * 104729}, b, h => H.push(h)); if (d === 'T') continue; const z = d === 'A' ? 1 : 0; if ((z ? b0.dp : b0.ao) < 0) continue;
-  const S = {magi:0, tot:0, kast:false}; for (const h of H) setts(B, b0, z, S, h); const sedd = orsaken(B, b0, z, S), osedd = orsaken(B, b0, z, null), bas = chans(b0, z), v = {}; for (const k in ANDRA) { const c = kopia(b0); if (ANDRA[k](c, z)) v[k] = chans(c, z) - bas; }
+  const S = {magi:0, tot:0, kast:false}; for (const h of H) setts(B, b0, z, S, h, b.mana[z]); const sedd = orsaken(B, b0, z, S), osedd = orsaken(B, b0, z, null), bas = chans(b0, z), v = {}; for (const k in ANDRA) { const c = kopia(b0); if (ANDRA[k](c, z)) v[k] = chans(c, z) - bas; }
   const c = kopia(b0); skala(c, z, 1.4); ut.push({slag, bas, v, sedd:sedd && RADET[sedd.k], osedd:osedd && RADET[osedd.k], fler:chans(c, z) - bas});
 }
 const snitt = a => a.reduce((x, y) => x + y, 0) / a.length, tal = a => a.length ? snitt(a).toFixed(3).padStart(7) : '      -', rand = x => snitt(Object.values(x.v)); let ok = true;
