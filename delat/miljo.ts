@@ -2,18 +2,18 @@
 // GJORD AV spel/miljo.js (arbete/flerspel-tillagg/tillagg.py). Ändra där, inte här: klienten och servern ska ha samma regler.
 // Miljo: vilken miljö varje ruta på kartan har. Bara utseende: miljön läser aldrig terrängen och ändrar inga regler.
 // Samma fil används av klienten (window.Miljo) och av en server i Node (require eller import). Se arbete/miljoer/ihop/MILJO.md.
-// Texten har ett tecken per ruta, rad för rad: o öken, t träsk, s tät skog, n snö, a askland, g gammalt slagfält, r ruinstad, k kust, . vanligt land, ? okänt
-//   Miljo.ny(tal, karta, W, H) texten till ett nytt parti, med alla åtta miljöerna. karta är S.map. Bara kusten läser kartan, och bara var det finns vatten
+// Texten har ett tecken per ruta, rad för rad: o öken, t träsk, s tät skog, n snö, a askland, g gammalt slagfält, r ruinstad, k kust, p bergspass, f flodvad, h hed, b bränd by, u grotta, . vanligt land, ? okänt
+//   Miljo.ny(tal, karta, W, H) texten till ett nytt parti, med alla tretton miljöerna. karta är S.map. Bara kusten och floden läser kartan, och bara var det finns vatten
 //   Miljo.rutor(frö, W, H)     texten som partier utan S.miljo har, bara de fyra första. Ändras aldrig: äldre sparade partier behåller sina miljöer
 //   Miljo.dolj(text, sedd)     samma text med ? på de rutor där sedd(i) är falskt
-//   Miljo.strand(text, karta, W, H, sedd)  samma text, men en kustruta är vanligt land tills den och vattnet intill är sedda. Körs före dolj
-//   Miljo.val(text)            tecknen för de miljöer som finns, till exempel 'otk'. Servern skickar det som S.miljoval, så att bara de bilderna hämtas
+//   Miljo.strand(text, karta, W, H, sedd)  samma text, men en kust- eller flodruta är vanligt land tills den och vattnet intill är sedda. Körs före dolj
+//   Miljo.val(text)            tecknen för de miljöer som finns, till exempel 'otk'. Skickas aldrig till en spelare: det skulle visa vad som finns under dimman
 //   Miljo.giltig(text, N)      sant om texten går att använda
 //   Miljo.for(S, W, H)         partiets text: S.miljo om den finns (färdig data, flerspel), annars räknad ur S.seed (ensamspel och äldre sparade partier)
 //   Miljo.pa(S, i, W, H)       miljöns namn (NAMN) eller '' för en ruta
 (function (root, gor) { const M = gor(root); if (typeof module === 'object' && module.exports) module.exports = M; else root.Miljo = M; })(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
 'use strict';
-const NAMN = ['oken', 'trask', 'tat', 'sno', 'aska', 'slagfalt', 'ruinstad', 'kust'], TECKEN = 'otsnagrk', KUST = 7, DX = .95 * Math.sqrt(3), DY = .95 * 1.5;
+const NAMN = ['oken', 'trask', 'tat', 'sno', 'aska', 'slagfalt', 'ruinstad', 'kust', 'bergspass', 'flodvad', 'hed', 'brandby', 'grotta'], TECKEN = 'otsnagrkpfhbu', KUST = 7, FLOD = 9, VID_VATTEN = [KUST, FLOD], DX = .95 * Math.sqrt(3), DY = .95 * 1.5;
 // öken och snö finns aldrig på samma karta
 const KLIMAT = [[0, 1, 2], [0, 2], [0, 1], [3, 2, 1], [3, 2], [3, 1]];
 // slumpen och bruset är desamma som i kartvy.js
@@ -57,26 +57,27 @@ function textur(RG, W, H, n) {
 }
 // ---- partier som skapas med alla åtta miljöerna
 // aldrig på samma karta: se SKILDA. Listan går igenom de tillåtna trillingarna och paren så att alla miljöer blir ungefär lika vanliga
-const SKILDA = [[0, 3], [0, 5], [1, 4], [1, 5], [1, 6], [2, 4], [3, 6], [1, 7], [3, 7], [6, 7]];
-const KLIMAT2 = [[0, 1, 2], [0, 1], [1, 2, 3], [1, 3], [0, 2, 6], [0, 4, 7], [0, 6], [3, 4, 5], [3, 5], [3, 4], [2, 7, 5], [4, 5, 6], [4, 6], [5, 7], [2, 7]];
+const SKILDA = [[0, 3], [0, 5], [1, 4], [1, 5], [1, 6], [2, 4], [3, 6], [1, 7], [3, 7], [6, 7], [4, 8], [6, 8], [7, 8], [1, 8], [3, 8], [7, 9], [1, 9], [6, 9], [5, 9], [0, 9], [4, 10], [5, 10], [0, 10], [6, 10], [4, 11], [2, 11], [6, 11], [7, 11], [0, 11], [4, 12], [11, 12], [2, 12], [7, 12]];
+const KLIMAT2 = [[0, 1, 12], [0, 7], [0, 2, 8], [1, 11], [0, 4, 6], [1, 12], [0, 6, 12], [2, 7], [1, 2, 3], [3, 4], [1, 10, 11], [3, 10], [2, 5, 6], [4, 6], [2, 9, 10], [4, 7], [3, 5, 11], [5, 6], [3, 9, 12], [5, 8], [4, 5, 7], [7, 10], [8, 9, 10], [8, 11], [8, 9, 12], [9, 11]];
 const KROCK2 = (a, b) => KROCK[Math.min(a, b) + ':' + Math.max(a, b)] || (a > 3 || b > 3 ? 2 : 0);
 const grannar = (i, W, H) => { const r = i / W | 0, c = i % W, d = r & 1, o = []; for (const [a, b] of [[0, -1], [0, 1], [-1, d - 1], [-1, d], [1, d - 1], [1, d]]) { const y = r + a, x = c + b; if (y >= 0 && y < H && x >= 0 && x < W) o.push(y * W + x); } return o; };
 // sjöar på minst tre rutor och landrutorna intill dem
 function sjoar(karta, W, H) {
-  const L = [], tagen = new Set(); for (let i = 0; i < W * H; i++) { if (karta[i] !== 'w' || tagen.has(i)) continue; const v = [i]; tagen.add(i); for (let k = 0; k < v.length; k++) for (const j of grannar(v[k], W, H)) if (karta[j] === 'w' && !tagen.has(j)) { tagen.add(j); v.push(j); } if (v.length > 2) L.push({v, land:[...new Set(v.flatMap(j => grannar(j, W, H)))].filter(j => karta[j] !== 'w')}); }
+  const L = [], tagen = new Set(), smal = v => v.reduce((s, i) => s + grannar(i, W, H).filter(j => karta[j] === 'w').length, 0) <= 3 * v.length; for (let i = 0; i < W * H; i++) { if (karta[i] !== 'w' || tagen.has(i)) continue; const v = [i]; tagen.add(i); for (let k = 0; k < v.length; k++) for (const j of grannar(v[k], W, H)) if (karta[j] === 'w' && !tagen.has(j)) { tagen.add(j); v.push(j); } if (v.length > 2) L.push({v, smal:smal(v), land:[...new Set(v.flatMap(j => grannar(j, W, H)))].filter(j => karta[j] !== 'w')}); }
   return L;
 }
 function regioner2(tal, karta, W, H) {
   const sd = tal | 0, nx = Math.max(2, Math.round(W / 7.5)), ny = Math.max(2, Math.round(H / 7)), C = [], K = nx * ny, r = slump(hash(sd, 508, 1) * 1e9), sj = sjoar(karta, W, H);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) C.push({i, j, m:-1, n:0, x:DX * W * (i + .5 + (hash(i, j, sd + 501) - .5) * .5) / nx, y:DY * H * (j + .5 + (hash(i, j, sd + 502) - .5) * .5) / ny});
-  // kusten tar de områden som har mest strand; finns för lite strand blir det ett klimat utan kust
-  for (const s of sj) for (const l of s.land) { const q = l / W | 0, x = DX * (l % W + .5 * (q & 1)), y = DY * q; C.reduce((a, b) => Math.hypot(a.x - x, a.y - y) <= Math.hypot(b.x - x, b.y - y) ? a : b).n++; }
-  let val = KLIMAT2[hash(sd, 507, 1) * KLIMAT2.length | 0]; const strander = C.map((c, k) => k).sort((a, b) => C[b].n - C[a].n || a - b).slice(0, 2).filter(k => C[k].n >= 5);
-  if (val.includes(KUST) && !strander.length) { const u = KLIMAT2.filter(v => !v.includes(KUST)); val = u[hash(sd, 509, 1) * u.length | 0]; }
-  const nb = C.map(a => C.map((b, k) => k).filter(k => Math.abs(a.i - C[k].i) + Math.abs(a.j - C[k].j) === 1)), antal = val.map((_, k) => Math.max(1, Math.floor(K * .52 / val.length + (k === 0 ? .5 : 0)))), vaxer = val.map((m, n) => [m, n]).filter(q => q[0] !== KUST);
+  let val = KLIMAT2[hash(sd, 507, 1) * KLIMAT2.length | 0]; const vm = val.find(m => VID_VATTEN.includes(m));
+  // kusten och floden tar de områden som har mest strand; finns för lite strand blir det ett klimat utan dem. Floden räknar bara smala vatten
+  for (const s of sj) if (vm !== FLOD || s.smal) for (const l of s.land) { const q = l / W | 0, x = DX * (l % W + .5 * (q & 1)), y = DY * q; C.reduce((a, b) => Math.hypot(a.x - x, a.y - y) <= Math.hypot(b.x - x, b.y - y) ? a : b).n++; }
+  const strander = C.map((c, k) => k).sort((a, b) => C[b].n - C[a].n || a - b).slice(0, 2).filter(k => C[k].n >= 5);
+  if (vm !== undefined && !strander.length) { const u = KLIMAT2.filter(v => !v.some(m => VID_VATTEN.includes(m))); val = u[hash(sd, 509, 1) * u.length | 0]; }
+  const nb = C.map(a => C.map((b, k) => k).filter(k => Math.abs(a.i - C[k].i) + Math.abs(a.j - C[k].j) === 1)), antal = val.map((_, k) => Math.max(1, Math.floor(K * .52 / val.length + (k === 0 ? .5 : 0)))), vaxer = val.map((m, n) => [m, n]).filter(q => !VID_VATTEN.includes(q[0]));
   let bast = null;
   for (let f = 0; f < 60; f++) {
-    const M = Array(K).fill(-1); let p = r(); if (val.includes(KUST)) for (const k of strander) M[k] = KUST;
+    const M = Array(K).fill(-1); let p = r(); if (strander.length && val.includes(vm)) for (const k of strander) M[k] = vm;
     for (const [m, n] of vaxer) { let till = C.map((_, k) => k).filter(k => M[k] < 0); for (let a = 0; a < antal[n] && till.length; a++) { M[till[r() * till.length | 0]] = m; till = [...new Set(C.flatMap((_, k) => M[k] === m ? nb[k] : []))].filter(k => M[k] < 0); } }
     for (let a = 0; a < K; a++) for (const b of nb[a]) if (b > a && M[a] >= 0 && M[b] >= 0 && M[a] !== M[b]) p += KROCK2(M[a], M[b]);
     for (const m of val) if (!M.includes(m)) p += 50;
@@ -85,23 +86,23 @@ function regioner2(tal, karta, W, H) {
   C.forEach((c, k) => c.m = bast.M[k]); return {C, val, sd, sj};
 }
 function nyText(tal, karta, W, H, flytta) {
-  const RG = regioner2(tal, karta, W, H); if (flytta) flytta(RG); const T = Array.from(textur(RG, W, H, 8)); // k = kustens område, som sedan krymps till stränderna
-  const omr = T.map(t => t === 'k'), strand = new Set(); for (const s of RG.sj) if (s.land.filter(i => omr[i]).length * 3 >= s.land.length) for (const i of [...s.v, ...s.land]) if (T[i] === 'k' || T[i] === '.') strand.add(i);
-  for (let i = 0; i < T.length; i++) if (omr[i]) T[i] = '.'; for (const i of strand) T[i] = 'k'; return T.join('');
+  const RG = regioner2(tal, karta, W, H); if (flytta) flytta(RG); const T = Array.from(textur(RG, W, H, NAMN.length)), vm = RG.val.find(m => VID_VATTEN.includes(m)), vt = TECKEN[vm]; if (vm === undefined) return T.join(''); // kustens eller flodens område krymps till stränderna
+  const omr = T.map(t => t === vt), strand = new Set(), andel = s => s.land.filter(i => omr[i]).length / s.land.length, sjo = RG.sj.filter(s => vm !== FLOD || s.smal), storst = Math.max(0, ...sjo.map(andel)); for (const s of sjo) if (andel(s) > 0 && andel(s) >= Math.min(1 / 3, storst)) for (const i of [...s.v, ...s.land]) if (T[i] === vt || T[i] === '.') strand.add(i);
+  for (let i = 0; i < T.length; i++) if (omr[i]) T[i] = '.'; for (const i of strand) T[i] = vt; return T.join('');
 }
-const strand = (text, karta, W, H, sedd) => text.includes('k') ? Array.from(text, (t, i) => t !== 'k' || sedd(i) && (karta[i] === 'w' || grannar(i, W, H).some(j => karta[j] === 'w' && text[j] === 'k' && sedd(j))) ? t : '.').join('') : text;
+const strand = (text, karta, W, H, sedd) => /[kf]/.test(text) ? Array.from(text, (t, i) => t !== 'k' && t !== 'f' || sedd(i) && (karta[i] === 'w' || grannar(i, W, H).some(j => karta[j] === 'w' && text[j] === t && sedd(j))) ? t : '.').join('') : text;
 const valda = text => Array.from(TECKEN).filter(t => text.includes(t)).join('');
 const dolj = (text, sedd) => Array.from(text, (t, i) => sedd(i) ? t : '?').join('');
-const giltig = (text, N) => typeof text === 'string' && text.length === N && /^[otsnagrk.?]*$/.test(text);
+const giltig = (text, N) => typeof text === 'string' && text.length === N && /^[otsnagrkpfhbu.?]*$/.test(text);
 // ?miljo=<namn> eller ingen i adressen: hela kartan i en miljö, eller ingen. Bara för prov
-const tvang = (/[?&]miljo=(oken|trask|tat|sno|aska|slagfalt|ruinstad|kust|ingen)\b/.exec(root.location && root.location.search || '') || [])[1] || '';
+const tvang = (/[?&]miljo=(oken|trask|tat|sno|aska|slagfalt|ruinstad|kust|bergspass|flodvad|hed|brandby|grotta|ingen)\b/.exec(root.location && root.location.search || '') || [])[1] || '';
 let sist = null;
 function forS(S, W, H) { if (giltig(S.miljo, W * H)) return S.miljo; const k = (S.seed | 0) + ':' + W + 'x' + H; if (!sist || sist.k !== k) sist = {k, t:rutor(S.seed, W, H)}; return sist.t; }
 const pa = (S, i, W, H) => tvang ? tvang === 'ingen' ? '' : tvang : NAMN[TECKEN.indexOf(forS(S, W, H)[i])] || '';
-return {NAMN, TECKEN, KUST, SKILDA, KLIMAT:KLIMAT2, tvang, regioner, vid, rutor, ny:nyText, strand, val:valda, grannar, dolj, giltig, for:forS, pa};
+return {NAMN, TECKEN, KUST, FLOD, SKILDA, KLIMAT:KLIMAT2, tvang, regioner, vid, rutor, ny:nyText, strand, val:valda, grannar, dolj, giltig, for:forS, pa};
 });
 
-/** bara det servern använder. ny och strand finns när spelet har åtta miljöer */
+/** bara det servern använder. ny och strand finns när spelet har åtta miljöer eller fler */
 export interface Omraden { C: { i: number; j: number; m: number; x: number; y: number }[]; val: number[]; sd: number }
 interface Miljofil {
   TECKEN: string;

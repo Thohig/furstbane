@@ -86,6 +86,12 @@ module.exports = [
   {id:'strid-over', namn:'Striden är över', lage:'strid', steg:async s => { await strid(s); await tillsover(s); }},
   {id:'seger', namn:'Segerskärmen, vinst', lage:'strid', steg:async s => { await strid(s); await tillsover(s); if (!await s.js(() => !!window.Segervy)) s.saknas('versionen har ingen segerskärm'); await s.vanta(() => document.querySelector('.sv') || !spel.F, 'segerskärmen'); if (!await s.finns('.sv')) s.saknas('versionen har ingen segerskärm'); await s.ga(600); }},
   {id:'nederlag', namn:'Segerskärmen, förlust', lage:'nederlag', steg:async s => { await strid(s); await tillsover(s); if (!await s.js(() => !!window.Segervy)) s.saknas('versionen har ingen segerskärm'); await s.vanta(() => document.querySelector('.sv') || !spel.F, 'segerskärmen'); if (!await s.finns('.sv')) s.saknas('versionen har ingen segerskärm'); await s.ga(600); }},
+  // ---- miljöerna: hela landet i en miljö, och en strid och en seger där. De fem senaste även på telefon
+  ...['oken', 'trask', 'tat', 'sno', 'aska', 'slagfalt', 'ruinstad', 'kust', 'bergspass', 'flodvad', 'hed', 'brandby', 'grotta'].flatMap((m, k) => { const mer = {malad:true, adress:'miljo=' + m, sprak:['sv'], bara:w => w.id === '1440x900' || k > 7 && w.id === (k & 1 ? '390x844' : '844x390')}, i = f => async s => { if (!await s.js(m => window.Miljo && Miljo.NAMN.includes(m), m)) s.saknas('versionen har inte miljön'); await f(s); }; return [
+    {id:`miljo-${m}-karta`, namn:`Kartan i miljön ${m}`, lage:'mitt', ...mer, steg:i(s => s.ga(500))},
+    {id:`miljo-${m}-strid`, namn:`Strid i miljön ${m}`, lage:'strid', ...mer, steg:i(strid)},
+    {id:`miljo-${m}-seger`, namn:`Segerskärmen i miljön ${m}`, lage:'strid', ...mer, steg:i(async s => { await strid(s); await tillsover(s); await s.vanta(() => document.querySelector('.sv') || !spel.F, 'segerskärmen'); if (!await s.finns('.sv')) s.saknas('versionen har ingen segerskärm'); await s.ga(1200); })},
+  ]; }),
   // ---- slutet
   {id:'vinst', namn:'Slutskärmen, vinst', lage:'vinst', webgl:sv, tung:true, steg:s => slutet(s)},
   {id:'forlust', namn:'Slutskärmen, förlust', lage:'forlust', webgl:sv, tung:true, steg:s => slutet(s)},

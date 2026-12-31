@@ -114,7 +114,7 @@ function vytext(h: Hemligt, l: Partilage, p: Plats, k: number, mark: boolean): s
   if (km) rakna(km.varor ? 'varor i vyn' : 'osedda varor'); if (km?.varor?.some((f, i) => f && !varor[i])) rakna('såld sedan sist'); rakna('legostäder i vyn', lego.length); if (vakt !== null) rakna('vakt i vyn');
   rakna('beställningar i vyn', vy.armies.filter(a => a.kop).length); rakna('andras beställningar', l.S.armies.filter(a => a.kop).length - egna);
   const E = Engine.motorFor(l.S), vatten = (i: number) => vy.map[i] === 'w', sjo = (i: number) => { const v = new Set([i]); for (const x of v) for (const y of E.NB[x]) if (vatten(y)) v.add(y); return v.size; };
-  if ([...vy.miljo].some((t, i) => t === 'k' && ![i, ...E.NB[i]].some(j => vatten(j) && sjo(j) > 2))) lacka('kusten visar vatten som inte är sett');
+  if ([...vy.miljo].some((t, i) => 'kf'.includes(t) && ![i, ...E.NB[i]].some(j => vatten(j) && sjo(j) > 2))) lacka('kusten eller floden visar vatten som inte är sett');
   const t = granska({ t: 'vy', vy, rapport: [], seger: null, lage: lage(l.S) }, l, k);
   return mark && vy.skatt ? JSON.stringify({ ...vy, skatt: { ...vy.skatt, n: 0, synliga: [] } }) : t;
 }

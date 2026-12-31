@@ -1,4 +1,5 @@
 // Miljöerna på servern: samma nyckel ger samma text, ingen spelare får mer än det den har sett, och texten går inte att räkna fram ur ett enda tal.
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Miljo } from '../delat/miljo.ts';
@@ -11,8 +12,8 @@ import { ETIKETT, Slump } from '../server/slump.ts';
 import { Bord, duell, tillStrid } from './bord.ts';
 import { nyckel } from './spel.ts';
 
-/** strandens k syns först när minst tre rutor av sjön intill är sedda, och är vanlig mark tills dess */
-const synlig = (fick: string, hela: string): string => (Miljo.strand && hela === 'k' && fick === '.' ? '.' : hela);
+/** strandens k och flodens f syns först när minst tre rutor av sjön intill är sedda, och är vanlig mark tills dess */
+const synlig = (fick: string, hela: string): string => (Miljo.strand && 'kf'.includes(hela) && fick === '.' ? '.' : hela);
 const platser = (n: number): Platsval[] => Array.from({ length: n }, () => ({ typ: 'manniska' }));
 
 test('texten: rätt längd, bara giltiga tecken, samma nyckel ger samma text och alla storlekar fungerar', () => {
@@ -55,17 +56,39 @@ test('vyn efter marschen har den gamla miljön, så att en ny anslutning inte vi
   for (let i = 0; i < l.miljo.length; i++) assert.equal(vy.miljo[i] === '?', !l.bas.seen[0][i]);
 });
 
-test('kusten visar inte osett vatten: varje k hör till en sjö där spelaren själv har sett minst tre rutor', () => {
-  let k = 0, sma = 0;
-  for (let n = 0; n < 12; n++) {
-    const b = new Bord(['MM', 'MMM', 'MMMM', 'MMA'][n % 4], { k: 9000 + n, robotar: {} }); b.in(...b.manniskor()); const { miljo } = b.parti.d.l; if (!miljo.includes('k')) continue;
-    b.spela(3 + n, () => { for (const s of b.spelare) { for (const m of s.alla) if (m.t === 'vy') {
-      const { map, miljo: fick } = m.vy, sjo = (i: number) => { const v = new Set([i]); for (const x of v) for (const y of b.E.NB[x]) if (map[y] === 'w') v.add(y); return v.size; };
-      for (let i = 0; i < map.length; i++) {
-        if (map[i] === '?' || miljo[i] !== 'k') continue;
-        const sedd = Math.max(0, ...[i, ...b.E.NB[i]].filter(j => map[j] === 'w').map(sjo)); if (fick[i] === 'k') { k++; assert(sedd >= 3, `rutan ${i} visar en sjö där bara ${sedd} rutor är sedda`); } else if (sedd) sma++;
-      }
-    } s.alla = []; } });
+test('kusten och floden visar inte osett vatten: varje k och f hör till en sjö där spelaren själv har sett minst tre rutor', () => {
+  for (const tecken of 'kf') {
+    let k = 0, sma = 0, partier = 0;
+    for (let n = 0; n < 80 && partier < 6; n++) {
+      const b = new Bord(['MM', 'MMM', 'MMMM', 'MMA'][n % 4], { k: 9000 + n, robotar: {} }); b.in(...b.manniskor()); const { miljo } = b.parti.d.l; if (!miljo.includes(tecken)) continue;
+      partier++; b.spela(3 + n % 12, () => { for (const s of b.spelare) { for (const m of s.alla) if (m.t === 'vy') {
+        const { map, miljo: fick } = m.vy, sjo = (i: number) => { const v = new Set([i]); for (const x of v) for (const y of b.E.NB[x]) if (map[y] === 'w') v.add(y); return v.size; };
+        for (let i = 0; i < map.length; i++) {
+          if (map[i] === '?' || miljo[i] !== tecken) continue;
+          const sedd = Math.max(0, ...[i, ...b.E.NB[i]].filter(j => map[j] === 'w').map(sjo)); if (fick[i] === tecken) { k++; assert(sedd >= 3, `rutan ${i} visar en sjö där bara ${sedd} rutor är sedda`); } else if (sedd) sma++;
+        }
+      } s.alla = []; } });
+    }
+    console.log(`  ${tecken}: ${partier} partier, ${k} strandrutor, och ${sma} som väntar på resten av sjön`); assert(k > 100 && sma > 3);
   }
-  console.log(`  ${k} kustrutor, och ${sma} som väntar på resten av sjön`); assert(k > 200 && sma > 5);
+});
+
+test('servern och sidan har samma regler, och tecknen betyder samma sak som förut', () => {
+  const m = { exports: {} }; new Function('module', readFileSync(new URL('../spel/miljo.js', import.meta.url).pathname, 'utf8'))(m); const Sidans = m.exports as typeof Miljo;
+  assert.equal(Sidans.TECKEN, Miljo.TECKEN); assert(Miljo.TECKEN.startsWith('otsnagrk')); // sparade partier har de åtta första
+  for (let k = 0; k < 30; k++) { const l = nyttParti(new Slump(nyckel(500 + k)), platser(2 + k % 3)), { W, H } = Engine.motorFor(l.S); assert.equal(Sidans.ny!(k * 7919, l.S.map, W, H), Miljo.ny!(k * 7919, l.S.map, W, H)); assert.equal(Sidans.rutor(k, W, H), Miljo.rutor(k, W, H)); assert(!/[^otsn.]/.test(Miljo.rutor(k, W, H))); }
+});
+
+test('nya partier: två eller tre miljöer, aldrig två som inte hör ihop, och alla tretton ungefär lika ofta', () => {
+  const antal: { [t: string]: number } = {}, skilda = new Set((Miljo as unknown as { SKILDA: number[][] }).SKILDA.map(String)), N = 260;
+  for (let k = 0; k < N; k++) {
+    const l = nyttParti(new Slump(nyckel(20000 + k)), platser(2 + k % 3)), v = [...Miljo.TECKEN].map((t, i) => (l.miljo.includes(t) ? i : -1)).filter(i => i >= 0);
+    assert(v.length === 2 || v.length === 3, `parti ${k} har ${v.length} miljöer`); for (const a of v) { antal[Miljo.TECKEN[a]] = (antal[Miljo.TECKEN[a]] ?? 0) + 1; for (const b of v) assert(!skilda.has(`${a},${b}`), `${a} och ${b} på samma karta`); }
+  }
+  const andel = [...Miljo.TECKEN].map(t => (antal[t] ?? 0) / N); console.log(`  ${[...Miljo.TECKEN].map((t, i) => `${t} ${Math.round(100 * andel[i])}`).join(', ')} % av partierna`); assert(Math.min(...andel) > .11 && Math.max(...andel) < .30);
+});
+
+test('ett sparat parti behåller sin miljötext exakt, även ett med bara de åtta äldre, och spelaren får inget besked om vad som döljs', () => {
+  const b = new Bord('MMA', { k: 5, robotar: {} }).in(0, 1), gammal = Array.from({ length: b.E.N }, (_, i) => 'agr.'[(i >> 3) % 4]).join(''); b.parti.d.l.miljo = gammal; b.spela(4); assert.equal(b.parti.d.l.miljo, gammal);
+  for (const p of [0, 1]) for (const m of b.spelare[p].alla) if (m.t !== 'slut') assert(!JSON.stringify(m).includes('miljoval'));
 });

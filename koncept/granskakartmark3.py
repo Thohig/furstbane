@@ -9,12 +9,12 @@ def ruta(f,w,h,y=None):
     q=max(w/a.shape[1],h/a.shape[0]); a=cv2.resize(a,None,fx=q,fy=q,interpolation=cv2.INTER_AREA if q<1 else cv2.INTER_CUBIC); y0,x0=(a.shape[0]-h)//2,(a.shape[1]-w)//2; return a[y0:y0+h,x0:x0+w]
 SIM=dict(protan=np.array([[.152286,1.052583,-.204868],[.114503,.786281,.099216],[-.003882,-.048116,1.051998]]),deutan=np.array([[.367322,.860646,-.227968],[.280085,.672501,.047413],[-.011820,.042940,.968881]]))
 def syn(a,m): x=a[...,::-1]/255.; x=np.where(x<=.04045,x/12.92,((x+.055)/1.055)**2.4)@m.T; x=np.clip(x,0,1); x=np.where(x<=.0031308,x*12.92,1.055*np.maximum(x,1e-9)**(1/2.4)-.055); return (x[...,::-1]*255).round().astype(np.uint8)
-N=dict(ingen='Vanligt land',oken='Öken',trask='Träsk',tat='Tät skog',sno='Snö',aska='Askland',slagfalt='Slagfält',ruinstad='Ruinstad',kust='Kust',bergspass='Bergspass',flod='Flod',hed='Hed',brandby='Bränd by',grotta='Grotta')
+N=dict(ingen='Vanligt land',oken='Öken',trask='Träsk',tat='Tät skog',sno='Snö',aska='Askland',slagfalt='Slagfält',ruinstad='Ruinstad',kust='Kust',bergspass='Bergspass',flodvad='Flodvad',hed='Hed',brandby='Bränd by',grotta='Grotta')
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.path.expanduser('~/Library/Caches/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-mac-arm64/chrome-headless-shell'),args=['--mute-audio']); g=b.new_page(viewport=dict(width=BR,height=60))
     def rub(*t): g.set_content('<meta charset=utf-8><body style="margin:0;background:#17120f;color:#f0e2c8;font:600 32px/60px Helvetica;display:flex">'+''.join(f'<div style="width:{BR//len(t)}px;padding-left:16px;box-sizing:border-box;white-space:nowrap">{q}</div>' for q in t)); return cv2.imdecode(np.frombuffer(g.screenshot(),np.uint8),1)
     U=[]
-    for m,q in (('bergspass','p'),('flod','f'),('hed','h'),('brandby','b'),('grotta','u')): U+=[rub(N[m]+': nära (prov, hela kartan i miljön)','Hela kartan i miljön (bara prov)','I ett riktigt parti'),np.hstack([ruta(B+f'n-{m}-1.jpg',1200,675),ruta(B+f'n-{m}-0.42.jpg',1200,675),ruta(B+f'q-{q}.jpg',1200,675)])]
+    for m,q in (('bergspass','p'),('flodvad','f'),('hed','h'),('brandby','b'),('grotta','u')): U+=[rub(N[m]+': nära (prov, hela kartan i miljön)','Hela kartan i miljön (bara prov)','I ett riktigt parti'),np.hstack([ruta(B+f'n-{m}-1.jpg',1200,675),ruta(B+f'n-{m}-0.42.jpg',1200,675),ruta(B+f'q-{q}.jpg',1200,675)])]
     U+=[rub('Riktiga partier: två eller tre miljöer per karta')]; P=[ruta(B+f'p-{f}.jpg',1800,950) for f in (2,9,10,18)]; U+=[np.hstack(P[:2]),np.hstack(P[2:])]
     U+=[rub('Jämfört med de åtta som redan finns')]
     for d in (('oken','trask','tat','sno'),('aska','slagfalt','ruinstad','kust')): U+=[rub(*(N[m] for m in d)),np.hstack([ruta(B+f'n-{m}-0.42.jpg',900,506) for m in d])]

@@ -8,8 +8,8 @@
 //   opt.over     (g, vy) ritas ovanpå hus och figurer: marschpilar
 //   opt.botten   px längst ned på skärmen som knappar täcker; kartans sista rader går att rulla upp ovanför dem
 //   opt.sedd     i => sant om spelaren har sett hexen; annars ritas varken hus, fanor eller namn där
-//   Miljöerna (öken, träsk, tät skog, snö, askland, gammalt slagfält, ruinstad, kust) kommer ur S.miljo om den finns, ett tecken per hex med ? för okänt (flerspel). Äldre partier utan S.miljo räknas ur S.seed av miljo.js.
-//                S.miljoval (frivillig, från servern): tecknen för de miljöer som finns i partiet, så att bara de hämtas. Kusten visas först när vattnet intill är sett (strandsikt)
+//   Miljöerna (öken, träsk, tät skog, snö, askland, gammalt slagfält, ruinstad, kust, bergspass, flod, hed, bränd by, grotta) kommer ur S.miljo om den finns, ett tecken per hex med ? för okänt (flerspel). Äldre partier utan S.miljo räknas ur S.seed av miljo.js.
+//                Bara bilderna till miljöer som står i texten hämtas. Dyker en ny upp när kartan växer hämtas den då, innan dimman lättar. Kusten och floden visas först när vattnet intill är sett (strandsikt)
 //                Miljön är bara utseende och beror aldrig på terrängen. vy.miljotext är texten som marken målades efter. await Kartvy.miljobilder(S) före ny() hämtar bilderna som partiet behöver
 //   opt.namn, opt.linjer, opt.vaj (fanorna rör sig)
 // Tillägg för spelet. Den här filen är källan och ändras här: koncept/kartprov/kartvy.js är det äldre provet och saknar tilläggen:
@@ -62,7 +62,7 @@ async function ladda(bas = 'delar/', steg_ = () => {}) {
   if (!(ut.delar.skog || []).length) { ut.delar.skog = [0,1,2,3,4,5,6,7].map(provTrad); ut.prov.push('skog'); }
   for (const k of ['sten', 'tuva', 'berg', 'miljo']) ut.delar[k] = ut.delar[k] || [];
   ut.miljodata = {bas, mark:d.mark || {}, delar:varv((d.delar || {}).miljo)}; hamtad.fill(0);
-  D = ut; ytor = null; return ut;
+  D = ut; ytor = marker = null; return ut;
 }
 // samma del i lite olika kulör (t = 0..2) och i skugga (n = 0..3), görs när den behövs. I skugga bleknar delens egen slagskugga, annars blir den dubbel.
 const KULOR = [[1, 1, 1], [1.1, 1.06, .94], [.87, .91, .93]];
@@ -103,7 +103,7 @@ in vec2 a;out vec2 v;uniform vec4 uB;void main(){v=uB.xy+uB.zw*(a*.5+.5);gl_Posi
 const FS = `#version 300 es
 precision highp float;precision highp sampler2D;
 in vec2 v;out vec4 ut;
-uniform sampler2D tW,tA,tH,tN,tG,tG2,tF,tS,tV,tK;uniform vec4 uG;uniform vec2 uGn;uniform vec2 mG,mG2,mF,mS,mV,mK;uniform vec2 uHx;uniform vec3 nG,nF,nS,nV,nK;uniform float uL,uPx;uniform sampler2D tM,tM2;uniform highp sampler2DArray tMi;uniform float lM[8];uniform vec3 nM[8];uniform vec2 mM;
+uniform sampler2D tW,tA,tH,tN,tG,tG2,tF,tS,tV,tK;uniform vec4 uG;uniform vec2 uGn;uniform vec2 mG,mG2,mF,mS,mV,mK;uniform vec2 uHx;uniform vec3 nG,nF,nS,nV,nK;uniform float uL,uPx;uniform sampler2D tM,tM2,tM3,tM4;uniform highp sampler2DArray tMi;uniform float lM[13];uniform vec3 nM[13];uniform vec2 mM;
 const float R=.95,DX=1.6454483,DY=1.425;
 vec2 iu(vec2 p){return (p-uG.xy)*uG.zw;}
 vec4 brusT(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture(tN,(i+f+.5)/256.);}
@@ -134,6 +134,9 @@ void main(){
  // aska, gammalt slagfält, ruinstad, kust
  vec4 mj=texture(tM2,iu(p));float eA=0.,eG=0.,eR=0.,eK=0.,glod=0.,vraka=0.;vec3 aM=vec3(0),gM=vec3(0),rM=vec3(0),kM=vec3(0);bool eV=mj.r+mj.g+mj.b+mj.a>.02;
  if(eV){vec4 e4=smoothstep(.28,.72,mj+eB*(1.-abs(2.*mj-1.)));eA=e4.r;eG=e4.g;eR=e4.b;eK=e4.a;}
+ // bergspass, flod, hed, bränd by, grotta
+ vec4 mp=texture(tM3,iu(p));float mu=texture(tM4,iu(p)).r,eP=0.,eF=0.,eH=0.,eY=0.,eU=0.;vec3 pM=vec3(0),fM=vec3(0),hM=vec3(0),yM=vec3(0),uM=vec3(0);bool eX=mp.r+mp.g+mp.b+mp.a+mu>.02;
+ if(eX){vec4 e4=smoothstep(.28,.72,mp+eB*(1.-abs(2.*mp-1.)));eP=e4.r;eF=e4.g;eH=e4.b;eY=e4.a;eU=smoothstep(.28,.72,mu+eB*(1.-abs(2.*mu-1.)));}
  cg=mix(cg,vec3(.41,.36,.15)*(.55+.45*lum(cg)/.35),.08);cs=mix(cs,vec3(.43,.36,.27),.3);
  // lugna gröna ytor på några hexar, guldet samlat i färre fält, långa böjda drag ovanpå
  float falt=fb(p*.40+23.)*.7+mel*.3,guld=smoothstep(.47,.60,falt+(fin-.5)*.16+(grov-.5)*.10);
@@ -170,6 +173,27 @@ void main(){
   cs=mix(cs,vec3(lum(cs))*vec3(.98,1.01,.95),eR*.7);cf=mix(cf,rM*vec3(.50,.58,.44),eR);mark=mix(mark,rM,eR);}
  if(eK>.01){kM=tx(7,p0)*nM[7];kM*=.95+.10*drag;float bev=smoothstep(.55,.66,fb(p*1.3+810.)+(fin-.5)*.22)*(1.-smoothstep(.16,.30,m.b));kM=mix(kM,vec3(.42,.42,.24)*(.5+.5*lum(cg)/.34),bev*.55);
   cs=mix(cs,vec3(lum(cs))*vec3(1.0,.99,.94),eK*.6);mark=mix(mark,kM,eK);}
+ // passet: grus med släta ljusa hällar, mörka i nederkanten, och skärv i stråk
+ if(eP>.01){pM=tx(8,p0)*nM[8];pM*=.90+.20*drag;float hv=fb(p*vec2(.62,.95)+910.)+(fin-.5)*.10+(grov-.5)*.08,ham=smoothstep(.535,.555,hv);float hv2=fb((p+vec2(0.,.05))*vec2(.62,.95)+910.)+(fin-.5)*.10+(grov-.5)*.08;
+  vec3 hsl=vec3(.455,.470,.490)*(.55+.45*lum(cs)/.36)*mix(.90,1.10,smoothstep(.3,.7,fb(vec2(p.x*1.1+p.y*2.6,p.y*7.-p.x*1.5)+930.)));pM=mix(pM,hsl,ham*.72);pM*=1.-.46*clamp(smoothstep(.535,.555,hv2)-ham,0.,1.);
+  pM=mix(pM,vec3(.33,.335,.20)*(.6+.4*fin),smoothstep(.60,.70,fb(p*1.4+950.)+(fin-.5)*.24)*(1.-ham)*.40);
+  cs=mix(cs,vec3(lum(cs))*vec3(.94,.98,1.05),eP*.85);cf=mix(cf,pM*vec3(.50,.54,.52),eP);mark=mix(mark,pM,eP);}
+ // floden: frodig äng ned mot vattnet, och bankar av ljus sand där strömmen har lagt upp dem
+ if(eF>.01){fM=tx(9,p0)*nM[9];fM*=.88+.24*drag;fM=mix(fM,fM*vec3(.62,.80,.80),smoothstep(.52,.64,fb(p*.95+1010.)+(fin-.5)*.18)*.55);
+  float bank=smoothstep(.45,.55,fb(p*vec2(.85,1.15)+1030.)+(fin-.5)*.12+(grov-.5)*.08+.30*smoothstep(.16,.38,m.b)-.17)*smoothstep(.10,.20,m.b);fM=mix(fM,vec3(.565,.525,.425)*(.78+.44*fin)*mix(.90,1.08,smoothstep(.35,.65,fb(vec2(m.b*22.,p.x*.6+p.y*.4)+1040.))),bank*.90);
+  cf=mix(cf,fM*vec3(.55,.62,.52),eF);mark=mix(mark,fM,eF);}
+ // heden: ljung i breda fält med blekt gräs emellan
+ if(eH>.01){hM=tx(10,p0)*nM[10];hM*=.90+.20*drag;float lj_=smoothstep(.44,.58,fb(p*.78+1110.)+(fin-.5)*.22+(grov-.5)*.12);hM=mix(mix(hM,vec3(.36,.315,.225)*(.5+.5*lum(hM)/.32),.62),hM*vec3(1.02,.94,1.02),lj_);hM=mix(hM,hM*vec3(.60,.62,.60),smoothstep(.60,.70,fb(p*vec2(1.5,2.1)+1130.)+(fin-.5)*.2)*.6);
+  cs=mix(cs,vec3(lum(cs))*vec3(1.,.97,.97),eH*.6);cf=mix(cf,hM*vec3(.54,.58,.54),eH);mark=mix(mark,hM,eH);}
+ // bränd by: svart sot, grå aska och tegar med svedda fåror
+ if(eY>.01){yM=tx(11,p0)*nM[11];yM*=.88+.24*drag;float sot=smoothstep(.49,.61,fb(p*.70+1210.)+(fin-.5)*.20+(grov-.5)*.12),ask=smoothstep(.60,.70,fb(p*1.05+1230.)+(fin-.5)*.24);yM=mix(yM,yM*vec3(.54,.52,.54),sot*.70);yM=mix(yM,vec3(.36,.345,.33)*(.7+.5*fin),ask*.42);
+  float tv=floor(fb(p*.21+1250.)*5.)*1.05+.3;vec2 tq=vec2(cos(tv),sin(tv));float teg=smoothstep(.52,.58,fb(p*.50+1260.)+(grov-.5)*.08),fr_=sin(dot(p,tq)*30.+(grov-.5)*3.2)*.5+.5;yM*=mix(1.,mix(.70,1.24,smoothstep(.2,.8,fr_+(fin-.5)*.5)),teg*.80);yM=mix(yM,vec3(.40,.31,.17)*(.6+.5*fin),teg*smoothstep(.72,.95,fr_)*smoothstep(.50,.66,fin)*.45);
+  cs=mix(cs,vec3(lum(cs))*vec3(.74,.70,.68),eY);cf=mix(cf,yM*.62,eY);mark=mix(mark,yM,eY);}
+ // grottmarken: mörk häll med svarta sprickor, ljusa i den kant som solen når. Aldrig över en rutas mitt
+ if(eU>.01){uM=tx(12,p0)*nM[12];uM*=.90+.20*drag;vec2 sv_=(vec2(n1(p*5.),n1(p*5.+40.))-.5)*.16;vec2 sq=p*vec2(.92,1.15)+sv_+1310.,sr=p*vec2(1.9,2.3)+sv_*1.4+1360.;float k1=fb(sq)-.5,k2=fb(sr)-.5,k1b=fb(sq-vec2(.028,-.030))-.5,om2=smoothstep(.30,.52,hexd(p)),br1=.017*smoothstep(.46,.70,n1(p*1.1+1320.)),br2=.010*smoothstep(.52,.70,n1(p*1.6+1330.));
+  float spr=max(1.-smoothstep(br1*.5,br1+.006,abs(k1)),(1.-smoothstep(br2*.4,br2+.007,abs(k2)))*.85)*om2,ljk=(1.-smoothstep(br1*.5,br1+.010,abs(k1b)))*om2*(1.-spr);
+  float pl=n1(floor(vec2(k1*9.+p.x*.30,k2*7.+p.y*.35)+1340.)+.5);uM*=mix(.86,1.16,pl);uM=mix(uM,uM*vec3(1.75,1.75,1.70),ljk*.34);uM=mix(uM,uM*.20,spr*.74);
+  cs=mix(cs,vec3(lum(cs))*vec3(.60,.68,.76),eU);cf=mix(cf,uM*vec3(.62,.70,.66),eU);mark=mix(mark,uM,eU);}
  // kullar: torrt gyllene gräs på krönen, brunare i svackorna, berg i dagen här och där
  float kul=smoothstep(.22,.55,m.a+(grov-.5)*.3)*(1.-smoothstep(.2,.5,hj)),kron=smoothstep(.16,.58,hz+(grov-.5)*.16+(fin-.5)*.1);
  // penseldrag tvärs över sluttningen, så att kullen har form utan tusch
@@ -178,6 +202,7 @@ void main(){
  {vec2 sq=p*vec2(13.,8.5)+vec2(fb(p*1.3+5.)*9.+p.y*4.,hz*4.-p.x*2.);float st=n1(sq)*.6+n1(sq*vec2(2.1,1.7)+30.)*.4;torrg*=mix(.79,1.22,smoothstep(.24,.76,st));torrg=mix(torrg,torrg*vec3(.72,.86,.66),smoothstep(.50,.66,fb(p*1.5+90.)));}
  if(eN){float sk_=mix(.82,1.18,smoothstep(.3,.7,kd));torrg=mix(torrg,mO*mix(vec3(.80,.74,.68),vec3(1.14,1.09,1.02),kron)*mix(1.,sk_,.6),eO);torrg=mix(torrg,mT*mix(1.,1.55,kron)*sk_,eT);torrg=mix(torrg,mD*mix(.85,1.5,kron)*sk_,eD);torrg=mix(torrg,mix(mN*mix(vec3(.74,.78,.86),vec3(1.10,1.08,1.04),kron)*mix(1.,sk_,.5),vec3(.30,.265,.18)*sk_,smoothstep(.56,.70,kd+(fin-.5)*.3)*.55),eS);}
  if(eV){float sk_=mix(.82,1.18,smoothstep(.3,.7,kd));torrg=mix(torrg,aM*mix(vec3(.66,.64,.68),vec3(1.34,1.30,1.32),kron)*sk_,eA);torrg=mix(torrg,gM*mix(vec3(.72,.70,.68),vec3(1.28,1.22,1.10),kron)*sk_,eG);torrg=mix(torrg,rM*mix(vec3(.70,.76,.62),vec3(1.16,1.16,1.10),kron)*sk_,eR);torrg=mix(torrg,kM*mix(vec3(.76,.74,.68),vec3(1.10,1.08,1.02),kron)*mix(1.,sk_,.6),eK);}
+ if(eX){float sk_=mix(.82,1.18,smoothstep(.3,.7,kd));torrg=mix(torrg,pM*mix(vec3(.72,.73,.76),vec3(1.20,1.20,1.18),kron)*sk_,eP);torrg=mix(torrg,fM*mix(vec3(.74,.78,.74),vec3(1.24,1.20,1.06),kron)*sk_,eF);torrg=mix(torrg,hM*mix(vec3(.72,.70,.72),vec3(1.26,1.18,1.20),kron)*sk_,eH);torrg=mix(torrg,yM*mix(vec3(.72,.70,.70),vec3(1.50,1.42,1.34),kron)*sk_,eY);torrg=mix(torrg,uM*mix(vec3(.66,.68,.72),vec3(1.42,1.42,1.40),kron)*sk_,eU);}
  mark=mix(mark,torrg,kul*.88);
  float hall_=kul*smoothstep(.60,.68,fb(p*1.9+130.)+(fin-.5)*.22+(lum(cs)-.35)*.25)*smoothstep(.12,.3,hz);
  mark=mix(mark,cs*vec3(.98,.95,.86),hall_*.6);
@@ -194,7 +219,7 @@ void main(){
  // snögränsen ligger högre i stora massiv, så att klippan syns mellan topparna; nedåt löses snön upp i lodräta stråk
  float mas=smoothstep(.62,.97,m.g),sg=mix(.74,.97,mas)-.12*eS,strak=fb(vec2(p0.x*4.6+p0.y*.9,p0.y*1.2));
  float sno=smoothstep(-.17,.15,hj-sg+(strak-.5)*.66+(fb(p0*vec2(12.,5.))-.5)*.12*(1.-smoothstep(.1,.4,hj-sg))+(lu-.35)*.25-max(brant-2.6,0.)*.08);
- sno*=1.-eO;sno*=1.-.55*eT;sno*=1.-.80*eA;
+ sno*=1.-eO;sno*=1.-.55*eT;sno*=1.-.80*eA;sno*=1.-.45*eY;sno*=1.-.55*eU;
  float kn=fb(p0*vec2(6.,5.)+40.),dr2=fb(vec2(p0.x*11.+p0.y*3.,p0.y*3.2)+9.);
  float rygg=smoothstep(.0,.075,hr(p)-(hr(p+vec2(.2,0))+hr(p-vec2(.2,0))+hr(p+vec2(0,.2))+hr(p-vec2(0,.2)))*.25);
  float st_=smoothstep(.30,.70,fb(p0*vec2(2.3,2.9)+140.)*.65+kn*.2+dr2*.15+rygg*.35);
@@ -211,12 +236,14 @@ void main(){
  vc=mix(vc,vc*vec3(.70,.65,.60),sp*.7);vc=mix(vc,mark*1.1,exp(-pow(vd/.03,2.))*vm.b*.6*smoothstep(.42,.62,grov*.5+fin*.5));
  if(eN){vc*=mix(vec3(1),vec3(1.10,1.14,1.28),eO);mark*=1.-.34*eO*(1.-smoothstep(vh-.01,vh+.10,ve))*(1.-vgt);vc*=mix(vec3(1),vec3(.80,.80,.80),eT);vc*=mix(vec3(1),vec3(.74,.73,.68),eD);vc*=mix(vec3(1),vec3(.56,.57,.66),eS);}
  if(eV){vc*=mix(vec3(1),vec3(.92,.86,.88),eA);vc*=mix(vec3(1),vec3(1.10,1.08,1.06),eG);vc*=mix(vec3(1),vec3(.76,.62,.52),eR);vc*=mix(vec3(1),vec3(.80,.70,.62),eK);mark*=1.-(.30*eG+.34*eK+.22*eR)*(1.-smoothstep(vh-.01,vh+.10,ve))*(1.-vgt);}
+ if(eX){vc*=mix(vec3(1),vec3(.84,.76,.70),eP);vc*=mix(vec3(1),vec3(1.04,1.02,1.02),eF);vc*=mix(vec3(1),vec3(1.02,1.04,1.02),eH);vc*=mix(vec3(1),vec3(.86,.82,.82),eY);vc*=mix(vec3(1),vec3(.88,.84,.84),eU);mark*=1.-(.30*eP+.22*eF+.28*eH)*(1.-smoothstep(vh-.01,vh+.10,ve))*(1.-vgt);}
  mark=mix(mark,vc,vgt*.93);
  // ---- vatten
  float va=m.b+(fb(p*2.6+3.)-.5)*.16+(fin-.5)*.012;
  float kust=smoothstep(.385,.455,va+(grov-.5)*.13)*(1.-fot*.6);
  vec3 stk=ck;if(eN){stk=mix(stk,mix(mO*.92,vec3(.27,.31,.12),smoothstep(.36,.6,grov)*.75),eO);stk=mix(stk,mT*vec3(.72,.70,.66),eT);stk=mix(stk,mD*vec3(.95,.86,.8),eD);stk=mix(stk,mN*vec3(.84,.88,.93),eS);}
  if(eV){stk=mix(stk,aM*vec3(.70,.68,.74),eA);stk=mix(stk,gM*vec3(.78,.74,.70),eG);stk=mix(stk,rM*vec3(.80,.82,.76),eR);stk=mix(stk,kM*vec3(.74,.72,.70),eK);}
+ if(eX){stk=mix(stk,pM*vec3(1.02,1.02,1.0),eP);stk=mix(stk,mix(vec3(.50,.47,.37),fM*vec3(.80,.84,.76),smoothstep(.45,.62,fb(p*vec2(.85,1.15)+1080.))),eF);stk=mix(stk,hM*vec3(.70,.66,.62),eH);stk=mix(stk,mix(yM,vec3(.30,.285,.27),.45),eY);stk=mix(stk,uM*vec3(.80,.86,.88),eU);}
  mark=mix(mark,stk*mix(.72,1.08,fin),kust*.78);
  // våt sand och en rand av tång där vågorna har vänt
  if(eK>.01){float t=va+(grov-.5)*.10;mark*=1.-.16*eK*smoothstep(.24,.34,t);mark=mix(mark,vec3(.20,.20,.125)*(.7+.6*fin),eK*exp(-pow((t-.285)/.022,2.))*smoothstep(.46,.60,fb(p*vec2(3.1,3.7)+840.))*.75*(1.-vgt));}
@@ -241,6 +268,10 @@ void main(){
   // havet: djupt grönblått, ljusare över grunden, med vita vågkammar in mot stranden
   if(mw.a>.01){float t=va+(grov-.5)*.06,vg_=smoothstep(.60,.72,fb(vec2(vr.x*1.1,vr.y*2.6)+870.)+(fin-.5)*.10);cv=mix(cv,mix(vec3(.235,.455,.440),vec3(.085,.245,.315),smoothstep(.52,.80,va))*(.45+.55*q),mw.a*.90);cv=mix(cv,vec3(.62,.72,.70),mw.a*vg_*.30);
    float sk1=exp(-pow((t-.545)/.016,2.)),sk2=exp(-pow((t-.625+(fb(p*1.9+880.)-.5)*.05)/.013,2.))*smoothstep(.42,.60,fb(p*2.2+890.));cv=mix(cv,vec3(.82,.86,.82),mw.a*clamp(sk1*.80+sk2*.62,0.,.85)*(.65+.5*fin));}}}
+ if(va>.42){vec4 mw=vec4(0);float mx=0.;for(int k=0;k<12;k++){float a=float(k)*2.4,r=.42*sqrt(float(k)+.5);vec2 q_=iu(p+vec2(cos(a),sin(a))*r*1.25);mw+=texture(tM3,q_);mx+=texture(tM4,q_).r;}mw=smoothstep(.0,1.,mw/12.);mx=smoothstep(.0,1.,mx/12.);
+  if(mw.r+mw.g+mw.b+mw.a+mx>.01){float q=lum(cv)/.32;cv=mix(cv,vec3(.165,.315,.390)*(.3+.7*q),mw.r*.80);cv=mix(cv,vec3(.040,.105,.185)*(.3+.7*q),mw.b*.92);cv=mix(cv,vec3(.235,.325,.365)*(.3+.7*q),mw.a*.85);cv=mix(cv,vec3(.185,.410,.450)*(.3+.7*q),mx*.85);
+  // strömmen: ljusa och mörka stråk längs stränderna, och sandrevlar strax under ytan i innerkurvorna
+  if(mw.g>.01){float st1=fb(vec2(va*15.+fb(p0*.9+1140.)*1.4,p0.x*.55+p0.y*.35)+1150.),rev=smoothstep(.50,.60,fb(p*vec2(.95,1.25)+1030.)+(fin-.5)*.10)*(1.-smoothstep(.53,.66,va));vec3 fv=mix(vec3(.185,.360,.350),vec3(.110,.250,.285),smoothstep(.52,.80,va))*(.35+.65*q);fv*=mix(.84,1.20,smoothstep(.34,.66,st1));fv=mix(fv,vec3(.56,.67,.66),smoothstep(.61,.67,st1)*.24);fv=mix(fv,vec3(.44,.45,.34),rev*.66);cv=mix(cv,fv,mw.g*.92);}}}
  vec3 cw=cv*mix(vec3(1.22,1.2,1.05),vec3(.78,.87,.92),djup)*(mix(1.,.55,sku));
  cw=mix(mix(stk*vec3(.75,.85,.8),vec3(.60,.66,.70)*(.8+.4*fin),eS),cw,smoothstep(.5,.575,va+(fin-.5)*.05));
  // strandbrinkens skugga på vattnet, mörkast åt vänster
@@ -254,7 +285,7 @@ void main(){
   c=mix(c,vec3(.27,.30,.115)*(.6+.8*fin)*mix(1.,.6,sku),smoothstep(0.,.35,t)*.62);c=mix(c,pv*mix(1.,.6,sku),smoothstep(.42,.66,t)*.96);}
  c=mix(c,cw,vat);
  c*=1.-.45*smoothstep(.42,.49,va)*(1.-vat)*van;
- float dab=mix(mix(mix(.34+.08*max(max(max(eO,eS),max(eT,eD)),max(max(eA,eG),max(eR,eK))),.40,kul),.72,max(fot,sno*.62)),.46,vat);dab=mix(dab,.42,vgt);
+ float dab=mix(mix(mix(.34+.08*max(max(max(eO,eS),max(eT,eD)),max(max(max(eA,eG),max(eR,eK)),max(max(max(eP,eF),max(eH,eY)),eU))),.40,kul),.72,max(fot,sno*.62)),.46,vat);dab=mix(dab,.42,vgt);
  if(eT>.01){float d=smoothstep(.50,.72,fb(vec2(p0.x*.55+fb(p0*.8)*.8,p0.y*1.9)+300.))*eT*(1.-smoothstep(.2,.6,hz));c=mix(c,vec3(.375,.40,.375),d*.30);}
  // ---- hexlinjer, nötta i marken
  if(uL>0.){vec2 q=p+(vec2(n1(p*4.),n1(p*4.+50.))-.5)*.07+(vec2(n1(p*13.),n1(p*13.+50.))-.5)*.022;float r0=floor(q.y/DY),d1=9.,d2=9.;float in1=0.,in2=0.;
@@ -269,6 +300,7 @@ void main(){
  c=mix(vec3(lum(c)),c,.93)*1.2;{float gl=lum(c)*(1.-vat)*(1.-max(fot,sno));c*=1.-.13*smoothstep(.42,.8,gl);}c=mix(c,mix(vec3(lum(c)),c,.45)*vec3(1.13,1.125,1.13),sno*(1.-vat));c*=min(1.,mix(.95,.985,sno)/max(c.r,max(c.g,c.b)));
  if(eN){c=mix(c,mix(vec3(lum(c)),c,.86)*vec3(.95,1.,.97),eT);c=mix(c,mix(vec3(lum(c)),c,.88)*vec3(.92,.94,.84),eD*(1.-.8*sno));c=mix(c,mix(vec3(lum(c)),c,.84)*vec3(.92,.89,.88),eO);c*=mix(vec3(1),vec3(.80,.89,1.02),eS);}
  if(eV){c=mix(c,mix(vec3(lum(c)),c,mix(.52,1.,glod))*vec3(.985,.95,.985),eA*(1.-vat));c=mix(c,mix(vec3(lum(c)),c,.82)*vec3(.98,.95,.93),eG);c=mix(c,mix(vec3(lum(c)),c,.80)*vec3(.95,1.,.98),eR);c=mix(c,mix(vec3(lum(c)),c,.90)*vec3(.98,.99,1.),eK*(1.-vat));}
+ if(eX){c=mix(c,mix(vec3(lum(c)),c,.84)*vec3(.98,.99,1.01),eP*(1.-vat));c=mix(c,mix(vec3(lum(c)),c,.78)*vec3(.96,.98,.96),eF*(1.-vat));c=mix(c,mix(vec3(lum(c)),c,.74)*vec3(.98,.95,.98),eH*(1.-vat));c=mix(c,mix(vec3(lum(c)),c,.80)*vec3(.98,.95,.94),eY*(1.-vat));c=mix(c,mix(vec3(lum(c)),c,.88)*vec3(.94,.99,1.02),eU*(1.-vat));}
  // ---- utanför kartan mörknar det
  vec2 lo=vec2(-.82,-.95),hi=vec2(DX*(uHx.x-.5)+.82,DY*(uHx.y-1.)+.95);vec2 u=max(max(lo-p,p-hi),0.);float ute=length(u)+(grov-.5)*.5;
  c=mix(c,vec3(.055,.05,.042),smoothstep(.0,1.15,ute));c=mix(vec3(.055,.05,.042),c,smoothstep(-2.12,-1.8,p0.y));
@@ -292,7 +324,7 @@ void main(){vec4 c0=T(v);vec3 c=c0.rgb;
   c=mix(c,bc,bt*c0.a);}
  ut=vec4(c,1);}`;
 
-let gl = null, glc = null, pr = null, pr2 = null, U = {}, U2 = {}, fb = null, fbt = null, fbs = 0, ytor = null;
+let gl = null, glc = null, pr = null, pr2 = null, U = {}, U2 = {}, fb = null, fbt = null, fbs = 0, ytor = null, marker = null;
 const MARG = 26;
 function program(fs) {
   const p = gl.createProgram();
@@ -305,55 +337,60 @@ function startaGL() {
   glc = duk(B, B); gl = glc.getContext('webgl2', {alpha:false, antialias:false, depth:false, preserveDrawingBuffer:false}); if (!gl) return false;
   [pr, U] = program(FS); [pr2, U2] = program(FS2); fb = gl.createFramebuffer(); fbt = gl.createTexture(); fbs = 0; gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  ytor = null; return true;
+  ytor = marker = null; return true;
 }
 function yta(enhet, namn) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U[namn], enhet); return t; }
 const par = (w, mi, ma) => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mi); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, ma); };
 // de målade ytornas medelfärg läggs på samma ton som förlagan (koncept/jmf/C-webb-karta.webp)
-const TON = {nG:[107, 92, 36], nF:[62, 62, 30], nS:[112, 92, 70], nV:[47, 89, 102], nK:[140, 113, 64], sand:[122, 95, 62], dy:[74, 71, 46], mossa:[46, 57, 29], sno:[122, 131, 146], aska:[92, 86, 94], lera:[104, 88, 64], gatsten:[118, 121, 108], snack:[150, 138, 110]};
+const TON = {nG:[107, 92, 36], nF:[62, 62, 30], nS:[112, 92, 70], nV:[47, 89, 102], nK:[140, 113, 64], sand:[122, 95, 62], dy:[74, 71, 46], mossa:[46, 57, 29], sno:[122, 131, 146], aska:[92, 86, 94], lera:[104, 88, 64], gatsten:[118, 121, 108], snack:[150, 138, 110], grusmark:[118, 121, 126], strandang:[80, 100, 66], ljungmark:[100, 74, 88], sotmark:[52, 45, 42], hallmark:[52, 59, 66]};
 const snitt = b => { const c = duk(16, 16), g = c.getContext('2d', {willReadFrequently:true}); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data, s = [0, 0, 0]; for (let i = 0; i < 1024; i++) if ((i & 3) < 3) s[i & 3] += d[i] / 256; return s; };
+// miljöernas marker: ett lager var för dem som partiet har
+function laddaMarker() {
+  if (marker) return; const M = D.mark; marker = gl.createTexture();
+  { const L = aktiva.filter(k => hamtad[k] === 1 && M[MARKER[k]]), d0 = L.length ? M[MARKER[L[0]]][0] : {b_:duk(1, 1), m:[1, 1], w:1, h:1}, w = d0.w, h = d0.h, t = marker, A2 = gl.TEXTURE_2D_ARRAY, lager = new Float32Array(NM), n = new Float32Array(NM * 3); gl.activeTexture(gl.TEXTURE12); gl.bindTexture(A2, t); gl.uniform1i(U.tMi, 12);
+    gl.texStorage3D(A2, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h, Math.max(1, L.length)); L.forEach((k, i) => { const d = M[MARKER[k]][0], f = snitt(d.b_), z = TON[MARKER[k]]; let b = d.b_; if (b.width !== w || b.height !== h) { b = duk(w, h); b.getContext('2d').drawImage(d.b_, 0, 0, w, h); } gl.texSubImage3D(A2, 0, 0, 0, i, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); lager[k] = i; z.forEach((v, j) => n[k * 3 + j] = v / Math.max(f[j], 1)); });
+    gl.generateMipmap(A2); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(A2, a, b); gl.uniform2f(U.mM, d0.m[0], d0.m[1]); gl.uniform1fv(U['lM[0]'], lager); gl.uniform3fv(U['nM[0]'], n); }
+}
 function laddaYtor() {
+  laddaMarker();
   if (ytor) return; const M = D.mark; ytor = [];
   [['tG', 'mG', M.gras[0]], ['tG2', 'mG2', M.gras[1] || M.gras[0]], ['tF', 'mF', M.skogsmark[0]], ['tS', 'mS', M.sten[0]], ['tV', 'mV', M.vatten[0]], ['tK', 'mK', M.strand[0]]].forEach(([n, m, d], k) => {
     ytor.push(yta(3 + k, n)); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, d.b_); gl.generateMipmap(gl.TEXTURE_2D); par(gl.REPEAT, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); gl.uniform2f(U[m], d.m[0], d.m[1]); const nn = 'n' + n.slice(1), f = snitt(d.b_), z = TON[nn]; if (z) gl.uniform3f(U[nn], ...z.map((v, i) => v / Math.max(f[i], 1))); });
-  // miljöernas marker: ett lager var för dem som partiet har
-  { const L = aktiva.filter(k => hamtad[k] === 1 && M[MARKER[k]]), d0 = L.length ? M[MARKER[L[0]]][0] : {b_:duk(1, 1), m:[1, 1], w:1, h:1}, w = d0.w, h = d0.h, t = gl.createTexture(), A2 = gl.TEXTURE_2D_ARRAY, lager = new Float32Array(8), n = new Float32Array(24); gl.activeTexture(gl.TEXTURE12); gl.bindTexture(A2, t); gl.uniform1i(U.tMi, 12); ytor.push(t);
-    gl.texStorage3D(A2, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h, Math.max(1, L.length)); L.forEach((k, i) => { const d = M[MARKER[k]][0], f = snitt(d.b_), z = TON[MARKER[k]]; let b = d.b_; if (b.width !== w || b.height !== h) { b = duk(w, h); b.getContext('2d').drawImage(d.b_, 0, 0, w, h); } gl.texSubImage3D(A2, 0, 0, 0, i, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); lager[k] = i; z.forEach((v, j) => n[k * 3 + j] = v / Math.max(f[j], 1)); });
-    gl.generateMipmap(A2); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(A2, a, b); gl.uniform2f(U.mM, d0.m[0], d0.m[1]); gl.uniform1fv(U['lM[0]'], lager); gl.uniform3fv(U['nM[0]'], n); }
   const b = new Uint8Array(65536); for (let i = 0; i < 65536; i++) b[i] = BR[i] * 255; ytor.push(yta(2, 'tN')); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, b); par(gl.REPEAT, gl.LINEAR, gl.LINEAR);
 }
 
 // mjukar bergens skarpa kammar en aning
 function jamna(Z, w, h, B) { const r = new Float32Array(w); for (let v = 0; v < 2; v++) for (let j = 1; j < h - 1; j++) { const o = j * w; for (let i = 1; i < w - 1; i++) r[i] = B[o + i] > 0 ? Z[o + i] * .5 + (Z[o + i - 1] + Z[o + i + 1] + Z[o + i - w] + Z[o + i + w]) * .125 : Z[o + i]; for (let i = 1; i < w - 1; i++) Z[o + i] = r[i]; } }
 // ---- miljöerna. Ur fröet (miljo.js) är det två eller tre stora områden. Med färdig data (S.miljo) vägs hexarna runt punkten ihop, och okända hexar räknas inte alls
-const MILJO = ['oken', 'trask', 'tat', 'sno', 'aska', 'slagfalt', 'ruinstad', 'kust'], TECKEN = 'otsnagrk', ATTA = [0, 1, 2, 3, 4, 5, 6, 7], KUST = 7, DELMILJO = {palm:[0], 'ensam-palm':[0], akacia:[0], 'ensam-akacia':[0], klippa:[0], torr:[0, 3, 5], kolskog:[4], 'ensam-kol':[4], basalt:[4], glesskog:[5], 'ensam-gles':[5], spjut:[5], skold:[5], hjul:[5], vimpel:[5], cypress:[6], 'ensam-cypress':[6], pelare:[6], murhorn:[6], murgrona:[6], vrak:[7], drivved:[7], strandsten:[7], tang:[7], strandrag:[7], vass:[0, 1], vide:[1], 'ensam-vide':[1], dod:[1], 'ensam-dod':[1], stubbe:[1, 2], snogran:[3], 'ensam-snogran':[3], snostor:[3], kal:[3], 'ensam-kal':[3], snobuske:[3], snosten:[3]}, MARKER = ['sand', 'dy', 'mossa', 'sno', 'aska', 'lera', 'gatsten', 'snack'];
+const MILJO = ['oken', 'trask', 'tat', 'sno', 'aska', 'slagfalt', 'ruinstad', 'kust', 'bergspass', 'flodvad', 'hed', 'brandby', 'grotta'], TECKEN = 'otsnagrkpfhbu', NM = MILJO.length, ALLA = MILJO.map((_, k) => k), KUST = 7, FLOD = 9, LAGER = ['M', 'M2', 'M3', 'M4'], PLATS = {M:11, M2:13, M3:15, M4:14}, DELMILJO = {fjalltall:[8], 'ensam-fjall':[8], hall:[8], rose:[8], grus:[8], alskog:[9], 'ensam-al':[9], flodsten:[9], flodvass:[9], starr:[9], hedtall:[10], 'ensam-hedtall':[10], en:[10], ljung:[10], svedskog:[11], 'ensam-sved':[11], kolstubbe:[11], bjalkar:[11], grund:[11], ideskog:[12], 'ensam-ide':[12], skarva:[12], mynning:[12], palm:[0], 'ensam-palm':[0], akacia:[0], 'ensam-akacia':[0], klippa:[0], torr:[0, 3, 5, 8, 10, 11], kolskog:[4], 'ensam-kol':[4], basalt:[4], glesskog:[5], 'ensam-gles':[5], spjut:[5], skold:[5], hjul:[5], vimpel:[5], cypress:[6], 'ensam-cypress':[6], pelare:[6], murhorn:[6], murgrona:[6], vrak:[7], drivved:[7], strandsten:[7], tang:[7], strandrag:[7], vass:[0, 1], vide:[1], 'ensam-vide':[1], dod:[1], 'ensam-dod':[1], stubbe:[1, 2], snogran:[3], 'ensam-snogran':[3], snostor:[3], kal:[3], 'ensam-kal':[3], snobuske:[3], snosten:[3]}, MARKER = ['sand', 'dy', 'mossa', 'sno', 'aska', 'lera', 'gatsten', 'snack', 'grusmark', 'strandang', 'ljungmark', 'sotmark', 'hallmark'];
 const tillrutor = m => Int8Array.from(m, t => t === '?' ? -2 : TECKEN.indexOf(t));
 function regioner(S, W, H) {
   const m = S.miljo, tv = root.Miljo && root.Miljo.tvang; if (tv) return {tvang:tv, text:tv}; if (m === 'ingen' || MILJO.includes(m)) return {tvang:m, text:m};
   if (typeof m === 'string' && m.length === W * H) return {rutor:tillrutor(m), text:m, W, H};
   return root.Miljo ? Object.assign(root.Miljo.regioner(S.seed, W, H), {text:root.Miljo.for(S, W, H)}) : {tvang:'ingen', text:''};
 }
-// andelen av varje miljö i en punkt (ut[o..o+7])
+// andelen av varje miljö i en punkt (ut[o..o+NM-1])
 function miljovid(RG, sd, x, y, ut, o) {
   if (!RG.rutor) return root.Miljo.vid(RG, x, y, ut, o);
   const X = x + (fbm(x * 1.1, y * 1.1 + 31) - .5) * 1.4, Y = y + (fbm(x * 1.1 + 31, y * 1.1 + 60) - .5) * 1.4, r0 = Math.floor(Y / DY); let s = 1e-6;
   for (let r = r0 - 1; r <= r0 + 2; r++) { const f = .5 * (r & 1), c0 = Math.round(X / DX - f), dy = Y - r * DY; for (let c = c0 - 1; c <= c0 + 1; c++) { const dx = X - DX * (c + f); let k = 1 - (dx * dx + dy * dy) / 3.6; if (k <= 0) continue; const m = RG.rutor[kl(r, 0, RG.H - 1) * RG.W + kl(c, 0, RG.W - 1)]; if (m === -2) continue; k = k * k * k; s += k; if (m >= 0) ut[o + m] += k; } }
-  for (let k = 0; k < 8; k++) ut[o + k] /= s;
+  for (let k = 0; k < NM; k++) ut[o + k] /= s;
 }
 function miljofalt(RG, sd, x0, y0, w, h) {
-  const M = new Uint8Array(w * h * 4), M2 = new Uint8Array(w * h * 4); if (RG.tvang === 'ingen') return {M, M2}; const m = MILJO.indexOf(RG.tvang); if (m >= 0) { const A = m > 3 ? M2 : M; for (let o = m & 3; o < A.length; o += 4) A[o] = 255; return {M, M2}; }
+  const ut = Object.fromEntries(LAGER.map(l => [l, new Uint8Array(w * h * 4)])), L = LAGER.map(l => ut[l]); if (RG.tvang === 'ingen') return ut; const m = MILJO.indexOf(RG.tvang); if (m >= 0) { const A = L[m >> 2]; for (let o = m & 3; o < A.length; o += 4) A[o] = 255; return ut; }
+  const kk = RG.rutor ? ALLA.filter(k => RG.text.includes(TECKEN[k])) : [0, 1, 2, 3]; if (!kk.length) return ut;
   // punkterna ligger på samma ställen även när bara ett stycke av kartan räknas
-  const st = 4, fi = Math.round((x0 + KANT) * G) % st, fj = Math.round((y0 + KANT) * G) % st, w4 = Math.ceil(w / st) + 3, h4 = Math.ceil(h / st) + 3, F = new Float32Array(w4 * h4 * 8); for (let j = 0, o = 0; j < h4; j++) for (let i = 0; i < w4; i++, o += 8) miljovid(RG, sd, x0 + (i * st - fi) / G, y0 + (j * st - fj) / G, F, o);
-  for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = (i + fi) / st | 0, b = (j + fj) / st | 0, u = (i + fi) / st - a, v = (j + fj) / st - b, q = (b * w4 + a) * 8, r = q + w4 * 8; for (let k = 0; k < 8; k++) { const z = 255 * ((F[q + k] * (1 - u) + F[q + 8 + k] * u) * (1 - v) + (F[r + k] * (1 - u) + F[r + 8 + k] * u) * v); if (k < 4) M[o + k] = z; else M2[o + k - 4] = z; } o += 4; }
-  return {M, M2};
+  const st = 4, fi = Math.round((x0 + KANT) * G) % st, fj = Math.round((y0 + KANT) * G) % st, w4 = Math.ceil(w / st) + 3, h4 = Math.ceil(h / st) + 3, F = new Float32Array(w4 * h4 * NM); for (let j = 0, o = 0; j < h4; j++) for (let i = 0; i < w4; i++, o += NM) miljovid(RG, sd, x0 + (i * st - fi) / G, y0 + (j * st - fj) / G, F, o);
+  for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = (i + fi) / st | 0, b = (j + fj) / st | 0, u = (i + fi) / st - a, v = (j + fj) / st - b, q = (b * w4 + a) * NM, r = q + w4 * NM; for (const k of kk) L[k >> 2][o + (k & 3)] = 255 * ((F[q + k] * (1 - u) + F[q + NM + k] * u) * (1 - v) + (F[r + k] * (1 - u) + F[r + NM + k] * u) * v); o += 4; }
+  return ut;
 }
-// hämtar de miljöers bilder som partiet behöver, en gång var. Med ? i texten säger S.miljoval vilka som kan dyka upp. Saknas den hämtas alla åtta. Saknas en marks bild visas den miljön som vanligt land
-const hamtad = ATTA.map(() => 0); let aktiva = []; // aktiva: miljöerna i partiet som visas, de andra tar ingen plats i grafikminnet
+// hämtar bilderna till miljöerna i partiets text, en gång var. Bakom ? kan det finnas fler, men vilka vet ingen förrän de syns: då hämtar nymark dem. Saknas en marks bild visas den miljön som vanligt land
+const hamtad = ALLA.map(() => 0); let aktiva = []; // aktiva: miljöerna i partiet som visas, de andra tar ingen plats i grafikminnet
 // visar kartan den här miljön? Saknas bilden till marken målas vanligt land, och då ska inte heller slagfältet visa miljön
 const visar = n => hamtad[MILJO.indexOf(n)] !== 2;
 // en bild som aldrig kommer får inte stoppa kartan: efter 20 sekunder räknas den som saknad
 const bildtid = u => { let t; return Promise.race([bild(u), new Promise((_, fel) => { t = setTimeout(() => fel(new Error('Bilden dröjer: ' + u)), 20000); })]).finally(() => clearTimeout(t)); };
-const finns = (S, W, H) => { const t = regioner(S, W, H), v = typeof S.miljoval === 'string' ? S.miljoval : t.tvang || !t.text.includes('?') ? '' : TECKEN; return ATTA.filter(k => t.tvang ? t.tvang === MILJO[k] : t.text.includes(TECKEN[k]) || v.includes(TECKEN[k])); }, behovs = (S, W, H) => finns(S, W, H).filter(k => hamtad[k] !== 1);
+const finns = (S, W, H) => { const t = regioner(S, W, H), s = t.tvang ? '' : t.text; return ALLA.filter(k => t.tvang ? t.tvang === MILJO[k] : s.includes(TECKEN[k])); }, behovs = (S, W, H) => finns(S, W, H).filter(k => hamtad[k] !== 1);
 // börjar hämta samma bilder direkt när partiet är känt, medan resten av kartans bilder kommer, så att kartan inte får vänta två gånger
 // ladda() talar om vilka filer som finns (lista). Har den inte kommit så långt väntar partiet i forhand
 const paVag = new Map(); let forhand = null, lista = null;
@@ -363,7 +400,7 @@ function miljoforhand(S, W = root.Engine.W, H = root.Engine.H) {
 }
 const miljobild = u => paVag.get(u) || bildtid(u);
 async function miljobilder(S, W = root.Engine.W, H = root.Engine.H) {
-  if (!D || !D.miljodata) return; const slapp = () => { if (ytor && gl) { for (const y of ytor) gl.deleteTexture(y); ytor = null; } }; { const a = finns(S, W, H); if (a.join() !== aktiva.join()) { aktiva = a; slapp(); } } const n = behovs(S, W, H); if (!n.length) return;
+  if (!D || !D.miljodata) return; const slapp = () => { if (marker && gl) { gl.deleteTexture(marker); marker = null; } }; { const a = finns(S, W, H); if (a.join() !== aktiva.join()) { aktiva = a; slapp(); } } const n = behovs(S, W, H); if (!n.length) return;
   const {bas, mark, delar} = D.miljodata, d = D, F = new Set(d.delar.miljo.map(q => q.fil)), L = delar.filter(q => !F.has(q.fil) && (DELMILJO[q.typ] || [2]).some(k => n.includes(k))), forst = {};
   const [ut] = await Promise.all([Promise.all(L.map(async m => ({x:0, y:0, ...m, b_:await miljobild(bas + m.fil).catch(e => (console.warn(e.message), null))}))), ...n.map(async k => { const m = mark[MARKER[k]]; forst[k] = m && {...m, b_:await miljobild(bas + m.fil).catch(e => (console.warn(e.message), null))}; })]);
   for (const k of n) { hamtad[k] = forst[k] && forst[k].b_ ? 1 : 2; if (hamtad[k] === 1) d.mark[MARKER[k]] = [forst[k]]; }
@@ -402,8 +439,8 @@ function terrang(S, W, H, NB, nat, hus, glant, fon) {
   }
   kullar(S, W, H, NB, sd, x0, y0, w, h, A, Z0);
   // öknens dyner med brant läsida åt höger; träsket är platt
-  const RG = regioner(S, W, H), {M, M2} = miljofalt(RG, sd, x0, y0, w, h);
-  for (const k of S.utan || []) { const A2 = k > 3 ? M2 : M; for (let o = k & 3; o < A2.length; o += 4) A2[o] = 0; } // miljöer vars bilder saknas
+  const RG = regioner(S, W, H), MF = miljofalt(RG, sd, x0, y0, w, h), {M} = MF;
+  for (const k of S.utan || []) { const A2 = MF[LAGER[k >> 2]]; for (let o = k & 3; o < A2.length; o += 4) A2[o] = 0; } // miljöer vars bilder saknas
   for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) { const e = M[o * 4] / 255, t = M[o * 4 + 1] / 255; if (t) Z0[o] *= 1 - .8 * t * (1 - A[o * 4 + 3] / 255); if (!e) continue; const x = x0 + (i + .5) / G, y = y0 + (j + .5) / G, q = (x * .92 + y * .40) / 1.18 + (fbm(x * .42 + 70, y * .42 + ox) - .5) * 3.2, u = q - Math.floor(q), b = u < .62 ? Math.pow(u / .62, 1.4) : 1 - steg(.62, 1, u), hg = steg(.30, .62, fbm(x * .33 + ox, y * .33 + 9)), kul = A[o * 4 + 3] / 255; Z0[o] += e * b * (.03 + .07 * hg + .12 * kul) * (1 - steg(.2, .42, A[o * 4 + 2] / 255)) * (1 - .8 * A[o * 4 + 1] / 255); }
   for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) Z0[o] *= .5 + .5 * nyp[o];
   // en kulle får aldrig vara så hög att den skymmer vägen norr om sig
@@ -426,8 +463,8 @@ function terrang(S, W, H, NB, nat, hus, glant, fon) {
     for (let j = 0; j < h2; j++) { const o = j * w2; for (let i = 1; i < w2; i++) C[o + i] = Math.min(C[o + i], C[o + i - 1] + 1.5 / G2); for (let i = w2 - 1; i--;) C[o + i] = Math.min(C[o + i], C[o + i + 1] + 1.5 / G2); } for (let o = 0; o < w2 * h2; o++) if (Z[o] > C[o]) Z[o] = C[o]; }
   const las = (F, st, k, w_, h_, g) => (x, y) => { const u = kl((x - x0) * g - .5, 0, w_ - 1.01), t = kl((y - y0) * g - .5, 0, h_ - 1.01), i = u | 0, j = t | 0, a = u - i, b = t - j, o = (j * w_ + i) * st + k, n = w_ * st; return (F[o] * (1 - a) + F[o + st] * a) * (1 - b) + (F[o + n] * (1 - a) + F[o + n + st] * a) * b; };
   const F = [0, 1, 2, 3].map(k => { const f = las(A, 4, k, w, h, G); return (x, y) => f(x, y) / 255; });
-  const ML = ATTA.map(k => { const f = las(k > 3 ? M2 : M, 4, k & 3, w, h, G); return (x, y) => f(x, y) / 255; });
-  return {x0, y0, w, h, w2, h2, A, Z, M, M2, miljo:ML, RG, skog:F[0], berg:F[1], vatten:F[2], kulle:F[3], hojd:las(Z, 1, 0, w2, h2, G2), BA, V:V.F, berghojd:(f => (x, y) => f(x, y) / 255)(las(BA, 1, 0, w2, h2, G2)), vagd:(f => (x, y) => f(x, y) / 255 * .6)(las(V.F, 4, 0, w2, h2, G2))};
+  const ML = ALLA.map(k => { const f = las(MF[LAGER[k >> 2]], 4, k & 3, w, h, G); return (x, y) => f(x, y) / 255; });
+  return {x0, y0, w, h, w2, h2, A, Z, ...MF, miljo:ML, RG, skog:F[0], berg:F[1], vatten:F[2], kulle:F[3], hojd:las(Z, 1, 0, w2, h2, G2), BA, V:V.F, berghojd:(f => (x, y) => f(x, y) / 255)(las(BA, 1, 0, w2, h2, G2)), vagd:(f => (x, y) => f(x, y) / 255 * .6)(las(V.F, 4, 0, w2, h2, G2))};
 }
 // två till tre rundade knallar per kullhex, och en låg sadel mot varje grannkulle så att de hänger ihop. Hjältens plats är en hylla mellan dem.
 function kullar(S, W, H, NB, sd, x0, y0, w, h, A, Z0) {
@@ -495,7 +532,7 @@ function plantera(S, T, W, H, NB, opt, hus) {
   const satt = (lista, x, y, s, r) => {
     if (!lista.length) return; let bast = null, bp = -1;
     for (const d of lista) { const p = ((lista.indexOf(d) + Math.floor(x / .72) * 2 + Math.floor(y / .64) * 3) % lista.length + lista.length) % lista.length + r() * 1.9; if (p > bp) { bp = p; bast = d; } }
-    const z = T.hojd(x, y), o = {d:bast, gx:x, gy:y, X:x * Q, Y:(y - z) * Q * K, s:s * skala, v:/gran|lov|gul|bland|palm|akacia|vide|urek|urstor|dod|klippa|bunke|hogstam|valta|storstock|mossten|kolskog|ensam-kol|gles|cypress/.test(bast.typ) ? r() * 3 | 0 : 0, m:Math.round(3 * Math.max(skugga(x, y), moln(x, y) * .36))}; ut.push(o); const k = Math.floor(y) * 999 + Math.floor(x); (ruta[k] = ruta[k] || []).push(o); return o;
+    const z = T.hojd(x, y), o = {d:bast, gx:x, gy:y, X:x * Q, Y:(y - z) * Q * K, s:s * skala, v:/gran|lov|gul|bland|palm|akacia|vide|urek|urstor|dod|klippa|bunke|hogstam|valta|storstock|mossten|kolskog|ensam-kol|gles|cypress|fjall|alskog|ensam-al|hedtall|^en$|ljung|sved|ideskog|ensam-ide/.test(bast.typ) ? r() * 3 | 0 : 0, m:Math.round(3 * Math.max(skugga(x, y), moln(x, y) * .36))}; ut.push(o); const k = Math.floor(y) * 999 + Math.floor(x); (ruta[k] = ruta[k] || []).push(o); return o;
   };
   // samma bergsskugga och molnskugga som i skuggaren, så att delarna mörknar med marken
   const skugga = (x, y) => { const h = T.hojd(x, y); let s = 0; for (let i = 1; i <= 16; i++) { const d = i * .15; s = Math.max(s, (T.hojd(x - .8844 * d, y + .4668 * d) - h - d * .7615) / (.05 + d * .09)); } return kl(s * .9); }, moln = (x, y) => steg(.44, .66, fbm(x * .13 + 80, y * .13 + 13));
@@ -505,11 +542,11 @@ function plantera(S, T, W, H, NB, opt, hus) {
   // kulören går i stora fält: mest gröna lundar, orange i samlade grupper, blandat i gränsen
   const lovfarg = (x, y, r) => { const f = fbm(x * .55 + ox + 31, y * .55 + 12) + (r() - .5) * .1; return LOV[f > .585 ? 'gul' : f > .52 ? 'blandl' : r() < .05 ? 'gul' : 'lov']; };
   // miljön i en punkt: -1 = vanligt land. I gränsen blandas växterna slumpvis efter andelen.
-  const miljo = (x, y) => { let q = hash(Math.round(x * 211), Math.round(y * 197), sd + 506); for (let k = 0; k < KUST; k++) if ((q -= T.miljo[k](x, y)) < 0) return k; return -1; }; // kusten har egna saker sist, och skogen där är den vanliga
-  const mt = (...t) => (L.miljo || []).filter(d => t.includes(d.typ)), MV = {palm:mt('palm'), epalm:mt('ensam-palm'), akacia:mt('akacia'), eakacia:mt('ensam-akacia'), vide:mt('vide'), evide:mt('ensam-vide'), dod:mt('dod'), edod:mt('ensam-dod'), urgran:mt('urgran'), urek:mt('urek'), urstor:mt('urstor'), vass:mt('vass'), torr:mt('torr'), orm:mt('orm'), stubbe:mt('stubbe'), stock:mt('stock'), bunke:mt('bunke'), hogstam:mt('hogstam'), valta:mt('valta'), storstock:mt('storstock'), mossten:mt('mossten'), klippa:mt('klippa'), sgran:mt('snogran'), esgran:mt('ensam-snogran'), sstor:mt('snostor'), kal:mt('kal'), ekal:mt('ensam-kal'), sbuske:mt('snobuske'), ssten:mt('snosten'), kol:mt('kolskog'), ekol:mt('ensam-kol'), basalt:mt('basalt'), gles:mt('glesskog'), egles:mt('ensam-gles'), spjut:mt('spjut'), skold:mt('skold'), hjul:mt('hjul'), vimpel:mt('vimpel'), cyp:mt('cypress'), ecyp:mt('ensam-cypress'), pelare:mt('pelare'), murhorn:mt('murhorn'), murgrona:mt('murgrona'), vrak:mt('vrak'), drivved:mt('drivved'), ssand:mt('strandsten'), tang:mt('tang'), rag:mt('strandrag')};
+  const miljo = (x, y) => { let q = hash(Math.round(x * 211), Math.round(y * 197), sd + 506); for (const k of ALLA) if (k !== KUST && (q -= T.miljo[k](x, y)) < 0) return k; return -1; }; // kusten har egna saker sist, och skogen där är den vanliga
+  const mt = (...t) => (L.miljo || []).filter(d => t.includes(d.typ)), MV = {palm:mt('palm'), epalm:mt('ensam-palm'), akacia:mt('akacia'), eakacia:mt('ensam-akacia'), vide:mt('vide'), evide:mt('ensam-vide'), dod:mt('dod'), edod:mt('ensam-dod'), urgran:mt('urgran'), urek:mt('urek'), urstor:mt('urstor'), vass:mt('vass'), torr:mt('torr'), orm:mt('orm'), stubbe:mt('stubbe'), stock:mt('stock'), bunke:mt('bunke'), hogstam:mt('hogstam'), valta:mt('valta'), storstock:mt('storstock'), mossten:mt('mossten'), klippa:mt('klippa'), sgran:mt('snogran'), esgran:mt('ensam-snogran'), sstor:mt('snostor'), kal:mt('kal'), ekal:mt('ensam-kal'), sbuske:mt('snobuske'), ssten:mt('snosten'), kol:mt('kolskog'), ekol:mt('ensam-kol'), basalt:mt('basalt'), gles:mt('glesskog'), egles:mt('ensam-gles'), spjut:mt('spjut'), skold:mt('skold'), hjul:mt('hjul'), vimpel:mt('vimpel'), cyp:mt('cypress'), ecyp:mt('ensam-cypress'), pelare:mt('pelare'), murhorn:mt('murhorn'), murgrona:mt('murgrona'), vrak:mt('vrak'), drivved:mt('drivved'), ssand:mt('strandsten'), tang:mt('tang'), rag:mt('strandrag'), fjall:mt('fjalltall'), efjall:mt('ensam-fjall'), hall:mt('hall'), rose:mt('rose'), grus:mt('grus'), al:mt('alskog'), eal:mt('ensam-al'), flodsten:mt('flodsten'), flodvass:mt('flodvass'), starr:mt('starr'), hedtall:mt('hedtall'), ehedtall:mt('ensam-hedtall'), en:mt('en'), ljung:mt('ljung'), sved:mt('svedskog'), esved:mt('ensam-sved'), kolstubbe:mt('kolstubbe'), bjalkar:mt('bjalkar'), grund:mt('grund'), ide:mt('ideskog'), eide:mt('ensam-ide'), skarva:mt('skarva'), mynning:mt('mynning')};
   const pol = (x, y) => fbm(x * .95 + 140, y * 1.25 + 60);
   // skogens och de glesa trädens slag i en miljö; f = andel skog
-  const miljotrad = (k, x, y, f, r) => { const gles = f < .4, s = fbm(x * .5 + ox, y * .5 + 141); return k > 3 ? [[MV.kol, MV.ekol], [MV.gles, MV.egles], [MV.cyp, MV.ecyp]][k - 4][gles ? 1 : 0] : k === 0 ? s > .53 ? (gles ? MV.epalm : MV.palm) : gles ? MV.eakacia : MV.akacia : k === 1 ? (r() < (gles ? .6 : .22) ? (gles ? MV.edod : MV.dod) : gles ? MV.evide : MV.vide) : k === 2 ? (tradslag(x, y) + (r() - .5) * .14 > .5 ? MV.urek : MV.urgran) : r() < (s > .56 ? .5 : .10) ? (gles ? MV.ekal : MV.kal) : gles ? MV.esgran : MV.sgran; };
+  const miljotrad = (k, x, y, f, r) => { const gles = f < .4, s = fbm(x * .5 + ox, y * .5 + 141); return k > 3 ? [[MV.kol, MV.ekol], [MV.gles, MV.egles], [MV.cyp, MV.ecyp], [], [MV.fjall, MV.efjall], [MV.al, MV.eal], [MV.hedtall, k === 10 && r() < .5 ? MV.en : MV.ehedtall], [MV.sved, MV.esved], [MV.ide, MV.eide]][k - 4][gles ? 1 : 0] : k === 0 ? s > .53 ? (gles ? MV.epalm : MV.palm) : gles ? MV.eakacia : MV.akacia : k === 1 ? (r() < (gles ? .6 : .22) ? (gles ? MV.edod : MV.dod) : gles ? MV.evide : MV.vide) : k === 2 ? (tradslag(x, y) + (r() - .5) * .14 > .5 ? MV.urek : MV.urgran) : r() < (s > .56 ? .5 : .10) ? (gles ? MV.ekal : MV.kal) : gles ? MV.esgran : MV.sgran; };
   const tradslag = (x, y) => fbm(x * .42 + ox, y * .42 + 77), bh = (x, y) => T.hojd(x, y) * T.berghojd(x, y), nara_ = (x, y, h) => { if (T.vagd(x, y) < .3) return true; for (let t = .15; t < h; t += .15) if (T.vagd(x, y - t) < .16) return true; return false; };
   // runt husen: fritt på platsen, och söder om dem så långt att kronorna inte når upp över muren
   const vidhus = (x, y, h) => hus.some(q => { const r = q.d.b / 2, e = Math.abs(x - q.x), f = y - q.y; return e < r + .3 && f > -r * .75 && f < r * .8 + h + Math.max(0, T.hojd(x, y) - T.hojd(q.x, q.y)) + .08 || e < r + .12 && f <= 0 && f > -r || q.krona && ((x - q.x) / 1.62) ** 2 + ((f + 1.45) / 1.6) ** 2 < 1; });
@@ -538,11 +575,11 @@ function plantera(S, T, W, H, NB, opt, hus) {
   for (let i = 0; i < W * H * 5; i++) {
     const r = slump(hash(i, sd, 91) * 1e9), x = r() * (DX * W + 1) - 1, y = r() * (DY * H + .6) - 1, v = T.vatten(x, y), b = T.berg(x, y), z = bh(x, y); if (v > .38 || z > .4 || [.25, .5, .8].some(d => bh(x, y + d) > .5) || dold(x, y) || T.vagd(x, y) < .26 || vidhus(x, y, .3)) continue;
     const m = mitt(x, y); if (Math.hypot(m[0], m[1]) < .36 || nara(x, y, .3).length) continue; const kul = T.kulle(x, y), sten = r() < .3 + kul * .35 + b * .5;
-    if (r() > (sten ? .16 + kul * .1 + b * .9 : .16 + kul * .25)) continue; const mk = miljo(x, y); if (mk === 2) { const u = mitt(x, y); if (u[1] > .1 && Math.abs(u[0]) < .62) continue; } satt(mk > 3 ? [sten ? MV.basalt : [], sten ? (r() < .5 ? L.sten : MV.skold) : MV.torr, sten ? (r() < .5 ? MV.pelare : L.sten) : MV.murgrona][mk - 4] : mk === 0 ? (sten && r() < .5 ? L.sten : MV.torr) : mk === 1 ? (sten ? MV.stubbe : MV.vass) : mk === 2 ? (sten ? r() < .3 ? L.sten : MV.mossten : r() < .3 ? MV.stubbe : MV.bunke) : mk === 3 ? (sten ? MV.ssten : r() < .4 ? MV.sbuske : MV.torr) : sten ? L.sten : L.tuva, x, y, .7 + r() * .45, r);
+    if (r() > (sten ? .16 + kul * .1 + b * .9 : .16 + kul * .25)) continue; const mk = miljo(x, y); if (mk === 2) { const u = mitt(x, y); if (u[1] > .1 && Math.abs(u[0]) < .62) continue; } satt(mk > 3 ? [sten ? MV.basalt : [], sten ? (r() < .5 ? L.sten : MV.skold) : MV.torr, sten ? (r() < .5 ? MV.pelare : L.sten) : MV.murgrona, [], sten ? MV.grus : MV.torr, sten ? MV.flodsten : MV.starr, sten ? L.sten : MV.ljung, sten ? MV.kolstubbe : MV.torr, sten ? MV.skarva : []][mk - 4] : mk === 0 ? (sten && r() < .5 ? L.sten : MV.torr) : mk === 1 ? (sten ? MV.stubbe : MV.vass) : mk === 2 ? (sten ? r() < .3 ? L.sten : MV.mossten : r() < .3 ? MV.stubbe : MV.bunke) : mk === 3 ? (sten ? MV.ssten : r() < .4 ? MV.sbuske : MV.torr) : sten ? L.sten : L.tuva, x, y, .7 + r() * .45, r);
   }
   // en hop klippblock på var tredje kulle, vid sidan av hjältens plats
-  const B3 = L.sten.filter(d => d.b > .4); if (B3.length) for (let i = 0; i < W * H; i++) if (S.map[i] === 'h') { const r = slump(hash(i, sd, 171) * 1e9); if (r() > .34) continue; const q = i / W | 0, a = r() < .5 ? .35 + r() * .5 : 2.3 + r() * .5, x = DX * (i % W + .5 * (q & 1)) + Math.cos(a) * .6, y = DY * q - Math.sin(a) * .5; for (let k = 1 + (r() * 2.4 | 0); k--;) { const u = x + (r() - .5) * .42, v = y + (r() - .5) * .26; if (T.vatten(u, v) > .3 || bh(u, v) > .3 || T.vagd(u, v) < .28 || vidhus(u, v, .3)) continue; satt(miljo(u, v) === 3 ? MV.ssten : miljo(u, v) === 4 ? MV.basalt : B3, u, v, .6 + r() * .5, r); } }
-  const snar = ens[1]; for (let i = 0; i < W * H; i++) if (S.map[i] === 'h') { const r = slump(hash(i, sd, 181) * 1e9), q = i / W | 0; for (let k = 2 + r() * 3 | 0; k--;) { const a = r() * 6.3, x = DX * (i % W + .5 * (q & 1)) + Math.cos(a) * (.42 + r() * .38), y = DY * q + Math.sin(a) * (.42 + r() * .34); if (T.kulle(x, y) < .4 || hinder(x, y, .3) || dold(x, y) || nara(x, y, .25).length) continue; const mk = miljo(x, y), o = satt(mk < 0 ? r() < .45 ? snar : L.tuva : mk === 0 ? MV.torr : mk === 1 ? MV.vass : mk === 2 ? MV.bunke : mk > 3 ? [MV.basalt, MV.torr, MV.murgrona][mk - 4] : r() < .5 ? MV.sbuske : MV.torr, x, y, r() < .5 ? .40 : .52, r); if (o && mk < 0 && o.d.typ !== 'tuva') { o.v = 2; o.m = Math.max(o.m, 1); } } }
+  const B3 = L.sten.filter(d => d.b > .4); if (B3.length) for (let i = 0; i < W * H; i++) if (S.map[i] === 'h') { const r = slump(hash(i, sd, 171) * 1e9); if (r() > .34) continue; const q = i / W | 0, a = r() < .5 ? .35 + r() * .5 : 2.3 + r() * .5, x = DX * (i % W + .5 * (q & 1)) + Math.cos(a) * .6, y = DY * q - Math.sin(a) * .5; for (let k = 1 + (r() * 2.4 | 0); k--;) { const u = x + (r() - .5) * .42, v = y + (r() - .5) * .26; if (T.vatten(u, v) > .3 || bh(u, v) > .3 || T.vagd(u, v) < .28 || vidhus(u, v, .3)) continue; satt(miljo(u, v) === 3 ? MV.ssten : miljo(u, v) === 4 ? MV.basalt : miljo(u, v) === 8 ? MV.hall : miljo(u, v) === 12 ? MV.skarva : B3, u, v, .6 + r() * .5, r); } }
+  const snar = ens[1]; for (let i = 0; i < W * H; i++) if (S.map[i] === 'h') { const r = slump(hash(i, sd, 181) * 1e9), q = i / W | 0; for (let k = 2 + r() * 3 | 0; k--;) { const a = r() * 6.3, x = DX * (i % W + .5 * (q & 1)) + Math.cos(a) * (.42 + r() * .38), y = DY * q + Math.sin(a) * (.42 + r() * .34); if (T.kulle(x, y) < .4 || hinder(x, y, .3) || dold(x, y) || nara(x, y, .25).length) continue; const mk = miljo(x, y), o = satt(mk < 0 ? r() < .45 ? snar : L.tuva : mk === 0 ? MV.torr : mk === 1 ? MV.vass : mk === 2 ? MV.bunke : mk > 3 ? [MV.basalt, MV.torr, MV.murgrona, [], MV.grus, MV.starr, MV.ljung, MV.torr, MV.skarva][mk - 4] : r() < .5 ? MV.sbuske : MV.torr, x, y, r() < .5 ? .40 : .52, r); if (o && mk < 0 && o.d.typ !== 'tuva') { o.v = 2; o.m = Math.max(o.m, 1); } } }
   // ---- miljöernas egna detaljer, mest i hexarnas kanter så att mitten hålls fri. Bara låga saker på öppen mark, så att skogen fortfarande är det enda som är skog
   if (L.miljo.length && T.RG.tvang !== 'ingen') { const fri = (x, y, h = .4) => !(T.vatten(x, y) > .40 || bh(x, y) > .32 || T.vagd(x, y) < .27 || vidhus(x, y, h) || nara_(x, y, h) || dold(x, y)), X1 = DX * (W - .5) + .6, Y1 = DY * (H - 1) + .7;
     // en hög stam får inte stå framför mitten av rutan norr om sig
@@ -558,8 +595,14 @@ function plantera(S, T, W, H, NB, opt, hus) {
       else if (k === 4) { if (f < .35 && d > .6) { l = u < .016 ? MV.ekol : u < .075 ? MV.basalt : null; av = .5; } }
       else if (k === 5) { if (f < .35 && d > .62) { l = u < .080 ? MV.spjut : u < .106 ? MV.skold : u < .122 ? MV.hjul : u < .156 ? MV.vimpel : u < .166 ? MV.egles : u < .235 ? MV.torr : null; av = u < .166 ? .55 : .3; if (u < .166) s = 1 + r() * .18; } }
       else if (k === 6) { if (f < .35 && d > .62) { l = u < .030 ? MV.pelare : u < .046 ? MV.murhorn : u < .058 ? MV.ecyp : u < .13 ? MV.murgrona : null; av = u < .058 ? .6 : .3; if (u < .046) s = .80 + r() * .16; } }
+      else if (k === 8) { if (f < .35 && d > .62) { l = u < .030 ? MV.hall : u < .042 ? MV.rose : u < .120 ? MV.grus : u < .128 ? MV.efjall : u < .170 ? MV.torr : null; av = u < .042 ? .7 : .34; } }
+      else if (k === FLOD) { if (v > .22 && v < .42) { l = u < .24 ? MV.flodvass : u < .36 ? MV.flodsten : u < .48 ? MV.starr : null; av = .27; } else if (f < .35 && d > .56) l = u < .13 ? MV.starr : u < .155 ? MV.flodsten : u < .163 ? MV.eal : null; }
+      else if (k === 10) { if (d > .56) { l = u < .24 ? MV.ljung : u < .29 ? (f < .5 ? MV.en : null) : u < .296 ? (f < .35 ? MV.ehedtall : null) : u < .33 ? MV.torr : null; av = u < .24 ? .28 : .42; } }
+      // husgrunder och springor hålls ifrån hus och ruiner, och ifrån gläntorna, som finns för att inget ska avslöja en osedd ruin
+      else if (k === 11) { if (f < .35 && d > .60) { l = u < .030 ? MV.grund : u < .062 ? MV.kolstubbe : u < .080 ? MV.bjalkar : u < .088 ? MV.esved : u < .13 ? MV.torr : null; av = u < .030 ? .85 : u < .088 ? .5 : .3; if (u < .030) { s = .92 + r() * .16; if (hus.some(q => Math.hypot(q.x - x, q.y - y) < 1.7)) l = null; } } }
+      else if (k === 12) { if (f < .35 && d > .62) { l = u < .036 ? MV.mynning : u < .070 ? MV.skarva : u < .078 ? MV.eide : null; av = u < .036 ? 1.3 : .45; if (u < .036) { s = .92 + r() * .16; if (hus.some(q => Math.hypot(q.x - x, q.y - y) < 1.7)) l = null; } } }
       else if (f < .35 && d > .6) { l = u < .016 ? MV.ekal : u < .05 ? MV.sbuske : u < .08 ? MV.ssten : u < .14 ? MV.torr : null; }
-      if (l && l.length && fri(x, y, l === MV.vass || l === MV.orm || l === MV.bunke ? .15 : .5) && !nara(x, y, av).length) satt(l, x, y, s, r); }
+      if (l && l.length && fri(x, y, l === MV.vass || l === MV.orm || l === MV.bunke ? .15 : .5) && !nara(x, y, av).length) { const o = satt(l, x, y, s, r); if (o && k === FLOD) o.kust = m[2]; } }
     // kusten: vrak halvvägs ute i vattnet, drivved, tång och stenar i strandlinjen och strandråg ovanför. kust = rutan de hör till, så att de visas ihop med stranden
     if (MV.vrak.length) { const kust = (x, y) => T.miljo[KUST](x, y), lagg = (l, x, y, s, r) => { const o = satt(l, x, y, s, r); if (o) o.kust = mitt(x, y)[2]; return o; }, V_ = [];
       for (const i of [...S.map.keys()].filter(i => S.map[i] === 'w').sort((a, b) => hash(a, sd, 531) - hash(b, sd, 531))) { const r = slump(hash(i, sd, 532) * 1e9), q = i / W | 0, X = DX * (i % W + .5 * (q & 1)), Y = DY * q; if (V_.length > 4 || V_.some(([a, b]) => Math.hypot(a - X, b - Y) < 4.6) || kust(X, Y) < .8) continue; const a0 = r() * 6.3;
@@ -611,8 +654,8 @@ function siktlager(S, T, W, H, sedd, ram) {
   // lägger in ett omräknat stycke U. in_ = [i0, j0, i1, j1] är den del av det som gäller, (a, b) hörnet av U i hela rutnätet. Redan sedda hexar där något märkbart ändrades läggs i andrade
   sikt.byt = (U, a, b, in_, andrade) => {
     const [i0, j0, i1, j1] = in_;
-    for (let j = j0; j <= j1; j++) for (let i = i0, o = j * w + i0; i <= i1; i++, o++) { const m = hx[o]; if (!sett[m] || andrade.has(m)) continue; const p = (j - b) * U.w + i - a, q = (j - b) * 2 * U.w2 + (i - a) * 2, z = j * 2 * w2 + i * 2; let s = Math.abs(Z0[z] - U.Z[q]) > .008 || Math.abs(V0[z * 4] - U.V[q * 4]) > 4 || Math.abs(V0[z * 4 + 1] - U.V[q * 4 + 1]) > 4 || Math.abs(V0[z * 4 + 2] - U.V[q * 4 + 2]) > 4; for (let n = 0; n < 4 && !s; n++) s = Math.abs(A0[o * 4 + n] - U.A[p * 4 + n]) > 4 || Math.abs(T.M[o * 4 + n] - U.M[p * 4 + n]) > 8; if (s) andrade.add(m); }
-    for (const [till, fran, st, g] of [[A0, U.A, 4, 1], [T.M, U.M, 4, 1], [Z0, U.Z, 1, 2], [B0, U.BA, 1, 2], [V0, U.V, 4, 2], ...['Z1', 'Z2', 'BA1', 'BA2'].filter(n => T[n]).map(n => [T[n], U[n], 1, 2])]) for (let j = j0 * g; j < (j1 + 1) * g; j++) { const p = ((j - b * g) * U.w * g + (i0 - a) * g) * st; till.set(fran.subarray(p, p + (i1 - i0 + 1) * g * st), (j * w * g + i0 * g) * st); }
+    for (let j = j0; j <= j1; j++) for (let i = i0, o = j * w + i0; i <= i1; i++, o++) { const m = hx[o]; if (!sett[m] || andrade.has(m)) continue; const p = (j - b) * U.w + i - a, q = (j - b) * 2 * U.w2 + (i - a) * 2, z = j * 2 * w2 + i * 2; let s = Math.abs(Z0[z] - U.Z[q]) > .008 || Math.abs(V0[z * 4] - U.V[q * 4]) > 4 || Math.abs(V0[z * 4 + 1] - U.V[q * 4 + 1]) > 4 || Math.abs(V0[z * 4 + 2] - U.V[q * 4 + 2]) > 4; for (let n = 0; n < 4 && !s; n++) s = Math.abs(A0[o * 4 + n] - U.A[p * 4 + n]) > 4 || LAGER.some(l => Math.abs(T[l][o * 4 + n] - U[l][p * 4 + n]) > 8); if (s) andrade.add(m); }
+    for (const [till, fran, st, g] of [[A0, U.A, 4, 1], ...LAGER.map(l => [T[l], U[l], 4, 1]), [Z0, U.Z, 1, 2], [B0, U.BA, 1, 2], [V0, U.V, 4, 2], ...['Z1', 'Z2', 'BA1', 'BA2'].filter(n => T[n]).map(n => [T[n], U[n], 1, 2])]) for (let j = j0 * g; j < (j1 + 1) * g; j++) { const p = ((j - b * g) * U.w * g + (i0 - a) * g) * st; till.set(fran.subarray(p, p + (i1 - i0 + 1) * g * st), (j * w * g + i0 * g) * st); }
     for (let j = j0 * 2; j < (j1 + 1) * 2; j++) for (let i = i0 * 2, o = (j * w2 + i) * 4 + 2; i < (i1 + 1) * 2; i++, o += 4) T.V[o] = V0[o]; // vägskälen: las() rör dem inte
     sikt.bytta.push(in_);
   };
@@ -645,25 +688,33 @@ function ny(cv, S, opt = {}) {
   const E = opt && opt.motor || root.Engine, W = E.W, H = E.H, NB = E.NB, c2 = cv.getContext('2d', {alpha:false}); opt = {linjer:true, namn:true, vaj:true, bergdelar:false, minz:.35, maxz:1.6, ...opt};
   if (!D) throw new Error('Kör Kartvy.ladda först'); if (!startaGL()) throw new Error('Webbläsaren saknar WebGL 2');
   const klar = Uint8Array.from(S.map, t => t !== '?'), vaxer = klar.includes(0);
-  const t0 = performance.now(), hus = husen(S, W), glant = [...hus, ...gladen(S, W, H, hus)], nat = vagnat(S, W, H, NB, hus), utan = ATTA.filter(k => hamtad[k] !== 1), okand = S.map.includes('?'), miljotext = () => root.Miljo && root.Miljo.tvang || (typeof S.miljo === 'string' ? S.miljo : okand && root.Miljo ? root.Miljo.for(S, W, H) : undefined), T = terrang({...S, utan, miljo:miljotext()}, W, H, NB, nat, hus, glant); T.berg_ = opt.bergdelar; if (opt.bergdelar) T.Z = T.Z.map(z => Math.min(z, .2));
+  const t0 = performance.now(), hus = husen(S, W), glant = [...hus, ...gladen(S, W, H, hus)], nat = vagnat(S, W, H, NB, hus), utan = ALLA.filter(k => hamtad[k] !== 1), okand = S.map.includes('?'), miljotext = () => root.Miljo && root.Miljo.tvang || (typeof S.miljo === 'string' ? S.miljo : okand && root.Miljo ? root.Miljo.for(S, W, H) : undefined), T = terrang({...S, utan, miljo:miljotext()}, W, H, NB, nat, hus, glant); T.berg_ = opt.bergdelar; if (opt.bergdelar) T.Z = T.Z.map(z => Math.min(z, .2));
   const t1 = performance.now(); let P = plantera(S, T, W, H, NB, opt, glant), t2 = performance.now(); const nyatrad = () => sikt.hel(() => { P = plantera({...S, map:S.map.map((t, i) => klar[i] ? t : '?')}, T, W, H, NB, opt, glant); });
   // KAM: den yta kameran håller sig till. Det målade når lite längre, så att träd och berg i de yttersta raderna får plats även ovanför kartans kant
   const KAM = [-DX / 2 * Q - 125, -(R + 1) * Q * K - 12, DX * W * Q + 115, (DY * (H - 1) + R) * Q * K + 50], ut_ = opt.sedd ? [60, 78, 60, 24] : [0, 0, 0, 0], X0 = KAM[0] - ut_[0], Y0 = KAM[1] - ut_[1], X1 = KAM[2] + ut_[2], Y1 = KAM[3] + ut_[3];
   const sikt = opt.sedd ? siktlager(S, T, W, H, i => opt.sedd(i) && klar[i], [X0, Y0, X1, Y1]) : null; if (sikt) { sikt.las(); sikt.visad.set(sikt.sett); }
   // träden syns när hexen de står i är sedd; en dunge täcker flera hexar och väntar på alla
   const strandsikt = () => {
-    if (!T.RG.rutor || T.RG.text.includes('?') || !T.RG.text.includes('k') || utan.includes(KUST) || S.map.includes('?')) return; const t = root.Miljo.strand(T.RG.text, S.map, W, H, i => sikt.sett[i]), f = T.strand; if (t === f) return; T.strand = t; T.M2.set(miljofalt({...T.RG, rutor:tillrutor(t)}, S.seed | 0, T.x0, T.y0, T.w, T.h).M2); for (const k of utan) if (k > 3) for (let o = k & 3; o < T.M2.length; o += 4) T.M2[o] = 0; T.nykust = true;
+    if (!T.RG.rutor || T.RG.text.includes('?') || !/[kf]/.test(T.RG.text) || S.map.includes('?')) return; const t = root.Miljo.strand(T.RG.text, S.map, W, H, i => sikt.sett[i]), f = T.strand; if (t === f) return; T.strand = t; { const U = miljofalt({...T.RG, rutor:tillrutor(t)}, S.seed | 0, T.x0, T.y0, T.w, T.h); for (const l of ['M2', 'M3']) T[l].set(U[l]); } for (const k of utan) if (k > 3 && k < 12) { const A2 = T[LAGER[k >> 2]]; for (let o = k & 3; o < A2.length; o += 4) A2[o] = 0; } T.nykust = true;
     if (f) for (let i = 0; i < W * H; i++) if (t[i] !== f[i]) { const [a, b] = hexmitt(i); for (const [k, o] of bitar) { const [n, c, d] = k.split(':').map(Number), v = B / NIV[n], x = X0 + c * v, y = Y0 + d * v; if (a > x - 240 && a < x + v + 240 && b > y - 180 && b < y + v + 180) o.g = true; } }
   };
-  const tradsikt = () => { if (!sikt) return; strandsikt(); const s = (x, y) => { const q = Math.round(y / DY); let b = -1, bd = 9; for (let j = q - 1; j <= q + 1; j++) { const f = .5 * (j & 1), c = Math.round(x / DX - f), d = (x - DX * (c + f)) ** 2 + (y - DY * j) ** 2; if (d < bd) { bd = d; b = kl(j, 0, H - 1) * W + kl(c, 0, W - 1); } } return sikt.sett[b]; }; for (const p of P) { const r = p.d.b > .6 ? p.d.b * p.s * .55 : 0; p.dold = !(s(p.gx, p.gy) && (!r || s(p.gx - r, p.gy) && s(p.gx + r, p.gy) && s(p.gx, p.gy - r * .7) && s(p.gx, p.gy + r * .7)) && (p.kust === undefined || !T.strand || T.strand[p.kust] === 'k')); p.Y = (p.gy - T.hojd(p.gx, p.gy)) * Q * K; } P.sort((a, b) => a.Y - b.Y); };
+  const tradsikt = () => { if (!sikt) return; strandsikt(); const s = (x, y) => { const q = Math.round(y / DY); let b = -1, bd = 9; for (let j = q - 1; j <= q + 1; j++) { const f = .5 * (j & 1), c = Math.round(x / DX - f), d = (x - DX * (c + f)) ** 2 + (y - DY * j) ** 2; if (d < bd) { bd = d; b = kl(j, 0, H - 1) * W + kl(c, 0, W - 1); } } return sikt.sett[b]; }; for (const p of P) { const r = p.d.b > .6 ? p.d.b * p.s * .55 : 0; p.dold = !(s(p.gx, p.gy) && (!r || s(p.gx - r, p.gy) && s(p.gx + r, p.gy) && s(p.gx, p.gy - r * .7) && s(p.gx, p.gy + r * .7)) && (p.kust === undefined || !T.strand || 'kf'.includes(T.strand[p.kust]))); p.Y = (p.gy - T.hojd(p.gx, p.gy)) * Q * K; } P.sort((a, b) => a.Y - b.Y); };
   let fore = [], vantar = 0, tappat = 0; const tomma = new Map();
   const bitar = new Map(), tak = opt.minne || (Math.min(screen.width, screen.height) < 700 ? 56 : 150); let klocka = 0, dpr = 1, cw = 0, ch = 0, mark = null, bild_ = 0, slut = false, flyg = null, glT = null, vajar = 0, skyltar = null;
   const kamera = {x:(KAM[0] + KAM[2]) / 2, y:(KAM[1] + KAM[3]) / 2, z:1};
+  const brukad = l => { const n = LAGER.indexOf(l) * 4, t = T.forratext || T.RG.text, tv = T.RG.tvang; return tv ? MILJO.indexOf(tv) >> 2 === n >> 2 && tv !== 'ingen' : !T.RG.rutor ? !n : [0, 1, 2, 3].some(k => TECKEN[n + k] && t.includes(TECKEN[n + k])); };
   function kartytor() {
-    if (!startaGL()) throw new Error('WebGL 2 gick förlorat'); gl.useProgram(pr); laddaYtor();
-    if (glT && glT.gl === gl) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glT.a); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, glT.h); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, glT.v); gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, glT.m); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, glT.m2); if (T.nykust) { T.nykust = false; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, T.w, T.h, gl.RGBA, gl.UNSIGNED_BYTE, T.M2); }
-      if (sikt && sikt.rader) { const [a, b] = sikt.rader, n = b - a + 1; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.activeTexture(gl.TEXTURE0); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, a, T.w, n, gl.RGBA, gl.UNSIGNED_BYTE, T.A.subarray(a * T.w * 4, (b + 1) * T.w * 4)); if (T.RG.rutor) { gl.activeTexture(gl.TEXTURE11); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, a, T.w, n, gl.RGBA, gl.UNSIGNED_BYTE, T.M.subarray(a * T.w * 4, (b + 1) * T.w * 4)); gl.activeTexture(gl.TEXTURE13); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, a, T.w, n, gl.RGBA, gl.UNSIGNED_BYTE, T.M2.subarray(a * T.w * 4, (b + 1) * T.w * 4)); } const p = a * 2 * T.w2, q = (b + 1) * 2 * T.w2, zb = new Float32Array((q - p) * 2); for (let o = p; o < q; o++) { zb[(o - p) * 2] = T.Z[o]; zb[(o - p) * 2 + 1] = T.BA[o] / 255; } gl.activeTexture(gl.TEXTURE1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, a * 2, T.w2, n * 2, gl.RG, gl.FLOAT, zb); gl.activeTexture(gl.TEXTURE10); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, a * 2, T.w2, n * 2, gl.RGBA, gl.UNSIGNED_BYTE, T.V.subarray(p * 4, q * 4)); sikt.rader = null; } }
-    else { if (sikt) sikt.rader = null; glT = {gl}; glT.a = yta(0, 'tA'); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, T.w, T.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, T.A); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); glT.h = yta(1, 'tH'); const zb = new Float32Array(T.w2 * T.h2 * 2); for (let o = 0; o < T.Z.length; o++) { zb[o * 2] = T.Z[o]; zb[o * 2 + 1] = T.BA[o] / 255; } gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, T.w2, T.h2, 0, gl.RG, gl.FLOAT, zb); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); glT.v = yta(10, 'tW'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, T.w2, T.h2, 0, gl.RGBA, gl.UNSIGNED_BYTE, T.V); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); glT.m = yta(11, 'tM'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, T.w, T.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, T.M); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); glT.m2 = yta(13, 'tM2'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, T.w, T.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, T.M2); T.nykust = false; par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); }
+    if (!startaGL()) throw new Error('WebGL 2 gick förlorat'); gl.useProgram(pr); laddaYtor(); const ny_ = !glT || glT.gl !== gl, rader = sikt && sikt.rader;
+    if (glT && glT.gl === gl) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glT.a); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, glT.h); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, glT.v);
+      if (sikt && sikt.rader) { const [a, b] = sikt.rader, n = b - a + 1; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.activeTexture(gl.TEXTURE0); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, a, T.w, n, gl.RGBA, gl.UNSIGNED_BYTE, T.A.subarray(a * T.w * 4, (b + 1) * T.w * 4)); const p = a * 2 * T.w2, q = (b + 1) * 2 * T.w2, zb = new Float32Array((q - p) * 2); for (let o = p; o < q; o++) { zb[(o - p) * 2] = T.Z[o]; zb[(o - p) * 2 + 1] = T.BA[o] / 255; } gl.activeTexture(gl.TEXTURE1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, a * 2, T.w2, n * 2, gl.RG, gl.FLOAT, zb); gl.activeTexture(gl.TEXTURE10); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, a * 2, T.w2, n * 2, gl.RGBA, gl.UNSIGNED_BYTE, T.V.subarray(p * 4, q * 4)); sikt.rader = null; } }
+    else { if (sikt) sikt.rader = null; glT = {gl}; glT.a = yta(0, 'tA'); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, T.w, T.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, T.A); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); glT.h = yta(1, 'tH'); const zb = new Float32Array(T.w2 * T.h2 * 2); for (let o = 0; o < T.Z.length; o++) { zb[o * 2] = T.Z[o]; zb[o * 2 + 1] = T.BA[o] / 255; } gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, T.w2, T.h2, 0, gl.RG, gl.FLOAT, zb); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); glT.v = yta(10, 'tW'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, T.w2, T.h2, 0, gl.RGBA, gl.UNSIGNED_BYTE, T.V); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); }
+    // andelarna av miljöerna, fyra i varje bild. En bild som inget används i är en enda tom punkt, tills kartan växer in i en sådan miljö
+    for (const l of LAGER) {
+      const full = brukad(l), k = T.nykust && (l === 'M2' || l === 'M3') ? [0, T.h - 1] : rader, dags = ny_ || full && !glT.full[l]; if (ny_) { glT[l] = yta(PLATS[l], 't' + l); (glT.full ||= {})[l] = false; } else { gl.activeTexture(gl.TEXTURE0 + PLATS[l]); gl.bindTexture(gl.TEXTURE_2D, glT[l]); }
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); if (dags) { glT.full[l] = full; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, full ? T.w : 1, full ? T.h : 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, full ? T[l] : new Uint8Array(4)); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); }
+      else if (full && k && (T.RG.rutor || T.nykust)) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, k[0], T.w, k[1] - k[0] + 1, gl.RGBA, gl.UNSIGNED_BYTE, T[l].subarray(k[0] * T.w * 4, (k[1] + 1) * T.w * 4));
+    }
+    T.nykust = false;
     gl.uniform4f(U.uG, T.x0, T.y0, G / T.w, G / T.h); gl.uniform2f(U.uGn, T.w, T.h); gl.uniform2f(U.uHx, W, H); gl.uniform1f(U.uL, opt.linjer ? 1 : 0);
   }
   // hexlinjer som skymtar genom skogen, en gång per sida och bara där marken är låg
@@ -748,14 +799,18 @@ function ny(cv, S, opt = {}) {
   // ---- nymark: hexar som var '?' har blivit kända. Husen, vägnätet och gläntorna görs om direkt, och marken räknas om i stycken runt det som är nytt, i en egen tråd.
   // Under tiden ligger dimman kvar över det nya. Svarar sant medan uträkningen pågår. Ruiner som har varit kända får ligga kvar i marken även när de har försvunnit ur läget
   const RAM = 34; // så många punkter utanför stycket räknas med men används inte: kanten av en uträkning blir fel
-  const kand = Uint8Array.from(klar), ruiner = new Map(); for (const q of S.sites || []) if (q.kind === 'ruin') ruiner.set(q.i, q); let trad0 = null, raknar = false, trad = null;
+  const kand = Uint8Array.from(klar), ruiner = new Map(); for (const q of S.sites || []) if (q.kind === 'ruin') ruiner.set(q.i, q); let trad0 = null, raknar = false, trad = null, hamtar = false;
   function nymark() {
-    if (!vaxer || raknar) return raknar; const nya = []; for (let i = 0; i < W * H; i++) if (!kand[i] && S.map[i] !== '?') { kand[i] = 1; nya.push(i); } if (!nya.length) return false;
+    if (!vaxer || raknar) return raknar; const nya = []; if (hamtar) return true; for (let i = 0; i < W * H; i++) if (!kand[i] && S.map[i] !== '?') nya.push(i); if (!nya.length) return false;
+    // en miljö som inte har synts förut: bilderna hämtas först, och dimman ligger kvar så länge. En bild som inte går att hämta ger vanligt land
+    { const n = D.miljodata ? behovs(S, W, H).filter(k => !hamtad[k]) : []; if (n.length) { hamtar = true; miljobilder(S, W, H).catch(e => console.warn(e.message)).then(() => { for (const k of n) hamtad[k] ||= 2; hamtar = false; if (!slut) nymark(); }); return true; } }
+    utan.splice(0, utan.length, ...ALLA.filter(k => hamtad[k] !== 1)); for (const i of nya) kand[i] = 1;
     const t = performance.now(), gamla = new Map(hus.map(h => [h.i, h])), fore = nat.lank, gren = nat.gren.map(String), berg = i => S.map[i] === 'm', L = []; for (const q of S.sites) if (q.kind === 'ruin') ruiner.set(q.i, q);
     const nh = husen({...S, sites:[...ruiner.values()]}, W).map(h => Object.assign(gamla.get(h.i) || h, h)); hus.splice(0, hus.length, ...nh); husplats(); glant.splice(0, glant.length, ...hus, ...gladen(S, W, H, hus)); Object.assign(nat, vagnat(S, W, H, NB, hus));
     // stycken i punkter. Berg når längre än annan mark, och en vägbit som har flyttat sig tar med marken omkring
     const ruta = (a, b, c, d) => L.push([a, b, c, d].map((v, n) => kl(Math.round((v + KANT) * G), 0, (n & 1 ? T.h : T.w) - 1)));
-    for (const i of nya) { const [x, y] = hexmitt(i), X = x / Q, Y = y / Q / K, r = berg(i) || NB[i].some(berg) ? 3.4 : NB[i].length < 6 ? 3.2 : 2.4; ruta(X - r, Y - r, X + r, Y + r); }
+    { const t = miljotext(), f = T.forratext || T.RG.text; T.forratext = t; if (t && f && t.length === f.length) for (let i = 0; i < W * H; i++) if (t[i] !== f[i] && f[i] !== '?') { const [x, y] = hexmitt(i), X = x / Q, Y = y / Q / K; ruta(X - 2.7, Y - 2.7, X + 2.7, Y + 2.7); } }
+    for (const i of nya) { const [x, y] = hexmitt(i), X = x / Q, Y = y / Q / K, r = berg(i) || NB[i].some(berg) ? 3.4 : NB[i].length < 6 ? 3.2 : 2.7; ruta(X - r, Y - r, X + r, Y + r); }
     for (const n of new Set([...Object.keys(fore), ...Object.keys(nat.lank)])) { const a = fore[n], b = nat.lank[n]; if (a && b && a.every((p, k) => p[0] === b[k][0] && p[1] === b[k][1])) continue; const p = [...a || [], ...b || []], xs = p.map(q => q[0]), ys = p.map(q => q[1]); ruta(Math.min(...xs) - .7, Math.min(...ys) - .7, Math.max(...xs) + .7, Math.max(...ys) + 1.2); }
     for (const q of new Set([...gren, ...nat.gren.map(String)])) if (gren.includes(q) !== nat.gren.some(g => String(g) === q)) { const [x, y] = q.split(',').map(Number); ruta(x - .6, y - .6, x + .6, y + .6); } // vägskäl som har kommit till eller försvunnit
     // stycken läggs ihop så länge det blir mindre att räkna
@@ -804,7 +859,7 @@ function ny(cv, S, opt = {}) {
   const be = () => { helt = true; if (!bild_ && !slut) bild_ = requestAnimationFrame(() => rita()); };
   const ner = [], av = (m, t, f, o) => { m.addEventListener(t, f, o); ner.push(() => m.removeEventListener(t, f, o)); };
   const vy = {
-    miljotext:T.RG.text, kamera, byggda:0, kvar:0, sikt, nysikt, get raknar() { return raknar; }, klam, kant, dra, Q, K, get cw() { return cw; }, get ch() { return ch; }, get dpr() { return dpr; }, get fore() { return fore; },
+    miljotext:T.RG.text, kamera, byggda:0, kvar:0, sikt, nysikt, get raknar() { return raknar || hamtar; }, klam, kant, dra, Q, K, get cw() { return cw; }, get ch() { return ch; }, get dpr() { return dpr; }, get fore() { return fore; },
     // glid: kameran till en punkt på kartan på d ms. stanna: avbryter
     glid(X, Y, d) { flyg = {t:performance.now(), x:kamera.x, y:kamera.y, X, Y, d}; be(); }, stanna() { flyg = null; }, nyaskyltar() { skyltar = null; }, get delar() { return P.length; }, get planterat() { return P; }, tid:{terrang:t1 - t0, plantering:t2 - t1}, rita, be, terrang:T,
     storlek() { const r = cv.getBoundingClientRect(); dpr = Math.min(root.devicePixelRatio || 1, opt.skarpa || 2); cw = r.width; ch = r.height; const w = Math.round(cw * dpr), h = Math.round(ch * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } hall(); },
@@ -837,7 +892,7 @@ function ny(cv, S, opt = {}) {
   vy.storlek(); return vy;
 }
 // marken i de stycken som nymark ber om. Bara fälten: funktionerna i svaret från terrang går inte att skicka
-const stycken = m => m.fon.map(f => { const T = terrang(m.S, m.W, m.H, m.NB, m.nat, m.hus, m.glant, f), U = {w:T.w, h:T.h, w2:T.w2, h2:T.h2}; for (const n of ['A', 'Z', 'BA', 'V', 'M', 'Z1', 'Z2', 'BA1', 'BA2']) if (T[n]) U[n] = T[n]; return U; });
+const stycken = m => m.fon.map(f => { const T = terrang(m.S, m.W, m.H, m.NB, m.nat, m.hus, m.glant, f), U = {w:T.w, h:T.h, w2:T.w2, h2:T.h2}; for (const n of ['A', 'Z', 'BA', 'V', ...LAGER, 'Z1', 'Z2', 'BA1', 'BA2']) if (T[n]) U[n] = T[n]; return U; });
 if (!FIL) root.onmessage = e => { try { const U = stycken(e.data); root.postMessage({U}, U.flatMap(u => Object.values(u).filter(v => v.buffer).map(v => v.buffer))); } catch (f) { root.postMessage({fel:String(f && f.stack || f)}); } };
 root.Kartvy = {ladda, ny, miljobilder, miljoforhand, visar, flagga, fbm, Q, K, get delar() { return D; }};
 })(typeof window !== 'undefined' ? window : self);

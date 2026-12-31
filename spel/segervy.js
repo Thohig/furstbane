@@ -62,7 +62,7 @@ function urval(V, L, max, falt) { // vilka figurer som visas: alla truppslag fö
   return ut;
 }
 // miljöernas mark (arbete/segermiljo). Tonen läggs över marken: vid seger, vid nederlag och annars. Talet är hur mycket ljus himmel och dimma dämpas bakom rubriken. Ängens toner är de som gällde förut
-const TON = {aska:['#d2c0b4', '#8288a2', '#a09a9e', .10], slagfalt:['#d8c4a8', '#8086a0', '#a29c9e', .20], ruinstad:['#d6cab0', '#7e88a2', '#a2a2a6', .30], kust:['#d8cab0', '#7e8aa4', '#a2a4a8', .20], '':['#d8bfa2', '#7c84a4', '#9c98a4'], oken:['#d8bfa2', '#8a88a2', '#a29a9e', .16], trask:['#e4d0ae', '#7c84a4', '#b6b4bc', .42], tat:['#dcc8a8', '#8a92aa', '#a8a4aa'], sno:['#dccfc8', '#868aa2', '#a6a2a6']};
+const TON = {bergspass:['#d6cab2', '#7e88a4', '#a2a4a8', .26], flodvad:['#d8ccb0', '#7e8aa2', '#a2a6a6', .24], hed:['#dccab4', '#8086a2', '#a49ea4', .30], brandby:['#d4c0b0', '#8286a0', '#a09a9c', .16], grotta:['#dcd0bc', '#8890a8', '#a8a8ae', .16], aska:['#d2c0b4', '#8288a2', '#a09a9e', .10], slagfalt:['#d8c4a8', '#8086a0', '#a29c9e', .20], ruinstad:['#d6cab0', '#7e88a2', '#a2a2a6', .30], kust:['#d8cab0', '#7e8aa4', '#a2a4a8', .20], '':['#d8bfa2', '#7c84a4', '#9c98a4'], oken:['#d8bfa2', '#8a88a2', '#a29a9e', .16], trask:['#e4d0ae', '#7c84a4', '#b6b4bc', .42], tat:['#dcc8a8', '#8a92aa', '#a8a4aa'], sno:['#dccfc8', '#868aa2', '#a6a2a6']};
 function miljon(r) { try { const n = root.Segervy.miljo && r.ruta >= 0 ? root.Segervy.miljo({i:r.ruta}) : ''; return n && TON[n] ? n : ''; } catch (e) { console.warn('Segervyns miljö hoppas över.', e.message); return ''; } }
 function scen(c, r, lugn) {
   let mil = miljon(r);
