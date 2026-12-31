@@ -20,6 +20,8 @@
 .sl-tur::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:44px;background:#f6ead2;border:2px solid #17110c;border-radius:2px}.sl-tur::-moz-range-thumb{width:5px;height:42px;background:#f6ead2;border:2px solid #17110c;border-radius:2px}
 .sl-knappar{bottom:max(var(--marg),env(safe-area-inset-bottom));display:flex;gap:10px}
 .slutvy button{font:700 clamp(18px,min(1vw,1.8vh),24px)/1 "Alegreya Sans",Candara,"Gill Sans",sans-serif;color:var(--ink);background:var(--pan);border:1px solid var(--line);border-radius:4px;min-height:52px;padding:0 22px;cursor:pointer;flex:1}
+/* tre knappar på en rad: bredden följer texten */
+.sl-tre{gap:8px}.slutvy .sl-tre button{flex:1 1 auto;padding:0 8px;white-space:nowrap}
 .slutvy button:hover{background:rgba(52,40,26,.9)}.slutvy .sl-go{background:var(--go);color:#fff1d8;border-color:#e0a24a}.slutvy .sl-go:hover{background:#a8262b}
 .slutvy :focus-visible{outline:3px solid #fff3d0;outline-offset:3px}.sl-rubrik:focus{outline:none}
 .slutvy .sl-ater{flex:none;z-index:2;position:absolute;right:max(var(--marg),env(safe-area-inset-right));bottom:max(var(--marg),env(safe-area-inset-bottom))}
