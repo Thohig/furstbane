@@ -99,8 +99,6 @@ interface KopplingApi {
   adress: string;
 }
 declare var Koppling: KopplingApi;
-/** Bara det som används här, tills segervy.js är flyttad */
-declare var Segervy: { avsluta(o: { S: Klientparti; E: Motor; strider: Strid[]; egna: Strid[]; jag: number }): unknown };
 ((root: typeof globalThis) => {
 'use strict';
 const SPAR = 'baner-relik-5';

@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/koppling.ts. Ändra inte här. 3db2f182cbba45f6 */ // Kopplingen mellan klienten och partiet (PLAN.md avsnitt 6). Klienten ändrar aldrig läget själv: den ger order och väntar på svar.
+/* Byggd av bygg.mjs från klient/koppling.ts. Ändra inte här. 9fbed789341ac2af */ // Kopplingen mellan klienten och partiet (PLAN.md avsnitt 6). Klienten ändrar aldrig läget själv: den ger order och väntar på svar.
 //   K = Koppling.lokal({S, jag, rapport, E})   motorn körs i webbläsaren. Bara för partier som sparades i webbläsaren medan ensamspelet fanns, och som bakgrund till startskärmen. Inga nya partier startas så
 //   K = Koppling.server({nyckel})              motorn körs på servern, se längre ned
 // Fälten:  typ, jag, S (läget), V (rutor som syns nu), E (motorn för partiets kartstorlek), rapport, hem (rutan kartan visar när inget annat gäller)
@@ -98,9 +98,7 @@
 
 
 
-                                 ;
-/** Bara det som används här, tills segervy.js är flyttad */
-
+;
 ((root                   ) => {
 'use strict';
 const SPAR = 'baner-relik-5';

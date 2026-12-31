@@ -1,12 +1,14 @@
-// Startskärmen "Fyra riken": bilden i lager, som flyttas om i stående format, och lugn rörelse ritad med kod.
+/* Byggd av bygg.mjs från klient/startvy.ts. Ändra inte här. 197b9a84ae212f54 */ // Startskärmen "Fyra riken": bilden i lager, som flyttas om i stående format, och lugn rörelse ritad med kod.
 //   const vy = Startvy.bygg(document.getElementById('start'), {mapp:'img/start/'});
 // Elementet ska innehålla rubriken, #s1 (fortsätt), #s2 (nytt) och #s3 (regler). Vyn följer elementets hidden: dold = ingen rörelse, inga bilder hämtas.
 // Varje val skickas som händelsen 'startval' på elementet, detail.val = 'fortsatt', 'nytt' eller 'regler'. Texterna sköts utanför.
-(function (root) {
+
+;
+(function (root                   ) {
 'use strict';
-const mix = (a, b, t) => a + (b - a) * t, kl = (x, a, b) => Math.max(a, Math.min(b, x)), hs = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return x - Math.floor(x); };
+const mix = (a        , b        , t        ) => a + (b - a) * t, kl = (x        , a        , b        ) => Math.max(a, Math.min(b, x)), hs = (i        , k        ) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return x - Math.floor(x); };
 // lager i ritordning: namn, mitt i sidled, mitt i höjd, bredd, höjd i meter. Bordets fot ligger i (0, 0)
-const LAGER = [['b', 'bord', 0, .40, 2.4, 1.8], ['1', 'f1', -.62, 1.62, 1.7, 1.9], ['2', 'f2', .86, 1.72, 1.9, 1.9], ['0', 'f0', -1.45, 1.05, 2.3, 2.9], ['3', 'f3', 1.50, 1.15, 2.3, 3.2]];
+const LAGER                                                                         = [['b', 'bord', 0, .40, 2.4, 1.8], ['1', 'f1', -.62, 1.62, 1.7, 1.9], ['2', 'f2', .86, 1.72, 1.9, 1.9], ['0', 'f0', -1.45, 1.05, 2.3, 2.9], ['3', 'f3', 1.50, 1.15, 2.3, 3.2]];
 const STOR = 1000, LITEN = 620;                    // bildpunkter per meter i bild/stor och bild/liten
 const OGON = [[.439, 1.846], [.517, 1.836]];       // dödsfurstens ögon
 const LIE = [[1.10, 2.36], [1.32, 2.42], [1.52, 2.36], [1.68, 2.20]]; // liens egg
@@ -16,8 +18,8 @@ const SKOLD = [
   ['#5f3796', '#40226b', '<path d="M10 20a10 10 0 0 1 20 0c0 5-3 6-4 8v6H14v-6c-1-2-4-3-4-8z" fill="#e2d6b2" stroke="#120910" stroke-width="2"/><path d="M12.500 18.500l6 2.500-1.500 3.500-4-1.500zM27.500 18.500l-6 2.500 1.500 3.500 4-1.500z" fill="#1fae5c" stroke="#120910"/>'],
   ['#3f7030', '#284d20', ['#120910" stroke-width="6.500', '#eeb63a" stroke-width="3.200'].map(s => `<path d="M20 38V27c-7-1-10-7-10-15M20 27c7-1 10-7 10-15M12.500 20 7 18M27.500 20l5.500-2" fill="none" stroke="${s}" stroke-linecap="round"/>`).join('')]];
 
-function bygg(rot, val = {}) {
-  const mapp = val.mapp || 'bild/', lugnt = matchMedia('(prefers-reduced-motion:reduce)'), q = s => rot.querySelector(s);
+function bygg(rot             , val                                    = {})           {
+  const mapp = val.mapp || 'bild/', lugnt = matchMedia('(prefers-reduced-motion:reduce)'), q = (s        ) => rot.querySelector(s);
   rot.classList.add('fv');
   // bilden läggs först i elementet, vapensköldarna under rubriken
   const bild = document.createElement('div'); bild.className = 'fv-bild'; bild.setAttribute('role', 'img');
@@ -25,15 +27,15 @@ function bygg(rot, val = {}) {
   rot.prepend(bild);
   const m = document.createElement('div'); m.className = 'fv-marken'; m.setAttribute('aria-hidden', 'true');
   m.innerHTML = SKOLD.map(([a, b, f]) => `<svg viewBox="0 0 40 54"><path d="M3 3h34v34L20 51 3 37z" fill="${a}" stroke="#120910" stroke-width="3"/><path d="M20 3h17v34L20 51z" fill="${b}"/><path d="M3 3h34v34L20 51 3 37z" fill="none" stroke="#120910" stroke-width="3"/>${f}</svg>`).join('');
-  q('h1').after(m);
-  const duk = bild.querySelector('canvas'), g = duk.getContext('2d'), IM = Object.fromEntries(LAGER.map(l => [l[0], bild.querySelector(`[data-l="${l[0]}"]`)]));
+  q('h1') .after(m);
+  const duk = bild.querySelector('canvas') , g = duk.getContext('2d') , IM                                    = Object.fromEntries(LAGER.map(l => [l[0], bild.querySelector(`[data-l="${l[0]}"]`) ]));
   // figurer, bord och sken tonas in tillsammans när alla lager är hämtade och uppackade, så att inget sken syns utan sin figur
-  const kvar = new Set(Object.values(IM)), packad = i => { kvar.delete(i); if (!kvar.size) bild.classList.add('fv-klar'); };
+  const kvar = new Set(Object.values(IM)), packad = (i                  ) => { kvar.delete(i); if (!kvar.size) bild.classList.add('fv-klar'); };
   // saknas en bildfil göms bilden, och skenet som hör till den ritas inte
   bild.querySelectorAll('img').forEach(i => { i.onerror = () => { i.style.visibility = 'hidden'; packad(i); if (!ram && !rot.hidden) rita(20); }; i.onload = () => { i.style.visibility = ''; Promise.race([i.decode().catch(() => 0), new Promise(r => setTimeout(r, 1500))]).then(() => packad(i)); if (!ram && !rot.hidden) rita(20); }; });
-  const syns = k => IM[k].complete && IM[k].naturalWidth > 0;
-  let W, H, S, bas, t, bred, ram = 0, forra = 0, hamtat = false, stopp = false;
-  const px = (u, v) => [W / 2 + u * S, H - (v - bas) * S], uDod = () => .07 * bred - .02 * t;
+  const syns = (k        ) => IM[k].complete && IM[k].naturalWidth > 0;
+  let W        , H        , S        , bas        , t        , bred        , ram = 0, forra = 0, hamtat = false, stopp = false;
+  const px = (u        , v        )                   => [W / 2 + u * S, H - (v - bas) * S], uDod = () => .07 * bred - .02 * t;
 
   function lagg() {
     W = rot.clientWidth || innerWidth; H = rot.clientHeight || innerHeight; const a = W / H; t = kl((1.28 - a) / .62, 0, 1); bred = kl((a - 1.8) / .6, 0, 1); rot.classList.toggle('hog', a < .8);
@@ -44,14 +46,14 @@ function bygg(rot, val = {}) {
       else if (k === '1') u += -.07 * bred - .02 * t; else if (k === '2') u += uDod();
       else { w *= 1 + .35 * t; const y1 = v + .72, hh = h * (1 + 1.02 * t); v = y1 + (v + h / 2 - y1) * (1 + 1.02 * t) - hh / 2; h = hh; } // stående: bordet dras ut mot betraktaren så att de främres händer vilar på kartan
       const im = IM[k], e = im.style; im.sizes = Math.ceil(w * S) + 'px'; e.width = w * S + 'px'; e.height = h * S + 'px'; e.left = W / 2 + (u - w / 2) * S + 'px'; e.top = H - (v + h / 2 - bas) * S + 'px';
-      if (!hamtat) { const b = LAGER.find(l => l[0] === k)[4]; im.srcset = `${mapp}liten/${fil}.webp ${Math.round(b * LITEN)}w, ${mapp}stor/${fil}.webp ${b * STOR}w`; }
+      if (!hamtat) { const b = LAGER.find(l => l[0] === k) [4]; im.srcset = `${mapp}liten/${fil}.webp ${Math.round(b * LITEN)}w, ${mapp}stor/${fil}.webp ${b * STOR}w`; }
     }
-    if (!hamtat) { hamtat = true; const st = (f, a, b) => `${mapp}liten/${f}.webp ${a}w, ${mapp}stor/${f}.webp ${b}w`, so = bild.querySelector('source'); so.srcset = st('bakgrund-hog', 1000, 1640); so.sizes = 'max(100vw, 59vh)'; const bg = bild.querySelector('.fv-bg'); bg.sizes = 'max(100vw, 240vh)'; bg.srcset = st('bakgrund', 1920, 3840); }
+    if (!hamtat) { hamtat = true; const st = (f        , a        , b        ) => `${mapp}liten/${f}.webp ${a}w, ${mapp}stor/${f}.webp ${b}w`, so = bild.querySelector('source') ; so.srcset = st('bakgrund-hog', 1000, 1640); so.sizes = 'max(100vw, 59vh)'; const bg = bild.querySelector                  ('.fv-bg') ; bg.sizes = 'max(100vw, 240vh)'; bg.srcset = st('bakgrund', 1920, 3840); }
     const d = Math.min(devicePixelRatio || 1, 2) * (W * H > 2.5e6 ? .75 : 1); duk.width = W * d; duk.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
   }
-  function sken(x, y, r, f, a, ry = r) { g.save(); g.translate(x, y); g.scale(1, ry / r); const c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, f + Math.round(kl(a, 0, 1) * 255).toString(16).padStart(2, '0')); c.addColorStop(1, f + '00'); g.fillStyle = c; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); }
+  function sken(x        , y        , r        , f        , a        , ry = r) { g.save(); g.translate(x, y); g.scale(1, ry / r); const c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, f + Math.round(kl(a, 0, 1) * 255).toString(16).padStart(2, '0')); c.addColorStop(1, f + '00'); g.fillStyle = c; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); }
   // guldgnistor ur skarven, sken som andas, dimma längs marken, dödsfurstens ögon och ett sken längs liens egg
-  function rita(T) {
+  function rita(T        ) {
     g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; const p = .5 + .5 * Math.sin(T * 1.1), [mx, my] = px(0, .90);
     if (syns('b')) { sken(mx, my, S, '#ffb84a', .15 + .07 * p, S * .42); sken(mx, my - S * .16, S * .32, '#ffd98a', .10 + .06 * p, S * .5); }
     if (syns('2')) { const o = .5 + .5 * Math.sin(T * 1.7) * Math.sin(T * .53 + 1); for (const s of OGON) { const [x, y] = px(s[0] + uDod(), s[1]); sken(x, y, S * .060, '#38f08a', .26 + .26 * o); sken(x, y, S * .018, '#b8ffd0', .30 + .30 * o); }
@@ -67,9 +69,9 @@ function bygg(rot, val = {}) {
   }
   // rörelsen: högst 30 bilder i sekunden, helt av när fliken är dold, startskärmen är stängd eller systemet ber om mindre rörelse
   const ska = () => !stopp && !rot.hidden && !document.hidden && !lugnt.matches && !val.lugn;
-  function steg(n) { ram = 0; if (!ska()) return; if (n - forra > 30) { forra = n; rita(n / 1000 + 20); } ram = requestAnimationFrame(steg); }
+  function steg(n        ) { ram = 0; if (!ska()) return; if (n - forra > 30) { forra = n; rita(n / 1000 + 20); } ram = requestAnimationFrame(steg); }
   function folj() { if (rot.hidden || stopp) { cancelAnimationFrame(ram); ram = 0; return; } lagg(); if (ska()) { rita(performance.now() / 1000 + 20); if (!ram) ram = requestAnimationFrame(steg); } else { cancelAnimationFrame(ram); ram = 0; rita(20); } }
-  const klick = e => { const b = e.target.closest('#s1,#s2,#s3'); if (b) rot.dispatchEvent(new CustomEvent('startval', {bubbles:true, detail:{val:{s1:'fortsatt', s2:'nytt', s3:'regler'}[b.id]}})); };
+  const klick = (e     ) => { const b = e.target.closest('#s1,#s2,#s3'); if (b) rot.dispatchEvent(new CustomEvent('startval', {bubbles:true, detail:{val:{s1:'fortsatt', s2:'nytt', s3:'regler'}[b.id          ]}})); };
   rot.addEventListener('click', klick); addEventListener('resize', folj); document.addEventListener('visibilitychange', folj); lugnt.addEventListener('change', folj);
   const oga = new MutationObserver(folj); oga.observe(rot, {attributes:true, attributeFilter:['hidden']}); folj();
   return {bild, folj, get igang() { return !!ram; }, stopp() { stopp = true; folj(); oga.disconnect(); rot.removeEventListener('click', klick); removeEventListener('resize', folj); document.removeEventListener('visibilitychange', folj); lugnt.removeEventListener('change', folj); }};

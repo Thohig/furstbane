@@ -4,6 +4,9 @@
 /** Reglernas typer, se motor/typer.ts */
 type Parti = import('../motor/typer.ts').Parti;
 type Truppslag = import('../motor/typer.ts').Truppslag;
+type Trupp = import('../motor/typer.ts').Trupp;
+type Vara = import('../motor/typer.ts').Vara;
+type Kopmansvy = import('../motor/typer.ts').Kopmansvy;
 type Magi = import('../motor/typer.ts').Magi;
 type Foremalsnamn = import('../motor/typer.ts').Foremalsnamn;
 type Klassnamn = import('../motor/typer.ts').Klassnamn;
@@ -51,6 +54,21 @@ interface Stridsdata {
   hjaltar?: { figurer: { [id: string]: Hjaltefigur }; kullar?: Kulle[] };
 }
 declare var STRID_DATA: Stridsdata;
+
+/** Det som index.html lämnar till stadsvyn och handeln varje gång panelerna ritas om. a är den valda hjältens armé */
+interface Panellage {
+  S: Klientparti; E: Motor; K: Kopplingen & { fler?: boolean }; jag: number;
+  /** pågår samma parti fortfarande? */
+  galler(k: Kopplingen): boolean;
+  toast(text: string): void;
+  sel: { i: Ruta; a?: number | null } | null; a?: Arme | null;
+  /** staden där ett val pågår i panelen, till exempel vem som ska värvas */
+  varv: Ruta | null; flik: string | null; plan: boolean;
+  karta: { plats(i: Ruta): number[]; visa(i: Ruta): void };
+  hero(): Arme | null | undefined; select(i: Ruta | null, aid?: number): void; panel(): void; redraw(): void; slapp(): void;
+  /** truppens förmågor, truppernas namn och antal som text */
+  skills(t: Truppslag): string; list(units: Trupp[]): string; truppnamn(t: Truppslag): string; trupper(n: number, t: Truppslag): string;
+}
 
 /** Finns när ett skript körs i Node, i proven */
 declare var module: { exports: unknown } | undefined;
