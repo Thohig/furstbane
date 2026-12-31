@@ -51,6 +51,8 @@ const webb = [
   ...['kopa', 'nekat', 'bruten', 'lott', 'vidare', 'slut', 'strid'].map((p, k) => w('kop', p, [D, T, L, I][k % 4], k % 2 ? 'en' : 'sv', 25)),
   ...['paneler', 'fragor', 'bruten', 'lamna', 'strid', 'stad', 'regler', 'valt'].map((p, k) => w('foremal', p, [T, L, D, I][k % 4], k % 2 ? 'sv' : 'en', 30)),
   w('skylt', 'skylt', L, 'sv', 55), w('stridrad', 'rad', L, 'sv', 20, { snabb: true }), w('stridrad', 'rad', T, 'en', 20), w('stridrad', 'rad', D, 'en', 20), w('stridrad', 'rad', I, 'sv', 20),
+  // förklaringen vid pekning, och tipset efter en förlorad strid
+  ...[D, I, T, L].map((g, k) => w('forklaring', 'svep', g, k % 2 ? 'en' : 'sv', 90, { snabb: g === T })), w('forklaring', 'finger', T, 'en', 25), w('forklaring', 'finger', I, 'sv', 25, { wl: 'webkit' }), w('forklaring', 'klick', D, 'sv', 60), w('forklaring', 'klick', D, 'en', 60, { wl: 'firefox' }), w('forklaring', 'klick', D, 'sv', 60, { wl: 'webkit' }), w('forklaring', 'tangent', D, 'sv', 25), w('forklaring', 'tangent', D, 'en', 30, { wl: 'firefox' }), w('forklaring', 'forlust', L, 'sv', 60), w('forklaring', 'forlust', T, 'en', 60), w('forklaring', 'flera', I, 'en', 40), w('forklaring', 'server', D, 'sv', 40),
   w('rutor', 'strid', L, 'sv', 110, { miljo: { OPPNARE: RUTOR, LUGN: '1' } }), w('rutor', 'val2', T, 'en', 110, { miljo: { OPPNARE: 'hjälp,ljud,klar+lämna,stad', LUGN: '1' } }), w('rutor', 'kista', D, 'sv', 110, { miljo: { OPPNARE: 'hjälp,ljud,klar+lämna,stad', LUGN: '1' } }), w('rutor', 'tur', I, 'en', 110, { miljo: { OPPNARE: 'hjälp,klar+lämna,stadlista,ljud,seger', LUGN: '1' } }),
   // den målade kartan växer medan den visas, och ska bli likadan som när partiet öppnas på nytt, i alla åtta miljöerna
   w('nymark', 'delar', D, 'sv', 70), w('nymark', 'delar', T, 'sv', 60), w('nymark', 'parti', D, 'sv', 100), w('nymark', 'ensam', T, 'en', 100), ...['firefox', 'webkit'].map(wl => w('nymark', 'delar', D, 'sv', 120, { wl })),
@@ -83,6 +85,9 @@ export const PROV = [
   { namn: 'bygge', grupp: 'allman', sek: 1, snabb: true, kor: ['node', 'bygg.mjs', 'kolla'], kvitto: /stämmer: spel\/engine\.js/ },
   { namn: 'publikt', grupp: 'allman', sek: 20, snabb: true, kor: ['bash', 'kolla-publikt.sh'], kvitto: /^OK \(/m, kraver: ['.kolla-privat'] },
   { namn: 'texter', grupp: 'texter', sek: 2, snabb: true, kor: ['node', 'spel/kolla.js', 'spel'], kvitto: /^Rent/m },
+  { namn: 'texter-forklaring', grupp: 'texter', sek: 3, snabb: true, kor: [...TEST, 'prov/verktyg/forklaring.prov.mjs'] },
+  // spelar om förlorade strider med en sak ändrad: orsaken som visas ska ändra utgången minst dubbelt så ofta som en slumpvis vald
+  { namn: 'texter-forlust', grupp: 'texter', sek: 60, kor: ['node', 'verktyg/balans/forlust.js', '12', '9001', '250', '12'], kvitto: /^ORSAKEN STÄMMER/m },
   { namn: 'typer', grupp: 'typer', sek: 10, snabb: true, kor: ['node', 'prov/verktyg/typer.mjs'], kvitto: /^Typerna stämmer/m, kraver: ['tsc'] },
 
   { namn: 'motor-regler', grupp: 'motor', sek: 30, snabb: true, kor: ['node', 'spel/test.js'], kvitto: /regler ok/ },
@@ -141,6 +146,7 @@ export const REGLER = [
   [/^bygg\.mjs$/, ['utlaggning', 'motor-kort'], 'bygget'],
   [/^spel\/.*\.(webp|jpg|png|m4a|woff2)$/, ['ut-sidflode', 'webb-sidan', 'webb-skarmar', 'webb-stridrad'], 'bilder, ljud och typsnitt'],
   [/^spel\/(test|duel)\.js$/, ['motor-regler'], 'reglernas prov'],
+  [/^verktyg\/balans\/forlust\.js$/, ['texter-forlust'], 'mätningen av tipset efter en förlust'],
   [/^spel\/kolla\.js$/, ['texter'], 'textprovet'],
   [/^spel\//, ['texter', 'server-klient', 'server-segerrapport', 'ut-sidflode', 'webb'], 'klienten. Några av serverns prov kör klientens filer'],
 ];

@@ -27,6 +27,9 @@ const tillsover = async s => { for (let k = 0; k < 12 && !await over(s); k++) aw
 const magi = async s => { const z = await s.js(() => spel.F.act.side); await s.klick(`#hjl [data-hj="${z}"]`); };
 const staden = (s, hjalte) => s.js(h => { const S = spel.S, m = new Set(S.armies.filter(a => a.owner === 0 && a.hero).map(a => a.i)), c = S.cities.find(c => c.owner === 0 && m.has(c.i) === h); return c ? c.i : null; }, hjalte);
 const tillstad = async (s, h) => { const i = await staden(s, h); if (i == null) s.saknas('ingen sådan stad i läget'); await s.js(i => spel.karta.till(i, true), i); await s.ga(200); await s.hex(i); await s.ga(400); };
+// förklaringen vid pekning: musen vilar på talet, eller fingret hålls kvar
+const forklara = async (s, v, n = 0) => { const ok = await s.js(([v, n]) => { const e = [...document.querySelectorAll(v)].filter(e => e.getClientRects().length && !e.closest('[inert]'))[n]; if (!e || !window.Nyborjare || !Nyborjare.forklaring) return false; e.scrollIntoView({block:'nearest', inline:'nearest'}); const r = e.getClientRects()[0], pek = matchMedia('(pointer:coarse)').matches; e.dispatchEvent(new PointerEvent(pek ? 'pointerdown' : 'pointerover', {bubbles:true, pointerType:pek ? 'touch' : 'mouse', isPrimary:true, clientX:r.left + r.width / 2, clientY:r.top + r.height / 2})); return true; }, [v, n]); if (!ok) s.saknas('versionen har ingen förklaring av ' + v); await s.ga(700); await s.js(() => dispatchEvent(new PointerEvent('pointerup', {pointerType:'touch'}))); if (!await s.js(() => Nyborjare.forklarar)) s.saknas('förklaringen av ' + v + ' visades inte'); };
+const tillseger = async (s, innan) => { await strid(s); if (innan) await s.js(innan); await tillsover(s); await s.vanta(() => document.querySelector('.sv') || !spel.F, 'segerskärmen'); if (!await s.finns('.sv')) s.saknas('versionen har ingen segerskärm'); await s.ga(600); };
 const flik = n => async s => { await s.klick('#s3'); if (n) await s.klick('.nyflik [role=tab]', {n}); };
 // slutskärmen målar hela landet. På svenska görs det, på engelska visas spelets reservkarta, som går fort
 const sv = (w, sprak) => sprak === 'sv';
@@ -56,6 +59,12 @@ module.exports = [
   {id:'hjalte', namn:'Vald hjälte på kartan', lage:'mitt', steg:s => hjalte(s)},
   {id:'hjalte-order', namn:'Hjälte med en order, vald igen', lage:'mitt', steg:async s => { await hjalte(s); const i = await s.js(() => { const a = spel.S.armies.find(a => a.id === spel.sel.a), E = Engine.motorFor ? Engine.motorFor(spel.S) : Engine; return E.NB[a.i].find(i => E.cost(spel.S, i) && !E.at(spel.S, i).length && !E.cityAt(spel.S, i)); }); if (i == null) s.saknas('ingen fri ruta'); await s.hex(i); await s.ga(3600); await hjalte(s); }},
   {id:'peka', namn:'Musen över en stad', lage:'mitt', bara:w => !w.pek, steg:async s => { const i = await s.js(() => spel.S.cities.find(c => c.owner !== 0 && spel.S.seen[0][c.i]).i); await s.js(i => spel.karta.till(i, true), i); await s.ga(200); await s.hex(i, {bara:'peka'}); }},
+  // ---- förklaringen vid pekning
+  {id:'forklara-guld', namn:'Förklaring: guldet', lage:'mitt', steg:s => forklara(s, '#app [data-fk=guld]')},
+  {id:'forklara-bitar', namn:'Förklaring: kartbitarna', lage:'mitt', steg:s => forklara(s, '#app [data-fk=bit]')},
+  {id:'forklara-hjalte', namn:'Förklaring: en hjältes knapp', lage:'mitt', steg:s => forklara(s, '#kHj [data-h]')},
+  {id:'forklara-ledarskap', namn:'Förklaring: ledarskapet i hjältens panel', lage:'mitt', steg:async s => { await hjalte(s); await forklara(s, '[data-fk=led]'); }},
+  {id:'forklara-stad', namn:'Förklaring: priset i staden', lage:'stad', steg:async s => { await tillstad(s, true); await forklara(s, '[data-fk=vara]'); }},
   // ---- stad, köp, värvning, föremål
   {id:'stad', namn:'Stad med hjälte', lage:'stad', steg:s => tillstad(s, true)},
   {id:'stad-tom', namn:'Stad utan hjälte', lage:'stad', steg:s => tillstad(s, false)},
@@ -85,6 +94,11 @@ module.exports = [
   {id:'strid-sent', namn:'Sent i striden', lage:'strid', steg:async s => { await strid(s); for (let k = 0; k < 3 && !await over(s); k++) await runda(s); if (await over(s)) s.saknas('striden tog slut för tidigt'); }},
   {id:'strid-over', namn:'Striden är över', lage:'strid', steg:async s => { await strid(s); await tillsover(s); }},
   {id:'seger', namn:'Segerskärmen, vinst', lage:'strid', steg:async s => { await strid(s); await tillsover(s); if (!await s.js(() => !!window.Segervy)) s.saknas('versionen har ingen segerskärm'); await s.vanta(() => document.querySelector('.sv') || !spel.F, 'segerskärmen'); if (!await s.finns('.sv')) s.saknas('versionen har ingen segerskärm'); await s.ga(600); }},
+  {id:'forklara-strid', namn:'Förklaring: truppens värden i striden', lage:'strid', steg:async s => { await strid(s); await forklara(s, '#bVald span'); }},
+  {id:'forklara-moral', namn:'Förklaring: moralen i striden', lage:'strid', steg:async s => { await strid(s); await forklara(s, '#bNamn>span'); }},
+  {id:'forklara-mana', namn:'Förklaring: mana i hjältens panel', lage:'strid', steg:async s => { await strid(s); await magi(s); await forklara(s, '#hjP .mana'); }},
+  {id:'nederlag-tips', namn:'Segerskärmen, förlust, med tipset om varför', lage:'nederlag', tips:true, steg:async s => { await tillseger(s); if (!await s.finns('.sv .nyrad')) s.saknas('versionen har inget tips efter en förlust'); }},
+  {id:'rapport-tips', namn:'Rapporten med tipset efter en förlust', lage:'nederlag', tips:true, steg:async s => { await tillseger(s, () => { const S = spel.S, n = p => S.cities.filter(c => c.owner === p).length, storst = [1, 2, 3].reduce((a, p) => n(p) > n(a) ? p : a); let k = 4; for (const c of S.cities) if (c.owner === storst && k && !S.armies.some(a => a.i === c.i && a.hero || a.path.includes(c.i))) { c.owner = -1; k--; } }); /* annars vinner den största fursten samma tur */ await s.klick('.sv footer button'); await s.vanta(() => { const v = document.querySelector('#dlg:not([hidden]) [data-v]'); if (v) v.click(); return spel.phase === 'plan'; }, 'nästa tur'); await s.ga(500); if (!await s.finns('#log')) await verktyg(s, '#bRapp'); await s.ga(400); if (!await s.finns('#log .nyrad')) s.saknas('versionen har inget tips i rapporten'); }},
   {id:'nederlag', namn:'Segerskärmen, förlust', lage:'nederlag', steg:async s => { await strid(s); await tillsover(s); if (!await s.js(() => !!window.Segervy)) s.saknas('versionen har ingen segerskärm'); await s.vanta(() => document.querySelector('.sv') || !spel.F, 'segerskärmen'); if (!await s.finns('.sv')) s.saknas('versionen har ingen segerskärm'); await s.ga(600); }},
   // ---- slutet
   {id:'vinst', namn:'Slutskärmen, vinst', lage:'vinst', webgl:sv, tung:true, steg:s => slutet(s)},
@@ -115,6 +129,7 @@ module.exports = [
   {id:'fler-rum-nere', namn:'Väntrummet, rullat längst ned', fler:'tomt', steg:async s => { await egetRum(s); await s.gor('gast', 1); await nederst(s); }},
   {id:'fler-uppdaterat', namn:'Spelet har uppdaterats', fler:'gammal', steg:async s => { await lista(s); await s.klick('#fler .fSpel button'); await s.vanta(() => document.querySelector('#fler [data-f="nyladd"]'), 'beskedet'); await s.ga(300); }},
   {id:'fler-karta', namn:'Flerspel, ge order med klocka', fler:'order', steg:iparti},
+  {id:'fler-forklara', namn:'Flerspel, förklaring av städerna med klockan framme', fler:'order', steg:async s => { await iparti(s); await forklara(s, '#app [data-fk=stad]'); }},
   {id:'fler-malad', namn:'Flerspel, den målade kartan', fler:'order', malad:true, sprak:['sv'], steg:async s => { await iparti(s); await malade(s); }},
   {id:'fler-furstar', namn:'Flerspel, furstarna', fler:'order', steg:async s => { await iparti(s); await verktyg(s, '#bFurst'); }},
   {id:'fler-vantar', namn:'Flerspel, väntan på andra', fler:'order', steg:async s => { await iparti(s); await klarmed(s); await natrad(s); }},

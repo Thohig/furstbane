@@ -1,6 +1,6 @@
 // Nybörjarhjälpen: tips i rätt ögonblick, första målen och flikarna i reglerna. Följer koncept/nyborjarhjalp.md.
 // Allt tipsen vet kommer ur syn(), som bara läser det spelaren på plats jag själv ser. Inget här ändrar partiet eller drar slumptal.
-// Avstängt: ingen klocka går, inget läggs i sidan och inget räknas ut.
+// Tipsen avstängda: ingen klocka går, inget läggs i sidan och inget räknas ut. Förklaringen vid pekning finns ändå, men gör inget förrän någon pekar.
 (function (root) {
 'use strict';
 const NYCKEL = 'furstbane-tips', RISK = 50;     // RISK: under så många procents vinstchans varnar tipset
@@ -176,8 +176,166 @@ function koppla(d) {
   T.forEach((t, n) => { t.onclick = () => valj(t); t.onkeydown = e => { const m = {ArrowRight:(n + 1) % T.length, ArrowLeft:(n + T.length - 1) % T.length, Home:0, End:T.length - 1}[e.key]; if (m != null) { e.preventDefault(); valj(T[m], true); } }; });
   const p = d.querySelector('#nyPa'), k = d.querySelector('#nyOm'); if (p) p.onchange = () => satt(p.checked); if (k) k.onclick = () => { omstart(); p.checked = true; k.hidden = true; p.focus({preventScroll:true}); };
 }
+// ==== förklaring vid pekning: en kort rad om vad ett tal betyder och varför det är som det är just nu
+// Musen vilar på talet, tangentbordet når det med Tab, eller fingret hålls kvar. Ett kort tryck gör samma sak som förut. Fungerar även när tipsen är avstängda
+const VILA = 450, HALL = 500, RUBB = 10;        // så länge vilar musen eller hålls fingret (ms), och så långt får fingret glida (bildpunkter)
+const PER_NIVA = 8, XP = n => 50 * n * n, MANA = n => Math.min(8, 2 + n); // skada per nivå i procent, erfarenhet till nästa nivå och mana vid stridens början. Provet i prov/forklaring.js jämför dem med motorn
+const procent = x => Math.round(x * 100), summa = L => L.reduce((a, x) => a + x[1], 0), delar = L => L.filter(x => x[1]).map(([k, n]) => ({k:'fk.del.' + k, d:{n}})); // delar: talets delar som en uppräkning
+// tre delar eller fler: komma mellan, och "och" före den sista
+const rada = d => { if (!d.lista || d.lista.length < 3) return d; const L = d.lista.map(q => root.Sprak.t(q.k, q.d)); return {...d, lista:root.Sprak.t('fk.uppr', {a:L.slice(0, -1).join(', '), b:L[L.length - 1]})}; };
+const minHar = (l, id) => { const a = l.S.armies.find(x => x.id === id && x.owner === l.jag && x.hero); return a && {a, h:l.E.hero(l.S, a.hero)}; }, valdHar = l => l.sel && l.sel.a != null ? minHar(l, l.sel.a) : null;
+const nivan = h => ({k:'fk.niva', d:{p:PER_NIVA * h.lvl, nasta:h.lvl + 1, m:XP(h.lvl), namn:h.name, n:h.xp}});
+// när moralen brister: så stor del av hären måste vara borta. Null för den som aldrig ger upp
+const gransen = (E, dod, bl) => dod ? bl ? E.REGEL.legoMoralDod : null : bl ? E.REGEL.legoMoral : .25;
+const bland = (E, b, z) => b.bl ? !!b.bl[z] : E.blandad(b.st.filter(q => q.side === z)), ledde = (E, b, z, f) => b.st.reduce((a, q) => a + (q.side === z ? q[f] * E.U[q.t].lead : 0), 0);
+const FKT = {
+  tur:l => l.S.turn <= l.E.FRED ? {k:l.S.brott[l.jag] ? 'fk.tur.brott' : 'fk.tur.fred', d:{n:l.E.FRED, av:l.E.MAXT}} : {k:'fk.tur', d:{av:l.E.MAXT}},
+  guld(l) {
+    const {S, E, jag} = l, C = S.cities.filter(c => c.owner === jag), n = E.income(S, jag), bas = C.reduce((a, c) => a + c.inc, 0), bar = S.armies.filter(a => a.owner === jag && a.hero).reduce((a, x) => a + ((E.synligBonus(S, jag, E.hero(S, x.hero)) || {}).guld || 0), 0), rike = S.players[jag].fac === 0 ? n - bar - Math.floor(bas) : 0, L = delar([['rike', rike], ['foremal', bar]]);
+    return L.length ? {k:'fk.guld.extra', d:{n, k:C.length, lista:L}} : {k:'fk.guld', d:{n, k:C.length}};
+  },
+  stad:l => ({k:'fk.stad', d:{n:l.E.goal(l.S), alla:l.S.cities.length}}),
+  bit:l => l.S.players[l.jag].pieces.length >= l.E.DIG ? {k:'fk.bit.nog', d:{}} : {k:'fk.bit', d:{n:l.E.DIG}},
+  furstar:l => ({k:'fk.furstar', d:{n:l.E.goal(l.S), av:l.E.MAXT}}),
+  niva:l => { const x = valdHar(l); return x && nivan(x.h); },
+  led(l) {
+    const x = valdHar(l); if (!x) return null; const {S, E, jag} = l, av = E.cap(S, x.a), n = E.lead(x.a.units), egen = (E.synligBonus(S, jag, x.h) || {}).led || 0, L = [['bas', 100], ['niva', 20 * (x.h.lvl - 1)], ['kista', x.h.bonus || 0], ['bar', egen]];
+    return summa(L) === av && L.some((q, i) => i && q[1]) ? {k:'fk.led.delar', d:{n, av, lista:delar(L)}} : {k:'fk.led', d:{n, av}};
+  },
+  klass:l => ({k:l.F ? 'fk.klass.strid' : 'fk.klass', d:{}}),
+  blandad:l => l.S.players[l.jag].fac === 2 ? {k:'fk.moral.blandad.dod', d:{p:procent(1 - l.E.REGEL.legoMoralDod)}} : {k:'fk.moral.blandad', d:{p:procent(1 - l.E.REGEL.legoMoral), q:procent(1 - gransen(l.E, false, false))}},
+  vara(l, e) { const b = e.closest('.buy,.hdv'), t = (b && b.querySelector('[data-s],[data-fig]') || {dataset:{}}).dataset, s = t.s || t.fig, u = l.E.U[s], g = u && b.closest('.hdg') ? l.E.REGEL.vaktPris : u && b.closest('.hdl') ? l.E.REGEL.legoPris : u ? l.E.price(s) / u.lead : 0; return u && {k:b.closest('.hdl') ? 'fk.lego' : b.closest('.hdg') ? 'fk.vaktvara' : 'fk.vara', d:{g, l:u.lead, n:g * u.lead}}; },
+  inkomst(l) { const c = l.sel && l.S.cities.find(c => c.i === l.sel.i); if (!c) return null; const extra = l.S.players[l.jag].fac === 0 ? Math.floor(c.inc * 1.2) - Math.floor(c.inc) : 0; return extra ? {k:'fk.inkomst.rike', d:{stad:c.name, n:extra}} : {k:'fk.inkomst', d:{stad:c.name}}; },
+  vakt(l) { const c = l.sel && l.S.cities.find(c => c.i === l.sel.i); return c && {k:'fk.vakt', d:{n:l.E.REGEL.vaktVaxt, av:c.cap ? l.E.REGEL.vaktHuvud : l.E.REGEL.vaktStad}}; },
+  varva(l) { const n = l.S.players[l.jag].heroes.length; return n ? {k:'fk.varva', d:{g:l.E.hireCost(l.S, l.jag) / n, n, av:l.E.MAXH}} : null; },
+  losen(l, e) { const h = l.S.players[l.jag].heroes.find(h => h.id === +e.dataset.r), r = n => l.E.ransom({lvl:n}); return h && {k:'fk.losen', d:{a:r(0), b:r(1) - r(0), namn:h.name, n:h.back}}; },
+  hjalte:(l, e) => { const x = minHar(l, +e.dataset.h); return x && nivan(x.h); },
+  xp:(l, e) => { const h = l.S.players[l.jag].heroes.find(h => h.name === e.dataset.namn); return h && {k:'fk.xp', d:{namn:h.name, n:h.xp, nasta:h.lvl + 1, m:XP(h.lvl)}}; },
+  // ---- striden
+  runda:l => l.F && l.F.big && !l.F.big.b.done ? {k:'fk.runda', d:{n:l.E.ROUNDS}} : null,
+  moral(l, e) {
+    const x = l.F && l.F.big; if (!x) return null; const z = [...e.parentNode.children].filter(q => q.matches('span')).indexOf(e); return z < 0 ? null : moralen(l, x.b, z);
+  },
+  brast(l, e) { const x = l.F && l.F.big, z = x && x.b.done && x.b.broke != null ? x.b.broke : null; return z != null ? brusten(l.E, x.b.fac[z] === 2, bland(l.E, x.b, z)) : e.dataset.moral ? brusten(l.E, e.dataset.moral[0] === '2', e.dataset.moral[1] === '1') : null; },
+  mana(l, e) {
+    const x = l.F && l.F.big; if (!x) return null; const z = e.dataset.hj != null ? +e.dataset.hj : l.F.hjo != null && e.closest('#hjP') ? l.F.hjo : x.side, b = x.b; if (z !== x.side) return b.hero[z] ? {k:'fk.niva.strid', d:{p:PER_NIVA * b.hero[z], namn:b.hn[z]}} : null;
+    const m = MANA(b.hero[z]), bar = b.bon && b.bon[z] && b.bon[z].mana || 0; return {k:'fk.mana', d:{namn:b.hn[z], m:m + bar, lista:delar([['bas', Math.min(m, 2)], ['niva', m - 2], ['bar', bar]])}};
+  },
+  nivastrid(l) { const x = l.F && l.F.big, z = l.F && l.F.hjo; return x && z != null && x.b.hero[z] ? {k:'fk.niva.strid', d:{p:PER_NIVA * x.b.hero[z], namn:x.b.hn[z]}} : null; },
+  kostar(l, e) { const x = l.F && l.F.big, q = l.E.SPELL[e.dataset.k]; return x && q && x.b.mana[x.side] != null ? {k:'fk.kostar', d:{g:q.cost, n:x.b.mana[x.side]}} : null; },
+  kort(l, e) {
+    const x = l.F && (l.F.act || l.F.big); if (!x || x.b.done) return null; const M = !!e.closest('#bMal'), o = x.ord[x.pick] || {}, h = l.F.hov != null && l.F.hov !== x.pick ? l.F.hov : l.F.fire && l.F.mal ? l.F.mal.id : o.target, q = x.b.st.find(z => z.id === (M ? h : x.pick) && z.n > 0); if (!q) return null;
+    const u = l.E.U[q.t], m = kraften(x.b, q, x.side, u); return {k:(u.shot ? 'fk.kort.skott' : 'fk.kort') + (x.b.hero[q.side] ? '.hjalte' : ''), d:{n:q.n, a:Math.round(q.n * u.d[0] * m), b:Math.round(q.n * u.d[1] * m), s:u.spd}};
+  },
+  antal(l, e) { const x = l.F && (l.F.act || l.F.big), q = x && x.b.st.find(z => z.id === +e.dataset.i); return q && {k:'fk.antal', d:{n:q.n, av:q.n0, l:q.n * l.E.U[q.t].lead}}; },
+};
+// så mycket mer eller mindre skada truppen gör i nästa runda: hjältens nivå, välsignelse och förbannelse, och för de egna klassen och föremålen. Fiendens föremål är dolda och läses aldrig
+function kraften(b, q, jag, u) {
+  const bon = q.side === jag && b.bon && b.bon[jag] || {}, r = b.round + 1; return (1 + PER_NIVA / 100 * b.hero[q.side]) * (1 + ((u.shot ? bon.skott : bon.nar) || 0)) * (q.bless >= r ? 1.4 : 1) * (q.curse >= r ? .6 : 1);
+}
+function moralen(l, b, z) {
+  const {E} = l; if (!b.hero[z]) return {k:'fk.moral.utan', d:{}}; const bl = bland(E, b, z), g = gransen(E, b.fac[z] === 2, bl); if (g == null) return {k:'fk.moral.dod', d:{}};
+  return {k:bl ? 'fk.moral.bland' : 'fk.moral', d:{n:procent(ledde(E, b, z, 'n') / Math.max(1, ledde(E, b, z, 'n0'))), p:procent(g)}};
+}
+const brusten = (E, dod, bl) => { const g = gransen(E, dod, bl); return g == null ? null : {k:bl ? 'fk.brast.bland' : 'fk.brast', d:{p:procent(g)}}; };
+// var talen finns. Den första som stämmer gäller. Allt annat är märkt med data-fk i sidan
+const FKV = [['[data-fk]', (l, e) => FKT[e.dataset.fk](l, e)], ['#kHj [data-h]', FKT.hjalte], ['#kHj [data-r]', FKT.losen], ['#app .klass,#hjP .klass,#kSida .vemlista button', FKT.klass], ['#kVald .hdb,#kSida .hdm', FKT.blandad],
+  ['#bH', FKT.runda], ['#bNamn .mn,#hjP .mana,#hjl button', FKT.mana], ['#bNamn>span', FKT.moral], ['#hjP header small', FKT.nivastrid], ['#hjP .mg button', FKT.kostar], ['#bVald:not(.slut) span,#bMal', FKT.kort], ['#trupp button', FKT.antal], ['#bVald.slut', FKT.brast]];
+const FKSEL = FKV.map(x => x[0]).join(), KNAPPAR = 'button,[role=button],a,input,label';
+const fkVid = t => { if (!t || !t.closest) return null; const e = t.closest(FKSEL); return e && e.closest('#app,#btw,.sv') ? e : null; }, fkNyckel = e => { const s = FKV.find(x => e.matches(x[0]))[0]; return s + [...document.querySelectorAll(s)].indexOf(e); };
+function fkText(e) { const l = o && o(); if (!l || !l.S || !l.E) return ''; try { const x = FKV.find(q => e.matches(q[0]))[1](l, e); return x ? txt(x.k, rada(x.d)) : ''; } catch (f) { console.warn('Förklaringen hoppas över.', f.message); return ''; } }
+
+let fkRuta = null, fk = null, fkVant = null, fkKlar = null, fkKlick = null, fkSvalj = false, fkTabb = -1e9, fkFokus = null, fkBild = 0; // fk: det som visas. fkVant: det som väntas in. fkKlar: stängt av sig självt medan musen låg kvar. fkSvalj: fingret har hållits kvar, så släppet är inget tryck
+const fkAvbryt = () => { if (fkVant) clearTimeout(fkVant.t); fkVant = null; };
+function fkGom() { if (!fk) return; clearInterval(fk.koll); if (fk.e.getAttribute('aria-describedby') === 'nyFk') fk.e.removeAttribute('aria-describedby'); fkRuta.hidden = true; fk = null; }
+function fkVanta(e, hur, ms, x, y) { fkAvbryt(); const n = fkNyckel(e); fkVant = {e, hur, x, y, t:setTimeout(() => { fkVant = null; fkVisa(e.isConnected ? e : fkMed(n) || e, hur); }, ms)}; } // panelen kan ha ritats om under tiden
+// den synliga delen av talet
+function fkYta(e) {
+  if (!e.isConnected || !syns(e)) return null; let a = lada(e), st = getComputedStyle(e), fri = st.position === 'absolute'; if (st.position !== 'fixed') for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+    st = getComputedStyle(p); if (st.display === 'contents' || fri && st.position === 'static' && st.transform === 'none') continue; // en lös del klipps inte av en ruta som den inte räknas från, och en ruta utan egen yta klipper inget
+    if (st.overflow !== 'visible') { const b = lada(p); a = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]; } if (st.position === 'fixed') break; fri = st.position === 'absolute'; }
+  a = [Math.max(0, a[0]), Math.max(0, a[1]), Math.min(innerWidth, a[2]), Math.min(innerHeight, a[3])]; return a[2] - a[0] > 3 && a[3] - a[1] > 3 ? a : null;
+}
+// Rutan får aldrig ligga på talet, på en knapp eller på tipset. Helst nära, och helst inte över annan text. Går det inte prövas en annan bredd, och finns ingen plats visas den inte
+function fkPlats(e, r) {
+  const sk = vidga(r, 4), topp = e.closest('.sv') || e.closest('#btw') || $('#app'), dlg = topp.id === 'app' ? null : topp, K = [...document.querySelectorAll(KNAPPAR + ',#nyTips')].filter(b => syns(b) && (b.id === 'nyTips' || (dlg ? dlg.contains(b) || b.closest('.ljk,#nat,#ljudpanel') : !b.closest('[inert]')))).map(b => fkYta(b)).filter(Boolean).map(a => vidga(a, 2)), G = [...topp.querySelectorAll('.g,#bMsg')].filter(e => syns(e) && !e.classList.contains('dold')).map(lada);
+  let b = null; for (const w of [300, 230, 420, 560, 180]) { if (w > innerWidth - 12) continue; fkRuta.style.width = 'max-content'; fkRuta.style.maxWidth = w + 'px'; const W = fkRuta.offsetWidth, H = fkRuta.offsetHeight, m = 6, X = [r[0], (r[0] + r[2] - W) / 2, r[2] - W, r[2] + 6, r[0] - W - 6], Y = [r[3] + 6, r[1] - H - 6, (r[1] + r[3] - H) / 2, r[1], r[3] - H];
+    for (let x = m; x <= innerWidth - W - m; x += 14) X.push(x); for (let y = m; y <= innerHeight - H - m; y += 10) Y.push(y);
+    for (const y of Y) { if (y < m || y + H > innerHeight - m + .5) continue; for (const x of X) { if (x < m || x + W > innerWidth - m + .5) continue; const a = [x, y, x + W, y + H], d = Math.hypot(Math.max(r[0] - a[2], a[0] - r[2], 0), Math.max(r[1] - a[3], a[1] - r[3], 0)); let k = d * 1.5 + Math.hypot(x + W / 2 - (r[0] + r[2]) / 2, y + H / 2 - (r[1] + r[3]) / 2) * .5; if (b && k >= b.k || over(a, sk) || K.some(q => over(a, q))) continue; for (const q of G) k += over(a, q) * .06; if (!b || k < b.k) b = {k, x, y, w}; } }
+    if (b && b.k < 160) break; }
+  if (!b) return false; fkRuta.style.maxWidth = b.w + 'px'; fkRuta.style.left = Math.round(b.x) + 'px'; fkRuta.style.top = Math.round(b.y) + 'px'; return true;
+}
+function fkBygg() { if (fkRuta) return; fkRuta = document.createElement('div'); fkRuta.id = 'nyFk'; fkRuta.hidden = true; fkRuta.setAttribute('role', 'tooltip'); document.body.append(fkRuta); }
+function fkVisa(e, hur) {
+  fkGom(); const t = e.isConnected && fkText(e), r = t && fkYta(e); if (!r) return; fkBygg(); fkRuta.textContent = t; if (hur === 'pek') fkSvalj = true;
+  fkRuta.hidden = false; const far = fkPlats(e, r); fkRuta.classList.toggle('dold', !far); if (!far) fkRuta.removeAttribute('style'); // ingen plats: bara skärmläsaren får texten
+  e.setAttribute('aria-describedby', 'nyFk'); const slut = nu() + Math.max(6000, t.length * 90), n = fkNyckel(e); fk = {e, hur, koll:setInterval(() => {
+    if (!fk) return; if (nu() > slut || document.hidden) { if (hur === 'mus') fkKlar = fkNyckelSak(e); return fkGom(); }
+    if (!fk.e.isConnected) { const ny = fkMed(n); if (!ny || fkText(ny) !== t) return fkGom(); fk.e = ny; ny.setAttribute('aria-describedby', 'nyFk'); } // panelen har ritats om med samma tal
+    const q = fkYta(fk.e); if (!q || q.some((v, i) => Math.abs(v - r[i]) > 4) || !$('#dlg').hidden) fkGom();
+  }, 150)};
+}
+const fkNyckelSak = e => e.isConnected ? fkNyckel(e) : null, fkMed = n => { for (const [s] of FKV) if (n.startsWith(s) && /^\d+$/.test(n.slice(s.length))) return document.querySelectorAll(s)[+n.slice(s.length)] || null; return null; };
+// det som inte är en knapp får ett stopp för tangentbordet. Köpknapparna talar för sin egen rad, så att den inte behöver ett eget
+const fkTan = e => { const b = e.closest('.buy,.hdv'), r = e.matches('[data-b],[data-vk],[data-hl]') && b && b.querySelector('[data-fk]'); return r || fkVid(e); };
+function fkMark() {
+  fkBild = 0; for (const e of document.querySelectorAll(FKSEL)) { if (e.matches(KNAPPAR) || e.closest('button') || e.dataset.nyfk) continue; e.dataset.nyfk = 1; const b = e.closest('.buy,.hdv'); if (b && b.querySelector('button:not(:disabled)')) continue; e.tabIndex = 0; if (!e.hasAttribute('role') && !e.id) e.setAttribute('role', 'note'); }
+  if (fkFokus && !fkFokus.e.isConnected) { const n = document.activeElement === document.body && fkMed(fkFokus.n); fkFokus = null; if (n && n.tabIndex === 0) n.focus({preventScroll:true}); }
+}
+function fkStarta() {
+  const L = {capture:true, passive:true}; new MutationObserver(() => { if (!fkBild) fkBild = requestAnimationFrame(fkMark); }).observe(document.body, {childList:true, subtree:true}); fkMark();
+  addEventListener('pointerover', e => { if (e.pointerType === 'touch' || e.buttons || fkKlick && Math.hypot(e.clientX - fkKlick[0], e.clientY - fkKlick[1]) < 4) return; fkKlick = null; const m = fkVid(e.target), n = m && fkNyckel(m); if (fk && fk.hur === 'mus') { if (fk.e === m) return; fkGom(); } if (fkVant && fkVant.hur === 'mus') { if (fkVant.e === m) return; fkAvbryt(); } if (n !== fkKlar) fkKlar = null; if (m && !fkKlar) fkVanta(m, 'mus', VILA); }, L);
+  addEventListener('pointerout', e => { if (!e.relatedTarget && e.pointerType !== 'touch') { fkAvbryt(); if (fk && fk.hur === 'mus') fkGom(); } }, L);
+  addEventListener('pointerdown', e => { fkSvalj = false; fkAvbryt(); fkGom(); const m = fkVid(e.target); if (e.pointerType === 'mouse') { fkKlick = [e.clientX, e.clientY]; return; } /* den som klickar vill göra något: ingen rad förrän musen har flyttats, även när panelen ritas om under den */ if (!e.isPrimary) return; if (m) fkVanta(m, 'pek', HALL, e.clientX, e.clientY); }, L);
+  // ett klick får inte flytta fokus till talet, då skulle nästa Enter visa raden i stället för att styra spelet. Utan tabindex gör webbläsaren som den gjorde innan talen gick att nå med Tab
+  addEventListener('mousedown', e => { const L = []; for (let p = e.target; p && p.dataset; p = p.parentElement) if (p.dataset.nyfk && p.tabIndex === 0) { p.removeAttribute('tabindex'); L.push(p); } if (L.length) setTimeout(() => { for (const p of L) p.tabIndex = 0; }); }, true);
+  addEventListener('pointermove', e => { if (fkVant && fkVant.hur === 'pek' && Math.hypot(e.clientX - fkVant.x, e.clientY - fkVant.y) > RUBB) fkAvbryt(); }, L);
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (fkVant && fkVant.hur === 'pek') fkAvbryt(); }, L);
+  addEventListener('click', e => { if (!fkSvalj || !e.detail) return; fkSvalj = false; e.preventDefault(); e.stopImmediatePropagation(); }, true); // släppet efter ett långt tryck. Lyssnaren ligger före pekskyddets
+  addEventListener('contextmenu', e => { const v = fkVant && fkVant.hur === 'pek' ? fkVant : null; if (!v && !fkSvalj) return; e.preventDefault(); if (v) { fkAvbryt(); fkVisa(v.e, 'pek'); } }, true);
+  addEventListener('wheel', () => { fkAvbryt(); fkGom(); }, L); for (const n of ['resize', 'blur']) addEventListener(n, () => { fkAvbryt(); fkGom(); });
+  addEventListener('keydown', e => {
+    if (/^Tab$/.test(e.key)) { fkTabb = nu(); return; } if (/^(Shift|Control|Alt|Meta)$/.test(e.key)) return; const m = e.target.closest && e.target.closest('[data-nyfk]');
+    if (m && m === e.target && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) fkVisa(m, 'tang'); return; } // annars skulle Enter ge över turen
+    fkAvbryt(); fkGom();
+  }, true);
+  addEventListener('focusin', e => { fkFokus = e.target.dataset && e.target.dataset.nyfk ? {e:e.target, n:fkNyckel(e.target)} : null; if (nu() - fkTabb > 300) return; fkAvbryt(); fkGom(); const m = fkTan(e.target); if (m) fkVisa(m, 'tang'); if (fk && m !== e.target) e.target.setAttribute('aria-describedby', 'nyFk'); }, true);
+  addEventListener('focusout', e => { if (fk && fk.hur === 'tang') fkGom(); if (e.target.getAttribute && e.target.getAttribute('aria-describedby') === 'nyFk') e.target.removeAttribute('aria-describedby'); }, true);
+}
+if (typeof document !== 'undefined') fkStarta();
+
+// ==== tipset efter en förlorad strid: den tydligaste orsaken, och vad man kan göra åt den
+// Räknas bara på uppställningen, som båda sidor ser, och på händelserna i de rundor som spelades upp. Fiendens mana och föremål läses aldrig.
+// Gränserna är uppmätta med verktyg/balans/forlust.js: stridens utgång ändras klart oftare när orsaken tas bort än när något annat ändras. Flankering, blandad här, skyttar och truppernas slag avgör för sällan för att få ett eget råd
+const JAMN = 1.3, FLER = 1.15, MAGI = .07;      // fiendens ledarskap mot det egna: under JAMN kan något annat än antalet ha avgjort, och över FLER är det antalet när inget annat syns. MAGI: så stor del av förlusterna som fiendens magi minst ska ha fällt
+const lagret = (E, b, z) => b.st.reduce((a, q) => a + (q.side === z ? q.n0 * E.U[q.t].lead : 0), 0);
+// b: uppställningen när striden började. s: det som syntes i rundorna, {magi, tot, kast}, eller null när striden inte visades
+function orsaken(E, b, z, s) {
+  const mina = lagret(E, b, z), deras = lagret(E, b, 1 - z); if (!mina || !deras) return null; const kvot = deras / mina, n = {a:Math.round(deras), b:Math.round(mina)}, antal = {k:b.hero && !b.hero[z] ? 'forlust.vakt' : 'forlust.antal', d:n};
+  if (kvot >= JAMN) return antal; if (!b.hero) return null;
+  if (!b.hero[z]) return b.hero[1 - z] > 1 ? {k:'forlust.utan', d:{p:PER_NIVA * b.hero[1 - z]}} : kvot >= FLER ? antal : null;
+  if (s && !s.kast && E.spellsOf(b.fac[z]).some(k => E.canCast(b, z, k))) return {k:'forlust.egenmagi', d:{}};
+  if (s && s.tot && s.magi / s.tot >= MAGI) return {k:'forlust.magi', d:{p:procent(s.magi / s.tot)}};
+  if (b.city && !z && (s || !b.hero[1 - z])) return {k:'forlust.murar', d:{p:25}};
+  return kvot >= FLER ? antal : null;
+}
+// lägger en rundas händelser till det som har synts. mana: den egna efter rundan, för en besvärjelse utan verkan ger ingen händelse men kostar mana
+function setts(E, b, z, s, H, mana) {
+  const T = {}; if (mana < b.mana[z]) s.kast = true; for (const q of b.st) T[q.id] = q;
+  for (const e of H) { const t = T[e.tid]; if (!t) continue; const m = e.k === 'spell' && E.SPELL[e.s]; if (m && (!!e.up || m.on === 'vän') === (t.side === z)) s.kast = true; /* det som läker och det som riktas mot en vän kommer från truppens egen sida */ if (t.side !== z || !e.kill || e.up) continue; const l = e.kill * E.U[t.t].lead; s.tot += l; if (m) s.magi += l; }
+  return s;
+}
+let slagen = {}; // rutan → den senaste marschens egna strider
+const slag = L => { slagen = {}; if (minne.av || !o) return; const l = o(); for (const b of L || []) { const z = b.ao === l.jag ? 0 : b.dp === l.jag ? 1 : -1; if (z >= 0) slagen[b.i] = b.i in slagen ? null : {tur:l.S.turn, z, s:{magi:0, tot:0, kast:false}, r:0, b:{st:b.st.map(q => ({id:q.id, side:q.side, t:q.t, n0:q.n0})), hero:[...b.hero], fac:[...b.fac], city:b.city, mana:[0, 1].map(k => k === z ? b.mana[k] : 0)}}; } };
+const runda = (b, H) => { const x = slagen[b.i]; if (x && o) { x.r++; if (x.r !== b.round) x.s = null; if (x.s) setts(o().E, x.b, x.z, x.s, H, b.mana[x.z]); } };
+// rutan är stridens, r segervyns rapport om den finns. Efter en omladdning finns bara antalet i den
+function forlust(i, r, el) {
+  if (minne.av || !o) return ''; try { const l = o(), x = slagen[i], d = x && l.S.turn - x.tur, f = x && d >= 0 && d < 2 ? orsaken(l.E, x.b, x.z, x.r ? x.s : null) : x !== null && r ? orsaken(l.E, {st:r.trupper.flatMap((T, side) => T.map(q => ({side, t:q.t, n0:q.n0})))}, r.z, null) : null; return f ? `<${el} class="nyrad">${txt(f.k, f.d)}</${el}>` : ''; } catch (e) { console.warn('Tipset efter striden hoppas över.', e.message); return ''; }
+}
+const forlustrad = r => /^h\.(nederlag|forlorad)$/.test(r.k) && r.i != null ? forlust(r.i, null, 'small') : '';
+
 // vantar: tipset kommer att visas, så klienten behöver inte säga samma sak
 const vantar = id => !!klocka && !minne.sedda.includes(id);
-root.Nyborjare = {starta, vantar, kopt, flikar, val, koppla, satt, syn, synStrid, galler, get pa() { return !!klocka; }, get aktivt() { return akt && akt.fran ? akt.t.id : null; }, get sedda() { return [...minne.sedda]; }};
+root.Nyborjare = {starta, vantar, kopt, flikar, val, koppla, satt, syn, synStrid, galler, slag, runda, forlust, forlustrad, orsaken, setts, get pa() { return !!klocka; }, get aktivt() { return akt && akt.fran ? akt.t.id : null; }, get sedda() { return [...minne.sedda]; }, forklaring:{T:FKT, moralen, kraften, rada, PER_NIVA, XP, MANA}, get forklarar() { return fk ? fkRuta.textContent : null; }};
 if (typeof module !== 'undefined') module.exports = root.Nyborjare;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

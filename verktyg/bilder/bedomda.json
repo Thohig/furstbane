@@ -1,4 +1,6 @@
 [
+{"sort": "rullar i sidled", "el": "#kHj", "skarm": "rapport-tips", "dom": "avsikt", "varfor": "Raden med hjältarna rullas i sidled på telefon, här med tre hjältar och en lösen."},
+{"sort": ["täckt text", "rutor*"], "el": "*", "mot": "#nyFk*", "dom": "avsikt", "varfor": "Förklaringen vid pekning är tillfällig och stänger sig själv. Den får ligga över annan text men aldrig över talet eller en knapp, och täckt knapp larmar fortfarande."},
 {"sort": "*", "el": "*", "mot": "#nyRing*", "dom": "avsikt", "varfor": "Ringen är nybörjarhjälpens markering och ska ligga runt det som tipset gäller."},
 {"sort": ["rutor*", "täckt*"], "el": "*", "mot": "#ljudpanel*", "dom": "avsikt", "varfor": "Ljudpanelen är en tillfällig ruta som stängs med krysset eller med ett tryck utanför."},
 {"sort": ["rutor*", "täckt*"], "el": "#kHj*", "mot": "#kVerk*", "skarm": "meny", "dom": "avsikt", "varfor": "Menyn är tillfällig och fälls ut över hjältelisten. Knappen Stäng ligger där Meny låg."},
