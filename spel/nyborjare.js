@@ -241,7 +241,7 @@ const FKSEL = FKV.map(x => x[0]).join(), KNAPPAR = 'button,[role=button],a,input
 const fkVid = t => { if (!t || !t.closest) return null; const e = t.closest(FKSEL); return e && e.closest('#app,#btw,.sv') ? e : null; }, fkNyckel = e => { const s = FKV.find(x => e.matches(x[0]))[0]; return s + [...document.querySelectorAll(s)].indexOf(e); };
 function fkText(e) { const l = o && o(); if (!l || !l.S || !l.E) return ''; try { const x = FKV.find(q => e.matches(q[0]))[1](l, e); return x ? txt(x.k, rada(x.d)) : ''; } catch (f) { console.warn('Förklaringen hoppas över.', f.message); return ''; } }
 
-let fkRuta = null, fk = null, fkVant = null, fkKlar = null, fkSvalj = false, fkTabb = -1e9, fkFokus = null, fkBild = 0; // fk: det som visas. fkVant: det som väntas in. fkKlar: stängt av sig självt medan musen låg kvar. fkSvalj: fingret har hållits kvar, så släppet är inget tryck
+let fkRuta = null, fk = null, fkVant = null, fkKlar = null, fkKlick = null, fkSvalj = false, fkTabb = -1e9, fkFokus = null, fkBild = 0; // fk: det som visas. fkVant: det som väntas in. fkKlar: stängt av sig självt medan musen låg kvar. fkSvalj: fingret har hållits kvar, så släppet är inget tryck
 const fkAvbryt = () => { if (fkVant) clearTimeout(fkVant.t); fkVant = null; };
 function fkGom() { if (!fk) return; clearInterval(fk.koll); if (fk.e.getAttribute('aria-describedby') === 'nyFk') fk.e.removeAttribute('aria-describedby'); fkRuta.hidden = true; fk = null; }
 function fkVanta(e, hur, ms, x, y) { fkAvbryt(); const n = fkNyckel(e); fkVant = {e, hur, x, y, t:setTimeout(() => { fkVant = null; fkVisa(e.isConnected ? e : fkMed(n) || e, hur); }, ms)}; } // panelen kan ha ritats om under tiden
@@ -280,9 +280,9 @@ function fkMark() {
 }
 function fkStarta() {
   const L = {capture:true, passive:true}; new MutationObserver(() => { if (!fkBild) fkBild = requestAnimationFrame(fkMark); }).observe(document.body, {childList:true, subtree:true}); fkMark();
-  addEventListener('pointerover', e => { if (e.pointerType === 'touch' || e.buttons) return; const m = fkVid(e.target), n = m && fkNyckel(m); if (fk && fk.hur === 'mus') { if (fk.e === m) return; fkGom(); } if (fkVant && fkVant.hur === 'mus') { if (fkVant.e === m) return; fkAvbryt(); } if (n !== fkKlar) fkKlar = null; if (m && !fkKlar) fkVanta(m, 'mus', VILA); }, L);
+  addEventListener('pointerover', e => { if (e.pointerType === 'touch' || e.buttons || fkKlick && Math.hypot(e.clientX - fkKlick[0], e.clientY - fkKlick[1]) < 4) return; fkKlick = null; const m = fkVid(e.target), n = m && fkNyckel(m); if (fk && fk.hur === 'mus') { if (fk.e === m) return; fkGom(); } if (fkVant && fkVant.hur === 'mus') { if (fkVant.e === m) return; fkAvbryt(); } if (n !== fkKlar) fkKlar = null; if (m && !fkKlar) fkVanta(m, 'mus', VILA); }, L);
   addEventListener('pointerout', e => { if (!e.relatedTarget && e.pointerType !== 'touch') { fkAvbryt(); if (fk && fk.hur === 'mus') fkGom(); } }, L);
-  addEventListener('pointerdown', e => { fkSvalj = false; fkAvbryt(); fkGom(); if (e.pointerType === 'mouse' || !e.isPrimary) return; const m = fkVid(e.target); if (m) fkVanta(m, 'pek', HALL, e.clientX, e.clientY); }, L);
+  addEventListener('pointerdown', e => { fkSvalj = false; fkAvbryt(); fkGom(); const m = fkVid(e.target); if (e.pointerType === 'mouse') { fkKlick = [e.clientX, e.clientY]; return; } /* den som klickar vill göra något: ingen rad förrän musen har flyttats, även när panelen ritas om under den */ if (!e.isPrimary) return; if (m) fkVanta(m, 'pek', HALL, e.clientX, e.clientY); }, L);
   addEventListener('pointermove', e => { if (fkVant && fkVant.hur === 'pek' && Math.hypot(e.clientX - fkVant.x, e.clientY - fkVant.y) > RUBB) fkAvbryt(); }, L);
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (fkVant && fkVant.hur === 'pek') fkAvbryt(); }, L);
   addEventListener('click', e => { if (!fkSvalj || !e.detail) return; fkSvalj = false; e.preventDefault(); e.stopImmediatePropagation(); }, true); // släppet efter ett långt tryck. Lyssnaren ligger före pekskyddets

@@ -47,7 +47,7 @@ def svepa(s, var, minst):
 
 def svep(w):
     s = Lokal(w); a = lambda: s.p.evaluate("() => JSON.stringify([spel.S.players, spel.S.armies, spel.S.rng])"); fore = a(); svepa(s, 'kartan', 4)
-    s.p.locator('#kHj [data-h]').first.click(); s.p.wait_for_timeout(300); svepa(s, 'hjälten', 6); foto(s, 'hjalte')
+    s.p.locator('#kHj [data-h]').first.click(); s.p.wait_for_timeout(1000); kolla(not s.p.evaluate('fkrad()'), 'ett klick ger ingen rad'); svepa(s, 'hjälten', 6); foto(s, 'hjalte')
     if s.p.locator('.svin').count(): s.p.locator('.svin').click(); s.p.wait_for_timeout(1200); svepa(s, 'stadsvyn', 4); foto(s, 'stadsvyn'); s.p.locator('#svUt').click(); s.p.wait_for_timeout(500)
     else: kolla(False, 'stadsvyn går inte att öppna')
     for k in ('#bSkatt', '#bFurst'):
