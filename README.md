@@ -23,6 +23,7 @@ python3 -m http.server 8000 --directory spel
 | --- | --- |
 | `docs/` | [Hur delarna hänger ihop](docs/TEKNIK.md) och en [lista över all dokumentation](docs/README.md) |
 | `spel/` | Spelet. `engine.js` är reglerna, utan koppling till sidan, och byggs ur `motor/`. `index.html` är klienten |
+| `klient/` | Källan till de av sidans skript som är flyttade till TypeScript. `node bygg.mjs` bygger dem till `spel/` |
 | `server/`, `delat/` | Spelets server och det den delar med klienten. Node 22 kör TypeScript som det är, utan byggsteg och utan paket |
 | `motor/` | Regelmotorn i TypeScript, den enda källan för reglerna. `node bygg.mjs` bygger `spel/engine.js` och serverns motor ur den |
 | `prov/` | Proven av servern, flerspelet i webbläsare och utläggningen. `node prova.mjs` kör dem som berörs, se `prov/PROVA.md` |
@@ -45,7 +46,7 @@ node prova.mjs lista       # vad som skulle köras, och varför
 Webbläsarproven kräver Python och Playwright. Provet `publikt` kräver `.kolla-privat`, ägarens egen ordlista, som inte ligger i git. I en klon blir svaret därför `INTE KLART` även när allt annat är rätt. Kör då `UTAN_PRIVAT=1 ./kolla-publikt.sh` för sig. Mer står i `prov/PROVA.md`. Delarna för sig:
 
 ```sh
-node bygg.mjs              # efter en ändring i motor/engine.ts
+node bygg.mjs              # efter en ändring i motor/engine.ts eller klient/
 node bygg.mjs kolla        # är de byggda filerna gjorda av dagens källa?
 node spel/test.js          # spelar många partier utan människa och kontrollerar reglerna
 node spel/kolla.js spel    # kontrollerar språktabellerna

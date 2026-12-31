@@ -1,4 +1,4 @@
-// Bygger allt som är härlett ur motorns enda källa, motor/engine.ts.
+// Bygger allt som är härlett ur motorns enda källa, motor/engine.ts, och klientens skript ur klient/.
 //   node bygg.mjs                  bygger filerna i listan nedan. Kör efter varje ändring i motorn eller i PROTOKOLL. Stannar hellre än att skriva över en byggd fil som har ändrats för hand
 //   node bygg.mjs kolla            skriver inget. Säger ifrån om en byggd fil inte stämmer med källan eller har ändrats för hand, eller om flödena i .github/workflows och deploy/actions skiljer sig
 //   node bygg.mjs sida <ny mapp>   bygger och kontrollerar, och gör sedan sidan (deploy/sida.mjs, kräver FURSTBANE_SERVER)
@@ -6,6 +6,7 @@
 // Byggda filer, som ligger i git och aldrig ändras för hand:
 //   spel/engine.js          sidans motor, ett vanligt skript: window.Engine, och module.exports i Node. 
 //   motor/bygge/engine.mjs  serverns motor, samma kod som ES-modul. Den rör inte globalThis
+//   spel/<namn>.js          ett vanligt skript för varje klient/<namn>.ts. Skript som inte är flyttade dit än skrivs direkt i spel/
 //   delat/par.ts            vilken klient servern hör ihop med, skriven av deploy/par.mjs
 // Typerna stryks och resten är oförändrat, så radnumren är desamma i båda motorfilerna. Kräver Node 22.13, 23.2 eller nyare.
 import * as modul from 'node:module';
@@ -39,18 +40,32 @@ function motorn() {
   try { new Script(js, { filename: 'spel/engine.js' }); } catch (e) { slut('den byggda motorn går inte att läsa: ' + e.message); }
   return [['spel/engine.js', js], ['motor/bygge/engine.mjs', `${FORST}${kod}\nexport {Engine};\nexport default Engine;\n`]];
 }
+/** klientens skript, ett för varje klient/<namn>.ts: [fil, text]. Summan i huvudet är av koden efter det, så att en ändring för hand syns */
+const HUVUD = /^\/\* Byggd av bygg\.mjs från (klient\/[\w-]+\.ts)\. Ändra inte här\. (\w{16}) \*\/ /, kort = text => createHash('sha256').update(text).digest('hex').slice(0, 16);
+function klienten() {
+  return readdirSync(join(ROT, 'klient')).filter(f => f.endsWith('.ts') && !f.endsWith('.d.ts')).sort().map(f => {
+    const fran = 'klient/' + f, till = `spel/${f.slice(0, -3)}.js`, kalla = readFileSync(join(ROT, fran), 'utf8'), UDDA = /[^\S \n]/g; let kod;
+    if (UDDA.test(kalla)) slut(fran + ' har tabbar eller hårda blanktecken. Använd vanliga blanksteg');
+    try { kod = modul.stripTypeScriptTypes(kalla, { mode: 'strip' }).replace(UDDA, ' ').replace(/ +$/gm, '').trimEnd() + '\n'; } catch (e) { slut(`typerna i ${fran} går inte att stryka: ${e.message}`); }
+    try { new Script(kod, { filename: till }); } catch (e) { slut(`${till} går inte att läsa. Sidan laddar vanliga skript, så import och export får bara stå i typer: ${e.message}`); }
+    return [till, `/* Byggd av bygg.mjs från ${fran}. Ändra inte här. ${kort(kod)} */ ${kod}`];
+  });
+}
+const byggda = () => [...motorn(), ...klienten()], kalla = fil => fil.startsWith('spel/') && fil !== 'spel/engine.js' ? `klient/${fil.slice(5, -3)}.ts` : 'motor/engine.ts';
 const par = (...a) => { try { console.log(execFileSync(process.execPath, [join(ROT, 'deploy/par.mjs'), ...a], { cwd: ROT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()); return true; } catch (e) { console.error(`${e.stderr ?? e.message}`.trim()); return false; } };
 const kor = (kommando, a) => { try { execFileSync(kommando, a, { cwd: ROT, stdio: 'inherit' }); } catch (e) { process.exit(e.status || 1); } };
 
 /** jämför varje byggd fil med källan och visar första raden som skiljer */
 function kolla() {
   let fel = 0;
-  for (const [fil, text] of motorn()) {
+  const filer = byggda();
+  for (const [fil, text] of filer) {
     const nu = existsSync(join(ROT, fil)) ? readFileSync(join(ROT, fil), 'utf8') : null;
     if (nu === text) { console.log('stämmer: ' + fil); continue; }
     fel++; const a = (nu ?? '').split('\n'), b = text.split('\n'), rad = b.findIndex((r, i) => r !== a[i]), i = rad < 0 ? b.length : rad;
-    console.error(nu === null ? `FEL: ${fil} saknas` : `FEL: ${fil} stämmer inte med motor/engine.ts, första gången på rad ${i + 1}:\n  filen:  ${(a[i] ?? '').slice(0, 200)}\n  källan: ${(b[i] ?? '').slice(0, 200)}`);
+    console.error(nu === null ? `FEL: ${fil} saknas` : `FEL: ${fil} stämmer inte med ${kalla(fil)}, första gången på rad ${i + 1}:\n  filen:  ${(a[i] ?? '').slice(0, 200)}\n  källan: ${(b[i] ?? '').slice(0, 200)}`);
   }
+  for (const f of readdirSync(join(ROT, 'spel'))) if (f.endsWith('.js') && !filer.some(x => x[0] === 'spel/' + f) && HUVUD.test(readFileSync(join(ROT, 'spel', f), 'utf8'))) { fel++; console.error(`FEL: spel/${f} är byggd, men källan i klient/ finns inte`); }
   if (!par('kolla', 'spel', '.')) fel++;
   // GitHub kör .github/workflows, och deploy/actions är källan
   const A = 'deploy/actions', B = '.github/workflows', las = (d, f) => existsSync(join(ROT, d, f)) ? readFileSync(join(ROT, d, f), 'utf8') : null;
@@ -58,16 +73,16 @@ function kolla() {
   return fel;
 }
 
-/** Byggda filer som varken är det förra bygget, enligt summorna i delat/par.ts, eller det nya: någon har ändrat dem, och ändringen skulle försvinna */
+/** Byggda filer som varken är det förra bygget, enligt summorna i delat/par.ts och i klientfilernas huvud, eller det nya: någon har ändrat dem, och ändringen skulle försvinna */
 function handandrade(filer) {
   const p = join(ROT, 'delat/par.ts'), par = existsSync(p) ? readFileSync(p, 'utf8') : '';
-  return filer.filter(([fil, text]) => { const nu = existsSync(join(ROT, fil)) ? readFileSync(join(ROT, fil), 'utf8') : text; return nu !== text && !par.includes(`'${createHash('sha256').update(nu).digest('hex').slice(0, 16)}'`); }).map(x => x[0]);
+  return filer.filter(([fil, text]) => { const nu = existsSync(join(ROT, fil)) ? readFileSync(join(ROT, fil), 'utf8') : text; const m = HUVUD.exec(nu); return nu !== text && !(m ? m[2] === kort(nu.slice(m[0].length)) : par.includes(`'${kort(nu)}'`)); }).map(x => x[0]);
 }
 
 if (vad !== 'kolla') {
-  const filer = motorn(), andrade = handandrade(filer);
-  if (andrade.length) slut(`${andrade.join(' och ')} är inte gjord av bygg.mjs, eller är ändrad efteråt. Inget är skrivet.\nFör över ändringen till motor/engine.ts. Ta sedan bort filen och kör om`);
-  for (const [fil, text] of filer) { writeFileSync(join(ROT, fil), text); console.log(`byggd: ${fil}, ${Math.round(Buffer.byteLength(text) / 1024)} kB`); }
+  const filer = byggda(), andrade = handandrade(filer);
+  if (andrade.length) slut(`${andrade.join(' och ')} är inte gjord av bygg.mjs, eller är ändrad efteråt. Inget är skrivet.\nFör över ändringen till ${[...new Set(andrade.map(kalla))].join(' och ')}. Ta sedan bort filen och kör om`);
+  for (const [fil, text] of filer) { if (existsSync(join(ROT, fil)) && readFileSync(join(ROT, fil), 'utf8') === text) continue; writeFileSync(join(ROT, fil), text); console.log(`byggd: ${fil}, ${Math.round(Buffer.byteLength(text) / 1024)} kB`); }
   if (!par('skriv', 'spel')) process.exit(1);
 }
 if (vad !== 'bygg' && kolla()) slut('en kontroll stämmer inte, se FEL ovan');

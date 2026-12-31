@@ -15,6 +15,7 @@ Kontrollerad den 31 december 2026. **Gäller** betyder att texten ska stämma me
 | Fil | Innehåll | |
 | --- | --- | --- |
 | [`motor/LAS-MIG.md`](../motor/LAS-MIG.md) | regelmotorn: bygga, ändra en regel, prova, och det servern använder | Gäller |
+| [`klient/LAS-MIG.md`](../klient/LAS-MIG.md) | sidans skript i TypeScript: ändra, bygga och flytta en fil till | Gäller |
 | [`motor/prov/facit/LAS-MIG.md`](../motor/prov/facit/LAS-MIG.md) | facit, som visar att reglerna är oförändrade | Gäller |
 | [`prov/PROVA.md`](../prov/PROVA.md) | `prova.mjs` och `lagg-ut.mjs` | Gäller |
 | [`deploy/STEG.md`](../deploy/STEG.md) | utläggningen: vardagen, att gå tillbaka, händelseloggen och uppsättningen från början | Gäller |

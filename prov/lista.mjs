@@ -126,6 +126,7 @@ export const PROV = [
 
 // Körs aldrig av prova.mjs. Skrivs ut av "lista", så att ingen tror att de är med
 export const UTANFOR = [
+  ['prov/verktyg/klientlika.mjs <commit>', 'bara när ett skript flyttas till klient/: visar att koden är densamma som före flytten'],
   ['deploy/testa-ubuntu.sh', 'kräver docker och hämtar Ubuntu och nodejs. Körs i Actions'],
   ['prov/matning.ts', 'mäter belastningen, och ger ingen dom. Körs för hand'],
   ['motor/prov/prov-kop.js <motorn före köpen>', 'partier som sparades före köpen. Den motorn finns inte i repot, och sådana partier har aldrig funnits på servern'],
@@ -151,6 +152,7 @@ export const REGLER = [
   [/^(deploy|\.github|verktyg\/sida)\//, ['utlaggning', 'verktyg', 'webb-sidan'], 'utläggningen'],
   [/^bygg\.mjs$/, ['utlaggning', 'motor-kort'], 'bygget'],
   [/^spel\/.*\.(webp|jpg|png|m4a|woff2)$/, ['ut-sidflode', 'webb-sidan', 'webb-skarmar', 'webb-stridrad'], 'bilder, ljud och typsnitt'],
+  [/^klient\//, ['typer', 'texter', 'server-klient', 'server-segerrapport', 'ut-sidflode', 'webb'], 'klientens källor. Några av serverns prov kör klientens filer'],
   [/^spel\/(test|duel)\.js$/, ['motor-regler'], 'reglernas prov'],
   [/^verktyg\/balans\/forlust\.js$/, ['texter-forlust'], 'mätningen av tipset efter en förlust'],
   [/^spel\/kolla\.js$/, ['texter'], 'textprovet'],

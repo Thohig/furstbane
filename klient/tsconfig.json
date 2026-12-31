@@ -1,0 +1,22 @@
+{
+  // Bara typkontroll. Bygget görs av bygg.mjs. Se LAS-MIG.md.
+  // Filerna är vanliga skript och delar globala namn, precis som på sidan. En import eller export på översta nivån gör filen till en modul, och då stannar bygget.
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "es2022",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": [],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "legacy",
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    // av så länge flytten pågår: då ändras bara typer, och oanvända namn i den gamla koden får stå kvar
+    "noUnusedLocals": false,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["*.ts"]
+}

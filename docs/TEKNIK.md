@@ -7,7 +7,7 @@ Kontrollerad mot koden den 31 december 2026 (protokoll 7, motorns `VER` 5, parti
 - **En motor.** Spelets regler finns bara i `motor/engine.ts`. Servern kör den, och sidan har samma kod för att visa vad som går att göra.
 - **Servern bestämmer allt.** Klienten skickar önskemål, och servern kontrollerar dem mot reglerna. Varje spelare får bara det den får se.
 - **Ett enda sätt att spela.** Att spela ensam mot datorn är ett vanligt parti på servern med en enda människa. Det finns inget läge utan server.
-- **Inga paket.** Klienten är vanlig JavaScript utan byggsteg. Servern är Node med bara inbyggda moduler. Python, Playwright och TypeScript behövs bara för proven, och Blender och Python för bilderna.
+- **Inga paket.** Sidan laddar vanliga skript. En del av dem byggs ur TypeScript i `klient/`, och det byggda ligger i git. Servern är Node med bara inbyggda moduler. Python, Playwright och TypeScript behövs bara för proven, och Blender och Python för bilderna.
 
 ## Översikt
 
@@ -118,7 +118,7 @@ Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan f
 
 ## Sidan
 
-`spel/index.html` laddar vanliga skript i ordning. Det finns inget ramverk och inget byggsteg.
+`spel/index.html` laddar vanliga skript i ordning. Det finns inget ramverk. Klienten flyttas till TypeScript en fil i taget: ett skript som börjar med `/* Byggd av bygg.mjs från klient/...` ändras i `klient/` och byggs med `node bygg.mjs`, de andra ändras direkt i `spel/`. Se [`klient/LAS-MIG.md`](../klient/LAS-MIG.md).
 
 | Del | Filer |
 | --- | --- |
@@ -134,7 +134,7 @@ Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan f
 - **Serverns adress** står i `<meta name="furstbane-server" content="">`. Den är tom i repot och sätts in när sidan byggs.
 - **Bilder och ljud** är färdiga filer. Skripten som gör bilderna ligger i `koncept/` och `blender/`. Källorna till ljudet ligger inte i repot.
 - **`spel/kartvy.js` är källan till kartan.** `koncept/kartprov/kartvy.js` är det första provet och ändras inte längre.
-- **Miljöernas regler finns i två filer** som måste ändras ihop: `spel/miljo.js` och `delat/miljo.ts`. Inget prov jämför dem med varandra. Den 31 december 2026 var reglerna lika rad för rad. Det som skiljer är typerna och att serverns `ny` kan flytta områdena innan kartan ritas.
+- **Miljöernas regler finns i två filer** som måste ändras ihop: `klient/miljo.ts` och `delat/miljo.ts`. Inget prov jämför dem med varandra. Den 31 december 2026 var reglerna lika rad för rad. Det som skiljer är typerna och att serverns `ny` kan flytta områdena innan kartan ritas.
 
 ### Miljöer, reservkarta och ljud
 
@@ -240,7 +240,7 @@ Var annat ändras:
 
 | Ändring | Var, utöver det som ändras |
 | --- | --- |
-| Bara utseende | `spel/`. Panelernas mått står både i `spel/kant.css` och i `zoner` i `spel/index.html` |
+| Bara utseende | `spel/`, eller `klient/` för de skript som byggs därifrån. Panelernas mått står både i `spel/kant.css` och i `zoner` i `spel/index.html` |
 | En ny order | `Loggorder` i `motor/typer.ts`, motorn, `delat/protokoll.ts`, `delat/order.ts`, båda sorterna av koppling i `spel/koppling.js` och panelen |
 | Något nytt som spelaren ska se | motorn, `delat/protokoll.ts` och `delat/vy.ts`, och ett prov att det inte läcker |
 | Något nytt som ändrar partiet utifrån | genom `gor()` i `server/parti.ts`, annars går partiet inte att spela upp |
