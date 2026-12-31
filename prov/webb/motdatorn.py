@@ -14,7 +14,7 @@ byte     den utlagda servern och sidan (FORE=<commit>, förvalt den före Mot da
 glapp    samma sak, men servern byts först och sidan en stund senare, som vid en riktig utläggning
 backa    den nya servern och sidan byts tillbaka mot de utlagda medan partier pågår
 Miljö: WL, PORT (två portar i rad), BILDER=<mapp> sparar bilder."""
-import atexit, functools, http.server, json, os, shutil, signal, subprocess, sys, tarfile, tempfile, threading, time, io, urllib.request
+import atexit, functools, http.server, json, os, re, shutil, signal, subprocess, sys, tarfile, tempfile, threading, time, io, urllib.request
 sys.dont_write_bytecode = True; HAR = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.abspath(f'{HAR}/../..'); sys.path.insert(0, HAR); import webbl
 from playwright.sync_api import sync_playwright
 PROV, STL, SPR = (sys.argv[1:] + ['1440x900', 'sv'][len(sys.argv) - 2:])[:3]; WL = os.environ.get('WL', 'chromium'); P0 = int(os.environ.get('PORT', 7300)); BILDER = os.environ.get('BILDER'); SPEL = ROT + '/spel'; fel, t0 = [], time.time()
@@ -197,12 +197,15 @@ def byte(w):  # den utlagda servern och sidan byts mot de nya
     for x in (a, b): x.evaluate(DRIV)
     t1 = time.time()
     while time.time() - t1 < 40 and not all(x.evaluate('vidare(1)') for x in (a, b)): time.sleep(.1)
-    g = a.evaluate('JSON.stringify([spel.S.turn, spel.S.players[spel.jag], spel.S.cities.length])'); ok(T(a) == 2, 'parti på den gamla servern i tur 2'); v.stoppa(); print(v.filer()); v.spel = SPEL; v.kod = (ROT, 'prov/webb/egenserver.ts'); v.starta(); print(v.halsa())
+    g = a.evaluate('JSON.stringify([spel.S.turn, spel.S.players[spel.jag], spel.S.cities.length])'); mil = a.evaluate('spel.S.miljo'); ok(T(a) == 2, 'parti på den gamla servern i tur 2'); v.stoppa(); print(v.filer()); v.spel = SPEL; v.kod = (ROT, 'prov/webb/egenserver.ts'); v.starta(); print(v.halsa())
     for x in (a, b): x.wait_for_function("window.spel && spel.flerspel && spel.S && " + hem, timeout=60000)
-    ok(True, 'de öppna sidorna laddade om sig själva och är den nya'); [fortsatt(x) for x in (a, b)]; ok(a.evaluate('JSON.stringify([spel.S.turn, spel.S.players[spel.jag], spel.S.cities.length])') == g, 'partiet fortsätter i samma läge'); ok(a.evaluate('spel.K.lage.frist !== null && !spel.K.ensam'), 'och klockan går som förut')
-    # en så gammal sida (före protokoll 5) hämtar flermotor.js, som inte läggs ut längre. Skapa ett spel gör då inget förrän sidan laddas om
-    n = len(v.fel); klick(c, '#s4'); klick(c, '[data-f=skapa]'); c.wait_for_timeout(3000); ok(c.evaluate("!spel.flerspel && document.getElementById('fler').innerText.length > 0"), 'den som stod på startskärmen har den kvar, utan att den går sönder'); v.fel[n:] = [x for x in v.fel[n:] if 'flermotorn gick inte att hämta' not in x and '404 (File not found)' not in x]
-    c.reload(); c.wait_for_function('window.spel && spel.S && !document.getElementById("start").hidden'); klick(c, '#s4'); klick(c, '[data-f=skapa]'); klick(c, '[data-f=skapa-ja]'); c.wait_for_timeout(3500); ok(c.evaluate('!!(window.spel && spel.flerspel)') or c.locator('[data-f=starta]').count() > 0, 'och får den nya efter en omladdning, där det går att skapa ett spel'); bild(c, 'byte-start')
+    ok(True, 'de öppna sidorna laddade om sig själva och är den nya'); [fortsatt(x) for x in (a, b)]; ok(a.evaluate('JSON.stringify([spel.S.turn, spel.S.players[spel.jag], spel.S.cities.length])') == g, 'partiet fortsätter i samma läge'); ok(a.evaluate('spel.S.miljo') == mil, 'och har kvar exakt sina miljöer'); ok(a.evaluate('spel.K.lage.frist !== null && !spel.K.ensam'), 'och klockan går som förut')
+    if int(re.search(r'PROTOKOLL = (\d+)', open(G + '/spel/koppling.js', encoding='utf8').read())[1]) >= 5:
+        klick(c, '#s4'); klick(c, '[data-f=skapa]'); klick(c, '[data-f=skapa-ja]'); c.wait_for_timeout(3500); s = c.evaluate("window.spel && spel.flerspel ? 'ny sida' : document.getElementById('fler').innerText"); print('öppen startskärm:', s); ok('ny sida' in s or 'uppdater' in s or 'updated' in s, 'den som stod på startskärmen får den nya eller ett besked')
+    else:
+        # en så gammal sida (före protokoll 5) hämtar flermotor.js, som inte läggs ut längre. Skapa ett spel gör då inget förrän sidan laddas om
+        n = len(v.fel); klick(c, '#s4'); klick(c, '[data-f=skapa]'); c.wait_for_timeout(3000); ok(c.evaluate("!spel.flerspel && document.getElementById('fler').innerText.length > 0"), 'den som stod på startskärmen har den kvar, utan att den går sönder'); v.fel[n:] = [x for x in v.fel[n:] if 'flermotorn gick inte att hämta' not in x and '404 (File not found)' not in x]
+        c.reload(); c.wait_for_function('window.spel && spel.S && !document.getElementById("start").hidden'); klick(c, '#s4'); klick(c, '[data-f=skapa]'); klick(c, '[data-f=skapa-ja]'); c.wait_for_timeout(3500); ok(c.evaluate('!!(window.spel && spel.flerspel)') or c.locator('[data-f=starta]').count() > 0, 'och får den nya efter en omladdning, där det går att skapa ett spel'); bild(c, 'byte-start')
 
 def turen(L): # alla trycker Klar, och nästa tur väntas in
     t = T(L[0]); L[0].wait_for_timeout(900); [(x.evaluate(DRIV), x.locator('#bEnd').click()) for x in L]; t1 = time.time()
