@@ -177,8 +177,8 @@ def omstart(w):
         s.auto(True)
     kolla(len(sett) == 4, 'omstart i ' + ', '.join(sett))
     
-    # tyst från början: på en långsam dator hinner roboten annars bli klar före, och då kommer marschen i stället för väntan
-    s.c.close(); s = Sida(w); s.nytt(tyst=True); s.p.locator('#bEnd').click(); s.p.wait_for_timeout(300); styr('/omstart?ms=400'); s.vanta(lambda n: n['nat']['lage'] == 'pa' and n['antal'] > 1, 15, 'ny förbindelse'); s.p.wait_for_timeout(400); x = s.nu(); kolla(x['fas'] == 'vantar' and styr('/lage')['platser'][0]['klar'], f"fortfarande klar efter omstarten: {x['fas']}")
+    # tyst från början: på en långsam dator hinner roboten annars bli klar före, och då kommer marschen i stället för väntan. Klienten bortser från Klar de första 0,4 sekunderna av en tur
+    s.c.close(); s = Sida(w); s.nytt(tyst=True); s.p.wait_for_timeout(1000); s.p.locator('#bEnd').click(); s.p.wait_for_timeout(300); styr('/omstart?ms=400'); s.vanta(lambda n: n['nat']['lage'] == 'pa' and n['antal'] > 1, 15, 'ny förbindelse'); s.p.wait_for_timeout(400); x = s.nu(); kolla(x['fas'] == 'vantar' and styr('/lage')['platser'][0]['klar'], f"fortfarande klar efter omstarten: {x['fas']}")
     for _ in range(3): # ibland hinner en annan armé emellan, och då blir det inget val
         s.c.close(); s = Sida(w); s.nytt(); lagg(s); s.p.evaluate('() => { const f = window.skede; window.skede = () => { const x = f(); return x === "val" && !window.__slapp ? "håll" : x; }; }'); s.auto(True); n = s.vanta(lambda n: n['skede'] == 'håll' or n['tur'] > 1, 40, 'val')
         if n and n['skede'] == 'håll': break
@@ -207,7 +207,7 @@ def tider(w):
 def hejda(w):
     s = Sida(w); s.nytt(tyst=True); T = lambda k: s.p.evaluate('k => Sprak.t(k)', k)
     # klar och ångra. Roboten är tyst från början, se omstart
-    s.p.locator('#bEnd').click(); n = s.vanta(lambda n: n['fas'] == 'vantar', 3, 'väntan'); s.p.wait_for_timeout(200); kolla(styr('/lage')['platser'][0]['klar'] is True, 'servern vet att spelaren är klar'); s.bild('vantar'); kolla(n['rad'] != '' and s.p.locator('#bEnd').inner_text().startswith(T('fas.angra')), f"väntar: {n['rad']!r}, knappen {s.p.locator('#bEnd').inner_text()!r}")
+    s.p.wait_for_timeout(1000); s.p.locator('#bEnd').click(); n = s.vanta(lambda n: n['fas'] == 'vantar', 3, 'väntan'); s.p.wait_for_timeout(200); kolla(styr('/lage')['platser'][0]['klar'] is True, 'servern vet att spelaren är klar'); s.bild('vantar'); kolla(n['rad'] != '' and s.p.locator('#bEnd').inner_text().startswith(T('fas.angra')), f"väntar: {n['rad']!r}, knappen {s.p.locator('#bEnd').inner_text()!r}")
     s.p.locator('#bEnd').click(); s.p.wait_for_timeout(200); kolla(s.nu()['fas'] == 'plan' and styr('/lage')['platser'][0]['klar'] is False, 'ångrat hos servern'); r = s.p.evaluate("() => spel.K.order({o:'losen', h:12345})"); kolla(r['ok'] is False and s.nu()['toast'] == T('nej.order'), f'en omöjlig order: {r}, {s.nu()["toast"]!r}')
     s.p.locator('#bEnd').click(); s.p.wait_for_timeout(200); s.ladda(); s.anslut(); s.p.wait_for_function('spel.K === __K'); s.p.wait_for_timeout(300); n = s.nu(); kolla(n['fas'] == 'vantar', 'omladdad sida: spelaren är fortfarande klar'); s.p.locator('#bEnd').click(); s.p.wait_for_timeout(200); s.lika('efter omladdning')
     # en annan flik
