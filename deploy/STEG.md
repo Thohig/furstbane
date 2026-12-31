@@ -49,7 +49,7 @@ Skripten, tjänstfilerna, nyckelfilen och raden i sudoers skrivs över. Använda
 
 ## Vad som läggs ut
 
-Den här versionen ersätter ensamspelet med **Mot datorn**: man spelar ensam genom servern, utan klocka. Den har också guldets tre köp och uppdragens högre belöningar. Server, sida och motor hör ihop: **protokoll 5, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
+Den här versionen ersätter ensamspelet med **Mot datorn**: man spelar ensam genom servern, utan klocka. Den har också guldets tre köp och uppdragens högre belöningar. Server, sida och motor hör ihop: **protokoll 6, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
 
 Paketet är vanlig JavaScript, och `version` räknas på de filer som faktiskt körs.
 
@@ -309,6 +309,8 @@ Den versionen gäller tills något nytt läggs ut. Partier som den kan läsa for
 **Undantag: en version utan köpen.** Köpen ändrade inte `VER` eller partiformatet, så att äldre partier kan fortsätta. Åt andra hållet går det inte: en server från före köpen skulle läsa in de nya partierna fast den inte känner till köpmannens varor, och inget stoppar det. Gäller bara om en sådan version någon gång har lagts ut före den här. Stoppa då spelet, flytta undan partifilerna i `/var/lib/furstbane` och gå sedan tillbaka.
 
 **Undantag: en version före Mot datorn (protokoll 4).** Partiformatet är detsamma, så att pågående partier följer med in i den nya. Går man tillbaka läser den gamla servern även partierna mot datorn, men som vanliga partier med en människa. De går att fortsätta, fortfarande utan klocka (prov: `webb-motdatorn-backa`). De räknas dessutom in i dess 200 filer, så är det många försvinner de äldsta. Den nya sidan kan inte prata med den gamla servern och ber spelaren ladda om, så backa sidan också.
+
+**Undantag: en version före de fem nya miljöerna (protokoll 5).** Pågående partier följer med åt båda hållen och behåller sina miljöer. Men partier som har skapats av den nya servern kan ha bergspass, flodvad, hed, bränd by eller grotta, och den gamla sidan känner inte de tecknen. Den hittar då på andra miljöer i stället, så att kartan ser fel ut, men partiet går att spela (prov: `webb-motdatorn-backa`). Gå därför helst framåt med en rättning. Protokollet skiljer sig, så backa servern och sidan tillsammans.
 
 **Stoppa:** `systemctl stop furstbane`. Partierna sparas. En utläggning startar den igen, så stäng också av `furstbane-byt.timer` om den ska vara stoppad länge.
 

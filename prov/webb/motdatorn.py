@@ -179,9 +179,9 @@ def byte(w):  # den utlagda servern och sidan byts mot de nya
     for x in (a, b): x.evaluate(DRIV)
     t1 = time.time()
     while time.time() - t1 < 40 and not all(x.evaluate('vidare(1)') for x in (a, b)): time.sleep(.1)
-    g = a.evaluate('JSON.stringify([spel.S.turn, spel.S.players[spel.jag], spel.S.cities.length])'); ok(T(a) == 2, 'parti på den gamla servern i tur 2'); v.stoppa(); print(v.filer()); v.spel = SPEL; v.kod = (ROT, 'prov/webb/egenserver.ts'); v.starta(); print(v.halsa())
+    g = a.evaluate('JSON.stringify([spel.S.turn, spel.S.players[spel.jag], spel.S.cities.length])'); mil = a.evaluate('spel.S.miljo'); ok(T(a) == 2, 'parti på den gamla servern i tur 2'); v.stoppa(); print(v.filer()); v.spel = SPEL; v.kod = (ROT, 'prov/webb/egenserver.ts'); v.starta(); print(v.halsa())
     for x in (a, b): x.wait_for_function("window.spel && spel.flerspel && spel.S && " + hem, timeout=60000)
-    ok(True, 'de öppna sidorna laddade om sig själva och är den nya'); [fortsatt(x) for x in (a, b)]; ok(a.evaluate('JSON.stringify([spel.S.turn, spel.S.players[spel.jag], spel.S.cities.length])') == g, 'partiet fortsätter i samma läge'); ok(a.evaluate('spel.K.lage.frist !== null && !spel.K.ensam'), 'och klockan går som förut')
+    ok(True, 'de öppna sidorna laddade om sig själva och är den nya'); [fortsatt(x) for x in (a, b)]; ok(a.evaluate('JSON.stringify([spel.S.turn, spel.S.players[spel.jag], spel.S.cities.length])') == g, 'partiet fortsätter i samma läge'); ok(a.evaluate('spel.S.miljo') == mil, 'och har kvar exakt sina miljöer'); ok(a.evaluate('spel.K.lage.frist !== null && !spel.K.ensam'), 'och klockan går som förut')
     klick(c, '#s4'); klick(c, '[data-f=skapa]'); klick(c, '[data-f=skapa-ja]'); c.wait_for_timeout(3500); s = c.evaluate("window.spel && spel.flerspel ? 'ny sida' : document.getElementById('fler').innerText"); print('öppen startskärm:', s); ok('ny sida' in s or 'uppdater' in s or 'updated' in s, 'den som stod på startskärmen får den nya eller ett besked')
 
 def turen(L): # alla trycker Klar, och nästa tur väntas in
