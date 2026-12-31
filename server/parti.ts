@@ -19,6 +19,8 @@ import { fragorFor, garAttStyra, marschvy, motornsVal, rapportFor, rundvy, slutl
 import type { Fraga, Svar } from '../delat/vy.ts';
 import { Tankeko, Ur } from './klocka.ts';
 import type { Onskade } from './klocka.ts';
+import { Bocker, Partibok } from './handelser.ts';
+import type { Skedd, Titt } from './handelser.ts';
 import { avslutaAlla, borjaTur, marschera, nyttParti, raknaRunda, skorda } from './lage.ts';
 import { Fillager, FORMAT, Minneslager } from './lager.ts';
 import type { Lager, Slag, Sparat } from './lager.ts';
@@ -30,12 +32,14 @@ export interface Fabriksval {
   klocka: Klocka; tider: Tider; granser: Granser; logg(text: string): void;
   /** mappen för sparade partier. Utan den finns de bara i minnet */
   mapp?: string;
+  /** händelseloggen i samma mapp, se handelser.ts. kod: vilken version av servern det är. Utan den skrivs ingen */
+  handelser?: { kod: string };
   /** klockslag i millisekunder, för filernas ålder */
   datum?(): number;
   /** för proven */
   lager?: Lager; nyckel?(): string;
 }
-type Omgivning = Fabriksval & { lager: Lager; ko: Tankeko; datum(): number };
+type Omgivning = Fabriksval & { lager: Lager; ko: Tankeko; datum(): number; bocker?: Bocker | null };
 
 /** Det en ansluten spelare redan har fått, så att bara det nya skickas */
 interface Visat { skede: string; lage: string; strid: string; fragor: Set<string> }
@@ -76,10 +80,12 @@ export class Partimotor implements Parti {
   private upptagen = false;
   private ko: (() => void)[] = [];
   private stangt = false;
+  private bok: Partibok | null;
 
   constructor(u: Omgivning, utgang: Utgang, d: Sparat, nytt: boolean) {
     this.u = u; this.utgang = utgang; this.d = d; this.ensam = arEnsam(d.platser);
     this.h = new Slump(d.nyckel);
+    this.bok = u.bocker ? new Partibok(u.bocker, d.id) : null;
     this.ur = new Ur(u.klocka); this.liv = new Ur(u.klocka);
     const alla = <T>(f: () => T): T[] => d.platser.map(f);
     this.ansluten = alla(() => false); this.borta = alla(() => false); this.vantas = alla(() => true);
@@ -87,6 +93,7 @@ export class Partimotor implements Parti {
     if (nytt) this.sparas = 'nu'; else { this.golv = u.tider.fasEfterOmstart; this.senast = JSON.stringify(d); }
     if (!nytt) this.prova();
     this.steg(() => {});
+    if (nytt) this.bok?.nytt(this.titt);
   }
 
   // ---- gränssnittet mot hallen
@@ -99,14 +106,17 @@ export class Partimotor implements Parti {
       this.ansluten[p] = true; this.borta[p] = false; this.vantas[p] = false; this.visat[p] = inget();
       this.styrIgen(p);
       if (this.d.paus && this.spelar(p)) this.vakna();
-    });
+    }, { t: 'anslut', p });
   }
-  bruten(p: Plats): void { this.gor(() => { this.ansluten[p] = false; }); }
-  ta(p: Plats, m: TillParti): void { this.gor(() => { this.liv.bort('stilla'); this.svara(p, m); }); }
-  stang(): void {
+  bruten(p: Plats): void { this.gor(() => { this.ansluten[p] = false; }, { t: 'bruten', p }); }
+  ta(p: Plats, m: TillParti): void { this.gor(() => { this.liv.bort('stilla'); this.svara(p, m); }, { t: 'ta', p, m }); }
+  stang(): void | Promise<void> {
     if (this.stangt) return;
+    this.bok?.borja(this.titt, { t: 'stang' });
     if (this.sparas || this.osparat) this.spara();
     this.stanna();
+    this.bok?.klart(this.titt);
+    return this.u.bocker?.tom();
   }
   /** Partiet ska glömmas */
   kasta(): void {
@@ -114,20 +124,24 @@ export class Partimotor implements Parti {
     this.stanna(); this.sparas = '';
     if (this.d.fas !== 'slut') this.tillAlla({ t: 'hejda', kod: 'gammalt' });
     try { this.u.lager.bort(this.d.id); } catch (e) { this.u.logg(`Partiet ${this.d.id} gick inte att ta bort: ${felText(e)}`); }
+    this.bok?.kasta(this.d.fas === 'slut');
     this.utgang.klar();
   }
 
   // ---- motorrummet
-  private gor(f: () => void): void {
+  private get titt(): Titt { return { d: this.d, text: this.sparas ? null : this.senast, ansluten: this.ansluten, borta: this.borta }; }
+  /** e är samma sak för händelseloggen: med e och läget före går steget att göra om */
+  private gor(f: () => void, e: Skedd): void {
     if (this.stangt) return;
-    if (this.upptagen) { this.ko.push(f); return; } // något vi skickade kom tillbaka som en händelse
-    this.upptagen = true;
-    try { this.steg(f); } catch (e) {
-      this.u.logg(`Partiet ${this.d.id} gav fel och går tillbaka till det sparade: ${felText(e)}`);
+    if (this.upptagen) { this.ko.push(() => this.gor(f, e)); return; } // något vi skickade kom tillbaka som en händelse
+    this.upptagen = true; let fel = '';
+    this.bok?.borja(this.titt, e);
+    try { this.steg(f); } catch (x) {
+      fel = felText(x) || 'fel'; this.u.logg(`Partiet ${this.d.id} gav fel och går tillbaka till det sparade: ${fel}`);
       this.backa();
     } finally { this.upptagen = false; }
-    const nasta = this.ko.shift();
-    if (nasta) this.gor(nasta);
+    this.bok?.klart(this.titt, fel);
+    this.ko.shift()?.();
   }
   private steg(f: () => void): void {
     f(); this.driv(); this.visa();
@@ -154,11 +168,14 @@ export class Partimotor implements Parti {
     this.d.andrad = Math.max(this.d.andrad, this.u.datum());
     // full disk ska inte stoppa spelet
     const igen = this.osparat; this.osparat = false; this.senast = JSON.stringify({ ...this.d, marschtid: false }); // efter en omstart ritas ingen marsch
-    try { this.u.lager.skriv(this.d.id, this.senast, this.pausad, this.ensam); } catch (e) {
+    const skriv = (): void => { try { this.u.lager.skriv(this.d.id, this.senast, this.pausad, this.ensam); } catch (e) { if (!this.u.bocker?.trangt(e)) throw e; skriv(); } }; // partiet går före loggarna
+    try { skriv(); } catch (e) {
       this.osparat = true; if (!igen) this.u.logg(`Partiet ${this.d.id} gick inte att spara: ${felText(e)}`); // en rad i loggen, inte en per försök
       if (!this.stangt) this.liv.stall(this.livstider());
     }
   }
+  /** tiden för att spara är ute */
+  private sparaNu(k: string): void { this.bok?.borja(this.titt, { t: 'klocka', k }); this.spara(); this.bok?.klart(this.titt); }
   private snart(): void { this.sparas ||= 'snart'; }
   /** Går det inlästa partiet att visa? Kastar ett fel om filen är skadad */
   private prova(): void {
@@ -278,7 +295,7 @@ export class Partimotor implements Parti {
       const p = this.d.attPlanera.shift();
       if (p !== undefined) planeraDator(this.d.l, p);
       if (!this.d.attPlanera.length) this.sparas = 'nu';
-    });
+    }, { t: 'plan' });
   };
   private pausa(): void { this.d.paus = true; this.sparas = 'nu'; }
   /** Fasen fortsätter där den var, med klockan om från början */
@@ -367,7 +384,7 @@ export class Partimotor implements Parti {
   private klockor(): Onskade {
     const { d } = this, { tider } = this.u, tur = d.l.S.turn, ut: Onskade = new Map(), marsch = d.marschtid ? tider.marsch : 0;
     if (!this.gar || d.paus || d.fas === 'slut') return ut;
-    const satt = (namn: string, ms: number, f: () => void) => { ut.set(namn, [Math.max(ms, this.golv), () => this.gor(f)]); };
+    const satt = (namn: string, ms: number, f: () => void) => { ut.set(namn, [Math.max(ms, this.golv), () => this.gor(f, { t: 'klocka', k: namn })]); };
     d.platser.forEach((_, p) => {
       if (this.spelar(p) && !this.ansluten[p] && !this.borta[p]) satt(`bruten|${p}`, this.vantas[p] ? tider.fasEfterOmstart : tider.brutenIStrid, () => {
         this.borta[p] = true;
@@ -405,23 +422,24 @@ export class Partimotor implements Parti {
     const satt = (namn: string, ms: number, f: () => void) => { ut.set(namn, [Math.max(0, ms), f]); };
     // aldrig mer än hela tiden: har datorns klocka ställts tillbaka blir den annars längre än setTimeout klarar, och är då ute direkt
     const kvar = (ms: number) => Math.min(ms, d.andrad + ms - this.u.datum());
-    if (this.sparas === 'snart') satt('spara', tider.spara, () => { if (!this.stangt && this.sparas) this.spara(); });
-    else if (this.osparat) satt('spara igen', SPARA_IGEN, () => { if (!this.stangt && this.osparat) this.spara(); });
-    if (slut && this.ensam && this.nagon) satt('avsked', tider.ensamEfterSlut, () => this.gor(() => this.tillAlla({ t: 'hejda', kod: 'stilla' })));
+    if (this.sparas === 'snart') satt('spara', tider.spara, () => { if (!this.stangt && this.sparas) this.sparaNu('spara'); });
+    else if (this.osparat) satt('spara igen', SPARA_IGEN, () => { if (!this.stangt && this.osparat) this.sparaNu('spara igen'); });
+    if (slut && this.ensam && this.nagon) satt('avsked', tider.ensamEfterSlut, () => this.gor(() => this.tillAlla({ t: 'hejda', kod: 'stilla' }), { t: 'klocka', k: 'avsked' }));
     if (slut) { satt('glom', this.sparas ? tider.slutSparas : kvar(tider.slutSparas), () => this.kasta()); return ut; }
     if (d.paus) satt('gammal', this.sparas ? tider.pausatSparas : kvar(tider.pausatSparas), () => this.kasta());
     else {
-      satt('langst', tider.langstaParti, () => this.gor(() => this.pausa()));
-      if (!this.nagon) satt('ensam', tider.pausUtanAnslutna, () => this.gor(() => this.pausa()));
+      satt('langst', tider.langstaParti, () => this.gor(() => this.pausa(), { t: 'klocka', k: 'langst' }));
+      if (!this.nagon) satt('ensam', tider.pausUtanAnslutna, () => this.gor(() => this.pausa(), { t: 'klocka', k: 'ensam' }));
     }
     // utan klocka är det ett meddelande som visar att någon är kvar. En glömd flik ska inte räknas som en spelare för alltid
-    if (this.nagon && (d.paus || !this.gar)) satt('stilla', this.ensam ? tider.ensamUtanMeddelanden : tider.pausUtanMeddelanden, () => this.gor(() => { this.pausa(); this.tillAlla({ t: 'hejda', kod: 'stilla' }); }));
+    if (this.nagon && (d.paus || !this.gar)) satt('stilla', this.ensam ? tider.ensamUtanMeddelanden : tider.pausUtanMeddelanden, () => this.gor(() => { this.pausa(); this.tillAlla({ t: 'hejda', kod: 'stilla' }); }, { t: 'klocka', k: 'stilla' }));
     return ut;
   }
 
   // ---- till spelarna
   private ut(p: Plats, m: FranServer): void {
     if (!this.ansluten[p]) return;
+    if (m.t === 'nej') this.bok?.nej();
     try { this.utgang.ut(p, m); } catch (e) { this.u.logg(`Ett meddelande gick inte att skicka: ${felText(e)}`); }
   }
   private tillAlla(m: FranServer): void { this.ansluten.forEach((_, p) => this.ut(p, m)); }
@@ -503,19 +521,19 @@ export class Partimotor implements Parti {
 }
 
 /** Den fabrik som hallen använder. partier finns för proven */
-export function nyFabrik(val: Fabriksval): Partifabrik & { partier: Map<string, Partimotor> } {
+export function nyFabrik(val: Fabriksval): Partifabrik & { partier: Map<string, Partimotor>; bocker: Bocker | null } {
   const datum = val.datum ?? Date.now, partier = new Map<string, Partimotor>();
   const filer = val.mapp ? new Fillager({ mapp: val.mapp, granser: val.granser, tider: val.tider, logg: val.logg, datum }) : null;
-  const lager: Lager = val.lager ?? filer ?? new Minneslager(), u: Omgivning = { ...val, lager, ko: new Tankeko(val.klocka), datum };
+  const lager: Lager = val.lager ?? filer ?? new Minneslager(), bocker = val.mapp && val.handelser ? new Bocker({ mapp: val.mapp, kod: val.handelser.kod, granser: val.granser, tider: val.tider, logg: val.logg, nu: val.klocka.nu, datum }) : null, u: Omgivning = { ...val, lager, ko: new Tankeko(val.klocka), datum, bocker };
   if (!filer && !val.lager) val.logg('Partierna sparas inte: ingen mapp är angiven');
-  lager.kasta = id => { const p = partier.get(id); if (p) p.kasta(); else lager.bort(id); };
+  lager.kasta = id => { const p = partier.get(id); if (p) p.kasta(); else { lager.bort(id); bocker?.bort(id); } };
   const lagg = (id: string, utgang: Utgang, d: Sparat, nytt: boolean): Partimotor => {
     const p = new Partimotor(u, { ut: (q, m) => utgang.ut(q, m), klar: () => { partier.delete(id); utgang.klar(); } }, d, nytt);
     partier.set(id, p);
     return p;
   };
   return {
-    ver: Engine.VER, partier, iKo: f => u.ko.om(true, f),
+    ver: Engine.VER, partier, bocker, iKo: f => u.ko.om(true, f),
     skapa(start: Partistart): Parti {
       if (lager.fullt(arEnsam(start.platser))) throw new Error('inga fler partier får plats på disken');
       const nyckel = (val.nyckel ?? nyPartinyckel)(), l = nyttParti(new Slump(nyckel), start.platser.map(x => ({ typ: x.typ, rike: x.rike })), start.installning.langd), nu = datum();
@@ -530,8 +548,9 @@ export function nyFabrik(val: Fabriksval): Partifabrik & { partier: Map<string, 
       if (!filer) return;
       const { partier: sparade, gamla } = filer.lasAlla(Engine.VER);
       hall.gamla(gamla);
+      bocker?.las(filer.finns);
       for (const d of sparade) {
-        try { hall.aterta(d.id, d.platser, utgang => lagg(d.id, utgang, d, false)); } catch { filer.trasig(d.id); }
+        try { hall.aterta(d.id, d.platser, utgang => lagg(d.id, utgang, d, false)); } catch { filer.trasig(d.id); bocker?.laget(d.id, 'slut'); } // loggen gallras som ett avslutat partis
       }
     },
   };

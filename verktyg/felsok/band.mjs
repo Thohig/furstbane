@@ -13,6 +13,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { klockorna } from './klockor.mjs';
 import { sha } from './version.mjs';
+import { kontrollsumma } from '../../server/handelser.ts';
 
 export const BANDFORMAT = 2, DATUM = 1_800_000_000_000;
 export const kopia = x => JSON.parse(JSON.stringify(x));
@@ -34,18 +35,21 @@ export const andrade = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(
 export class Band {
   /** huvud: {start: {slag: 'skapa', start, nyckel} eller {slag: 'lage', d}, tider, granser}. mottagare får {ut(p, m), klar()} */
   constructor(v, huvud, mottagare = null) {
-    this.v = v; this.huvud = huvud; this.mottagare = mottagare;
+    this.v = v; this.huvud = huvud = { ...huvud, tider: { ...v.TIDER, ...huvud.tider }, granser: { ...v.GRANSER, ...huvud.granser } }; this.mottagare = mottagare;
     this.nu = 0; this.n = -1; this.nr = 0; this.tider = new Map(); this.logg = []; this.utkorg = []; this.drag = []; this.anslutna = new Set(); this.borta = false; this.stack = ''; this.vidTid = null;
-    const s = huvud.start, datum0 = s.slag === 'lage' ? s.d.andrad : DATUM, lager = new v.Minneslager();
+    const s = huvud.start, datum0 = huvud.datum ?? (s.slag === 'lage' ? s.d.andrad : DATUM), lager = new v.Minneslager();
     const klocka = { nu: () => this.nu, om: (ms, f) => { const id = this.nr++; this.tider.set(id, { nar: this.nu + ms, ms, f }); this.vidTid?.(); const bort = () => { this.tider.delete(id); }; bort.klocka = id; return bort; } };
-    const val = { klocka, tider: { ...v.TIDER, ...huvud.tider }, granser: { ...v.GRANSER, ...huvud.granser }, logg: t => { if (!t.startsWith('Partierna sparas inte')) this.logg.push(t); }, lager, datum: () => datum0 + this.nu, nyckel: () => s.nyckel };
+    const val = { klocka, tider: huvud.tider, granser: huvud.granser, logg: t => { if (!t.startsWith('Partierna sparas inte')) this.logg.push(t); }, lager, datum: () => datum0 + this.nu, nyckel: () => s.nyckel };
     const utgang = { ut: (p, m) => { this.utkorg.push([p, JSON.stringify(m)]); this.mottagare?.ut(p, m); }, klar: () => { this.borta = true; this.mottagare?.klar(); } };
-    this.resultat = this.matt({ t: 'start' }, () => {
-      this.parti = s.slag === 'skapa' ? v.nyFabrik(val).skapa({ ...kopia(s.start), ...utgang }) : new v.Partimotor({ ...val, ko: new v.Tankeko(klocka) }, utgang, kopia(s.d), false);
-    }, true);
-    // servern skriver bara felets text i loggen. Här vill vi veta var det kom
-    const p = this.parti, steg = p.steg; p.steg = f => { try { steg.call(p, f); } catch (e) { this.stack = e.stack; throw e; } };
+    // ett parti ur ett läge. med: vilka som var anslutna, när loggen började mitt i
+    this.ur = (d, med) => {
+      this.tider.clear(); this.anslutna.clear(); this.parti = new v.Partimotor({ ...val, ko: new v.Tankeko(klocka) }, utgang, kopia(d), false); if (!med) return; const p = this.parti;
+      med.ansluten.forEach((x, q) => { p.ansluten[q] = x; p.borta[q] = med.borta[q]; if (x) this.anslutna.add(q); }); p.visa();
+    };
+    this.resultat = this.matt({ t: 'start' }, () => { if (s.slag === 'skapa') this.parti = v.nyFabrik(val).skapa({ ...kopia(s.start), ...utgang }); else this.ur(s.d, s.med); }, true); this.spara();
   }
+  /** servern skriver bara felets text i loggen. Här vill vi veta var det kom */
+  spara() { const p = this.parti, steg = p.steg; p.steg = f => { try { steg.call(p, f); } catch (e) { this.stack = e.stack; throw e; } }; }
   get d() { return this.parti.d; }
 
   matt(e, gor, kasta = false) {
@@ -56,6 +60,7 @@ export class Band {
     // skickas något mellan två steg har någon rört partiet förbi bandet. Det läggs på nästa
     const r = { n: this.n, e, nu: this.nu, delar: D, klockor: klockorna(this.parti), borta: this.borta, ut, slump: this.drag, logg: this.logg, fel: fel || this.stack };
     r.utsumma = sha(JSON.stringify(ut), 8); r.summa = sha(JSON.stringify([D, r.utsumma, r.slump, r.klockor, felrad(r.fel)]), 16);
+    if (this.huvud.logg) r.kontroll = kontrollsumma(JSON.stringify({ ...this.d, marschtid: false }), this.d.platser);
     return this.resultat = r;
   }
 
@@ -73,6 +78,15 @@ export class Band {
           if (id === undefined) { saknas = `klockan ${e.namn ?? 'för datorns tänkande'} gick ut på bandet men finns inte här`; break; }
           const { f } = this.tider.get(id); this.tider.delete(id); f(); break;
         }
+        // ur serverns händelselogg: klockorna har namn, och datorns tänkande är ett eget steg
+        case 'klocka': {
+          const ur = [p.ur, p.liv].find(u => u.tider.has(e.k)); if (!ur) { if (e.k.startsWith('spara')) p.spara(); else saknas = `klockan ${e.k} går inte här`; break; }
+          const t = ur.tider.get(e.k); t.avbryt?.(); ur.tider.delete(e.k); t.f(); break;
+        }
+        case 'plan': if (!p.avbrytPlan) { saknas = 'datorn hade inget att tänka på här'; break; } p.avbrytPlan(); p.planera(); break;
+        // ett meddelande som servern avvisade. Loggen har bara sorten, så det blir ett som alltid avvisas: fel tur
+        case 'nej': p.ta(e.p, { t: e.m, tur: 0, nr: 0, o: 'stopp', a: 1, pa: true, i: 0, runda: 0, ord: {}, h: 0, typ: 'kista', val: 'guld' }); break;
+        case 'omstart': this.ur(e.d, e.med); this.spara(); break;
         // datorn ger orderna åt en människa, när verktyget spelar fram ett läge
         case 'dator': this.v.planeraDator(p.d.l, e.p); break;
         // läget ändrades förbi bandet, till exempel av en uppställning i bildverktyget. gor: servern hade också hunnit reagera
@@ -99,13 +113,14 @@ export function beskriv(e) {
   switch (e.t) {
     case 'start': return 'partiet börjar'; case 'anslut': return `spelare ${e.p} ansluter`; case 'bruten': return `spelare ${e.p} tappar förbindelsen`;
     case 'tid': return e.namn ? `klockan ${e.namn} på ${+(e.ms / 1000).toFixed(1)} s går ut` : 'datorn tänker'; case 'dator': return `datorn ger order åt spelare ${e.p}`; case 'ingrepp': return 'läget ändrat av verktyget'; case 'stang': return 'servern stänger'; case 'kasta': return 'partiet kastas';
+    case 'klocka': return `klockan ${e.k} går ut`; case 'plan': return 'datorn tänker'; case 'nej': return `spelare ${e.p}: ${e.m} avvisas`; case 'omstart': return e.orsak === 'lucka' ? 'loggen börjar igen efter ett hål' : `${e.stangd ? 'servern startar igen' : 'servern startar igen efter att ha dött'}${e.hal ? ', efter ett hål i loggen' : ''}`;
     case 'ta': { const { t, o, nr, tur, ...mer } = m; return `spelare ${e.p}: ${t === 'o' ? `order ${o}` : t} ${JSON.stringify(mer)}`; }
     default: return e.t;
   }
 }
 
 const nya = (forra, nu) => Object.fromEntries(andrade(forra, nu).map(k => [k, nu[k] ?? null]));
-/** Steget då servern stängde eller partiet togs bort. Efter det svarar partiet aldrig mer */
+/** Steget då servern stängde eller partiet togs bort. Efter det svarar partiet inte, om inte nästa steg är att servern startade om */
 export const avslutar = s => s.e.t === 'stang' || !!s.borta;
 /** Raderna i filen för ett steg. Bara de summor och klockor som har ändrats skrivs */
 const fore = (n, nu, e) => `${JSON.stringify({ n, nu, e })}\n`;
@@ -115,7 +130,7 @@ export class Levande {
   /** fil: hit skrivs bandet. klocka: {nu, om}, annars datorns. steg: händelser som ska köras först, ur ett annat band */
   constructor(v, huvud, { fil = null, mottagare = null } = {}) {
     this.v = v; this.fil = fil; this.steg = []; this.ko = []; this.kors = false; this.vack = null; this.gar = false; this.lyssnare = new Set();
-    this.huvud = { felsok: BANDFORMAT, gjord: new Date().toISOString(), version: { text: v.text, kod: v.kod, ver: v.Engine.VER, protokoll: v.PROTOKOLL, tider: v.TIDER, granser: v.GRANSER }, ...huvud };
+    this.huvud = { felsok: BANDFORMAT, gjord: new Date().toISOString(), version: { text: v.text, kod: v.kod, ver: v.Engine.VER, protokoll: v.PROTOKOLL, tider: v.TIDER, granser: v.GRANSER }, ...huvud, tider: { ...v.TIDER, ...huvud.tider }, granser: { ...v.GRANSER, ...huvud.granser } };
     if (fil) { writeFileSync(fil, `${JSON.stringify(this.huvud)}\n`, { mode: 0o600 }); this.skriv(fore(0, 0, { t: 'start' })); }
     this.band = new Band(v, this.huvud, mottagare); this.klart({ t: 'start' }, 0, this.band.resultat);
     this.band.vidTid = () => { if (this.gar && !this.kors) this.stall(); };
@@ -189,14 +204,22 @@ export function lasBand(fil) {
 }
 /** vad som skiljer mellan steget på bandet och samma steg nu. null om inget */
 export function skiljer(s, r) {
-  if (!s || s.ofullstandigt || s.summa === r.summa) return null;
-  const fore = felrad(s.fel), nu = felrad(r.fel);
+  if (!s || s.ofullstandigt) return null;
+  const fore = s.logg ? s.fel : felrad(s.fel), nu = felrad(r.fel);
+  if (s.logg) {
+    // serverns logg har bara en summa på läget, och bara när det sparades. Felen ska också vara desamma. Servern skrev bara felets text, utan sorten före
+    const sammaFel = fore ? !!nu && (fore === 'fel' || nu.endsWith(fore)) : !nu, server = !sammaFel ? (!fore ? 'servern fick inget fel här' : `servern fick ett ${nu ? 'annat ' : ''}fel här: ${fore}`) : s.kontroll && s.kontroll !== r.kontroll ? 'kontrollsumman är en annan än serverns' : '';
+    return server ? { lage: [], klockor: [], fel: r.fel, felet: sammaFel ? null : { fore, nu }, ut: false, slump: null, server } : null;
+  }
+  if (s.summa === r.summa) return null;
   return { lage: andrade(s.delar, r.delar), klockor: andrade(s.klockor, r.klockor).map(k => [k, s.klockor[k], r.klockor[k]]), fel: r.fel, felet: fore === nu ? null : { fore, nu }, ut: s.utsumma !== r.utsumma, utslag: s.utslag, slump: JSON.stringify(s.slump) !== JSON.stringify(r.slump) ? { fore: s.slump, nu: r.slump } : null };
 }
+/** skiljer steg för steg, som också minns när serverns kontrollsumma senast stämde: sedan */
+export function foljare() { let sedan; return (s, r) => { const x = skiljer(s, r); if (x?.server) x.sedan = sedan; else if (s?.kontroll) sedan = s.n; return x; }; }
 /** Spelar upp stegen. vid(r, s) efter varje steg, svarar den sant slutar uppspelningen. Svarar med bandet där det står och första skillnaden */
 export function spela(v, { huvud, steg }, { till = Infinity, vid = () => false, foreSteg = () => {} } = {}) {
-  foreSteg(steg[0]); const b = new Band(v, huvud); let forsta = null;
-  const kolla = r => { const s = steg[r.n], x = skiljer(s, r); if (x && !forsta) forsta = { n: r.n, e: s.e, ...x }; return vid(r, s, b); };
+  foreSteg(steg[0]); const b = new Band(v, huvud); let forsta = null; const folj = foljare();
+  const kolla = r => { const s = steg[r.n], x = folj(s, r); if (x && !forsta) forsta = { n: r.n, e: s.e, ...x }; return vid(r, s, b); };
   if (kolla(b.resultat)) return { band: b, forsta };
   for (const s of steg.slice(1)) { if (!s || s.n > till) break; foreSteg(s); if (kolla(b.kor(s.e, s.nu))) break; }
   return { band: b, forsta };

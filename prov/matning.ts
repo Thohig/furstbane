@@ -2,6 +2,7 @@
 //   nice -n 10 node prov/matning.ts <fall>     fallen står längst ned. SEK=60 avbryter efter så lång tid
 // Tre processer: servern med mätare, robotarna, och den här, som bara mäter svarstiden med en egen förbindelse i ett väntrum.
 // HEAP=160 ger servern så många MB i --max-old-space-size.
+// HANDELSER=0 kör servern utan händelseloggen, för att se vad den kostar.
 // BROMS=50 släpper fram servern halva tiden (50 ms av 100), ungefär som CPUQuota=50% när den är som strängast.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -102,6 +103,7 @@ function skriv(namn: string, x: Rapport, r: any, rtt: number[]): void {
     console.log(`    ${k.padEnd(18)} ${String(l.length).padStart(6)} st  cpu ${f(summa(c), 0).padStart(6)} ms, snitt ${f(summa(c) / l.length, 2)}, 99 % ${f(del(c, .99))}, högst ${f(max(c))}; vägg högst ${f(max(w))}`);
   }
   if (x.byte.length) console.log(`  filen: median ${f(del(x.byte, .5) / 1000, 0)} kB, högst ${f(max(x.byte) / 1000, 0)} kB; ${f(summa(x.byte) / 1e6 / Math.max(1, x.turer), 2)} MB skrivet per parti och tur`);
+  if (x.loggbyte) console.log(`  händelseloggen: ${f(x.loggbyte / 1e6, 2)} MB, ${f(x.loggbyte / 1000 / Math.max(1, x.turer), 2)} kB per parti och tur`);
   if (r) console.log(`  till spelarna: ${f(r.byteIn / 1e6)} MB, ${f(r.byteIn / 1000 / Math.max(1, x.turer), 0)} kB per parti och tur`);
   console.log(`  minne: rss högst ${MB(x.rss)}, heap högst ${MB(x.heap)}${x.heapStadad === null ? '' : `, heap efter städning ${MB(x.heapStadad)}`}`);
 }

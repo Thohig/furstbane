@@ -36,7 +36,7 @@ function ga(n) { $('folj').checked = false; return visa(n).catch(e => larm(e.mes
 async function hamta() {
   const {filer} = await fraga('lista'), sel = $('band'); if (sel.children.length !== filer.length) { const v = sel.value; sel.replaceChildren(...filer.map((f, k) => new Option(f, k))); sel.value = v || filer.length - 1; }
   if (sel.value !== band) { band = sel.value; L = []; nu = -1; $('rader').replaceChildren(); }
-  const x = await fraga('rader', {b:band, fran:L.length}); larm([x.tomt, x.oklart, x.forsta && 'Uppspelningen skiljer sig: ' + x.forsta].filter(Boolean).join('\n'));
+  const x = await fraga('rader', {b:band, fran:L.length}); larm([x.tomt, x.anm, x.oklart, x.forsta && 'Uppspelningen skiljer sig: ' + x.forsta].filter(Boolean).join('\n'));
   if (x.manniskor && $('spelare').children.length !== x.manniskor.length) $('spelare').replaceChildren(...x.manniskor.map(p => new Option(p, p)));
   for (const r of x.rader) { L.push(r); const li = document.createElement('li'), b = document.createElement('button'); b.textContent = `${r.n}  t${r.tur} ${r.fas}${r.runda ? ' r' + r.runda : ''}  ${r.text}`; b.title = r.text + '\nkontrollsumma ' + r.summa; if (r.fel || !r.stammer) b.className = 'fel'; b.onclick = () => ga(r.n); li.append(b); $('rader').append(li); }
   if (nu < 0 || x.rader.length && $('folj').checked) await visa(L.length - 1);

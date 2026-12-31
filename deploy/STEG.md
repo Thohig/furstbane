@@ -199,7 +199,7 @@ Den gör en användare som bara får lägga ut Furstbane, och lägger in filerna
 | `/usr/local/lib/furstbane/` | provstarten och utläggningsanvändarens nyckelfil |
 | `/etc/sudoers.d/furstbane-deploy` | den användaren får starta bytet, inget annat |
 | `/opt/furstbane/` | versionerna, högst fyra, och läget i filen `lage` |
-| `/var/lib/furstbane/` | partierna: högst 200 filer och 60 MB med flera människor, och 200 filer och 40 MB mot datorn |
+| `/var/lib/furstbane/` | partierna: högst 200 filer och 60 MB med flera människor, och 200 filer och 40 MB mot datorn. Vid sidan av dem händelseloggarna, högst 40 MB, se [Händelseloggen](#händelseloggen) |
 
 ## 6. Koden, flödena och hemligheterna (JA)
 
@@ -347,6 +347,28 @@ Mätt med robotar på ägarens dator, med samma minnesgräns som servern (`prov/
 Många starter på en gång: tio adresser som startade och kastade 190 partier efter varandra fick en order i ett parti med två människor att vänta högst 0,14 s. När 60 spelare tryckte på samma gång började det sista partiet efter ungefär 2 s.
 
 `ensamma` i hälsan är antalet pågående partier mot datorn. Titta på det och på minnet första kvällen.
+
+## Händelseloggen
+
+Servern skriver en logg per parti, `<partiet>.handelser` bredvid partiets fil, så att ett fel i ett riktigt parti går att spela upp i efterhand. Den följer med i en vanlig utläggning av servern. **Inget i `deploy/` är ändrat, så steg 5 behöver inte göras om,** och inga nya rättigheter behövs på servern.
+
+- **Innehåll:** partinyckeln och allt som är dolt för spelarna, men inget om personerna. Rättigheterna är desamma som för partiets fil: bara tjänstens användare och root. Den går inte att nå genom webben och hamnar inte i systemets logg.
+- **Tak** (`delat/tal.ts`): 512 kB per parti och 40 MB i allt. Blir det fullt tas de äldsta avslutade bort, sedan de som har vilat längst. Mappen kan alltså bli högst ungefär 140 MB, och `furstbane-byt` vill ha plats för en kopia av partierna räknat på hela mappen.
+- **Gallring:** loggen försvinner med partiets fil. Är partiet slut, eller gick filen inte att läsa vid starten, ligger den kvar, men aldrig längre än 7 dygn.
+- **Går den inte att skriva** spelas partierna vidare. Då står det `Händelseloggen gick inte att skriva` i systemets logg, högst en gång i timmen. Är disken så full att ett parti inte går att spara tar servern bort loggar för att ge plats.
+- **Kostnad,** mätt på ägarens dator med 40 partier med flera människor och 60 mot datorn, med serverns minnesgräns, medan datorn var upptagen med annat: ungefär 3 % av serverns egen processortid, 0,1 ms per händelse och 1,3 kB per parti och tur. Minnet var lika med och utan. Partiernas filer skriver ungefär 0,47 MB per parti och tur, så skrivningarna märks inte.
+
+**Hämta ett parti,** på den egna datorn. Det kräver att ägarens vanliga ssh kommer in som root, eftersom mappen är stängd för alla andra. Utläggningens nyckel duger inte och ska inte få göra det. Inget läggs på servern och inget där ändras:
+
+```
+export FURSTBANE_SSH=<det du skriver efter ssh>
+node verktyg/felsok.mjs partier
+node verktyg/felsok.mjs hamta <parti>
+```
+
+Filerna hamnar i `ut/felsok/partier/`, som git inte tar med. Fortsättningen står i `verktyg/felsok/LAS-MIG.md`. Prova det en gång efter utläggningen: hämtningen är bara provad mot ett låtsat ssh.
+
+**Går servern tillbaka till en version utan loggen** startar den som vanligt och rör inte loggarna. Den tar inte heller bort dem. Är det för gott: `rm /var/lib/furstbane/*.handelser` som root. Läggs den nya ut igen fortsätter loggen med en ny del, och de gamla gallras.
 
 ## Provat och inte provat
 

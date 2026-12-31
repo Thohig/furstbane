@@ -6,14 +6,15 @@
 
 Det kräver Node 22.18 eller nyare, som resten av verktygen, och git när en äldre version ska provas.
 
-## De fyra sakerna
+## Kommandona
 
 | Kommando | Vad |
 | --- | --- |
 | `node verktyg/felsok.mjs --tur 12 --rike skogsriket` | ett nytt parti som datorn har spelat fram till tur 12. Därifrån spelar du. `--strid` stannar i en strid som du styr |
 | `node verktyg/felsok.mjs --skarm strid-mal --storlek 844x390` | en av bildverktygets skärmar, i din webbläsare. `skarmar` skriver ut namnen |
-| `node verktyg/felsok.mjs oppna <fil>` | ett sparat parti: ett band, serverns fil eller ett gammalt parti ur webbläsaren |
-| `node verktyg/felsok.mjs kolla\|visa\|insyn <band>` | spelar upp bandet: är det lika, vad stod det i ett steg, och en sida att stega i |
+| `node verktyg/felsok.mjs oppna <fil>` | ett sparat parti: ett band, serverns logg eller fil, eller ett gammalt parti ur webbläsaren |
+| `node verktyg/felsok.mjs kolla\|visa\|insyn <band eller logg>` | spelar upp det: är det lika, vad stod det i ett steg, och en sida att stega i |
+| `node verktyg/felsok.mjs partier`, `hamta <parti>` | partierna på den riktiga servern, och ett av dem till den egna datorn. Se exempel 4 |
 
 Kommandot skriver ut en adress per människa och en till **insynen**. Med `--oppna` öppnas spelets sidor direkt. Varje människa har en egen port och därför ett eget minne i webbläsaren, så två spelare går att ha i två flikar. Ctrl-c avslutar allt. Banden ligger i `ut/felsok/`, som git inte tar med.
 
@@ -65,6 +66,19 @@ Ingen kommer vidare.
 2. Med ett band: `node verktyg/felsok.mjs kolla <band>`. Räknar servern i all oändlighet står det `HÄNGER SIG: steg 41 (…)`, eftersom varje steg skrivs ner innan det körs. Ett fel som servern fångade står med sin rad i koden, även om servern själv bara skrev felets text i loggen och gick tillbaka till det sparade.
 3. `visa <band> --steg 41` skriver ut läget dit, `--steg 40` läget före. `--handelse fel` hittar första felet.
 
+## Exempel 4: ett fel i ett riktigt parti
+
+Någon berättar att det gick fel i ett parti på servern. Servern skriver en logg per parti, så det går att spela upp, också några dagar efteråt.
+
+1. `export FURSTBANE_SSH=<det du skriver efter ssh>`, som root på servern. Namnet skrivs aldrig ut och sparas inte. `--vard=<namn>` gör samma sak för ett kommando.
+2. `node verktyg/felsok.mjs partier` visar partierna med tur, antal människor, version och senaste händelse. Inget dolt visas.
+3. `node verktyg/felsok.mjs hamta <parti>` lägger loggen och filen i en ny mapp i `ut/felsok/partier/`, som git inte tar med. Inget på servern ändras.
+4. `node verktyg/felsok.mjs kolla <loggen>` spelar upp partiet och jämför med serverns kontrollsummor. Stämmer allt är det du ser det som hände. Står det att versionen är en annan: lägg till `--version=<commit>`, som skrivs ut om den hittas bland de senaste commiterna.
+5. Leta med `insyn <loggen>`, eller gå dit med `oppna <loggen> --tur 9` och spela vidare. Strider hittas med `--tur 9 --runda 1`. Det du gör hamnar på ett nytt band.
+6. Rätta koden och kör `kolla <loggen> --version=<serverns commit> --mot=<den rättade mappen>`. Då pekas exakt första steget ut där de två blir olika.
+
+Loggen innehåller partinyckeln och allt dolt. Titta aldrig i ett pågående parti som du själv spelar, och ta bort filerna när felet är hittat.
+
 ## Uppspelningen
 
 Servern ändrar ett parti bara när någon ansluter, skickar något eller försvinner, eller när en tid går ut. All slump kommer ur partinyckeln. Bandet har därför starten med nyckeln, och sedan varje händelse med sin tid. När de körs igen med klockan stilla under varje steg blir allt likadant.
@@ -84,36 +98,41 @@ Efter varje steg räknas en kontrollsumma på hela läget, på det som skickades
 
 **Ett band** öppnas där du säger, med `--steg`, `--tur`, `--runda` eller `--handelse`, annars vid slutet. Slutade bandet med ctrl-c, eller med att partiet togs bort, öppnas det i steget före. Det du gör sedan spelas in på ett nytt band, som har allt från början.
 
-**Serverns fil** (`<partiet>.json` i serverns datamapp) har allt som behövs för att fortsätta partiet på exakt samma sätt: samma order ger samma slump. Människornas inloggning byts, så att din webbläsare kommer in. Filen innehåller partinyckeln och alla hemligheter i partiet. Titta aldrig i ett pågående parti som du själv spelar, och lägg aldrig filen i git. Verktyget hämtar inget från servern.
+**Serverns fil** (`<partiet>.json` i serverns datamapp) har allt som behövs för att fortsätta partiet på exakt samma sätt: samma order ger samma slump. Människornas inloggning byts, så att din webbläsare kommer in. Filen innehåller partinyckeln och alla hemligheter i partiet. Titta aldrig i ett pågående parti som du själv spelar, och lägg aldrig filen i git. Den räcker inte bakåt i tiden: det gör loggen.
+
+**Serverns logg** (`<partiet>.handelser`, bredvid filen) har allt som hände, se nedan. Den öppnas som ett band. Slutar den med att servern stängdes öppnas den i steget före. Har servern startat om däremellan går partiet vidare förbi det, men i själva steget då den stängde går det inte att spela.
 
 **Ett parti ur webbläsaren** är texten under `baner-relik-5` i webbläsarens minne, från det gamla ensamspelet. Kopiera den till en fil i webbläsarens konsol med `copy(localStorage['baner-relik-5'])`. Det öppnas i sidan som förut och spelas då inte in. Med `--server` blir det ett parti på servern vid samma tur, med band och insyn. Då är kartan, arméerna och guldet desamma men slumpen en annan, eftersom ensamspelet drog den på ett annat sätt.
 
 Är filen från en annan version av reglerna säger verktyget det. Välj versionen med `--version`.
 
-## Räcker serverns filer för att återskapa en hel tur?
+## Serverns logg
 
-Nej, inte bakåt. Filen har läget nu (`l.S`), läget när turen började (`l.bas`) och nyckeln.
+Partiets fil har bara läget nu, läget när turen började och nyckeln, och skrivs över hela tiden. Loggen har det som ledde dit. Den skrivs av `server/handelser.ts`, en rad per händelse, och ändras aldrig efteråt:
 
-| Filen sparades | Går att återskapa exakt | Saknas |
-| --- | --- | --- |
-| i orderfasen | marschen och resten av turen, från de order som var givna | det som gavs efter att filen sparades (upp till någon sekund), och ordningen de gavs i |
-| i stridsfasen | det som är kvar, om orderna för det är kända. Datorns egna order, ur `l.bas` | människornas order före marschen, som bara syns som det marschen blev, och order och magi i rundorna som redan är spelade |
-| efter turen | ingenting av den förra turen | allt om den |
+- **Början på en del:** hur partiet skapades, med nyckeln, eller hela läget om servern har startat om. Serverns version står här. Partier som var igång när loggen infördes börjar med läget då.
+- **Varje händelse:** ett godtaget meddelande, någon som ansluter eller försvinner, en klocka som går ut, datorns tänkande, eller att servern stängs. Bara platsens nummer står där.
+- **Kontrollsumman** varje gång partiet sparades i steget, alltså minst en gång per tur.
 
-Filen skrivs dessutom över varje gång, så ett parti som gick fel för två turer sedan har inga spår av det.
+Avvisade meddelanden räknas bara (`nej`). Loggen har aldrig adress, inloggning, namn eller något om webbläsaren. Därför får spelarna nya namn i uppspelningen.
 
-Det som skulle behövas är en logg per parti på servern, en rad per händelse, som läggs till och aldrig skrivs om:
+**En del per version.** Verktyget slår ihop delar som samma version skrev och spelar upp dem i ett svep, med omstarterna som egna steg. Har servern bytt version blir det flera, och `kolla` skriver ut dem alla. Den som hör till koden här väljs, annars den sista. Välj en annan med `--del=<n>` och dess version med `--version`.
 
-- starten: hur partiet skapades, nyckeln, och vilken version av servern. Startas servern om: en rad om det, med versionen
-- varje meddelande som servern godtog, med spelare och tid
-- när någon ansluter eller försvinner, och när en klocka går ut
-- helst kontrollsumman en gång per tur, så att loggen går att lita på
+**Hål.** Loggen skrivs ungefär en gång i sekunden. Dör servern saknas den sista sekunden, och nästa del börjar med läget ur partiets fil. Delarna runt om går att spela, och `kolla`, `visa` och insynen säger efter vilket steg hålet är och mellan vilka turer:
 
-Resten räknas fram. Mätt på femton hela partier som datorn spelade blir händelserna 5 till 15 kB per parti. En människa ger fler order än datorn, som ger alla på en gång, så det verkliga är större och inte mätt. Partiets fil är ungefär 50 kB. Loggen skulle behöva samma skydd och samma gallring som filen, eftersom nyckeln avslöjar allt. **Det här är inte byggt.** Det är en ändring av servern och ägarens beslut.
+- en omstart där den nya delen inte börjar med det som loggen senast såg sparas: servern dog innan sista sekunden var skriven, eller så körde en äldre server utan logg emellan
+- disken var full, filen trasig, taket nått eller sista raden halv
+- partiets fil bredvid har något som loggen saknar: loggen slutade skrivas före partiet
+
+Då svarar `kolla` `LIKA, MEN LOGGEN HAR 1 HÅL`, fortfarande med kod 0: stegen som finns är lika. **Det som hände efter sista raden syns bara om partiets fil ligger bredvid,** så hämta alltid båda. Går den sista delens början inte att läsa spelas den sista hela delen upp i stället.
+
+**Vad jämförelsen kan se.** Bara steg med kontrollsumma jämförs, så `kolla` säger mellan vilka steg skillnaden kom. Med `--mot` körs två versioner sida vid sida, och då blir det exakt ett steg. Det som skickades till spelarna räknas fram men har inget facit. Ett fel som servern fångade står på raden, och uppspelningen ska få ett fel med samma text. Därför stannar `kolla` vid den första skillnaden i en logg, och `--fran` efter det sista steget med kontrollsumma nekas. Loggen har inte serverns tider och gränser, så ändringar i dem sägs inte.
+
+Ett kort parti med två människor blir ungefär 30 kB. Taken och gallringen står i `deploy/STEG.md`.
 
 ## Fusk går inte
 
-Inget av det här finns i den utlagda sidan eller i serverns paket, inte ens avstängt. `spel/`, `server/`, `delat/` och `motor/` är inte ändrade och känner inte till verktyget. Serverns adress, inloggningen och det som trycker sig fram till en skärm läggs in i svaret från verktygets egen lilla webbserver, aldrig i filerna.
+Inget av det här finns i den utlagda sidan eller i serverns paket, inte ens avstängt. `spel/`, `server/`, `delat/` och `motor/` känner inte till verktyget. Servern skriver loggen men kan inte läsa den, och inget i den går att nå genom webben. Serverns adress, inloggningen och det som trycker sig fram till en skärm läggs in i svaret från verktygets egen lilla webbserver, aldrig i filerna.
 
 - `deploy/utan-felsok.sh` faller om en fil i sidan eller paketet heter eller nämner verktyget. Varje fil här har märket `FELSOKNINGSLAGET` överst, så att den känns igen även under ett annat namn, och `deploy/testa-sida.sh` provar det för varje fil. En ny fil måste ha det. Den som medvetet tar bort märket och skriver om koden stoppas inte av det här. Kontrollen körs av `deploy/testa-sida.sh` och `deploy/testa-paket.sh`.
 - Allt lyssnar bara på 127.0.0.1, på lediga portar, och bara så länge kommandot körs.
@@ -129,9 +148,11 @@ Kalla därför aldrig något i spelet för verktygets namn: då faller proven.
 | `version.mjs` | hämtar server, motor och sida ur mappen, en annan mapp eller en commit |
 | `band.mjs` | inspelningen, uppspelningen och kontrollsummorna |
 | `klockor.mjs` | partiets klockor, och tider som versionen har ändrat |
+| `logg.mjs` | serverns logg som ett band |
+| `hamta.mjs`, `fjarrlasning.mjs` | listan och hämtningen genom ssh. Den andra filen är det som körs på servern, och den läser bara |
 | `lage.mjs` | framspelningen, filerna som går att öppna, och vad partiet väntar på |
 | `insyn.mjs`, `insyn.html` | läget som text, spelarens vy och skillnaden |
 | `webb.mjs` | spelets sida med adressen insatt, och insynens |
 | `skarm.mjs`, `omslag.mjs` | vägen till bildverktygets skärmar, och inspelningen av deras uppställningar |
 
-Proven: `prov/verktyg/felsok.prov.mjs` och `prov/webb/felsok.py`, eller `node prova.mjs verktyg-felsok webb-felsok`.
+Proven: `prov/verktyg/felsok.prov.mjs`, `handelser.prov.mjs`, `handelser-parti.prov.mjs` och `prov/webb/felsok.py`, eller `node prova.mjs verktyg-felsok verktyg-handelser webb-felsok`.

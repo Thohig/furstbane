@@ -63,7 +63,7 @@ test('hela partier med 2, 3 och 4 furstar över nätet, med omstart mitt i en st
     await Promise.all(bord.map(b => b.anslut()));
     await tills('slut', () => bord.every(b => b.slut()), 240_000);
     for (const b of bord) { const [x, y] = b.robotar; assert.deepEqual(x.slut!.S, y.slut!.S); assert(x.slut!.S.win); assert.equal(x.slut!.S.players.length, b.antal); }
-    assert.deepEqual([readdirSync(mapp).sort(), (await halsa()).partier], [bord.map(b => `${b.id}.json`).sort(), 0]);
+    assert.deepEqual([readdirSync(mapp).filter(f => f.endsWith('.json')).sort(), (await halsa()).partier], [bord.map(b => `${b.id}.json`).sort(), 0]);
     assert.equal(await server.stang(), 0); assert(!logg.some(x => /fel/i.test(x)), logg.join(''));
     for (const b of bord) {
       const summa = (vad: string) => b.robotar.map(r => r.antal[vad] ?? 0).join('+'), { S } = b.robotar[0].slut!;

@@ -198,7 +198,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const env = process.env, fil = new URL(env.FURSTBANE_PARTI ?? `./parti${SLUT}`, import.meta.url).href;
   // parti.ts får sin klocka och sin mapp här. En fil för prov kan ha en färdig fabrik i stället
   const modul = await import(fil) as { nyFabrik?(u: Fabriksval): Partifabrik; fabrik?: Partifabrik };
-  const fabrik = modul.fabrik ?? modul.nyFabrik!({ klocka: nyKlocka(skrivLogg), tider: TIDER, granser: GRANSER, logg: skrivLogg, mapp: env.FURSTBANE_DATA });
+  const fabrik = modul.fabrik ?? modul.nyFabrik!({ klocka: nyKlocka(skrivLogg), tider: TIDER, granser: GRANSER, logg: skrivLogg, mapp: env.FURSTBANE_DATA, handelser: { kod: version() } });
   // före starta, som läser in de sparade partierna. En fil för prov kan ha ett eget VER
   const fp = felPar(env.FURSTBANE_PARTI ? null : fabrik.ver);
   if (fp) { skrivLogg(`FEL: servern och klienten hör inte ihop: ${fp}. Servern startar inte.`); process.exit(1); }

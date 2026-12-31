@@ -27,7 +27,7 @@ export class Provspelare extends Provklient {
   /** sorterna som har kommit sedan sist */
   nya(): string { const t = this.alla.map(m => m.t).join(' '); this.alla = []; return t; }
 }
-export interface Bordval { k?: number; robotar?: Robotval; mapp?: string; lager?: Lager; granser?: Partial<Granser>; andra?(S: Parti, E: typeof Engine): void; id?: string; langd?: Langd }
+export interface Bordval { k?: number; robotar?: Robotval; mapp?: string; /** serverns version i händelseloggen, som skrivs i mappen */ kod?: string; lager?: Lager; granser?: Partial<Granser>; andra?(S: Parti, E: typeof Engine): void; id?: string; langd?: Langd }
 
 export class Bord {
   klocka = new Provklocka();
@@ -67,7 +67,7 @@ export class Bord {
   sparat(): string { return this.lagret().las(this.id)!; }
   private nyFabrik() {
     const klocka = this.klocka;
-    return nyFabrik({ klocka, tider: TIDER, granser: { ...GRANSER, ...this.val.granser }, logg: t => { this.logg.push(t); if (t.includes('gick inte att skicka')) this.fel ??= t; }, lager: this.lager, mapp: this.val.mapp, nyckel: () => nyckel(this.val.k ?? 1), datum: () => this.datum + klocka.nu() });
+    return nyFabrik({ klocka, tider: TIDER, granser: { ...GRANSER, ...this.val.granser }, logg: t => { this.logg.push(t); if (t.includes('gick inte att skicka')) this.fel ??= t; }, lager: this.lager, mapp: this.val.mapp, handelser: this.val.kod === undefined ? undefined : { kod: this.val.kod }, nyckel: () => nyckel(this.val.k ?? 1), datum: () => this.datum + klocka.nu() });
   }
   private utgang(): Utgang {
     return {

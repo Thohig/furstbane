@@ -2,6 +2,7 @@
 // Ett parti i önskat läge: nytt och framspelat av datorn, serverns sparade fil, ett gammalt parti ur webbläsaren eller ett band.
 import { existsSync, readFileSync } from 'node:fs';
 import { avslutar, Band, Levande, beskriv, kopia, lasBand } from './band.mjs';
+import { arLogg, lasLogg } from './logg.mjs';
 import { sha } from './version.mjs';
 
 export const RIKEN = ['kungariket', 'bergariket', 'dodsriket', 'skogsriket'];
@@ -63,10 +64,10 @@ export function stopp({ steg, tur, runda, handelse }) {
 /** händelsen är ett ord ur stegets beskrivning, sorten på ett meddelande som skickades, eller fel */
 export const passar = (r, ord) => (ord === 'fel' ? !!r.fel : beskriv(r.e).includes(ord) || (r.ut ?? []).some(([, t]) => t.startsWith(`{"t":"${ord}"`)));
 
-/** Vad är det för fil? Svarar {slag: 'band' | 'server' | 'webblasare', x} */
+/** Vad är det för fil? Svarar {slag: 'band' | 'logg' | 'server' | 'webblasare', x} */
 export function lasFil(fil) {
   if (!existsSync(fil)) throw new Error(`filen finns inte: ${fil}`);
-  const text = readFileSync(fil, 'utf8'); if (/^\{"felsok":/.test(text)) return { slag: 'band', x: lasBand(fil) };
+  const text = readFileSync(fil, 'utf8'); if (/^\{"felsok":/.test(text)) return { slag: 'band', x: lasBand(fil) }; if (arLogg(fil, text)) return { slag: 'logg', x: lasLogg(fil) };
   let x; try { x = JSON.parse(text); if (typeof x === 'string') x = JSON.parse(x); } catch { throw new Error('filen är varken ett band eller JSON'); }
   if (x?.nyckel && x.l?.S && x.platser) return { slag: 'server', x };
   if (x?.S?.players && x.S.map) return { slag: 'webblasare', x };
@@ -94,11 +95,13 @@ export function webbHuvud(v, { S: gammal, jag = 0 }, { fro = 1, tider = v.TIDER 
   delete S.miljo; Object.assign(d, { l, attPlanera: S.players.flatMap((_, p) => (p === jag ? [] : [p])) }); d.nyckel = nyckel;
   return { fro, start: { slag: 'lage', d }, tider, granser: v.GRANSER };
 }
-/** ett band som börjar som ett annat och går vidare därifrån. Det sista steget är ofta att servern stängde, med ctrl-c. Det spelas aldrig om: då skulle partiet vara stängt */
+/** Ett band som börjar som ett annat och går vidare därifrån. Det sista steget är ofta att servern stängde, med ctrl-c. Det spelas aldrig om: då skulle partiet vara stängt.
+ *  I serverns logg kan servern ha stängt mitt i och startat igen. Då är nästa steg omstarten, och partiet går vidare */
 export function fortsatt(v, { huvud, steg: alla }, till, val) {
-  const slut = alla.findIndex(avslutar), steg = slut < 0 ? alla : alla.slice(0, slut); till ??= r => r.n === steg.filter(s => !s.ofullstandigt).at(-1).n;
-  const { felsok: _, gjord: _g, version: _v, ...h } = huvud, l = new Levande(v, h, val); let b = till(l.band.resultat, steg[0], l.band);
-  if (!b) for (const s of steg.slice(1)) { const r = l.kor(s.e, s.nu); if (r && till(r, s, l.band)) { b = true; break; } }
-  if (!b) throw new Error(`bandet når aldrig dit. Det slutar i tur ${l.band.d.l.S.turn}, steg ${l.band.n}${slut < 0 ? '' : `. I steg ${slut} avslutades partiet (${beskriv(alla[slut].e)}), och därefter går det inte att spela`}`);
+  const slut = alla.findIndex((s, k) => avslutar(s) && alla[k + 1]?.e.t !== 'omstart'), steg = slut < 0 ? alla : alla.slice(0, slut), sista = steg.findLast(s => !s.ofullstandigt); till ??= (_, s) => s === sista;
+  const { felsok: _, gjord: _g, version: _v, logg: _l, ...h } = huvud, l = new Levande(v, h, val); let vid = till(l.band.resultat, steg[0], l.band) ? steg[0] : null;
+  if (!vid) for (const s of steg.slice(1)) { const r = l.kor(s.e, s.nu); if (r && till(r, s, l.band)) { vid = s; break; } }
+  if (!vid) throw new Error(`bandet når aldrig dit. Det slutar i tur ${l.band.d.l.S.turn}, steg ${l.band.n}${slut < 0 ? '' : `. I steg ${slut} avslutades partiet (${beskriv(alla[slut].e)}), och därefter går det inte att spela`}`);
+  if (avslutar(vid)) throw new Error(`i steg ${vid.n} stängde servern, så där går det inte att spela. Den startade igen i steg ${vid.n + 1}`);
   return l;
 }

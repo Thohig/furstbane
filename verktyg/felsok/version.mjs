@@ -6,6 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { tillJs } from '../../deploy/till-js.mjs';
 
 export const ROT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const sha = (text, n = 12) => createHash('sha256').update(text).digest('hex').slice(0, n);
@@ -44,7 +45,7 @@ export async function hamta(vad) {
   const { mapp, text, commit } = mappFor(vad); if (!commit) kollaMotorn(mapp); const las = f => import(pathToFileURL(join(mapp, f)).href);
   const [parti, lage, lager, klocka, slump, rum, index, tal, vy, order, motor, protokoll] = await Promise.all(['server/parti.ts', 'server/lage.ts', 'server/lager.ts', 'server/klocka.ts', 'server/slump.ts', 'server/rum.ts', 'server/index.ts', 'delat/tal.ts', 'delat/vy.ts', 'delat/order.ts', 'delat/motor.ts', 'delat/protokoll.ts'].map(las));
   const { Miljo } = existsSync(join(mapp, 'delat/miljo.ts')) ? await las('delat/miljo.ts') : {};
-  const v = { mapp, text, Miljo, kod: kodsumma(mapp), ...parti, ...lage, ...lager, ...klocka, ...slump, ...rum, ...index, ...tal, ...vy, ...order, ...protokoll, Engine: motor.Engine, vidDrag: null };
+  const v = { mapp, text, Miljo, kod: kodsumma(mapp), koder: serverkoder(mapp), ...parti, ...lage, ...lager, ...klocka, ...slump, ...rum, ...index, ...tal, ...vy, ...order, ...protokoll, Engine: motor.Engine, vidDrag: null };
   const akta = slump.Slump.prototype.strom;
   if (!akta.felsok) {
     const ny = function (etikett) { const f = akta.call(this, etikett); return () => { ny.vid?.(etikett); return f(); }; };
@@ -52,6 +53,19 @@ export async function hamta(vad) {
   }
   const strom = slump.Slump.prototype.strom; Object.defineProperty(v, 'vidDrag', { get: () => strom.vid, set: f => { strom.vid = f; } });
   return v;
+}
+/** Numren som serverns hälsa och händelselogg skulle visa med den här koden: som paketet på servern (deploy/packa.sh), och som den körs här */
+export function serverkoder(mapp) {
+  const las = f => readFileSync(join(mapp, f), 'utf8'), motor = /^export \{ Engine \} from '([^']+)';$/m.exec(las('delat/motor.ts'))[1], filer = ['delat', 'server'].flatMap(m => readdirSync(join(mapp, m)).filter(f => f.endsWith('.ts')).sort().map(f => `${m}/${f}`));
+  const summa = l => sha([...l, las(join('delat', motor))].join(''), 10), js = filer.filter(f => !f.endsWith('.d.ts')).map(f => { const t = tillJs(las(f), f); return f === 'delat/motor.ts' ? t.replace(`from '${motor}'`, "from '../motor/engine.mjs'") : t; });
+  return [summa(js), summa(filer.map(las))];
+}
+/** Letar bakåt i git efter commiten som ger serverns nummer. Svarar med dess början, eller null */
+export function hittaCommit(kod, hogst = 40) {
+  try {
+    for (const id of execFileSync('git', ['-C', ROT, 'log', '--all', '--format=%H', `-n${hogst}`, '--', 'server', 'delat', 'motor/bygge/engine.mjs'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean)) try { if (serverkoder(mappFor(id).mapp).includes(kod)) return id.slice(0, 10); } catch { /* från före servern */ }
+  } catch { /* inget git här */ }
+  return null;
 }
 /** serverns och motorns filer, så att en inspelning vet vilken kod den gjordes med */
 function kodsumma(mapp) {
