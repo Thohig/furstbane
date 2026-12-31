@@ -52,6 +52,8 @@ const webb = [
   ...['paneler', 'fragor', 'bruten', 'lamna', 'strid', 'stad', 'regler', 'valt'].map((p, k) => w('foremal', p, [T, L, D, I][k % 4], k % 2 ? 'sv' : 'en', 30)),
   w('skylt', 'skylt', L, 'sv', 55), w('stridrad', 'rad', L, 'sv', 20, { snabb: true }), w('stridrad', 'rad', T, 'en', 20), w('stridrad', 'rad', D, 'en', 20), w('stridrad', 'rad', I, 'sv', 20),
   w('rutor', 'strid', L, 'sv', 110, { miljo: { OPPNARE: RUTOR, LUGN: '1' } }), w('rutor', 'val2', T, 'en', 110, { miljo: { OPPNARE: 'hjälp,ljud,klar+lämna,stad', LUGN: '1' } }), w('rutor', 'kista', D, 'sv', 110, { miljo: { OPPNARE: 'hjälp,ljud,klar+lämna,stad', LUGN: '1' } }), w('rutor', 'tur', I, 'en', 110, { miljo: { OPPNARE: 'hjälp,klar+lämna,stadlista,ljud,seger', LUGN: '1' } }),
+  // den målade kartan växer medan den visas, och ska bli likadan som när partiet öppnas på nytt, i alla åtta miljöerna
+  w('nymark', 'delar', D, 'sv', 70), w('nymark', 'delar', T, 'sv', 60), w('nymark', 'parti', D, 'sv', 100), w('nymark', 'ensam', T, 'en', 100), ...['firefox', 'webkit'].map(wl => w('nymark', 'delar', D, 'sv', 120, { wl })),
   // hela partier från skapat spel till slutskärm, med avbrott, omstart och krasch. Kort parti för att det ska gå på några minuter
   w('hela', 'tva', '', '', 420, { miljo: { KORT: '1' }, karnor: 3, minne: 1500 }), w('hela', 'tvadator', '', '', 300, { miljo: { TILL: '9' }, karnor: 3, minne: 1500 }), w('hela', 'tre', '', '', 300, { miljo: { TILL: '8' }, karnor: 3, minne: 1800 }),
   { ...w('jag', 'spel', '', '', 90), namn: 'webb-jag-dator', kor: ['python', 'prov/webb/jag.py', 'spel', 'dator', 'sv'], sek: 200, kvitto: /RÄTT SPELARE/ },
