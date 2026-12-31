@@ -2,7 +2,7 @@
 
 Här ligger källan till de av sidans skript som är flyttade till TypeScript. `node bygg.mjs` stryker typerna och skriver ett vanligt skript i `spel/` för varje fil. Sidan, utläggningen och proven använder filerna i `spel/` precis som förut.
 
-**Flytten pågår.** Ett skript i `spel/` som börjar med `/* Byggd av bygg.mjs från klient/...` ändras här. De andra ändras direkt i `spel/` tills de är flyttade.
+**Flytten pågår.** Alla fristående skript är flyttade. Kvar är skriptet i `spel/index.html`. Ett skript i `spel/` som börjar med `/* Byggd av bygg.mjs från klient/...` ändras här. De andra ändras direkt i `spel/` tills de är flyttade.
 
 ## Ändra
 
@@ -28,3 +28,5 @@ Här ligger källan till de av sidans skript som är flyttade till TypeScript. `
 5. `node prova.mjs`.
 
 `noUnusedLocals` är avstängt i `tsconfig.json` tills allt är flyttat, eftersom den gamla koden har några namn som inte används.
+
+**Löst typat:** `kartvy.ts`, `stridsvy.ts`, `nyborjare.ts`, `varldskarta.ts` och `slutvy.ts` har `any` på många ställen, mest för stridens läge, höjdfältet och WebGL. Där fångar kompilatorn färre fel än i de andra filerna. Byt `any` mot riktiga typer när en del ändå ändras, eller i egna commits.
