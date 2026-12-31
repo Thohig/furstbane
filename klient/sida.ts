@@ -270,7 +270,7 @@ function stangPlan() {
 }
 async function spelaTur(m: any, k: any) {
   Nyborjare.slag(m.egna); V = m.V; anim = {armies:m.armies, cities:m.cities, steps:m.steps, efter:m.efter, t:0, clash:m.clash}; panel(); window.Ljud?.marsch({S, E, jag, armeer:m.armies, steg:m.steps, strider:m.strider, syns:V, lugn:calm}); // andras strider märks bara ut på kartan
-  { const q = typeof mina === 'undefined' ? m.egna : mina; if (q && q.length === 1 && VY && VY.klar && VY.miljo) VY.miljo(stridsmiljo(q[0])); } // miljöns bilder hämtas under marschen
+  { const q = typeof mina === 'undefined' ? m.egna : mina; if (q && q.length === 1 && VY && VY.klar && VY.miljo) VY.miljo(stridsmiljo(q[0])); if (q && VY && VY.klar) VY.behov(slag(q.filter((b: any) => b.st))).catch(() => {}); } // miljöns bilder hämtas under marschen
   if (!calm && !m.direkt) await new Promise<any>((r: any) => { const t0 = performance.now(); (function f(n) { if (k !== K) return r(); anim.t = Math.min(1, (n - t0) / (malad() ? 2400 : 1500)); redraw(); anim.t < 1 ? requestAnimationFrame(f) : r(); })(t0); });
   if (k !== K) return; anim.t = 1; redraw(); if (m.clash.length && !m.direkt) await wait(calm ? 0 : 500);
   m.direkt = false; if (medandra()) { while (await fragorna(k, true)); if (k !== K) return; } // tiden för frågorna går redan
@@ -305,9 +305,10 @@ let sen = false; // har bilderna dröjt en gång väntar vi inte igen, men byter
 const stridsmiljo = (b: any) => { const n = window.Miljo && malad() && b.i >= 0 ? Miljo.pa(S, b.i, W, H) : ''; return n && Kartvy.visar && !Kartvy.visar(n) ? '' : n; };
 if (window.Segervy) Segervy.miljo = stridsmiljo; // segervyn visar samma miljö som slagfältet
 // i lugn och ro medan spelaren planerar: fälten för de miljöer som de egna hjältarna står i eller hinner till, så att en långsam uppkoppling hinner före striden
-function forhamta() { if (phase !== 'plan' || !VY || !VY.miljo) return; if (!VY.klar || malad() && MK.lage !== 'pa') return void setTimeout(forhamta, 3000); const M = new Set(), egna = S.armies.filter(a => a.hero && a.owner === jag); for (let i = 0; i < N; i++) if (egna.some(a => E.dist(a.i, i) <= 3)) M.add(stridsmiljo({i})); for (const n of M) VY.miljo(n as string); }
+function forhamta() { if (phase !== 'plan' || !VY || !VY.miljo) return; if (!VY.klar || malad() && MK.lage !== 'pa') return void setTimeout(forhamta, 3000); const M = new Set(), egna = S.armies.filter(a => a.hero && a.owner === jag); for (let i = 0; i < N; i++) if (egna.some(a => E.dist(a.i, i) <= 3)) M.add(stridsmiljo({i})); for (const n of M) VY.miljo(n as string);
+  const nara = S.armies.filter(a => V[a.i] && (a.owner === jag || egna.some(e => E.dist(e.i, a.i) <= 3))); VY.behov(nara.flatMap(a => a.units.map(u => u.t))).catch(() => {}); }
 async function hamtamiljoer(bs: any) { if (!VY || !VY.miljo) return; let klart = false; const m = Promise.all(bs.map((b: any) => VY.miljo(stridsmiljo(b)))).then(() => { klart = true; }), t = setTimeout(() => { if (!klart) toast(txt('strid.laddas')); }, 400); await Promise.race([m, wait(4000)]); clearTimeout(t); if ($('toast').textContent === txt('strid.laddas')) $('toast').hidden = true; }
-const vyklar = () => !VY ? false : VY.klar || !sen && Promise.race([VY.ladda().then(() => true, () => false), wait(8000).then(() => { sen = !VY.klar; return VY.klar; })]), msg = (t: any, tyst?: any) => { $('bMsg').textContent = t; $('bMsg').classList.toggle('dold', !!tyst || !t); }; /* tyst: bara för skärmläsare, det står redan i korten nere till vänster */
+const slag = (bs: any): string[] => bs.flatMap((b: any) => b.st.map((q: any) => q.t)), framme = (t: string[]) => VY.klar && VY.har(t), vyklar = (t: string[]) => !VY ? false : framme(t) || (VY.klar || !sen) && Promise.race([VY.behov(t).then(() => true, () => false), wait(8000).then(() => { sen = !VY.klar; return framme(t); })]), msg = (t: any, tyst?: any) => { $('bMsg').textContent = t; $('bMsg').classList.toggle('dold', !!tyst || !t); }; /* tyst: bara för skärmläsare, det står redan i korten nere till vänster */
 // Flera egna strider samma tur: spelaren väljer en att styra och datorn avgör resten. Strider där bara en stadsvakt försvarar går inte att styra.
 const stridschans = (c: any) => { const z = c.ao === jag ? 0 : 1, s = {rng:12345}, b = {...c, mana:c.mana.map((m: any, k: any) => m ?? (c.hero[k] ? Math.min(8, 2 + c.hero[k]) + (c.bon && c.bon[k].mana || 0) : 0)), ...(K.fler ? {bl:[0, 1].map(k => E.blandad(c.st.filter((x: any) => x.side === k)))} : {})}; let n = 0; /* motståndarens mana är dold i flerspel: räkna med den som nivån och klassen ger */ for (let k = 0; k < 40; k++) { const d = E.autoBattle(s, synligStrid(b, z)).done; if (z ? d !== 'A' : d === 'A') n++; } return Math.round(n / 4) * 10; };
 // chansen får inte avslöja vad fiendens hjälte bär, så fiendens dolda föremål räknas bort
@@ -319,7 +320,7 @@ async function valjStrid(bs: any) { // ger stridens ruta, eller null
   if (v == null && K.val) toast(txt('fas.datorval')); return v == null || +v < 0 ? null : L[+v].b.i;
 }
 async function fight(bs: any) {
-  bs = [...bs].sort((a, b) => ctrl(b) - ctrl(a)); const vantar = VY && !VY.klar && !sen, tv = vantar && (toast(txt('strid.laddas')), setInterval(() => toast(txt('strid.laddas')), 2500)), ny = await vyklar(); clearInterval(tv as number); if (vantar) $('toast').hidden = true; if (ny) await hamtamiljoer(bs);
+  bs = [...bs].sort((a, b) => ctrl(b) - ctrl(a)); const t = slag(bs), vantar = VY && !framme(t) && (VY.klar || !sen), tv = vantar && (VY.klar || toast(txt('strid.laddas')), setInterval(() => toast(txt('strid.laddas')), VY.klar ? 400 : 2500)), ny = await vyklar(t); clearInterval(tv as number); if (vantar && $('toast').textContent === txt('strid.laddas')) $('toast').hidden = true; if (ny) await hamtamiljoer(bs);
   return new Promise(done => {
     F = {done, ny, L:bs.map((b: any) => ({b, ctl:ctrl(b), side:b.ao === jag ? 0 : 1, ord:{}, pick:null, set:{}, vw:{}, fx:[]})), busy:false, auto:!bs.some(ctrl), fire:false};
     $('stor').innerHTML = $('sma').innerHTML = ''; $('btw').hidden = false; $('app').inert = true;

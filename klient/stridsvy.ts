@@ -8,6 +8,8 @@ declare var Stridsvy: {
   ikon(c: HTMLCanvasElement, t: string, farg?: string): boolean;
   /** en stillastående figur, med sina mått */
   figur(t: string, farg: string, mot?: string): { a: Bild; m: Arkmatt; skala: number; hojd: number; svav: number; fall: number; jubel: number; stor?: unknown; tung?: unknown };
+  /** hämtar arken för de här truppslagen och löses när de går att visa. har svarar om de redan gör det */
+  behov(L: string[]): Promise<void>; har(L: string[]): boolean;
   pos(x: number, y: number): number[]; miljo(namn?: string): Promise<boolean>; [del: string]: any;
 };
 (function () {
@@ -70,7 +72,7 @@ function klad(n: any, rike: any, farg: string) {
 }
 // huvud och bröst ur arket, till truppknapparna: [framåt, höjd, sida] i meter
 const BROST: { [nyckel: string]: any } = {riddare:[.25, 1.95, 1.5], enhorn:[1.05, 1.75, 1.3], bjorn:[.35, 1.5, 1.9], varg:[.75, 1.05, .9], grip:[.65, 1.5, 1.2], drake:[1.25, 2.0, 1.5], bendrake:[1.5, .9, 1.7], ent:[.1, 1.95, 1.7], golem:[.1, 1.45, 1.15], troll:[.5, 1.8, 1.25], cyklop:[.25, 2.65, 1.25], orch:[.1, 1.75, 1.05], goblin:[.2, .85, .7], gruv:[.05, 1.1, .85], armb:[.1, 1.1, .85], dvarg:[.05, 1.15, .95], alva:[.1, 1.5, .95], lich:[.05, 1.75, 1.05], prast:[.05, 1.65, 1.0]};
-function ikonbild(c: any, t: any, farg: string) { if (!D || !Stridsvy.klar) return false; const m = finns(t), [bx, by, bs] = BROST[t] || [.05, 1.5, .9], s = bs * m.ppu, n = farg ? arkfor(t, farg) : t, q = c.getContext('2d'), w = c.width; q.clearRect(0, 0, w, w); q.save(); if (m.vand < 0) { q.translate(w, 0); q.scale(-1, 1); } q.imageSmoothingQuality = 'high'; const k = w / s, x = m.ax + bx * m.vand * m.ppu - s / 2, y = m.ay - by * m.ppu - s / 2; q.beginPath(); q.rect(-x * k, -y * k, m.w * k, m.h * k); q.clip(); q.drawImage(I[n], -x * k, -y * k, I[n].width * k, I[n].height * k); q.restore(); return true; }
+function ikonbild(c: any, t: any, farg: string) { if (!D || !Stridsvy.klar || !har([t])) return false; const m = finns(t), [bx, by, bs] = BROST[t] || [.05, 1.5, .9], s = bs * m.ppu, n = farg ? arkfor(t, farg) : t, q = c.getContext('2d'), w = c.width; q.clearRect(0, 0, w, w); q.save(); if (m.vand < 0) { q.translate(w, 0); q.scale(-1, 1); } q.imageSmoothingQuality = 'high'; const k = w / s, x = m.ax + bx * m.vand * m.ppu - s / 2, y = m.ay - by * m.ppu - s / 2; q.beginPath(); q.rect(-x * k, -y * k, m.w * k, m.h * k); q.clip(); q.drawImage(I[n], -x * k, -y * k, I[n].width * k, I[n].height * k); q.restore(); return true; }
 // bara den som inte redan bär sitt eget rikes färg klär om: neutrala, och den vars rikesfärg fienden har
 function arkfor(t: any, farg: string, fiende?: any) { const i = E().FAC.findIndex((f: any) => f.units.includes(t)); if (i < 0 || NATUR.test(t)) return t; const [h, s] = hsl(farg), [a, b] = TYGF[i], inne = (H: any) => a > b ? H >= a || H <= b : H >= a && H <= b, gr = s < .3; if (!gr && inne(h)) return t; return gr || (fiende && hsl(fiende)[1] >= .3 && inne(hsl(fiende)[0])) ? (I[t + '-x'] && klad(t + '-x', i, farg), klad(t, i, farg)) : t; }
 // mask för klick på kroppen, en sjättedels storlek. null om webbläsaren inte släpper ut bildpunkterna
@@ -85,7 +87,19 @@ function vektorark(n: any) {
   const m = duk(a.width, hh), g = m.getContext('2d'); g!.drawImage(a, 0, 0); g!.globalCompositeOperation = 'destination-out'; g!.drawImage(a, -12, -9); g!.globalCompositeOperation = 'source-in'; g!.fillStyle = '#1c1230'; g!.fillRect(0, 0, m.width, hh);
   const t = tona(a, '#cdb08c', .32), p = t.getContext('2d'); p!.globalCompositeOperation = 'source-atop'; p!.globalAlpha = .2; p!.drawImage(m, -10, -12); p!.globalAlpha = .5; p!.drawImage(m, 0, 0); I[n] = t; M[n] = {w, h:hh, C:7, ax, ay, ppu:s / h, vand:1};
 }
-const finns = (t: any) => { if (!I[t]) vektorark(t); return M[t]; };
+const finns = (t: any) => { if (!I[t]) { vektorark(t); if (D && D.figurer[t]) behov([t]); } return M[t]; };
+// ---- arken hämtas när ett truppslag behövs, eftersom alla tillsammans tar över 100 MB minne. Tills ett ark är framme ritas vektorfiguren
+const HAR: { [truppslag: string]: 1 } = {}, PAGAR: { [truppslag: string]: Promise<void> | undefined } = {}, TON: { [fil: string]: string } = {alva:'#fffaf0', vampyr:'#fff2ea', varg:'#fdeede'};
+const har = (L: string[]) => !!D && L.every(t => HAR[t] || !D.figurer[t]);
+async function hamtaark(t: string) {
+  const L = await Promise.all([t, t + '-x'].filter(n => D.figurer[n]).map(async n => { try { return {n, a:tona(await bild(`${BAS}${n}.webp`), TON[n])}; } catch (e: any) { console.warn(e.message); return null; } }));
+  if (!L[0]) return; for (const q of L) if (q) { I[q.n] = q.a; M[q.n] = D.figurer[q.n]; } if (t === 'alva') ljusare(I[t]);
+  // vektorfiguren kan redan ha gett skuggor, masker och ombytta kläder. De görs om ur arket
+  delete MASK[t]; for (const k in SIL) if (k.startsWith(t + '#') || k.startsWith(t + '|')) delete SIL[k];
+  const i = E().FAC.findIndex((f: any) => f.units.includes(t)); for (const k of Object.keys(I)) if (k.startsWith(t + '|')) { const farg = k.slice(t.length + 1); delete MASK[k]; delete I[k]; if (I[t + '-x']) klad(t + '-x', i, farg); klad(t, i, farg); }
+  HAR[t] = 1;
+}
+const behov = async (L: string[]) => { await ladda(); await Promise.all([...new Set(L)].filter(t => D.figurer[t] && !HAR[t]).map(t => PAGAR[t] = PAGAR[t] || hamtaark(t).finally(() => { delete PAGAR[t]; }))); };
 // målad sten utan tusch: den går inte att klicka på
 function malasten(fro: number) {
   let s = fro * 7919 + 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647, c = duk(320, 260), q = c.getContext('2d'), blk = (x: number, y: number, r: any, h: any) => { const P: any[] = []; for (let i = 0; i <= 9; i++) { const a = Math.PI * (1 + i / 9); P.push([x + Math.cos(a) * r * (.86 + R() * .24), y + Math.sin(a) * h * (.8 + R() * .34)]); } P.push([x + r * .8, y + 16], [x - r * .75, y + 18]); q!.save(); q!.beginPath(); P.forEach(p => q!.lineTo(p[0], p[1])); q!.closePath(); q!.clip(); q!.fillStyle = '#5b5250'; q!.fillRect(0, 0, 320, 260);
@@ -117,9 +131,8 @@ function ladda(bas = 'strid/') {
   return laddar = (async () => {
     D = window.STRID_DATA; if (!D || !window.Engine) throw new Error('engine.js och strid/data.js måste laddas före stridsvyn'); HM = D.HM; SC = D.SC;
     BAS = bas; if (D.faltbild) await hamtafalt(faltfil(faltval(innerWidth, innerHeight), innerWidth, innerHeight)).catch((e: any) => { console.warn(e.message); D.faltbild = null; }); if (!D.faltbild) { const F = [...new Set(['g', 'f', 'h'].map(faltnamn))]; await Promise.all(F.map(async (n, i) => { try { FALT[n] = await bild(bas + n); } catch (e: any) { if (!i) throw e; } })); }
-    await Promise.all([...Object.keys(D.figurer).map(async n => { try { I[n] = tona(await bild(`${bas}${n}.webp`), {alva:'#fffaf0', vampyr:'#fff2ea', varg:'#fdeede'}[n]); M[n] = D.figurer[n]; if (n === 'alva') ljusare(I[n]); } catch (e: any) { console.warn(e.message); } }),
-      ...(D.hinder || []).map(async (h: any, i: any) => { const o = typeof h === 'string' ? {fil:h} : h, n = o.fil || o.namn || o.n || o.src; try { const a = await bild(bas + (/\.\w+$/.test(n) ? n : n + '.webp')); HIND[i] = {...o, a}; } catch (e: any) { console.warn(e.message); } })]);
-    for (let i = 0; i < 4; i++) STEN[i] = malasten(i + 1); for (const n in TY) finns(n); Stridsvy.klar = true;
+    await Promise.all([...(D.hinder || []).map(async (h: any, i: any) => { const o = typeof h === 'string' ? {fil:h} : h, n = o.fil || o.namn || o.n || o.src; try { const a = await bild(bas + (/\.\w+$/.test(n) ? n : n + '.webp')); HIND[i] = {...o, a}; } catch (e: any) { console.warn(e.message); } })]);
+    for (let i = 0; i < 4; i++) STEN[i] = malasten(i + 1); for (const n in TY) if (!D.figurer[n]) finns(n); Stridsvy.klar = true;
   })().catch(e => { laddar = null; throw e; });
 }
 
@@ -437,7 +450,7 @@ function ny(canvas: HTMLCanvasElement, b: any, opt: any = {}): any {
   v.stopp = () => { if (igang) cancelAnimationFrame(igang); igang = 0; clearInterval(vakt); v.hoppa(); };
   v.synk(); v.storlek(); return v;
 }
-const Stridsvy: any = (window as any).Stridsvy = {ladda, klar:false, ny, ikon:ikonbild, pos,
+const Stridsvy: any = (window as any).Stridsvy = {ladda, klar:false, ny, ikon:ikonbild, pos, behov, har,
   figur:(t: any, farg: string, fiende: any) => { const m = finns(t), K = KLIPP[t]; return {a:I[arkfor(t, farg, fiende)] || I[t], m, skala:ty(t)[1], hojd:ty(t)[2], stor:STOR(t), svav:t === 'bendrake' ? 1 : 0, tung:t === 'golem' || t === 'ent', fall:K && K.fall ? K.fall[0] + K.fall[1] - 1 : -1, jubel:rutnr({typ:t, k:'jubel', ct:0})}; }}; // för segervyn
 Stridsvy.miljo = miljo;
 })();
