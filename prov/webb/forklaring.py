@@ -4,6 +4,7 @@ finger   långt tryck visar raden och gör inget annat, ett kort tryck gör samm
 tangent  Tab når talen, skärmläsaren får texten, och Enter på ett tal ger inte över turen
 forlust  raden på nederlagets skärm och i rapporten, och ingenting när tipsen är avstängda
 flera    samma sak i ett parti på servern: inget skickas och klockan går
+server   två förlorade strider på servern samma tur, en som visas och en som datorn avgör: båda får en rad i rapporten
 BAS, SPEL, WL, BILDER som i natet.py."""
 import os, re, sys
 sys.dont_write_bytecode = True
@@ -101,11 +102,21 @@ def forlust(w):
 def flera(w):
     s = parti(w, tider={'orderForsta':120000}); s.p.add_script_tag(content=HJALP); s.p.wait_for_timeout(500); kvar = lambda: s.p.evaluate("() => spel.K.lage.frist"); f = kvar(); svepa(s, 'kartan i flerspel', 4); s.p.locator('#kHj [data-h]').first.click(); s.p.wait_for_timeout(300); svepa(s, 'hjälten i flerspel', 5); L = [x for x in s.p.evaluate('__sant') if '"ping"' not in x and '"pong"' not in x]; kolla(kvar() == f, 'klockan går som förut'); kolla(not [x for x in L if '"o"' in x or 'order' in x], f'inget skickas: {L}')
 
+def server(w):
+    _t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tillagg.py'), encoding='utf-8').read(); exec(compile('def strid_och_vidare' + _t.split('\ndef strid_och_vidare')[1].split('\ndef ny_strid')[0], 'tillagg.py', 'exec'), globals())
+    s = parti(w, antal=2, tider={'marsch':1000, 'val':20000, 'rundaForsta':20000, 'runda':20000, 'uppspelning':1500, 'fraga':20000}); s.p.evaluate("() => { const f = WebSocket.prototype.send; window.__sorter = []; WebSocket.prototype.send = function (t) { try { __sorter.push(...Object.keys(JSON.parse(t))); } catch (e) {} return f.call(this, t); }; }"); lagg(s, 0, '&svag=1'); s.p.evaluate('() => { __till = 99; return beordra(); }'); s.p.wait_for_timeout(500); s.p.evaluate("() => document.getElementById('bEnd').click()")
+    if not strid_och_vidare(s, 1): return kolla(False, 'striden gav ingen skärm')
+    s.p.wait_for_timeout(1000); t = s.p.locator('.sv .nyrad').all_inner_texts(); kolla(s.p.locator('.sv.nederlag').count() == 1 and len(t) == 1 and any(c.isdigit() for c in t[0]), f'nederlagets skärm: {t}'); s.bild('forlust-server'); s.p.locator('.sv button.go').click(); s.p.wait_for_timeout(500)
+    if not s.p.locator('#log').count():
+        if not s.p.locator('#bRapp').is_visible(): s.p.locator('#bMer').click()
+        s.p.locator('#bRapp').click(); s.p.wait_for_timeout(300)
+    n = s.p.evaluate("() => [...document.querySelectorAll('#log li')].map(e => e.innerText)"); t = s.p.locator('#log .nyrad').all_inner_texts(); kolla(len(t) == 2, f'båda förlusterna har en rad: {n}'); kolla(not s.p.evaluate("() => __sorter.some(k => /tips|orsak|forlust|fk/.test(k))"), 'inget nytt skickas till servern')
+
 def _kor(f): # ett avbrutet prov är ett fel, med raden det hände på
     def g(w):
         try: f(w)
         except Exception as e:
             import traceback; fel.append('avbrutet: ' + ' < '.join(f'{r.name} {r.lineno}' for r in traceback.extract_tb(e.__traceback__)[1:4]) + ': ' + str(e)[:400])
     return g
-for _n in ('svep', 'finger', 'tangent', 'forlust', 'flera'): globals()[_n] = _kor(globals()[_n])
+for _n in ('svep', 'finger', 'tangent', 'forlust', 'flera', 'server'): globals()[_n] = _kor(globals()[_n])
 exec('srv = subprocess' + _k.split('\nsrv = subprocess')[1])

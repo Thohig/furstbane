@@ -56,7 +56,7 @@ const vag: { [v: string]: (q: URLSearchParams, b: any) => unknown } = {
   async '/ner'() { await ner(); return {}; }, async '/upp'() { await upp(); for (const [p, x] of rob.entries()) await robotIn(x, p); return {}; },
   '/klar'(q) { const P = parti()!; P.ta(Number(q.get('p') ?? 0), { t: 'klar', tur: P.d.l.S.turn, pa: true }); return {}; }, // marschen kommer utan att klienten har bett om det
   async '/tur'(q) { const P = parti()!; P.d.l.S.turn = Number(q.get('n')); P.d.l.bas = JSON.parse(JSON.stringify(P.d.l.S)); for (const [p, x] of rob.entries()) await robotIn(x, p); return {}; }, // hoppar fram till en viss tur
-  '/lagg'(q) { // ett läge där spelare p har två strider, en kista och, med bit=1, en kartbit och, med mot=1, en strid mot nästa människa. Klienten får det när den ansluter på nytt
+  '/lagg'(q) { // ett läge där spelare p har två strider, en kista och, med bit=1, en kartbit och, med mot=1, en strid mot nästa människa. Med svag=1 förloras striderna. Klienten får det när den ansluter på nytt
     const P = parti()!, S = P.d.l.S as any, E = Engine.motorFor(S) as any, p = Number(q.get('p') ?? 0), led = (i: number) => E.cost(S, i) && !E.at(S, i).length && !E.cityAt(S, i) && !E.siteAt(S, i);
     if (q.get('bit') === '1' && !S.players[p].pieces.length) S.players[p].pieces.push(0);
     while (E.heroes(S, p).length < 3) { S.players[p].gold = 5000; const hem = S.cities[p].i, n = E.heroes(S, p).length; E.hire(S, p, hem); if (E.heroes(S, p).length === n) break; }
@@ -67,6 +67,7 @@ const vag: { [v: string]: (q: URLSearchParams, b: any) => unknown } = {
       else if (k === 0 && q.get('mot') === '1') { const b = E.heroes(S, p + 1)[0] as any; b.i = n; b.path = []; b.units = [{ t: 'riddare', n: 12 }, { t: 'bage', n: 20 }];  const j = fria.find(i => led(i) && [...tagna, n].every(m => E.dist(i, m) > 3))!; tagna.push(j); while (E.heroes(S, p + 1).length < 2) { S.players[p + 1].gold = 5000; E.hire(S, p + 1, S.cities[p + 1].i); }
         const c = E.heroes(S, p + 1)[1] as any, u = E.NB[j].find((n: number) => led(n))!; c.i = j; c.units = [{ t: 'riddare', n: 12 }]; S.armies.push({ id: S.nid++, owner: -1, i: u, units: [{ t: 'orch', n: 9 }], hero: 0, path: [] }); c.path = [u]; c.mot = -1; }
       else S.armies.push({ id: S.nid++, owner: -1, i: n, units: [{ t: 'orch', n: 22 }, { t: 'goblin', n: 40 }], hero: 0, path: [] });
+      if (q.get('svag') === '1' && k < 2) a.units = [{ t: 'riddare', n: 4 }, { t: 'bage', n: 4 }]; // förlorar båda
     }
     for (let k = 0; k < S.players.length; k++) E.vis(S, k).forEach((v: any, i: number) => { if (v) S.seen[k][i] = 1; }); P.d.l.bas = JSON.parse(JSON.stringify(S)); return { mal };
   },

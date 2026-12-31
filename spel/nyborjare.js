@@ -214,7 +214,7 @@ const FKT = {
   // ---- striden
   runda:l => l.F && l.F.big && !l.F.big.b.done ? {k:'fk.runda', d:{n:l.E.ROUNDS}} : null,
   moral(l, e) {
-    const x = l.F && l.F.big; if (!x) return null; const L = [...e.parentNode.parentNode.querySelectorAll('#trupp span')], z = L.length ? (L.indexOf(e) ? 1 - x.side : x.side) : [...e.parentNode.children].filter(q => q.tagName === 'SPAN').indexOf(e); return z < 0 ? null : moralen(l, x.b, z);
+    const x = l.F && l.F.big; if (!x) return null; const z = [...e.parentNode.children].filter(q => q.matches('span')).indexOf(e); return z < 0 ? null : moralen(l, x.b, z);
   },
   brast(l, e) { const x = l.F && l.F.big, z = x && x.b.done && x.b.broke != null ? x.b.broke : null; return z != null ? brusten(l.E, x.b.fac[z] === 2, bland(l.E, x.b, z)) : e.dataset.moral ? brusten(l.E, e.dataset.moral[0] === '2', e.dataset.moral[1] === '1') : null; },
   mana(l, e) {
@@ -236,7 +236,7 @@ function moralen(l, b, z) {
 const brusten = (E, dod, bl) => { const g = gransen(E, dod, bl); return g == null ? null : {k:bl ? 'fk.brast.bland' : 'fk.brast', d:{p:procent(g)}}; };
 // var talen finns. Den första som stämmer gäller. Allt annat är märkt med data-fk i sidan
 const FKV = [['[data-fk]', (l, e) => FKT[e.dataset.fk](l, e)], ['#kHj [data-h]', FKT.hjalte], ['#kHj [data-r]', FKT.losen], ['#app .klass,#hjP .klass,#kSida .vemlista button', FKT.klass], ['#kVald .hdb,#kSida .hdm', FKT.blandad],
-  ['#bH', FKT.runda], ['#bNamn .mn,#hjP .mana,#hjl button', FKT.mana], ['#bNamn>span,#trupp div>span', FKT.moral], ['#hjP header small', FKT.nivastrid], ['#hjP .mg button', FKT.kostar], ['#bVald:not(.slut) span,#bMal', FKT.kort], ['#trupp button', FKT.antal], ['#bVald.slut', FKT.brast]];
+  ['#bH', FKT.runda], ['#bNamn .mn,#hjP .mana,#hjl button', FKT.mana], ['#bNamn>span', FKT.moral], ['#hjP header small', FKT.nivastrid], ['#hjP .mg button', FKT.kostar], ['#bVald:not(.slut) span,#bMal', FKT.kort], ['#trupp button', FKT.antal], ['#bVald.slut', FKT.brast]];
 const FKSEL = FKV.map(x => x[0]).join(), KNAPPAR = 'button,[role=button],a,input,label';
 const fkVid = t => { if (!t || !t.closest) return null; const e = t.closest(FKSEL); return e && e.closest('#app,#btw,.sv') ? e : null; }, fkNyckel = e => { const s = FKV.find(x => e.matches(x[0]))[0]; return s + [...document.querySelectorAll(s)].indexOf(e); };
 function fkText(e) { const l = o && o(); if (!l || !l.S || !l.E) return ''; try { const x = FKV.find(q => e.matches(q[0]))[1](l, e); return x ? txt(x.k, rada(x.d)) : ''; } catch (f) { console.warn('Förklaringen hoppas över.', f.message); return ''; } }
