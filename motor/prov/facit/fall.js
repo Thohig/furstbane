@@ -347,6 +347,17 @@ fall.karavan = (E, bok, om) => {
     for (let t = 0; t < 6 && !s.win; t++) { s = om(s); E.harvest(s); bok.tur(s); visar(E, s, bok); s.log = []; }
   });
 };
+// den sista vilan: benen säljs, bärs fram, lämnas, bryts av en strid eller kommer fram för sent
+fall.vilan = (E, bok, om) => {
+  medUppdrag(E, 'vila', 20).forEach(([s, id], v) => {
+    const g = v % 5, p = v % 4, sv = (e, x) => bok.not('svar', e, x), a = () => hj(E, s, p), rent = i => { s.armies = s.armies.filter(x => x.i !== i || x.owner === p); }; s.turn = E.FRED + 1; s.armies = s.armies.filter(x => x.owner >= 0); a().i = upp(s, id).i; rent(a().i); E.look(s);
+    sv('val', E.uppdragVal(s, a())); sv('fel val', [E.valjUppdrag(s, a(), 'skydda'), E.lamnaUppdrag(s, a())]); sv('order', E.valjUppdrag(s, a(), g === 0 ? 'salj' : 'hedra')); s = om(s);
+    strid(E, s, bok, 'första turen'); bok.tur(s); visar(E, s, bok); s = om(s);
+    if (g === 1) { a().i = upp(s, id).mal; rent(a().i); } if (g === 2) sv('lämnar', E.lamnaUppdrag(s, a()));
+    if (g === 3) { const i = E.NB[a().i].find(j => E.cost(s, j) && !E.cityAt(s, j)); rent(i); s.armies.push({id:s.nid++, owner:-1, i, units:[{t:'goblin', n:2}], hero:0, path:[]}); E.march(s, a(), [i]); strid(E, s, bok, 'överfall'); }
+    for (let t = 0; t < 6 && !s.win; t++) { s = om(s); s.ask = null; E.harvest(s); bok.tur(s); visar(E, s, bok); s.log = []; }
+  });
+};
 // skurken byter sida: olika lägen i lägret, plats i hären, två och tre som vill ha samma, lika stora härar, och marsch som tar tillbaka ordern
 fall.skurken = (E, bok, om) => {
   medUppdrag(E, 'skurk', 36).forEach(([s, id], v) => {
