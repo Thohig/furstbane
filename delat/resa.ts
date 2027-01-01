@@ -2,7 +2,7 @@
 // Hjälten går direkt när ordern kommer, så långt dagens marsch räcker. nyDag ger ny marsch och fortsätter mot samma mål.
 // Städerna är öppna: hjälten köper trupper där men tar dem aldrig. Striden är motorns egen. Ett nederlag kostar tre dagar och halva armén, aldrig partiet.
 // All slump tas ur s.rng, så samma värld och samma order ger samma resa. Talen i LYCKA är gissningar och inte godkända av ägaren ännu. Planen: koncept/brutna-freden-plan.md.
-import type { Arme, Foremalsnamn, Hjalte, Parti, Rike, Ruta, Strid, Trupp, Truppslag } from './typer.ts';
+import type { Arme, Foremalsnamn, Hjalte, Parti, Rike, Ruta, Strid, Trupp, Truppslag } from '../motor/typer.ts';
 import { borjaUtrustning, hitta, SITTER, namngiven, oppnaBod } from './utrustning.ts';
 import type { Bod, Utrustat } from './utrustning.ts';
 import { nyVarld } from './varld.ts';

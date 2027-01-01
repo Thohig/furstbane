@@ -2,12 +2,12 @@
 // Vakterna står stilla och platserna ändras bara av hjälten, så det som har setts en gång är fortfarande sant.
 import { Engine } from './motor.ts';
 import type { Parti, Ruta, Stad, Trupp } from './motor.ts';
-import type { Resa, Resparti } from '../motor/resa.ts';
-import { batar } from '../motor/resa.ts';
-import type { Batresa } from '../motor/resa.ts';
-import type { Bod, Packning } from '../motor/utrustning.ts';
-import { TAL } from '../motor/utrustning.ts';
-import type { Varldsplats } from '../motor/varld.ts';
+import type { Resa, Resparti } from './resa.ts';
+import { batar } from './resa.ts';
+import type { Batresa } from './resa.ts';
+import type { Bod, Packning } from './utrustning.ts';
+import { TAL } from './utrustning.ts';
+import type { Varldsplats } from './varld.ts';
 import { stridsvy } from './vy.ts';
 import type { Stridsvy } from './protokoll.ts';
 

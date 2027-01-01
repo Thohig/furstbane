@@ -1,6 +1,6 @@
 // Provar ryggsäcken, utrustningen och handeln: node --experimental-strip-types motor/prov/utrustningprov.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-const m = await import('../bygge/engine.mjs'), Mo = m.default || m.Engine || m, U = await import('../utrustning.ts');
+const m = await import('../bygge/engine.mjs'), Mo = m.default || m.Engine || m, U = await import('../../delat/utrustning.ts');
 const slump = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const nytt = (fro = 3) => { const s = U.borjaUtrustning(Mo.newGame(fro, 0)), a = s.armies.find(x => x.owner === 0 && x.hero), h = s.players[0].heroes[0]; a.i = s.cities[0].i; return {s, a, h, p:U.packningFor(s, h)}; };
 const M = s => Mo.motorFor(s);

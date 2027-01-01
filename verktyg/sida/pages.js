@@ -37,7 +37,8 @@ const saknas = [...orsak.keys()].filter(f => !fs.existsSync(SPEL + f)), alla = [
 const over = alla.filter(f => !orsak.has(f) && !f.endsWith('.DS_Store')).sort(), bra = [...orsak.keys()].filter(f => !saknas.includes(f)).sort(), byte = bra.reduce((s, f) => s + fs.statSync(SPEL + f).size, 0);
 fs.mkdirSync(TILL, {recursive:true}); fs.writeFileSync(TILL + '/pages.txt', bra.join('\n') + '\n'); fs.writeFileSync(TILL + '/pages-utanfor.txt', over.join('\n') + '\n');
 fs.rmSync(UT, {recursive:true, force:true}); for (const f of bra) { fs.mkdirSync(path.dirname(UT + f), {recursive:true}); fs.copyFileSync(SPEL + f, UT + f); }
+// karta/unika hör till Den tomma tronen och används bara av provsidan än. Ta bort den härifrån när spelets sida hämtar den
 // skydd: en bild, ett ljud, ett skript eller en stilmall som inte är med och inte är känd som onödig stoppar bygget
-const KANDA = /^(package\.json$|engine\d|index\d|sprites\d|sprites_|shot\.|to\.|sheet\.|strid-prov|test\.|duel|kolla|[dm]-\d|D\.|t2\.)|^img\/start\.webp$|^strid\/kulle-meta|^ljud\/effekter\/(fel|tur)-2/, okanda = over.filter(f => !KANDA.test(f));
+const KANDA = /^(package\.json$|engine\d|index\d|sprites\d|sprites_|shot\.|to\.|sheet\.|strid-prov|test\.|duel|kolla|[dm]-\d|D\.|t2\.)|^img\/start\.webp$|^strid\/kulle-meta|^ljud\/effekter\/(fel|tur)-2|^karta\/unika\//, okanda = over.filter(f => !KANDA.test(f));
 if (okanda.length) { console.log('STOPP, varken med eller kända som onödiga: ' + okanda.join(', ')); saknas.push(...okanda); }
 console.log(`${bra.length} filer, ${(byte / 1e6).toFixed(1)} MB. Utanför: ${over.length}. Saknas: ${saknas.join(', ') || 'inga'}`); process.exitCode = saknas.length ? 1 : 0;

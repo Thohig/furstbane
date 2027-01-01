@@ -5,8 +5,8 @@ const sant = (x: unknown, text = '') => assert.equal(!!x, true, text);
 import { Engine } from '../delat/motor.ts';
 import { somResparti } from '../delat/resklient.ts';
 import { resvyFor } from '../delat/resvy.ts';
-import * as R from '../motor/resa.ts';
-import type { Resparti } from '../motor/resa.ts';
+import * as R from '../delat/resa.ts';
+import type { Resparti } from '../delat/resa.ts';
 
 const slump = (a: number) => () => { a = a * 16807 % 2147483647; return a / 2147483647; };
 /** en resa där hjälten har gått runt ett tag */

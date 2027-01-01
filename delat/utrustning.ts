@@ -1,7 +1,7 @@
 // Ryggsäck, utrustning och handel i Den tomma tronen. Det vanliga spelet läser aldrig den här filen.
 // Motorn räknar hjältens bonus ur h.fm. Här är h.fm alltid det som sitter på en plats, så motorns regler behöver inte ändras. Ändra aldrig h.fm direkt.
 // Varje order svarar null om den gick igenom, annars varför den inte gick. Då är läget orört. Planerna: koncept/utrustning.md och koncept/handel-och-taverna.md.
-import type { Arme, Foremalsnamn, Hjalte, Parti, Stad } from './typer.ts';
+import type { Arme, Foremalsnamn, Hjalte, Parti, Stad } from '../motor/typer.ts';
 
 export type Kroppsplats = 'vapen' | 'rustning' | 'stovlar' | 'smycke' | 'baner' | 'balte';
 /** en enda sak. Två likadana har olika id. last: spelaren har låst den. het: gravfynd och stöldgods, säljs bara i Kusten */

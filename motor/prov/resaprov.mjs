@@ -1,5 +1,5 @@
 // Provar resan i Den tomma tronen med en enkel datorspelare: node --experimental-strip-types motor/prov/resaprov.mjs [världar] [dagar] [första fröet] [mod]. mod 1.3 är försiktig och .3 en våghals som förlorar ofta. Slutar med kod 1 om något är fel.
-const m = await import('../bygge/engine.mjs'), Mo = m.default || m.Engine || m, R = await import('../resa.ts'), U = await import('../utrustning.ts');
+const m = await import('../bygge/engine.mjs'), Mo = m.default || m.Engine || m, R = await import('../../delat/resa.ts'), U = await import('../../delat/utrustning.ts');
 const sl = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const n = +process.argv[2] || 4, dagar = +process.argv[3] || 60, fran = +process.argv[4] || 1, mod = +process.argv[5] || 1.3, E = Mo.skapaMotor(R.nyResa(Mo, sl(1)).karta); let fel = 0; const S = {}, add = (k, v) => (S[k] ||= []).push(v), kolla = (ok, vad) => { if (!ok) { fel++; console.log('FEL', vad); } };
 /** går till det närmaste som hjälten vet om och klarar, annars mot kanten av det kända */

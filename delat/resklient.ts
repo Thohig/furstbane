@@ -1,7 +1,7 @@
 // Klientens sida av resan: vyn från servern som ett parti. Hämtar bara typer, så att filen går att läsa i webbläsaren för sig.
 import type { Arme } from './motor.ts';
 import type { Resvy } from './resvy.ts';
-import type { Resparti } from '../motor/resa.ts';
+import type { Resparti } from './resa.ts';
 
 /** Osedd mark är ? i map, som i partierna. Vyn som ett parti, så att klienten kan räkna vägar och dagar med samma regler som servern. Osedda städer står på ruta -1 */
 export function somResparti(y: Resvy): Resparti {

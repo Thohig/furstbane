@@ -4,8 +4,8 @@ import { ellerNull, en, heltal, nagon, objekt, sant, text, uppslag, valfri } fro
 import type { Kontroll, Typ } from './kontroll.ts';
 import type { Stridshandelse, Stridsvy } from './protokoll.ts';
 import type { Resvy } from './resvy.ts';
-import type { Handelse } from '../motor/resa.ts';
-import type { Hinder } from '../motor/utrustning.ts';
+import type { Handelse } from './resa.ts';
+import type { Hinder } from './utrustning.ts';
 
 export const RESPROTOKOLL = 1;
 /** Koden är fyra tal under KODORD på nätet. Spelaren ser ord, se resekod.ts */

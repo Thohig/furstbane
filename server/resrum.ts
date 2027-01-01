@@ -10,11 +10,11 @@ import type { Stridshandelse, Stridsvy } from '../delat/protokoll.ts';
 import { KODORD } from '../delat/resprotokoll.ts';
 import type { Resorder } from '../delat/resprotokoll.ts';
 import { rundvy } from '../delat/vy.ts';
-import * as R from '../motor/resa.ts';
-import type { Handelse, Resparti } from '../motor/resa.ts';
+import * as R from '../delat/resa.ts';
+import type { Handelse, Resparti } from '../delat/resa.ts';
 import type { Rike } from '../motor/typer.ts';
-import * as U from '../motor/utrustning.ts';
-import type { Hinder, Kroppsplats } from '../motor/utrustning.ts';
+import * as U from '../delat/utrustning.ts';
+import type { Hinder, Kroppsplats } from '../delat/utrustning.ts';
 import { avtryck, RESFORMAT } from './reselager.ts';
 import type { Reselager } from './reselager.ts';
 

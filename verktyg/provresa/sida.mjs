@@ -1,5 +1,5 @@
 // Provsidan för resan. Texterna står här, eftersom sidan aldrig läggs ut. Riktiga texter läggs i språktabellerna när skärmen är godkänd.
-import * as R from '/motor/resa.ts'; import * as U from '/motor/utrustning.ts'; import { nySkarm } from '/prov/skarm.mjs'; import { anslut } from '/prov/natet.mjs'; import { somResparti } from '/delat/resklient.ts'; import { franOrd, tillOrd } from '/delat/resekod.ts';
+import * as R from '/delat/resa.ts'; import * as U from '/delat/utrustning.ts'; import { nySkarm } from '/prov/skarm.mjs'; import { anslut } from '/prov/natet.mjs'; import { somResparti } from '/delat/resklient.ts'; import { franOrd, tillOrd } from '/delat/resekod.ts';
 const $ = id => document.getElementById(id), T = window.Sprak.t, E0 = window.Engine, NYCKEL = 'provresa-nyckel', KOD = 'provresa-kod', vanta = ms => new Promise(r => setTimeout(r, ms));
 const TRAKT = {kungariket:'Kungariket', bergariket:'Bergariket', dodsriket:'Dödsriket', skogsriket:'Skogsriket', oknen:'Öknen', snolandet:'Snölandet', trasket:'Träsket', ruinlandet:'Ruinlandet', kusten:'Kusten'}, FARA = ['', 'lugn', 'orolig', 'farlig', 'mycket farlig', 'dödlig'];
 const SLAG = {ruin:'ruinen', lager:'lägret', gravplats:'graven', kista:'kistan', unik:'den sällsamma platsen'}, PLATS = {vapen:'Vapen', rustning:'Rustning', stovlar:'Stövlar', smycke:'Smycke', baner:'Banér', balte:'Bälte'};

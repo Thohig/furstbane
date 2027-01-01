@@ -3,7 +3,7 @@
 // slump() ger tal från 0 upp till 1. Samma följd av tal ger samma värld. Planen: koncept/brutna-freden-plan.md. Talen är inte godkända av ägaren ännu.
 //
 // Trakternas plats lottas i varje värld. Vad som finns i dem bestäms av TRAKT. Ordningen är: trakter, mark, städer, vägar, platser, vakter.
-import type { Parti, Rike, Ruta, Stad, Terrang, Trupp, Truppslag, Fynd, Arme } from './typer.ts';
+import type { Parti, Rike, Ruta, Stad, Terrang, Trupp, Truppslag, Fynd, Arme } from '../motor/typer.ts';
 
 type Traktnamn = 'kungariket' | 'bergariket' | 'dodsriket' | 'skogsriket' | 'oknen' | 'snolandet' | 'trasket' | 'ruinlandet' | 'kusten';
 /** w, m, h, f: andel vatten, berg, kullar och skog. miljo: tecknen i delat/miljo.ts, det första är traktens egen och resten fläckar i den. lya: vilka som vaktar */

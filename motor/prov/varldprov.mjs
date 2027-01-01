@@ -1,5 +1,5 @@
 // Provar världen i Den tomma tronen: node --experimental-strip-types motor/prov/varldprov.mjs [antal]. Slutar med kod 1 om något är fel.
-const m=await import('../bygge/engine.mjs'), Mo=m.default||m.Engine||m; const {nyVarld}=await import('../varld.ts');
+const m=await import('../bygge/engine.mjs'), Mo=m.default||m.Engine||m; const {nyVarld}=await import('../../delat/varld.ts');
 const sl=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}; const E=Mo.skapaMotor({W:90,H:60}); const S={}; const add=(k,v)=>(S[k]=S[k]||[]).push(v); let fel=0;
 const n=+process.argv[2]||40; for(let f=1;f<=n;f++){const t=performance.now(),s=nyVarld(Mo,sl(f),f%4);add('ms',performance.now()-t);if(f<4&&JSON.stringify(s)!==JSON.stringify(nyVarld(Mo,sl(f),f%4))){fel++;console.log('inte samma',f)}
 add('städer',s.cities.length);add('platser',s.sites.length);add('unika',s.sites.filter(q=>q.slag==='unik').length);add('vakter',s.armies.length);add('vägvakter',s.varld.vagvakt.length);add('hamnar',s.varld.hamn.length);add('kB',JSON.stringify(s).length/1024);
