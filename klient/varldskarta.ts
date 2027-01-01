@@ -37,8 +37,8 @@ interface Kartlage {
   S: Klientparti; V: number[]; jag: number; motor?: Motor; upp?: Uppdragsvy[]; arme?: Arme | null; plan?: boolean; val?: Ruta | null; peka?: Ruta; vag?: Ruta[] | null;
   /** marschen som spelas upp */
   anim?: Kartmarsch | null; handel?: Handelskarta; gravplatser?: Ruta[] | null;
-  /** bara i Den tomma tronen: traktens nummer för varje ruta, så att gränserna följer trakterna, och platser som bara finns en gång */
-  trakt?: readonly number[]; unika?: readonly Ruta[];
+  /** bara i Den tomma tronen: traktens nummer för varje ruta, så att gränserna följer trakterna */
+  trakt?: readonly number[];
 }
 interface Kartval {
   ruta: HTMLElement; lage(): Kartlage; /** partiet som sidan visar just nu, utan att något räknas ut */ parti?(): Klientparti; motor?(): Motor; lugn?: boolean; pekare?: boolean; marg?(): Kartkanter; friyta?(): Kartkanter;
@@ -288,8 +288,6 @@ function hogbild(n: number, mork: boolean, klar: () => void): Bild | null {
 // kanten mellan ödemarken och landet nära huvudstäderna, i meter. Räknas en gång
 let grans: number[][] | null = null, gransS: Klientparti | null = null; function odemarkskant(mitten: (i: Ruta) => Punkt, E: Motor, S: Klientparti, trakt?: readonly number[]) { if (grans && gransS === S) return grans; gransS = S; grans = []; for (let i = 0; i < E.N; i++) if (trakt || E.deep(i, S)) for (const n of E.NB[i]) if (trakt ? i < n && trakt[i] !== trakt[n] : !E.deep(n, S)) { const [a, b] = mitten(i), [c, d] = mitten(n), l = Math.hypot(c - a, d - b), u = -(d - b) / l * .475, v = (c - a) / l * .475; grans.push([i, n, (a + c) / 2 - u, (b + d) / 2 - v, (a + c) / 2 + u, (b + d) / 2 + v]); } return grans; }
 function svard(g: Rita, x: number, y: number, u: number) { g.save(); g.translate(x, y); g.scale(u, u); g.lineCap = 'round'; for (const v of [-1, 1]) { g.save(); g.rotate(v * .72); for (const [w, k] of [[9, TUSCH], [5, '#e9edf2']] as [number, string][]) { g.beginPath(); g.moveTo(0, 22); g.lineTo(0, -28); linje(g, w, k); } for (const [w, k] of [[9, TUSCH], [5, '#d9a441']] as [number, string][]) { g.beginPath(); g.moveTo(-9, 15); g.lineTo(9, 15); linje(g, w, k); } g.restore(); } g.restore(); }
-/** en stjärna i guld över en plats som bara finns en gång */
-function stjarna(g: Rita, x: number, y: number, u: number) { g.save(); g.translate(x, y); g.scale(u, u); g.lineJoin = 'round'; g.beginPath(); for (let k = 0; k < 8; k++) { const r = k & 1 ? 5.5 : 16, v = k * Math.PI / 4; g.lineTo(Math.sin(v) * r, -Math.cos(v) * r); } g.closePath(); linje(g, 7, TUSCH); g.fillStyle = '#f4c542'; g.fill(); g.beginPath(); g.moveTo(0, -16); g.lineTo(-3.9, -3.9); g.lineTo(-16, 0); g.lineTo(0, 0); g.closePath(); g.fillStyle = '#ffe9a0'; g.fill(); g.restore(); }
 function kryss(g: Rita, x: number, y: number, u: number) { g.save(); g.translate(x, y); g.scale(u, u * .75); g.lineCap = 'round'; for (const [w, k] of [[10, TUSCH], [5.500, '#ff4a3d']] as [number, string][]) { g.beginPath(); g.moveTo(-10, -10); g.lineTo(10, 10); g.moveTo(10, -10); g.lineTo(-10, 10); linje(g, w, k); } g.restore(); }
 
 // skal = varför den enkla kartan används, tomt om någon har bett om den med ?karta=enkel
@@ -399,7 +397,6 @@ function ny(opt: Kartval): Maladkarta {
     if (vy && vy.fonster && !byter) setTimeout(nastafonster);
     if (!L) return; const z = vy.kamera.z, u = kl(1 / z, .72, 2.4) * (z < .6 ? .92 : 1); if (L.plan && L.val != null && E.cityAt(L.S, L.val)) ring(g, L.val, '#ffd566', 2.800, .6); for (const f of slutmarken) f();
     for (const o of vy.fore) if (o.tal !== undefined) { const [x, y] = vy.punkt(o.x, o.y); g.globalAlpha = o.tona!; bricka(g, x + 27 * o.kf!, y + 5 * o.kf!, String(o.tal), o.farg!, u); g.globalAlpha = 1; }
-    for (const i of L.unika || []) if (sedd(i)) { const [x, y] = vy.punkt(...plats(i)); stjarna(g, x, y - 92 - 14 * u, u * 1.15); }
     // uppdragens märken, och ett vid staden dit den egna karavanen ska
     if (L.plan) for (const q of L.upp || []) { if (q.typ === 'prov' && q.eget != null) continue; for (const i of q.rutor || [q.eget != null ? q.mal! : q.i]) { const [x, y] = vy.punkt(...plats(i)), m = L.S.armies.some((a) => a.i === i && L.V[i]) ? 1 : 0, d = q.typ === 'karavan' ? q.eget != null ? [-62, -40] : [-125 * m * (mitten(q.mal!)[0] < mitten(i)[0] ? -1 : 1), -20 * m - 80 * kl(.72 / z, 1, 1.45) - 24 * u] : q.typ === 'odjur' && !L.V[i] ? [0, -46] : [-46, -70]; if (q.eget != null) ring(g, i, '#c49a4c', 2.200, .9); g.save(); g.translate(x + d[0], y + d[1]); root.Foremalvy.marke(g, q.typ, u * 1.150); g.restore(); } }
     // Ödets kort: städerna och rutan som det gäller
