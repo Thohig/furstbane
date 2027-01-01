@@ -22,7 +22,7 @@ declare var Odesvy: OdesvyApi;
 ((root: typeof globalThis) => {
 'use strict';
 const txt = (k: string, d?: Textdata) => root.Sprak.t(k, d), MARKEN = ['storm', 'skord', 'pest', 'stjarna', 'dimma', 'marknad', 'uppror', 'joker'], JOKRAR: Jokerkort[] = ['ilmarsch', 'vapenvila', 'rykte'];
-let bild: HTMLImageElement | null = null, visat = '', kort: HTMLElement | null = null, vader: HTMLElement | null = null, sno = 0;
+let bild: HTMLImageElement | null = null, visat = '', val = '', kort: HTMLElement | null = null, vader: HTMLElement | null = null, sno = 0;
 const hamta = () => { if (!bild) { bild = new Image(); bild.onload = () => root.dispatchEvent(new Event('foremalbild')); bild.src = 'odet/marken.webp'; } return bild; };
 const marke = (g: Rita, typ: string, u = 1) => { const b = hamta(), s = 43 * u; if (!b.naturalWidth) return; g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(b, MARKEN.indexOf(typ) * 160, 0, 160, 160, -s / 2, -s / 2, s, s); g.restore(); };
 const ikon = (typ: string) => `<i class="odm" style="background-position:${MARKEN.indexOf(typ) * 100 / (MARKEN.length - 1)}% 0"></i>`;
@@ -76,8 +76,9 @@ function efter(l: Panellage, o: { oppna(flik: string): void; gjort(): void }) {
     const k = (b.dataset.jk || null) as Jokerkort | null, a = b.dataset.ja ? +b.dataset.ja : undefined, samma = b.getAttribute('aria-pressed') === 'true'; if (samma) return;
     if (!(await l.K.order({o:'joker', k, ...(a != null ? {a} : null)})).ok || !l.galler(l.K)) return; root.Ljud?.hor('order'); l.toast(k ? txt('joker.klart', {kort:txt('joker.' + k)}) : txt('joker.tillbaka')); o.gjort();
   });
+  const nu = JSON.stringify([l.sel, l.varv, l.flik]); if (kort && nu !== val) stang(); // spelaren går vidare. Kortet går att läsa igen med knappen
   if (!l.plan) { stang(); return; } const n = S.odet && S.turn < S.odet.fran ? S.odet.typ + S.odet.fran : ''; if (!n || n === visat) return;
-  visat = n; stang(); kort = document.createElement('section'); kort.id = 'odekort'; kort.className = 'g'; kort.setAttribute('role', 'status'); kort.innerHTML = kortet(l, 'h2') + `<button class="go">${txt('ode.forstar')}</button></div>`; A.append(kort); kort.querySelector('button')!.onclick = () => { stang(); document.getElementById('map')!.focus({preventScroll:true}); };
+  visat = n; val = nu; stang(); kort = document.createElement('section'); kort.id = 'odekort'; kort.className = 'g'; kort.setAttribute('role', 'status'); kort.innerHTML = kortet(l, 'h2') + `<button class="go">${txt('ode.forstar')}</button></div>`; A.append(kort); kort.querySelector('button')!.onclick = () => { stang(); document.getElementById('map')!.focus({preventScroll:true}); };
 }
 root.Odesvy = {nytt() { visat = ''; stang(); visaVader(null); }, rutor, marke, rad, knappar, panel, efter, stang};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/odesvy.ts. Ändra inte här. bcc50af92c68ec23 */ // Ödets kort och jokern på sidan: kortet som visas när det sägs, knapparna vid hjältarna, panelerna, märkena på kartan och vädret över den.
+/* Byggd av bygg.mjs från klient/odesvy.ts. Ändra inte här. 741fe0b5a7542f7b */ // Ödets kort och jokern på sidan: kortet som visas när det sägs, knapparna vid hjältarna, panelerna, märkena på kartan och vädret över den.
 // Allt läses ur vyn från servern (S.odda, S.odet, S.stjarna och den egna jokern). Andras joker finns inte i vyn.
 // Bilderna ligger i odet/ och görs av koncept/odeskort.py.
 
@@ -22,7 +22,7 @@
 ((root                   ) => {
 'use strict';
 const txt = (k        , d           ) => root.Sprak.t(k, d), MARKEN = ['storm', 'skord', 'pest', 'stjarna', 'dimma', 'marknad', 'uppror', 'joker'], JOKRAR              = ['ilmarsch', 'vapenvila', 'rykte'];
-let bild                          = null, visat = '', kort                     = null, vader                     = null, sno = 0;
+let bild                          = null, visat = '', val = '', kort                     = null, vader                     = null, sno = 0;
 const hamta = () => { if (!bild) { bild = new Image(); bild.onload = () => root.dispatchEvent(new Event('foremalbild')); bild.src = 'odet/marken.webp'; } return bild; };
 const marke = (g      , typ        , u = 1) => { const b = hamta(), s = 43 * u; if (!b.naturalWidth) return; g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(b, MARKEN.indexOf(typ) * 160, 0, 160, 160, -s / 2, -s / 2, s, s); g.restore(); };
 const ikon = (typ        ) => `<i class="odm" style="background-position:${MARKEN.indexOf(typ) * 100 / (MARKEN.length - 1)}% 0"></i>`;
@@ -76,8 +76,9 @@ function efter(l           , o                                              ) {
     const k = (b.dataset.jk || null)                    , a = b.dataset.ja ? +b.dataset.ja : undefined, samma = b.getAttribute('aria-pressed') === 'true'; if (samma) return;
     if (!(await l.K.order({o:'joker', k, ...(a != null ? {a} : null)})).ok || !l.galler(l.K)) return; root.Ljud?.hor('order'); l.toast(k ? txt('joker.klart', {kort:txt('joker.' + k)}) : txt('joker.tillbaka')); o.gjort();
   });
+  const nu = JSON.stringify([l.sel, l.varv, l.flik]); if (kort && nu !== val) stang(); // spelaren går vidare. Kortet går att läsa igen med knappen
   if (!l.plan) { stang(); return; } const n = S.odet && S.turn < S.odet.fran ? S.odet.typ + S.odet.fran : ''; if (!n || n === visat) return;
-  visat = n; stang(); kort = document.createElement('section'); kort.id = 'odekort'; kort.className = 'g'; kort.setAttribute('role', 'status'); kort.innerHTML = kortet(l, 'h2') + `<button class="go">${txt('ode.forstar')}</button></div>`; A.append(kort); kort.querySelector('button') .onclick = () => { stang(); document.getElementById('map') .focus({preventScroll:true}); };
+  visat = n; val = nu; stang(); kort = document.createElement('section'); kort.id = 'odekort'; kort.className = 'g'; kort.setAttribute('role', 'status'); kort.innerHTML = kortet(l, 'h2') + `<button class="go">${txt('ode.forstar')}</button></div>`; A.append(kort); kort.querySelector('button') .onclick = () => { stang(); document.getElementById('map') .focus({preventScroll:true}); };
 }
 root.Odesvy = {nytt() { visat = ''; stang(); visaVader(null); }, rutor, marke, rad, knappar, panel, efter, stang};
 })(typeof window !== 'undefined' ? window : globalThis);

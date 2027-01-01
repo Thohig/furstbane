@@ -35,7 +35,7 @@ test('kartans tal: texterna finns, delarna går ihop och inget ändras', () => {
   assert.ok(n > 500, `bara ${n} texter`);
 });
 
-test('varornas pris är motorns', () => { for (const t of Object.keys(E.U)) { const vara = kl => el({}, { closest: q => q.includes('.buy') ? { querySelector: () => ({ dataset: { s: t } }), closest: q => q === kl ? {} : null } : null }); const x = T.vara({ S: lagen.find(x => x.s).s, E }, vara('')); text(x, t); assert.equal(x.d.n, E.price(t)); assert.equal(x.d.n, x.d.g * x.d.l); assert.equal(T.vara({ E }, vara('.hdl')).k, 'fk.lego'); } });
+test('varornas pris är motorns', () => { for (const t of Object.keys(E.U)) { const vara = kl => el({}, { closest: q => q.includes('.buy') ? { querySelector: () => ({ dataset: { s: t } }), closest: q => q === kl ? {} : null } : null }); const x = T.vara({ S: lagen.find(x => x.s).s, E }, vara('')); text(x, t); assert.equal(x.d.n, E.price(t)); assert.equal(x.d.n, x.d.g * x.d.l); assert.equal(T.vara({ S: lagen.find(x => x.s).s, E }, vara('.hdl')).k, 'fk.lego'); } });
 
 /** en strid där fiendens mana och dolda föremål inte får läsas */
 const vakta = (b, z) => ({ ...b, mana: new Proxy(b.mana, { get(m, k) { if (k === String(1 - z)) throw new Error('fiendens mana lästes'); return m[k]; } }), bon: b.bon && new Proxy(b.bon, { get(m, k) { if (k === String(1 - z)) throw new Error('fiendens föremål lästes'); return m[k]; } }) });

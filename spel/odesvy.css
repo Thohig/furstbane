@@ -10,5 +10,7 @@
 #odevader{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}#odevader[data-typ=storm]{background:rgba(185,205,224,.2)}
 #odevader[data-typ=dimma]{inset:0 -30%;width:160%;background:radial-gradient(ellipse 30% 26% at 20% 24%,rgba(223,230,236,.5),transparent),radial-gradient(ellipse 34% 22% at 62% 40%,rgba(223,230,236,.42),transparent),radial-gradient(ellipse 32% 26% at 34% 74%,rgba(223,230,236,.48),transparent),radial-gradient(ellipse 30% 24% at 84% 82%,rgba(223,230,236,.45),transparent),rgba(195,206,217,.14);animation:odedrar 46s ease-in-out infinite alternate}
 @keyframes odedrar{to{transform:translateX(-11%)}}
+/* på en smal skärm ligger panelerna där kortet visas. De kommer tillbaka när kortet stängs */
+@media(max-width:1000px){#app:has(>#odekort) :is(#kVald,#kSida){visibility:hidden}}
 @media(max-width:680px){#odekort{grid-template-columns:112px minmax(0,1fr);gap:14px;padding:14px;top:42%}#odekort h2{font-size:29px}#odekort p{font-size:17px}#odekort small{font-size:14px}.odp{grid-template-columns:96px minmax(0,1fr)}.jkort{grid-template-columns:68px minmax(0,1fr)}}
 @media(max-height:620px) and (min-width:681px){#odekort{grid-template-columns:150px minmax(0,1fr);width:min(520px,calc(100% - 24px))}#odekort h2{font-size:30px}#odekort p{font-size:17px}#odekort button{margin-top:9px}.odp{grid-template-columns:96px minmax(0,1fr)}}
