@@ -19,6 +19,8 @@ const ORDER = {
   /** en stridsrunda. En trupp utan order får datorns förslag */
   runda: { ord: uppslag(/^[1-9]\d?$/, nagon(objekt({ target: truppId }), objekt({ to: heltal(0, 34) })), 99), magi: valfri(objekt({ s: slag, t: valfri(ellerNull(truppId)) })) },
   avgor: {},
+  /** ett val i ett uppdrag, där hjälten står */
+  valj: { id: slag, val: slag },
 } as const;
 type FaltTyp<F> = Typ<ReturnType<typeof objekt<F extends { readonly [n: string]: Kontroll<any> } ? F : never>>>;
 export type Resorder = { [K in keyof typeof ORDER]: { o: K } & FaltTyp<(typeof ORDER)[K]> }[keyof typeof ORDER];

@@ -8,6 +8,8 @@ import type { Batresa } from './resa.ts';
 import type { Bod, Packning } from './utrustning.ts';
 import { TAL } from './utrustning.ts';
 import type { Varldsplats } from './varld.ts';
+import { bokvy } from './uppdrag.ts';
+import type { Bokvy } from './uppdrag.ts';
 import { stridsvy } from './vy.ts';
 import type { Stridsvy } from './protokoll.ts';
 
@@ -21,7 +23,7 @@ export interface Resvy {
   stader: Resstad[]; antalStader: number; platser: Varldsplats[]; vakter: { i: Ruta; units: Trupp[] }[];
   arme: { id: number; i: Ruta; units: Trupp[]; hero: number }; spelare: Parti['players'][0];
   packning: Packning; bod: Bod | null; batar: Batresa[];
-  resa: Omit<Resa, 'strid' | 'fore'>; strid: Stridsvy | null;
+  resa: Omit<Resa, 'strid' | 'fore'>; strid: Stridsvy | null; bok: Bokvy;
 }
 
 /** Kustmiljön ligger på rutorna inom två steg från vatten, så den visas först när något av det vattnet är sett */
@@ -45,6 +47,6 @@ export function resvyFor(s: Resparti, bild: number): Resvy {
     platser: (s.sites as Varldsplats[]).filter(x => ser(x.i)).sort((x, y) => x.i - y.i), vakter: s.armies.filter(x => x.owner !== 0 && ser(x.i)).map(x => ({ i: x.i, units: trupper(x.units) })).sort((x, y) => x.i - y.i),
     arme: { id: a.id, i: a.i, units: trupper(a.units), hero: a.hero }, spelare: q,
     packning: s.utr.packning[a.hero], bod: b && s.turn - b.fylld < TAL.dagar ? b : null, batar: strid ? [] : batar(E, s),
-    resa, strid: strid ? stridsvy(strid, 0) : null,
+    resa, strid: strid ? stridsvy(strid, 0) : null, bok: bokvy(s, a),
   } satisfies Resvy)) as Resvy;
 }

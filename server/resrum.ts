@@ -54,6 +54,7 @@ export class Resrum {
     if (b) return { fel: 'strid' };
     switch (o.o) {
       case 'ga': return helt(o.i) ? svar(R.ga(E, s, o.i)) : { fel: 'ogiltig' };
+      case 'valj': return svar(R.valj(E, s, o.id, o.val));
       case 'dag': return svar(R.nyDag(E, s));
       case 'stanna': R.stanna(s); return { h: [] };
       case 'segla': return helt(o.stad) ? svar(R.segla(E, s, o.stad)) : { fel: 'ogiltig' };

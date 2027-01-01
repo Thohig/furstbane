@@ -103,6 +103,7 @@ export const PROV = [
   { namn: 'motor-granska', grupp: 'motor', sek: 60, kor: ['node', 'motor/prov/granska.js'], kvitto: /^Klart\./m },
   { namn: 'motor-varld', grupp: 'motor', sek: 15, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/varldprov.mjs', '20'], kvitto: /^fel 0$/m },
   { namn: 'motor-resa', grupp: 'motor', sek: 30, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/resaprov.mjs', '8', '60'], kvitto: /^fel 0$/m },
+  { namn: 'motor-uppdrag', grupp: 'motor', sek: 10, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/uppdragprov.mjs', '12'], kvitto: /^fel 0$/m },
   { namn: 'motor-resa-vaghals', grupp: 'motor', sek: 30, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/resaprov.mjs', '6', '60', '7', '.3'], kvitto: /^fel 0$/m },
   { namn: 'motor-utrustning', grupp: 'motor', sek: 10, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/utrustningprov.mjs'], kvitto: /^# fail 0$/m },
   { namn: 'motor-facit', grupp: 'motor', sek: 110, karnor: 3, minne: 900, kor: ['node', 'motor/prov/facit/facit.js', 'jamfor', 'spel/engine.js', '--tradar', '3'], kvitto: /^Lika/m },

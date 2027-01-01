@@ -5,7 +5,7 @@
 // Trakternas plats lottas i varje värld. Vad som finns i dem bestäms av TRAKT. Ordningen är: trakter, mark, städer, vägar, platser, vakter.
 import type { Parti, Rike, Ruta, Stad, Terrang, Trupp, Truppslag, Fynd, Arme } from '../motor/typer.ts';
 
-type Traktnamn = 'kungariket' | 'bergariket' | 'dodsriket' | 'skogsriket' | 'oknen' | 'snolandet' | 'trasket' | 'ruinlandet' | 'kusten';
+export type Traktnamn = 'kungariket' | 'bergariket' | 'dodsriket' | 'skogsriket' | 'oknen' | 'snolandet' | 'trasket' | 'ruinlandet' | 'kusten';
 /** w, m, h, f: andel vatten, berg, kullar och skog. miljo: tecknen i delat/miljo.ts, det första är traktens egen och resten fläckar i den. lya: vilka som vaktar */
 interface Traktdata { rike?: Rike; w: number; m: number; h: number; f: number; miljo: string; lya: Truppslag[][] }
 export type Platsslag = 'ruin' | 'lager' | 'gravplats' | 'kista' | 'unik';
