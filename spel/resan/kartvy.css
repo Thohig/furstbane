@@ -1,0 +1,16 @@
+/* Kartan i Den tomma tronen: världen först. Panelerna har ingen ram, och texten ligger direkt på kartan med en svag slöja upptill och nedtill.
+   brightness gör ljus mark mörkare bakom texten, så att den syns även mot snö */
+#sloja{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#12060bc4,#12060b73 84px,#12060b00 132px),linear-gradient(0deg,#12060bbf,#12060b00 112px)}
+#topp,#hjalt,#ruta,#logg{background:none;border-color:transparent;text-shadow:0 1px 3px #000,0 0 7px #000d}
+#topp,#logg{pointer-events:none}#topp button{pointer-events:auto}
+#hjalt,#ruta{padding:0;width:auto;max-width:260px}#hjalt{left:20px;top:62px}#ruta{right:20px;top:16px;min-width:190px}#ruta h2{text-align:right}
+#hjalt summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px}#hjalt summary::-webkit-details-marker{display:none}#hjalt summary h2{margin:0}#hjalt summary::after{content:"";width:7px;height:7px;border:solid #f4c542;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}#hjalt [open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}#hjalt summary:focus-visible{outline:3px solid #f4c542;outline-offset:2px;border-radius:6px}
+#hjalt .mer{background:#1c091273;-webkit-backdrop-filter:brightness(.5);backdrop-filter:brightness(.5);border-radius:8px;padding:8px 12px;margin-bottom:8px}
+#hjalt button,#ruta button,#knappar button{color:#f6e8d0;background:#1c09124d;border:1px solid #e8b9ab66;-webkit-backdrop-filter:brightness(.5);backdrop-filter:brightness(.5);text-shadow:0 1px 3px #000}
+#ruta button.go,#knappar button.go{color:#ffd45e;border-color:#f4c542}
+#hjalt button:hover,#ruta button:hover,#knappar button:hover{background:#f4c54233}
+#logg.borta{opacity:0;transition:opacity 1.2s}
+body.samtalar #knappar,body.samtalar #sloja{visibility:hidden}#bKod{margin-top:14px}
+@media(max-width:700px){#topp{left:4px;right:4px}#hjalt{left:16px;top:60px;max-width:46%}#ruta{right:16px;top:62px;min-width:0;max-width:46%}#logg{left:4px;right:4px}}
+@media(max-height:480px) and (min-width:701px){#topp{left:4px}#hjalt{left:18px;top:60px}#ruta{right:18px;top:14px}#logg{left:4px}}
+@media(prefers-reduced-motion:reduce){#logg.borta{transition:none}}

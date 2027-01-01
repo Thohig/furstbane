@@ -169,6 +169,7 @@ Ligger servern nere går spelet inte att spela. Startskärmen säger det.
 - **Servern:** `server/resnat.ts` (förbindelsen, låset och gränserna), `server/resrum.ts` (en öppen resa och dess order) och `server/reselager.ts` (packade filer, 90 dygn från senaste besöket). Meddelandena står i `delat/resprotokoll.ts` och börjar på `resa-`. Spelaren får aldrig se det dolda: `delat/resvy.ts` gör vyn.
 - **Sidan** är `spel/aventyr.html` med skript i `spel/resan/`. De är moduler i vanlig JavaScript och inte TypeScript som resten av klienten. Texterna har egna språktabeller där, så att startsidan inte blir tyngre.
 - **Låset:** läget är under utveckling och kräver en kod, se `deploy/STEG.md`.
+- **Kartvyn i äventyret** (`spel/resan/kartvy.css`): världen först. Panelerna är genomskinliga och utan ram, trupperna fälls ut under hjältens namn, händelserna tonar bort efter 12 sekunder och resekoden ligger i uppdragsboken. Text får bara ligga direkt på kartan där slöjan är.
 - **Tinget och Köpfursten:** `spel/resan/ting.js` visar rösterna, varningen 30 dagar före och slutet. `KOPFURSTEN=0` i miljön stänger av honom (`server/resrum.ts`).
 
 ## Sparade partier

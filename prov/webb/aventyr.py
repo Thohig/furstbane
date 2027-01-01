@@ -25,7 +25,10 @@ try:
         t = q.locator('body').inner_text(); kolla('resa.' not in t and 'undefined' not in t, 'inga nycklar eller tomma värden i texten'); bild('start')
         while q.locator('#samtal:not([hidden])').count(): q.locator('#samtal button').last.click(); q.wait_for_timeout(250)
         over = q.evaluate("""() => { const l = ['topp','hjalt','ruta','logg','bOver','bKod','bBok','dag'].map(i => document.getElementById(i)).filter(e => !e.hidden).map(e => [e.id, e.getBoundingClientRect()]); return l.flatMap(([a, r], i) => l.slice(i + 1).filter(([, q]) => r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1).map(([b]) => a + '+' + b)).join(' '); }"""); kolla(over == '', 'inget på kartan täcker något annat ' + over); bild('karta')
-        for i, s in (('#bOver', '#overStang'), ('#bBok', '#bokStang'), ('#bKod', '#kodstang')): q.locator(i).click(); t = q.locator('body').inner_text(); kolla('resa.' not in t and 'undefined' not in t, f'{i} öppnas'); q.locator(s).click()
+        q.locator('#hjalt summary').click(); kolla(q.locator('#hjalt .mer').is_visible(), 'trupperna visas när man trycker på hjälten'); bild('trupper'); q.locator('#hjalt summary').click()
+        for i, s in (('#bOver', '#overStang'), ('#bBok', '#bokStang'), ('#bKod', '#kodstang')):
+            if i == '#bKod': q.locator('#bBok').click()
+            q.locator(i).click(); t = q.locator('body').inner_text(); kolla('resa.' not in t and 'undefined' not in t, f'{i} öppnas'); q.locator(s).click()
         q.locator('[data-oppna=stad]').click(); q.locator('#skarm').wait_for()
         for f in ('trupper', 'foremal', 'kvarter'): q.locator(f'[data-sk=flik-{f}]').click(); t = q.locator('#skarm').inner_text(); kolla('resa.' not in t and 'undefined' not in t, 'staden: ' + f)
         bild('stad'); q.locator('[data-sk=stang]').click(); q.locator('#dag').click(); q.wait_for_function('prov.s.turn === 2 && !prov.upptagen'); fro = q.evaluate('prov.s.seed')
