@@ -67,7 +67,8 @@ const egnaArmeer = (h: Hemligt, S: Parti, mal: Mal, p: Plats) => S.armies.filter
   ({ ...armegrund(h, p, a), path: Object.hasOwn(mal, a.id) ? [mal[a.id]] : [], dig: !!a.dig, ...(a.val ? { val: a.val } : null), ...(a.kop ? { kop: { f: a.kop.f, g: a.kop.g } } : null) }));
 const stadsgrund = (c: Stad) => ({ i: c.i, name: c.name, owner: c.owner, cap: c.cap, theme: c.theme });
 /** decimalerna i lagret skulle visa hur fort det växer */
-const egenStad = (c: Stad) => ({ ...stadsgrund(c), inc: c.inc, can: [...c.can], stock: Object.fromEntries(c.can.map(t => [t, Math.floor(c.stock[t])])) });
+/** En förbannad stad ger inget guld. Klienten får inte uppdraget i sitt läge, så inkomsten är 0 redan här */
+const egenStad = (S: Parti, c: Stad) => ({ ...stadsgrund(c), inc: S.upp.some(q => q.typ === 'by' && !q.slut && q.mal === c.i) ? 0 : c.inc, can: [...c.can], stock: Object.fromEntries(c.can.map(t => [t, Math.floor(c.stock[t])])) });
 const annanStad = (c: Stad) => ({ ...stadsgrund(c), inc: 0, can: [], stock: {} });
 const fyndvy = (x: Fynd): Fyndvy => ({
   i: x.i, kind: x.kind, deep: x.deep, done: false,
@@ -140,7 +141,7 @@ export function vyFor(h: Hemligt, l: Partilage, p: Plats, utanSkatt = false): Vy
     road: bas.road.map((x, i) => (sedd[i] && x ? 1 : 0)).join(''),
     sedd: sedd.map(x => (x ? 1 : 0)).join(''), miljo: miljovy(l.miljo, E, bas, sedd),
     brott: bas.brott.map(x => (x ? 1 : 0)), win: null, ask: fragor.length ? fragor : null,
-    cities: bas.cities.map(c => (c.owner === p ? egenStad(eget.cities.find(x => x.i === c.i)!) : annanStad(c))), // motorns ordning: klienten räknar med att stad k är furste k:s huvudstad (PLAN 5.1)
+    cities: bas.cities.map(c => (c.owner === p ? egenStad(eget, eget.cities.find(x => x.i === c.i)!) : annanStad(c))), // motorns ordning: klienten räknar med att stad k är furste k:s huvudstad (PLAN 5.1)
     sites: l.minne[p].filter(x => sedd[x.i]),
     armies: iOrdning([...andras.map(a => ({ ...armegrund(h, p, a), path: [], dig: false })), ...egnaArmeer(h, eget, mal, p)]),
     players: bas.players.map((q, k) => (k === p
@@ -156,7 +157,7 @@ export function egetFor(h: Hemligt, l: Partilage, p: Plats): Eget {
   const { S, bas } = l;
   return {
     gold: S.players[p].gold, heroes: S.players[p].heroes.map(x => egenHjalte(h, p, x)),
-    armies: iOrdning(egnaArmeer(h, S, l.mal, p)), cities: paRuta(S.cities.filter(c => c.owner === p).map(egenStad)), ...foremalOchUppdrag(h, Engine.motorFor(bas), bas, S, p), handel: Engine.guldvy(S, p),
+    armies: iOrdning(egnaArmeer(h, S, l.mal, p)), cities: paRuta(S.cities.filter(c => c.owner === p).map(c => egenStad(S, c))), ...foremalOchUppdrag(h, Engine.motorFor(bas), bas, S, p), handel: Engine.guldvy(S, p),
   };
 }
 
