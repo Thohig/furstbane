@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/sida.ts. Ändra inte här. c0e915e788706185 */ /** Finns inte i dag: marschen frågar efter den och tar annars svaret från kopplingen */
+/* Byggd av bygg.mjs från klient/sida.ts. Ändra inte här. d7be3e0042b1ee7f */ /** Finns inte i dag: marschen frågar efter den och tar annars svaret från kopplingen */
 
 /** Sidans egen felsökning och proven, se sist i filen */
 
@@ -728,7 +728,7 @@ const nivaval = () => `<div class="langd datorer niva" role="radiogroup" aria-la
 // Ödets kort och jokern är med om inget annat väljs
 const odesval = () => `<div class="langd datorer odesval" role="radiogroup" aria-labelledby="oRub"><b id="oRub">${txt('ode.val')}</b>${['med', 'utan'].map(n => `<label><input type="radio" name="odet" value="${n}" ${n === 'med' ? 'checked' : ''}><span><b>${txt('ode.val.' + n)}</b></span></label>`).join('')}</div>`;
 function choose() {
-  const p = dialog(`<div class="valhuvud"><h2>${txt('start.valj')}</h2><button data-v="nej">${txt('start.avbryt')}</button></div><p>${txt('start.valj.text')}</p>${datorval()}${nivaval()}${odesval()}${langdval()}<div class="facs">${[0,1,2,3].map(side4).join('')}</div>`), d = $('dlg'), vald = (n        ) => d.querySelector                  (`[name=${n}]:checked`)?.value, antal = () => 1 + +(vald('datorer') || 3);
+  const p = dialog(`<div class="valhuvud"><h2>${txt('start.valj')}</h2><button data-v="nej">${txt('start.avbryt')}</button></div><p>${txt('start.valj.text')}</p><div class="valrad">${datorval()}${odesval()}</div>${nivaval()}${langdval()}<div class="facs">${[0,1,2,3].map(side4).join('')}</div>`), d = $('dlg'), vald = (n        ) => d.querySelector                  (`[name=${n}]:checked`)?.value, antal = () => 1 + +(vald('datorer') || 3);
   d.querySelectorAll                  ('[name=datorer]').forEach((e) => e.onchange = () => d.querySelectorAll             ('[data-langd]').forEach((s) => { s.textContent = langdtext(s.dataset.langd         , antal()); })); // partiets längd beror på antalet
   return p.then(f => f == null || f === 'nej' ? null : {t:'mot-datorn'         , antal:antal(), langd:vald('langd') || 'normal', niva:vald('niva') || 'normal', odet:vald('odet') !== 'utan', rike:+f});
 }
