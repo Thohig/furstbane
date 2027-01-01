@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/sida.ts. Ändra inte här. d79db95ab9185b43 */ /** Finns inte i dag: marschen frågar efter den och tar annars svaret från kopplingen */
+/* Byggd av bygg.mjs från klient/sida.ts. Ändra inte här. 2a7f644c659d9ad8 */ /** Finns inte i dag: marschen frågar efter den och tar annars svaret från kopplingen */
 
 /** Sidans egen felsökning och proven, se sist i filen */
 
@@ -748,7 +748,7 @@ let startText = () => {};
 function start(old         ) {
   $('start').hidden = false; $('s1').hidden = !old; $('s1').dataset.pagar = (old && !S.win ? 1 : '')          ; $('s2').className = old ? '' : 'go';
   startText = () => { $('s1').textContent = txt(S && S.win ? 'start.resultat' : Koppling.plats() ? 'start.gamla' : 'start.fortsatt'); }; startText();
-  $('s2').onclick = () => flerspel.nytt(); $('s3').onclick = () => { help(true); poster(); };
+  $('s2').onclick = () => flerspel.valj(); $('s3').onclick = () => { help(true); poster(); };
   return new Promise      (r => { $('s1').onclick = () => { $('start').hidden = true; r(); }; });
 }
 const open = (k               , mala          ) => { if (K) K.stang(); rivStrid(); stangDialog(); stangSeger(); Handel.nytt(); Odesvy.nytt(); K = k; ({S, E, jag} = k); ({W, H, N} = E); report = k.rapport; anim = null; if (k.fler) folj(k); $('bClock').hidden = medandra(); (document.body.dataset                      ).fler = +medandra(); natRita(); fit(); cam.s = startS(); if (!malad()) drawTerr(); startPlan(); const h = E.heroes(S, jag)[0], i = h ? h.i : K.hem; karta.till(i, true); if (malad()) mala ? MK .oppna(S, jag, i) : efterStart(() => MK .hamta().catch(() => {})); slinga(k); return h; };

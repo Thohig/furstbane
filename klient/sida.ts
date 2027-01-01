@@ -748,7 +748,7 @@ let startText = () => {};
 function start(old: boolean) {
   $('start').hidden = false; $('s1').hidden = !old; $('s1').dataset.pagar = (old && !S.win ? 1 : '') as string; $('s2').className = old ? '' : 'go';
   startText = () => { $('s1').textContent = txt(S && S.win ? 'start.resultat' : Koppling.plats() ? 'start.gamla' : 'start.fortsatt'); }; startText();
-  $('s2').onclick = () => flerspel.nytt(); $('s3').onclick = () => { help(true); poster(); };
+  $('s2').onclick = () => flerspel.valj(); $('s3').onclick = () => { help(true); poster(); };
   return new Promise<void>(r => { $('s1').onclick = () => { $('start').hidden = true; r(); }; });
 }
 const open = (k: Partikoppling, mala?: boolean) => { if (K) K.stang(); rivStrid(); stangDialog(); stangSeger(); Handel.nytt(); Odesvy.nytt(); K = k; ({S, E, jag} = k); ({W, H, N} = E); report = k.rapport; anim = null; if (k.fler) folj(k); $('bClock').hidden = medandra(); (document.body.dataset as { fler?: unknown }).fler = +medandra(); natRita(); fit(); cam.s = startS(); if (!malad()) drawTerr(); startPlan(); const h = E.heroes(S, jag)[0], i = h ? h.i : K.hem; karta.till(i, true); if (malad()) mala ? MK!.oppna(S, jag, i) : efterStart(() => MK!.hamta().catch(() => {})); slinga(k); return h; };
