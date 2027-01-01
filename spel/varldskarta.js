@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. 59bb4f232eeb3f51 */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
+/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. a913bc2b5e5d0fb4 */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
 // Reglerna och klicken ligger kvar i index.html. Den här filen frågar efter läget (opt.lage) varje gång något ska ritas och ändrar det aldrig.
 //   lage() => {S, V, jag, plan, val, peka, vag, anim, gravplatser}
 //     anim: {armies, cities, steps, t, clash, efter?}. Ett steg med to null går ur sikte (tonas ut), och ett med from lika med to kommer in i sikte (tonas in). efter: arméerna när marschen är klar, om S inte har dem än
@@ -38,7 +38,7 @@ function synligt({S, V, jag, anim, motor, upp = []}          ) {
     kistor:S.sites.filter(x => x.kind === 'chest' && !x.done && sedd[x.i]).map(x => x.i),
     // under marschen syns en främmande armé bara de steg som slutar på en synlig hex
     armeer:(anim ? anim.armies : S.armies).filter((a     ) => a.owner === jag || (anim ? V[a.i] || anim.steps.some((q     ) => q.a === a.id && V[q.to]) : V[a.i]))
-      .map((a     ) => ({id:a.id, i:a.i, agare:a.owner, rike:a.owner < 0 ? -1 : S.players[a.owner].fac, hjalte:!!a.hero, vagn:a.owner === jag && upp.some(q => q.eget != null && q.eget === a.hero), namn:a.hero ? (E.hero(S, a.hero) || {}).name : null, skurk:a.vill ?? null, trupper:a.units.map((u     ) => u.t), tal:E.lead(a.units), vag:a.owner === jag ? a.path : []})),
+      .map((a     ) => ({id:a.id, i:a.i, agare:a.owner, rike:a.owner < 0 ? -1 : S.players[a.owner].fac, hjalte:!!a.hero, vagn:a.owner === jag && upp.some(q => q.typ === 'karavan' && q.eget != null && q.eget === a.hero), namn:a.hero ? (E.hero(S, a.hero) || {}).name : null, skurk:a.vill ?? null, trupper:a.units.map((u     ) => u.t), tal:E.lead(a.units), vag:a.owner === jag ? a.path : []})),
   };
 }
 

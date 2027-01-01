@@ -79,13 +79,13 @@ function andra(r: Tarning, d: Sparat, p: number): void {
   // föremål och uppdrag: allt utom det egna, och det som spelaren känner till eller ser
   const nara = new Set([...bas.armies, ...S.armies].filter(a => a.owner === p && a.hero).flatMap(a => [a.i, ...E.NB[a.i]]));
   // den egna karavanen är aldrig okänd, även när rutan där den togs är långt borta
-  const okand = new Set(bas.upp.filter(q => !((q.typ === 'karavan' || q.typ === 'prov') && q.p === p) && q.kand[p] === null && !v[q.i] && !nara.has(q.i) && !(q.typ === 'odjur' && q.spar.some(i => v[i]))).map(q => q.id));
+  const okand = new Set(bas.upp.filter(q => !((q.typ === 'karavan' || q.typ === 'prov' || q.typ === 'vila') && q.p === p) && q.kand[p] === null && !v[q.i] && !nara.has(q.i) && !(q.typ === 'odjur' && q.spar.some(i => v[i]))).map(q => q.id));
   for (const L of [bas, S]) {
     const t = tarning(nyordning);
     L.upp = t.blanda(L.upp.flatMap(q => (okand.has(q.id) && t() < .4 ? [] : [{ ...q, ...(okand.has(q.id) ? { i: t.ta(osett) } : null), kand: q.kand.map((x, k) => (k === p ? x : t.ta([null, 5]))) }])));
     L.upp.push({ id: 8_000_000, typ: 'karavan', i: osett[0], slut: 0, kand: L.players.map((_, k) => (k === p ? null : 3)), mal: L.cities[0].i, p: -1, h: null, sista: 9 });
     // en hjälte som är borttagen ovanför följer ingen karavan
-    for (const q of L.upp) if ((q.typ === 'karavan' || q.typ === 'prov') && q.p >= 0 && !L.armies.some(a => a.hero === q.h)) q.slut = 1;
+    for (const q of L.upp) if ((q.typ === 'karavan' || q.typ === 'prov' || q.typ === 'vila') && q.p >= 0 && !L.armies.some(a => a.hero === q.h)) q.slut = 1;
     L.gomda = t.blanda(L.gomda).slice(guld % 5); L.lagda = ['krona']; L.uppTur = guld; L.odjur = [];
     const annan = L.players[(p + 1) % L.players.length].heroes[0]; if (annan) L.fynd = [{ p: (p + 1) % L.players.length, h: annan.id, f: 'krona' }, ...L.fynd.filter(x => x.p === p)];
   }

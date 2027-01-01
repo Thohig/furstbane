@@ -38,7 +38,7 @@ function synligt({S, V, jag, anim, motor, upp = []}: Kartlage) {
     kistor:S.sites.filter(x => x.kind === 'chest' && !x.done && sedd[x.i]).map(x => x.i),
     // under marschen syns en främmande armé bara de steg som slutar på en synlig hex
     armeer:(anim ? anim.armies : S.armies).filter((a: any) => a.owner === jag || (anim ? V[a.i] || anim.steps.some((q: any) => q.a === a.id && V[q.to]) : V[a.i]))
-      .map((a: any) => ({id:a.id, i:a.i, agare:a.owner, rike:a.owner < 0 ? -1 : S.players[a.owner].fac, hjalte:!!a.hero, vagn:a.owner === jag && upp.some(q => q.eget != null && q.eget === a.hero), namn:a.hero ? (E.hero(S, a.hero) || {}).name : null, skurk:a.vill ?? null, trupper:a.units.map((u: any) => u.t), tal:E.lead(a.units), vag:a.owner === jag ? a.path : []})),
+      .map((a: any) => ({id:a.id, i:a.i, agare:a.owner, rike:a.owner < 0 ? -1 : S.players[a.owner].fac, hjalte:!!a.hero, vagn:a.owner === jag && upp.some(q => q.typ === 'karavan' && q.eget != null && q.eget === a.hero), namn:a.hero ? (E.hero(S, a.hero) || {}).name : null, skurk:a.vill ?? null, trupper:a.units.map((u: any) => u.t), tal:E.lead(a.units), vag:a.owner === jag ? a.path : []})),
   };
 }
 

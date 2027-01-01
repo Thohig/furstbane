@@ -174,7 +174,7 @@ function helhet(S: Parti, foremal: string): void {
   const hj = S.players.flatMap((q, p) => q.heroes.map(x => ({ p, x })));
   for (const { p, x } of hj) { assert(x.fm.length <= Engine.MAXF); if (x.upp) assert(S.upp.some(q => q.id === x.upp && q.typ === 'karavan' && q.p === p && q.h === x.id && !q.slut), 'hjälten följer ett uppdrag som inte finns'); if (x.prov) assert(S.upp.some(q => q.id === x.prov && q.typ === 'prov' && q.p === p && q.h === x.id && !q.slut), 'hjälten har ett prov som inte finns'); }
   for (const q of S.upp) if (q.typ === 'karavan' && q.p >= 0 && !q.slut) assert(hj.some(({ p, x }) => p === q.p && x.id === q.h && x.upp === q.id), 'uppdraget har en hjälte som inte följer det');
-  for (const q of S.upp) if (q.typ === 'prov' && q.p >= 0 && !q.slut) assert(hj.some(({ p, x }) => p === q.p && x.id === q.h && x.prov === q.id), 'provet har en hjälte som inte har tagit det');
+  for (const q of S.upp) if ((q.typ === 'prov' || q.typ === 'vila') && q.p >= 0 && !q.slut) assert(hj.some(({ p, x }) => p === q.p && x.id === q.h && x.prov === q.id), 'provet har en hjälte som inte har tagit det');
   for (const y of S.fynd) assert(hj.some(({ p, x }) => p === y.p && x.id === y.h && x.fm.length === Engine.MAXF), 'ett fynd utan full packning');
 }
 for (let n = 0; n < PARTIER; n++) test(`avbrott i varje fas ${FRO * 1000 + n}`, () => {

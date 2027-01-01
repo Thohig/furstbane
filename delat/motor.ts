@@ -3,5 +3,5 @@
 export { Engine } from '../motor/bygge/engine.mjs';
 export type {
   Arme, Bonus, Foremalsnamn, Fynd, Handelse as Motorhandelse, Hjalte, Karavan, Kistval, Klassnamn, Loggorder, Magi, Motor, Odjursuppdrag, Parti, Plats, Platsval,
-  Ruta, Sida, Provuppdrag, Byuppdrag, Spejaruppdrag, Skurkuppdrag, Stad, Steg, Strid, Stridsfalt, Stridshandelse as Motorstridshandelse, Stridsorder, Strom, Terrang, Trupp, Truppslag, Uppdrag, Uppdragsval, Vantande,
+  Ruta, Sida, Provuppdrag, Byuppdrag, Spejaruppdrag, Vilouppdrag, Skurkuppdrag, Stad, Steg, Strid, Stridsfalt, Stridshandelse as Motorstridshandelse, Stridsorder, Strom, Terrang, Trupp, Truppslag, Uppdrag, Uppdragsval, Vantande,
 } from '../motor/bygge/engine.mjs';

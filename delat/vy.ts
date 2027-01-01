@@ -61,7 +61,7 @@ const armegrund = (h: Hemligt, p: Plats, a: Arme) => ({
   id: h.alias(p, a.id), owner: a.owner, i: a.i, units: trupper(a.units), hero: h.alias(p, a.hero), ...(a.vill ? { vill: a.vill } : null), ...(a.odjur ? { odjur: a.odjur } : null),
 });
 const annanHjalte = (h: Hemligt, p: Plats, x: { id: number; name: string; lvl: number; klass: Klassnamn }) => ({ id: h.alias(p, x.id), name: x.name, lvl: x.lvl, klass: x.klass });
-const egenHjalte = (h: Hemligt, p: Plats, x: Hjalte) => ({ ...annanHjalte(h, p, x), xp: x.xp, bonus: x.bonus, back: x.back, ...(x.by != null ? { by: x.by } : null), fm: [...x.fm], upp: x.upp ? h.alias(p, x.upp) : null, ...(x.prov ? { prov: h.alias(p, x.prov) } : null) });
+const egenHjalte = (h: Hemligt, p: Plats, x: Hjalte) => ({ ...annanHjalte(h, p, x), xp: x.xp, bonus: x.bonus, back: x.back, ...(x.by != null ? { by: x.by } : null), fm: [...x.fm], upp: x.upp ? h.alias(p, x.upp) : null, ...(x.prov ? { prov: h.alias(p, x.prov) } : null), ...(x.lugn ? { lugn: x.lugn } : null) });
 /** path är det beställda målet, aldrig motorns väg: den röjer osedd mark, även med sin sista ruta */
 const egnaArmeer = (h: Hemligt, S: Parti, mal: Mal, p: Plats) => S.armies.filter(a => a.owner === p).map(a =>
   ({ ...armegrund(h, p, a), path: Object.hasOwn(mal, a.id) ? [mal[a.id]] : [], dig: !!a.dig, ...(a.val ? { val: a.val } : null), ...(a.kop ? { kop: { f: a.kop.f, g: a.kop.g } } : null) }));

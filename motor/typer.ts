@@ -27,7 +27,7 @@ export type Regler = Record<
   'vaktStad' | 'vaktHuvud' | 'vaktNy' | 'vaktVaxt' | 'spana' | 'aiStad' | 'aiHuvud' | 'aiMal' | 'aiFalt' | 'aiGrav' | 'aiKar' | 'aiSkydda' | 'aiOdjur' | 'aiSkurk' |
   'fKista' | 'fRuin' | 'fRuinDjup' | 'fHog' | 'fSkurk' | 'uppOppna' | 'uppSist' | 'uppVar' | 'karGuld' | 'karFolk' | 'karBit' | 'karPlundra' | 'karTurer' | 'karTakt' | 'karTaktFalt' |
   'odjurVakt' | 'odjurGuld' | 'odjurKrigare' | 'skurkFolk' |
-  'provTurer' | 'provSkytt' | 'provVakt' | 'provDod' | 'provSist' | 'aiProv' | 'byAvst' | 'byMagiker' | 'aiBy' | 'uppNytt' | 'spejVakt' | 'spejFolk' | 'spejSikt' | 'spejBit' | 'spejNara' | 'aiSpej' | 'uppSpej' |
+  'provTurer' | 'provSkytt' | 'provVakt' | 'provDod' | 'provSist' | 'aiProv' | 'byAvst' | 'byMagiker' | 'aiBy' | 'uppNytt' | 'spejVakt' | 'spejFolk' | 'spejSikt' | 'spejBit' | 'spejNara' | 'aiSpej' | 'uppSpej' | 'vilaNara' | 'vilaLangst' | 'vilaTurer' | 'vilaGuld' | 'vilaBit' | 'aiVila' | 'uppVila' |
   'vaktPris' | 'vaktKop' | 'vaktKopHuvud' | 'vaktEn' | 'vaktSort' | 'kopByte' | 'kopVaror' | 'kopPris' | 'kopPrisV' | 'legoPris' | 'legoFolk' | 'legoVila' | 'legoMoral' | 'legoMoralDod' | 'legoMod' | 'aiKop' | 'aiKopKassa' | 'aiLego' | 'aiVaktKassa', number>;
 
 declare global {
@@ -138,7 +138,9 @@ export interface Byuppdrag extends Uppdragsgrund { typ: 'by'; mal: Ruta }
  * vet[p] är rutorna som spelaren p tror är kvar. kvar, ratt och bakhall får aldrig skickas till någon
  */
 export interface Spejaruppdrag extends Uppdragsgrund { typ: 'spejare'; rutor: Ruta[]; kvar: Ruta[]; ratt: Ruta; bakhall: Ruta; vet: (Ruta[] | null)[] }
-export type Uppdrag = Karavan | Odjursuppdrag | Skurkuppdrag | Provuppdrag | Byuppdrag | Spejaruppdrag;
+/** Den sista vilan: i är rutan där benen ligger, mal viloplatsen. p, h och sista gäller när någon bär dem, annars är p -1 */
+export interface Vilouppdrag extends Uppdragsgrund { typ: 'vila'; mal: Ruta; p: Plats; h: number | null; sista: number }
+export type Uppdrag = Karavan | Odjursuppdrag | Skurkuppdrag | Provuppdrag | Byuppdrag | Spejaruppdrag | Vilouppdrag;
 /** Ett uppdrag så som spelaren känner till det. eget är hjälten som utför det, kvar turerna som är kvar */
 export interface Uppdragsvy {
   id: number; typ: Uppdrag['typ']; i: Ruta; namn: Textnyckel; text: Textnyckel;
@@ -146,11 +148,13 @@ export interface Uppdragsvy {
   /** spejarna: rutorna som är kvar att söka, och bakhållet om en egen spanare är nära nog att se det */
   rutor?: Ruta[]; fara?: Ruta;
 }
-export interface Uppdragsval { id: number; val: 'skydda' | 'plundra' | 'trupper' | 'prov'; text: Textnyckel; verkan: Textnyckel }
+export interface Uppdragsval { id: number; val: 'skydda' | 'plundra' | 'trupper' | 'prov' | 'hedra' | 'salj'; text: Textnyckel; verkan: Textnyckel }
 
 // ---- partiet
 export interface Hjalte {
-  /** provet som hjälten har tagit, uppdragets id */
+  /** 1: hjälten har hedrat de döda, och härens moral brister inte i nästa strid */
+  lugn?: 1;
+  /** provet som hjälten har tagit eller benen som den bär, uppdragets id */
   prov?: number | null;
   id: number; name: string; klass: Klassnamn;
   /** föremål, högst MAXF. Hemliga för de andra */
@@ -330,6 +334,10 @@ export interface Handelsedata {
   'h.prov.sent': { namn: string };
   'h.by.tack': { stad: string };
   'h.by.fri': { stad: string };
+  'h.vila.framme': { namn: string };
+  'h.vila.sald': { namn: string; g: number };
+  'h.vila.bruten': { namn: string };
+  'h.vila.sen': { namn: string };
   'h.spejare.bakhall': { namn: string };
   'h.spejare.tomt': { namn: string };
   'h.spejare.funna': { namn: string; trupper: Textnyckel };
@@ -376,6 +384,8 @@ export interface Stridsfalt {
   bon?: [Bonus, Bonus];
   /** sidor med vilda trupper ihop med andra: sämre moral. Finns bara när någon är blandad, och följer av trupperna som syns */
   bl?: [boolean, boolean];
+  /** sidor vars hjälte har hedrat de döda: moralen brister inte */
+  lugn?: [0 | 1, 0 | 1];
   /** datorns nivå på var sida. Finns bara när någon är latt eller svar. Skickas aldrig */
   niva?: [Egen | null, Egen | null];
 }

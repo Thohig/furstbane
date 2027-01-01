@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { Engine } from '../delat/motor.ts';
-import type { Arme, Fynd, Hjalte, Karavan, Kistval, Motorstridshandelse, Odjursuppdrag, Parti, Plats, Platsval, Provuppdrag, Byuppdrag, Spejaruppdrag, Skurkuppdrag, Stad, Strid, Stridsfalt, Vantande } from '../delat/motor.ts';
+import type { Arme, Fynd, Hjalte, Karavan, Kistval, Motorstridshandelse, Odjursuppdrag, Parti, Plats, Platsval, Provuppdrag, Byuppdrag, Spejaruppdrag, Vilouppdrag, Skurkuppdrag, Stad, Strid, Stridsfalt, Vantande } from '../delat/motor.ts';
 import { svaraOrder } from '../delat/order.ts';
 import { HANDELSER, kollaUt } from '../delat/protokoll.ts';
 import type { FranServer, Lage, Order } from '../delat/protokoll.ts';
@@ -38,7 +38,7 @@ const PARTI = {
 const STAD = { i: 'S', name: 'S', owner: 'S', cap: 'S', theme: 'S', inc: 'O', can: 'O', stock: 'O', prod: 'D', slots: 'D', /** bara genom handel.lego */ wild: 'O' } satisfies Tabell<Stad>;
 const FYND = { i: 'S', kind: 'S', deep: 'S', name: 'S', grav: 'S', vakt: 'S', done: 'O', gold: 'D' } satisfies Tabell<Fynd>;
 const ARME = { id: 'O', i: 'S', owner: 'S', units: 'S', hero: 'O', vill: 'S', odjur: 'S', val: 'O', kop: 'O', dig: 'O', path: 'O', mot: 'D', stop: 'D', dead: 'D' } satisfies Tabell<Arme>;
-const HJALTE = { id: 'O', name: 'S', lvl: 'S', xp: 'O', bonus: 'O', back: 'O', by: 'O', klass: 'S', fm: 'O', upp: 'O', prov: 'O' } satisfies Tabell<Hjalte>;
+const HJALTE = { id: 'O', name: 'S', lvl: 'S', xp: 'O', bonus: 'O', back: 'O', by: 'O', klass: 'S', fm: 'O', upp: 'O', prov: 'O', lugn: 'O' } satisfies Tabell<Hjalte>;
 const SPELARE = { fac: 'S', typ: 'S', gold: 'O', pieces: 'O', heroes: 'O', lego: 'O', vakt: 'O', plats: 'D', jord: 'D', /** bara genom karta.niva */ niva: 'O', tomt: 'D', stod: 'D' } satisfies Tabell<Parti['players'][number]>;
 const FRAGA = { p: 'S', gold: 'S', lead: 'S', h: 'O' } satisfies Tabell<Kistval>;
 const VANTANDE = { p: 'O', h: 'O', f: 'O' } satisfies Tabell<Vantande>;
@@ -49,12 +49,13 @@ const UPPDRAG = {
   skurk: { id: 'O', typ: 'S', i: 'O', slut: 'D', kand: 'O', namn: 'S' } satisfies Tabell<Skurkuppdrag>,
   prov: { id: 'O', typ: 'S', i: 'O', slut: 'D', kand: 'O', p: 'O', h: 'O', sista: 'O' } satisfies Tabell<Provuppdrag>,
   by: { id: 'O', typ: 'S', i: 'O', slut: 'D', kand: 'O', mal: 'S' } satisfies Tabell<Byuppdrag>,
+  vila: { id: 'O', typ: 'S', i: 'O', slut: 'D', kand: 'O', mal: 'S', p: 'O', h: 'O', sista: 'O' } satisfies Tabell<Vilouppdrag>,
   /** rutor och kvar visas bara som vet, och bakhållet bara som fara för den som har en spanare intill */
   spejare: { id: 'O', typ: 'S', i: 'O', slut: 'D', kand: 'O', rutor: 'O', kvar: 'D', ratt: 'D', bakhall: 'D', vet: 'O' } satisfies Tabell<Spejaruppdrag>,
 };
 const STRID = {
   W: 'S', H: 'S', obs: 'O', round: 'S', done: 'S', broke: 'S', city: 'S', terr: 'S', where: 'S', i: 'S', ao: 'S', dp: 'S', vill: 'S', fac: 'S', hn: 'S', hero: 'S',
-  mana: 'O', st: 'O', bon: 'O', odjur: 'S', hid: 'D', attIds: 'D', defIds: 'D', help: 'D', live: 'D', closed: 'D', bl: 'D', niva: 'D',
+  mana: 'O', st: 'O', bon: 'O', odjur: 'S', hid: 'D', attIds: 'D', defIds: 'D', help: 'D', live: 'D', closed: 'D', bl: 'D', lugn: 'D', niva: 'D',
 } satisfies Tabell<Strid>;
 const TRUPP = {
   id: 'S', side: 'S', t: 'S', n: 'S', n0: 'S', hp: 'S', pos: 'S', bless: 'S', curse: 'S', stone: 'S', hold: 'S', root: 'S', guard: 'S', ini: 'D', ret: 'D',

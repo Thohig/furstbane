@@ -30,7 +30,7 @@ function granskaUt(b: Bord, p: number, m: FranServer): void {
     m.vy.players.forEach((q, k) => { if (k !== p) assert(q.gold === 0 && q.heroes.length <= m.vy.armies.filter(a => a.owner === k).length && q.heroes.every(x => !('fm' in x) && !('upp' in x))); });
     for (const a of m.vy.armies) assert(a.owner === p || !('val' in a), 'någon annans val');
     // uppdrag: bara de som spelaren känner till, på rutan den minns, eller det en egen hjälte följer
-    for (const q of m.vy.upp) { const x = l.bas.upp.find(y => b.h.alias(p, y.id) === q.id)!; assert(x.typ === q.typ && (x.kand[p] === q.i || ((x.typ === 'karavan' || x.typ === 'prov') && x.p === p && l.bas.armies.some(a => a.hero === x.h && a.i === q.i)) || (x.typ === 'odjur' && x.spar.some(i => syns[i]))), 'ett okänt uppdrag'); rakna('uppdrag'); }
+    for (const q of m.vy.upp) { const x = l.bas.upp.find(y => b.h.alias(p, y.id) === q.id)!; assert(x.typ === q.typ && (x.kand[p] === q.i || ((x.typ === 'karavan' || x.typ === 'prov' || x.typ === 'vila') && x.p === p && l.bas.armies.some(a => a.hero === x.h && a.i === q.i)) || (x.typ === 'odjur' && x.spar.some(i => syns[i]))), 'ett okänt uppdrag'); rakna('uppdrag'); }
     const egna = l.S.players[p].heroes.map(x => b.h.alias(p, x.id)); for (const x of m.vy.fynd) { assert(egna.includes(x.h), 'någon annans fynd'); rakna('fynd i vyn'); }
     [...m.vy.map].forEach((t, i) => assert(t === '?' ? !l.bas.seen[p][i] : l.bas.seen[p][i], 'osedd mark'));
     for (const r of m.rapport) assert(l.bas.players.length && !('p' in r));
@@ -91,7 +91,7 @@ function fusk(r: Tarning, b: Bord, p: number): TillParti {
     () => ({ t: 'valj', tur, i }), () => ({ t: 'strid', tur, i, runda: r.hel(1, 9), ord: { 1: { to: 0 }, 99: { target: 99 }, 6: { target: 1 } }, magi: { s: slag, t: r.hel(1, 20) } }),
     () => ({ t: 'svar', tur, h: id, nr: r.hel(0, 1), typ: 'kista', val: 'folk' }), () => ({ t: 'svar', tur, h: id, nr: r.hel(0, 1), typ: 'fynd', val: r.ta(['spade', 'constructor', ...Object.keys(Engine.FOREMAL)]) }),
     () => ({ t: 'o', nr, tur, o: 'foremal', a: id, till: h.alias(p, r.ta(S.armies).id), f: r.ta(Object.keys(Engine.FOREMAL)) }), () => ({ t: 'o', nr, tur, o: 'fynd', h: id, bort: r.ta(Object.keys(Engine.FOREMAL)) }),
-    () => ({ t: 'o', nr, tur, o: 'uppdrag', a: id, val: r.ta(['skydda', 'plundra', 'trupper', 'prov', null] as const) }), () => ({ t: 'o', nr, tur, o: 'lamna-uppdrag', a: id }), () => ({ t: 'klar', tur: S.turn + 1, pa: true }),
+    () => ({ t: 'o', nr, tur, o: 'uppdrag', a: id, val: r.ta(['skydda', 'plundra', 'trupper', 'prov', 'hedra', 'salj', null] as const) }), () => ({ t: 'o', nr, tur, o: 'lamna-uppdrag', a: id }), () => ({ t: 'klar', tur: S.turn + 1, pa: true }),
   ])();
 }
 

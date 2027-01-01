@@ -9,7 +9,7 @@ import { ORD } from './namn.ts';
 import type { Namn } from './namn.ts';
 
 /** 2: föremål, klasser och uppdrag. 3: kort parti, miljöer och segerskärmen. 4: köpen och uppdragens högre belöningar. 5: partier mot datorn. 8: Skyttarnas prov och Den förbannade byn */
-export const PROTOKOLL = 9;
+export const PROTOKOLL = 10;
 
 // ---- grunder
 const plats = heltal(0, 3);
@@ -63,7 +63,7 @@ const ORDER = {
   losen: { h: alias },
   foremal: { a: alias, till: alias, f: nyckelord },
   fynd: { h: alias, bort: nyckelord },
-  uppdrag: { a: alias, val: en('skydda', 'plundra', 'trupper', 'prov', null) },
+  uppdrag: { a: alias, val: en('skydda', 'plundra', 'trupper', 'prov', 'hedra', 'salj', null) },
   'lamna-uppdrag': { a: alias },
   // köpen. vakt och hyra gäller direkt. vara är en beställning, som går att byta och ångra tills turen går
   vakt: { i: ruta, slag: nyckelord, n: antal },
@@ -137,10 +137,10 @@ const fyndplats = objekt({
 const annanHjalte = objekt(falt.annanHjalte);
 const egenHjalte = objekt({
   ...falt.annanHjalte, xp: heltal(0, 1_000_000), bonus: heltal(0, 1_000_000), back: heltal(0, 99),
-  by: valfri(ellerNull(plats)), fm: lista(nyckelord, 9), upp: ellerNull(alias), prov: valfri(alias),
+  by: valfri(ellerNull(plats)), fm: lista(nyckelord, 9), upp: ellerNull(alias), prov: valfri(alias), lugn: valfri(en(1)),
 });
 /** path är bara det beställda målet: ingen eller en ruta. kop är beställningen hos köpmannen: varan och guldet som ligger undan */
-const arme = objekt({ ...falt.arme, path: lista(ruta, 1), dig: sant, val: valfri(en('skydda', 'plundra', 'trupper', 'prov')), kop: valfri(objekt({ f: nyckelord, g: guld })) });
+const arme = objekt({ ...falt.arme, path: lista(ruta, 1), dig: sant, val: valfri(en('skydda', 'plundra', 'trupper', 'prov', 'hedra', 'salj')), kop: valfri(objekt({ f: nyckelord, g: guld })) });
 /** Det spelaren vet om köpen (Guldvy i motorn). varor är så som spelaren senast såg dem: null om aldrig, och en vara som var såld är null i listan */
 const handel = objekt({
   kopman: ellerNull(objekt({ i: ruta, byt: tur, kopt: sant, varor: ellerNull(lista(ellerNull(nyckelord), 9)) })),
@@ -150,11 +150,11 @@ const bitar = lista(ellerNull(heltal(0, 99)), 99);
 const spelare = objekt({ fac: rike, typ: spelartyp, gold: guld, pieces: bitar, heroes: lista(nagon(egenHjalte, annanHjalte), 9) });
 const fynd = lista(objekt({ h: alias, f: nyckelord, val: lista(nyckelord, 10) }), 99);
 const uppdrag = lista(objekt({
-  id: alias, typ: en('karavan', 'odjur', 'skurk', 'prov', 'by', 'spejare'), i: ruta, namn: textnyckel, text: textnyckel,
+  id: alias, typ: en('karavan', 'odjur', 'skurk', 'prov', 'by', 'spejare', 'vila'), i: ruta, namn: textnyckel, text: textnyckel,
   mal: valfri(ruta), eget: valfri(alias), kvar: valfri(heltal(0, 99)), spar: valfri(lista(ruta, 99)), rutor: valfri(lista(ruta, 3)), fara: valfri(ruta),
 }), 99);
 /** egna hjältar som har något att välja: alias → valen */
-const uppval = uppslag(/^[1-9]\d{0,14}$/, lista(objekt({ id: alias, val: en('skydda', 'plundra', 'trupper', 'prov'), text: textnyckel, verkan: textnyckel }), 9));
+const uppval = uppslag(/^[1-9]\d{0,14}$/, lista(objekt({ id: alias, val: en('skydda', 'plundra', 'trupper', 'prov', 'hedra', 'salj'), text: textnyckel, verkan: textnyckel }), 9));
 const skatt = objekt({ rutor: lista(tupel(heltal(0, 18), terrang), 19), n: heltal(0, 9999), synliga: lista(ruta) });
 const nollEtt = text(/^[01]{1,2000}$/);
 /** miljön, ett tecken per ruta (TECKEN i delat/miljo.ts). '.' är vanligt land och '?' osedd mark */
@@ -216,6 +216,7 @@ export const HANDELSER = {
   'h.odjur': objekt({ ...foremalstext, odjur: textnyckel, g: guld }),
   'h.karavan.plundrad': objekt({ namn: egennamn, g: guld }), 'h.karavan.forlorad': objekt(hjalte), 'h.karavan.sen': objekt(hjalte),
   'h.prov.klarat': objekt(foremalstext), 'h.prov.forlorat': objekt(hjalte), 'h.prov.sent': objekt(hjalte), 'h.by.tack': objekt({ stad: egennamn }), 'h.by.fri': objekt({ stad: egennamn }),
+  'h.vila.framme': objekt(hjalte), 'h.vila.sald': objekt({ namn: egennamn, g: guld }), 'h.vila.bruten': objekt(hjalte), 'h.vila.sen': objekt(hjalte),
   'h.spejare.bakhall': objekt(hjalte), 'h.spejare.tomt': objekt(hjalte), 'h.spejare.funna': objekt({ namn: egennamn, trupper: textnyckel }), 'h.spejare.funna.folk': objekt({ namn: egennamn, trupper: textnyckel }),
   'h.karavan.tagen': objekt({ namn: egennamn, g: guld }),
   'h.karavan.framme': objekt({ namn: egennamn, stad: egennamn, g: guld, trupper: textnyckel }),
