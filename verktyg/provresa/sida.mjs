@@ -34,11 +34,30 @@ async function gor(order) {
     const g = r.find(x => x.typ === 'gick'); if (g) await gang(fore, g.steg); V = E.vis(s, 0); saga(r.map(text).filter(Boolean)); if (r.some(x => x.typ === 'nederlag')) m.till(arme().i); else m.visa(arme().i); m.rita(); if (s.resa.strid) strid(); else spara(); panel();
   } finally { upptagen = false; }
 }
-function strid() {
-  const b = s.resa.strid, d = b.st.filter(x => x.side === 1), e = b.st.filter(x => x.side === 0); visar = 'strid'; $('ruta').hidden = false; $('dag').disabled = true;
-  $('ruta').innerHTML = `<h2>Strid</h2><p>${e.map(x => trupp(x.t, x.n)).join(', ')}</p><p>mot</p><p>${d.map(x => trupp(x.t, x.n)).join(', ')}</p><button class="go" id="slass">Slåss</button><p><small>I provet avgör datorn striden.</small></p>`;
-  $('slass').onclick = () => { E.autoBattle(s, b); visar = null; $('dag').disabled = false; gor(() => R.efterStrid(E, s)); };
+// ---- striden i den riktiga stridsvyn. Ordern är datorns förslag tills du ändrar dem. Går bilderna inte att hämta avgör datorn
+const FARG = [['#e0423a', '#8f1d22'], ['#3a8bf0', '#1f4f98'], ['#a066e6', '#5a2f93'], ['#19b39c', '#0c6358']], VILD = ['#b8ad9c', '#665d52'], VY = window.Stridsvy, laddad = VY.ladda().then(() => 1, () => 0);
+let vy = null, order = {}, kast = null, kor = false;
+async function strid() {
+  const b = s.resa.strid, h = hjalte(); visar = 'strid'; $('ruta').hidden = true; $('dag').disabled = true;
+  const ok = await laddad && await VY.behov(b.st.map(x => x.t)).then(() => 1, () => 0); if (!ok) { E.autoBattle(s, b); return klarStrid(); }
+  await Promise.resolve(VY.miljo?.(window.Miljo.pa(s, b.i, E.W, E.H) || '')).catch(() => 0); $('falt').hidden = false; vy?.stopp();
+  const hid = window.Stridshjalte?.finns(h.name, s.players[0].fac), h_ = hid ? {id:hid, rike:s.players[0].fac} : null;
+  vy = window.fvy = VY.ny($('falt').querySelector('canvas'), b, {miljo:window.Miljo.pa(s, b.i, E.W, E.H) || '', farg:[FARG[s.players[0].fac], VILD], zoner:(w, hh) => [{x:0, y:hh - 76, w, h:76}], hjaltar:[h_, null]}); vy.start(); planera();
 }
+function planera() {
+  const b = s.resa.strid, slut = !!b.done; kast = null; $('fauto').hidden = slut; $('fkor').textContent = slut ? 'Tillbaka till kartan' : 'Kör rundan'; $('fkor').disabled = false; vy.ui.planerar = !slut;
+  if (slut) { const r = b.done === 'A' ? 'Seger' : b.done === 'D' ? 'Nederlag' : 'Ingen vann'; vy.slut(r, b.broke != null ? 'Moralen brast' : `Efter ${b.round} rundor`); $('fmsg').textContent = r + '.'; $('fmagi').innerHTML = ''; return; }
+  order = E.aiBattle(b, 0); delete order.spell; Object.assign(vy.ui, {sida:0, vald:E.alive(b, 0)[0].id, order, satta:{}, magi:null}); magin(); $('fmsg').textContent = `Runda ${b.round + 1} av ${E.ROUNDS}. Peka på en egen trupp och sedan på en ruta eller en fiende.`;
+}
+function magin() { const b = s.resa.strid; $('fmagi').innerHTML = E.spellsOf(s.players[0].fac).filter(k => E.canCast(b, 0, k)).map(k => `<button data-magi="${k}" aria-pressed="${kast === k || order.spell?.s === k}">${T('magi.' + k)} ${E.SPELL[k].cost}</button>`).join(''); }
+$('fmagi').onclick = e => { const k = e.target.closest('button')?.dataset.magi; if (!k || kor) return; const bort = kast === k || order.spell?.s === k; kast = null; delete order.spell; if (!bort) if (E.SPELL[k].on.startsWith('alla')) order.spell = {s:k}; else kast = k; vy.ui.magi = kast; magin(); $('fmsg').textContent = kast ? `Peka på en ${E.SPELL[k].on === 'vän' ? 'egen trupp' : 'fiende'}.` : bort ? 'Ingen magi den här rundan.' : T('magi.' + k) + ' kastas när rundan körs.'; };
+$('fkor').onclick = async () => { const b = s.resa.strid; if (kor) return; if (b.done) return klarStrid(); kor = true; $('fkor').disabled = true; vy.ui.planerar = false; $('fmagi').innerHTML = ''; const ev = E.battleRound(s, b, order, E.aiBattle(b, 1)); await vy.spela(ev, {tempo:1}); kor = false; planera(); };
+$('fauto').onclick = () => { if (kor) return; E.autoBattle(s, s.resa.strid); klarStrid(); };
+function klarStrid() { vy?.stopp(); vy = null; $('falt').hidden = true; visar = null; $('dag').disabled = false; gor(() => R.efterStrid(E, s)); }
+{ const c = $('falt').querySelector('canvas'); c.onmousemove = e => { if (vy) vy.ui.hover = vy.ruta(e.clientX, e.clientY); }; c.onmouseleave = () => { if (vy) vy.ui.hover = -1; };
+  c.onclick = e => { const b = s.resa.strid; if (!vy || kor || b.done) return; const i = vy.ruta(e.clientX, e.clientY), u = vy.ui; if (i < 0) return; const q = b.st.find(x => x.n > 0 && x.pos === i);
+    if (kast) { if (!q || (E.SPELL[kast].on === 'vän') !== (q.side === 0)) return; order.spell = {s:kast, t:q.id}; kast = null; u.magi = null; magin(); $('fmsg').textContent = T('magi.' + order.spell.s) + ' kastas när rundan körs.'; return; }
+    if (q && q.side === 0) { if (u.vald === q.id) { order[q.id] = {to:q.pos}; u.satta[q.id] = 1; } u.vald = q.id; } else if (u.vald != null && !b.obs.includes(i)) { order[u.vald] = q ? {target:q.id} : {to:i}; u.satta[u.vald] = 1; } }; }
 const handel = f => { const fel = f(); saga(fel ? [NEJ[fel.fel || fel] || 'Det går inte.'] : []); if (!fel) { V = E.vis(s, 0); m.rita(); spara(); } panel(); };
 document.addEventListener('click', e => { const d = e.target.closest('button')?.dataset; if (!d || upptagen || s.resa.strid) return; const a = arme(), t = s.varld.trakter[s.varld.ruta[a.i]].namn;
   if (d.lamna) handel(() => R.lamna(s, d.lamna, a.units.find(u => u.t === d.lamna).n)); else if (d.hamta) { const u = s.resa.kvarter[s.cities.indexOf(stad())].find(x => x.t === d.hamta); handel(() => R.hamta(E, s, d.hamta, Math.min(u.n, E.canAdd(s, a, d.hamta)))); } else if (d.kop) handel(() => R.kopTrupp(E, s, d.kop, 1)); else if (d.alla) handel(() => R.kopTrupp(E, s, d.alla, R.kopMax(E, s, d.alla))); else if (d.vara) handel(() => U.kopVara(s, a, +d.vara)); else if (d.salj) handel(() => U.saljSak(s, a, +d.salj, t)); else if (d.pa) handel(() => U.taPa(E, s, a, +d.pa)); else if (d.av) handel(() => U.taAv(E, s, a, d.av)); });
@@ -60,5 +79,5 @@ w.addEventListener('pointerdown', e => { m.stanna(); w.setPointerCapture(e.point
 w.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p) { const h = m.ruta(e.clientX, e.clientY); if (h !== hov) { hov = h; m.rita(); } return; } const dx = e.clientX - p[0], dy = e.clientY - p[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]); rort += Math.abs(dx) + Math.abs(dy);
   if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (nyp) m.zooma(d / nyp, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); nyp = d; } else if (rort > 8) m.flytta(dx, dy); });
 w.addEventListener('pointerup', e => { const med = ptr.delete(e.pointerId); nyp = 0; if (med && rort <= 8) { const i = m.ruta(e.clientX, e.clientY); if (i >= 0 && i !== arme().i) gor(() => R.ga(E, s, i)); } }); w.addEventListener('pointercancel', e => { ptr.delete(e.pointerId); nyp = 0; });
-w.addEventListener('wheel', e => { e.preventDefault(); m.zooma(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY); }, {passive:false}); addEventListener('resize', () => { m.storlek(); m.rita(); });
+w.addEventListener('wheel', e => { e.preventDefault(); m.zooma(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY); }, {passive:false}); addEventListener('resize', () => { vy?.storlek(); m.storlek(); m.rita(); });
 window.prov = {get s() { return s; }, E, R, gor, arme, get upptagen() { return upptagen; }}; panel(); saga(['Peka på kartan för att gå. Dra för att se dig om.']); await m.oppna(s, 0, arme().i); m.till(arme().i, true); if (s.resa.strid) strid(); window.prov.klar = true;
