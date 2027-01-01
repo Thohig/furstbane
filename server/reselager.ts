@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
-export const RESFORMAT = 1;
+export const RESFORMAT = 2;
 const DYGN = 24 * 60 * 60_000;
 export const RESA = { sparas: 90 * DYGN, antal: 2000, byte: 40 << 20, /** uppackad, mot en trasig eller påhittad fil */ storst: 4 << 20 };
 export const avtryck = (hemlighet: string): string => createHash('sha256').update(hemlighet).digest('hex');
