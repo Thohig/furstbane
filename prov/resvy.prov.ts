@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const sant = (x: unknown, text = '') => assert.equal(!!x, true, text);
 import { Engine } from '../delat/motor.ts';
-import { resvyFor, somResparti } from '../delat/resvy.ts';
+import { somResparti } from '../delat/resklient.ts';
+import { resvyFor } from '../delat/resvy.ts';
 import * as R from '../motor/resa.ts';
 import type { Resparti } from '../motor/resa.ts';
 

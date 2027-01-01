@@ -2,7 +2,7 @@
 // Höjs något här eller i delat/resvy.ts höjs RESPROTOKOLL. Partiernas avtal står i protokoll.ts.
 import { ellerNull, en, heltal, nagon, objekt, sant, text, uppslag, valfri } from './kontroll.ts';
 import type { Kontroll, Typ } from './kontroll.ts';
-import type { Stridshandelse } from './protokoll.ts';
+import type { Stridshandelse, Stridsvy } from './protokoll.ts';
 import type { Resvy } from './resvy.ts';
 import type { Handelse } from '../motor/resa.ts';
 import type { Hinder } from '../motor/utrustning.ts';
@@ -44,7 +44,7 @@ export type ResUt =
   | { t: 'resa-valkommen' } | { t: 'ladda-om'; v: number; ver: number }
   /** nyckel kommer när den är ny, och ersätter den i webbläsaren. kod kommer bara när resan skapas, servern minns den inte i klartext */
   | { t: 'resa'; vy: Resvy; nyckel?: string; kod?: string }
-  | { t: 'resa-svar'; nr: number; h: Handelse[]; runda?: Stridshandelse[]; vy: Resvy }
+  | { t: 'resa-svar'; nr: number; h: Handelse[]; runda?: Stridshandelse[]; strid?: Stridsvy; vy: Resvy }
   | { t: 'resa-nej'; kod: Reskod; nr?: number } | { t: 'resa-slut' } | { t: 'puls' };
 
 export function kollaResIn(v: unknown): string | null {

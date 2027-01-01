@@ -1,7 +1,7 @@
 // Det som spelaren får se av resan i Den tomma tronen. Servern skickar bara vyn, aldrig läget: inget om osedd mark, slumpen eller kartans frö.
 // Vakterna står stilla och platserna ändras bara av hjälten, så det som har setts en gång är fortfarande sant.
 import { Engine } from './motor.ts';
-import type { Arme, Parti, Ruta, Stad, Trupp } from './motor.ts';
+import type { Parti, Ruta, Stad, Trupp } from './motor.ts';
 import type { Resa, Resparti } from '../motor/resa.ts';
 import { batar } from '../motor/resa.ts';
 import type { Batresa } from '../motor/resa.ts';
@@ -47,18 +47,4 @@ export function resvyFor(s: Resparti, bild: number): Resvy {
     packning: s.utr.packning[a.hero], bod: b && s.turn - b.fylld < TAL.dagar ? b : null, batar: strid ? [] : batar(E, s),
     resa, strid: strid ? stridsvy(strid, 0) : null,
   } satisfies Resvy)) as Resvy;
-}
-
-/** Vyn som ett parti, så att klienten kan räkna vägar och dagar med samma regler som servern. Osedda städer står på ruta -1 */
-export function somResparti(y: Resvy): Resparti {
-  const tom = { i: -1, name: '', owner: -1, cap: false, inc: 0, prod: 0, stock: {}, slots: [], theme: -1, wild: null, can: [] }, cities = Array.from({ length: y.antalStader }, (_, nr) => { const c = y.stader.find(x => x.nr === nr); return c ? { ...tom, i: c.i, name: c.name, cap: c.cap, theme: c.theme, can: c.can, stock: c.stock } : { ...tom }; });
-  const vakter = y.vakter.map(x => ({ id: -x.i - 1, owner: -1, i: x.i, units: x.units, hero: 0, path: [] })), nr = y.stader.find(c => c.i === y.arme.i)?.nr;
-  return {
-    v: y.v, seed: y.bild, rng: 0, turn: y.turn, map: [...y.map].map(t => (t === '?' ? 'g' : t)), road: [...y.road].map(Number), cities, sites: y.platser, armies: [...vakter, { ...y.arme, owner: 0, path: [] }] as unknown as Arme[],
-    nid: 0, log: [], win: null, ask: null, hist: [], players: [y.spelare], seen: [[...y.map].map(t => (t === '?' ? 0 : 1))], brott: [0], karta: y.karta,
-    relic: -1, patch: [], pmap: [], gomda: [], lagda: [], fynd: [], upp: [], odjur: [], uppTur: 0,
-    varld: { ruta: [...y.trakt].map(t => (t === '?' ? -1 : +t)), trakter: y.trakter.map(t => t ?? { namn: '', fara: 0 }), miljo: y.miljo, hamn: y.stader.filter(c => c.hamn).map(c => c.nr), vagvakt: [] },
-    utr: { nid: 0, packning: { [y.arme.hero]: y.packning }, bodar: nr !== undefined && y.bod ? { [nr]: y.bod } : {} },
-    resa: { ...y.resa, strid: y.strid, fore: null },
-  } as unknown as Resparti;
 }

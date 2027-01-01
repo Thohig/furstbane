@@ -6,7 +6,7 @@ import type { Parti, Truppslag } from '../delat/motor.ts';
 import { stridsorder } from '../delat/order.ts';
 import { resvyFor } from '../delat/resvy.ts';
 import type { Resvy } from '../delat/resvy.ts';
-import type { Stridshandelse } from '../delat/protokoll.ts';
+import type { Stridshandelse, Stridsvy } from '../delat/protokoll.ts';
 import { KODORD } from '../delat/resprotokoll.ts';
 import type { Resorder } from '../delat/resprotokoll.ts';
 import { rundvy } from '../delat/vy.ts';
@@ -21,7 +21,7 @@ import type { Reselager } from './reselager.ts';
 export type { Resorder };
 export type Resfel = Hinder | 'vag' | 'hamn' | 'stad' | 'ogiltig';
 /** h: det som hände, i ordning. runda: stridsrundan som spelades. klar: striden är slut, och h säger hur det gick */
-export type Ressvar = { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[]; vy: Resvy };
+export type Ressvar = { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[]; /** striden efter rundan, även när den är slut */ strid?: Stridsvy; vy: Resvy };
 export interface Nyresa { rum: Resrum; nyckel: string; kod: string; id: string; vy: Resvy }
 
 const helt = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
@@ -41,15 +41,15 @@ export class Resrum {
     const E = Engine.motorFor(s as Parti); if (!s.resa.strid) R.boden(E, s); // boden fylls på när hjälten kommer, så att vyn har varorna
     this.spara(s); this.s = s; return { ...r, vy: this.vy() };
   }
-  private utfor(s: Resparti, o: Resorder): { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[] } {
+  private utfor(s: Resparti, o: Resorder): { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[]; strid?: Stridsvy } {
     const E = Engine.motorFor(s as Parti), a = s.armies.find(x => x.owner === 0 && x.hero)!, b = s.resa.strid;
     const svar = (r: Handelse[] | { fel: Resfel } | Hinder | null): { fel: Resfel } | { h: Handelse[] } => (Array.isArray(r) ? { h: r } : r === null ? { h: [] } : typeof r === 'string' ? { fel: r } : r);
     if (o.o === 'runda' || o.o === 'avgor') {
       if (!b) return { fel: 'ogiltig' };
       if (o.o === 'avgor') { E.autoBattle(s, b); return svar(R.efterStrid(E, s)); }
-      const ev = E.battleRound(s, b, stridsorder(b, 0, o.ord, o.magi), E.aiBattle(b, 1)), runda = rundvy(b, ev, 0).h;
-      if (!b.done) return { h: [], runda };
-      const r = svar(R.efterStrid(E, s)); return arFel(r) ? r : { ...r, runda };
+      const ev = E.battleRound(s, b, stridsorder(b, 0, o.ord, o.magi), E.aiBattle(b, 1)), { h: runda, strid } = rundvy(b, ev, 0);
+      if (!b.done) return { h: [], runda, strid };
+      const r = svar(R.efterStrid(E, s)); return arFel(r) ? r : { ...r, runda, strid };
     }
     if (b) return { fel: 'strid' };
     switch (o.o) {
