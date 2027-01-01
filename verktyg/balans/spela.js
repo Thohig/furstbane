@@ -21,11 +21,12 @@ function bild(E, s, p) {
 // Köpen är skillnaden före och efter order. Byte av trupper och föremål mellan egna hjältar tar ut sig, och lösen byter bara ägare.
 // Städernas lager säger vad som är köpt där: det som inte kom till stadsvakten gick till hjältarna, och trupper som inte kom ur något lager är legoknektar.
 // Varan hos köpmannen är beställd och betald men delas ut först när turen går, se kopman i parti(). annat är guld som inte går att förklara, alltså något nytt i spelet.
+// Legoknektarnas pris beror på läget sedan Ödets kort (marknaden). I äldre versioner av motorn tar legoPris bara truppen.
 function kopen(E, s, p, a, b) {
   const q = s.players[p], nya = q.heroes.filter(h => !a.hjaltar.includes(h.id)), R = E.REGEL || {}, k = {slag:{}, ledarskap:0, truppguld:0, hjalteguld:0, vakt:0, vaktguld:0, lego:0, legoguld:0, legoganger:Object.keys(b.lego).filter(n => b.lego[n] === s.turn && a.lego[n] !== s.turn).length, varuguld:Math.max(0, b.bestallt - a.bestallt), hjaltar:nya, losta:a.fast.filter(id => q.heroes.some(h => h.id === id && h.by == null)).length};
   for (const t of new Set([...Object.keys(a.lager), ...Object.keys(b.falt)])) {
     const led = E.lead([{t, n:1}]), v = Math.max(0, (b.vakt[t] || 0) - (a.vakt[t] || 0)), kopt = Math.max(0, Math.round((a.lager[t] || 0) - (b.lager[t] || 0)) - v), lego = Math.max(0, (b.falt[t] || 0) - (a.falt[t] || 0) - kopt);
-    if (v) { k.vakt += v * led; k.vaktguld += v * led * (R.vaktPris || 0); } if (kopt) { k.slag[t] = kopt; k.ledarskap += kopt * led; k.truppguld += kopt * E.price(t); } if (lego) { k.lego += lego * led; k.legoguld += lego * (E.legoPris ? E.legoPris(t) : 0); }
+    if (v) { k.vakt += v * led; k.vaktguld += v * led * (R.vaktPris || 0); } if (kopt) { k.slag[t] = kopt; k.ledarskap += kopt * led; k.truppguld += kopt * E.price(t); } if (lego) { k.lego += lego * led; k.legoguld += lego * (!E.legoPris ? 0 : E.legoPris.length > 1 ? E.legoPris(s, t) : E.legoPris(t)); }
   }
   if (nya.length && E.hireCost) { const alla = q.heroes, gamla = alla.length - nya.length; nya.forEach((_, j) => { q.heroes = alla.slice(0, gamla + j); k.hjalteguld += E.hireCost(s, p); }); q.heroes = alla; }
   k.annat = Math.max(0, a.guld - b.guld - k.truppguld - k.hjalteguld - k.vaktguld - k.legoguld - k.varuguld); if (k.annat < 1e-6) k.annat = 0; return k;
