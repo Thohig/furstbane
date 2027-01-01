@@ -110,9 +110,9 @@ Den styrs med miljövariabler: `FURSTBANE_HOST`, `FURSTBANE_PORT`, `FURSTBANE_OR
 
 - **In:** `hej`, `skapa`, `mot-datorn`, `ga-in`, `rike`, `val`, `starta`, `lamna`, `o` (en order), `klar`, `valj`, `strid`, `auto`, `svar`, `har`, `igen`.
 - **Ut:** `valkommen`, `ladda-om`, `nej`, `rum`, `vy`, `lage`, `eget`, `marsch`, `strid`, `runda`, `fraga`, `slut`, `puls`, `hejda`.
-- **Order:** `marsch`, `stopp`, `grav`, `kop`, `ge`, `varva`, `losen`, `foremal`, `fynd`, `uppdrag`, `lamna-uppdrag`, och guldets köp `vakt`, `vara`, `angra-vara` och `hyra`.
+- **Order:** `marsch`, `stopp`, `grav`, `kop`, `ge`, `varva`, `losen`, `foremal`, `fynd`, `uppdrag`, `lamna-uppdrag`, och guldets köp `vakt`, `vara`, `angra-vara` och `hyra`, samt `joker` (Ödets kort).
 
-Ändras något höjs `PROTOKOLL` där och i `spel/koppling.js`. 2 var föremål, klasser och uppdrag, 3 kort parti, miljöer och segerskärmen, 4 guldets köp, 5 partier mot datorn, 6 datorns nivåer, 7 de fem senaste miljöerna, 8 Skyttarnas prov och Den förbannade byn, 9 De försvunna spejarna, 10 Den sista vilan. En sida med fel nummer laddas om en gång och säger sedan att spelet har uppdaterats.
+Ändras något höjs `PROTOKOLL` där och i `spel/koppling.js`. 2 var föremål, klasser och uppdrag, 3 kort parti, miljöer och segerskärmen, 4 guldets köp, 5 partier mot datorn, 6 datorns nivåer, 7 de fem senaste miljöerna, 8 Skyttarnas prov och Den förbannade byn, 9 De försvunna spejarna, 10 Den sista vilan, 11 Ödets kort och jokern. En sida med fel nummer laddas om en gång och säger sedan att spelet har uppdaterats.
 
 Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan fortsätta.
 
@@ -126,7 +126,7 @@ Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan f
 | Startskärm, lista och väntrum | `startvy.js`, `flerspel.js` |
 | Kartan | `varldskarta.js`, `kartvy.js` (WebGL 2), `sprites.js` (enkel karta när WebGL 2 saknas), `miljo.js` |
 | Striden | `stridsvy.js`, `strid-hjalte.js` |
-| Skärmar och paneler | `stadsvy.js`, `segervy.js`, `slutvy.js`, `handel.js` (guldets köp), `foremalvy.js`, `foremalbild.js`, `nyborjare.js`, `pekskydd.js` |
+| Skärmar och paneler | `stadsvy.js`, `segervy.js`, `slutvy.js`, `handel.js` (guldets köp), `odesvy.js` (Ödets kort och jokern), `foremalvy.js`, `foremalbild.js`, `nyborjare.js`, `pekskydd.js` |
 | Ljud | `ljud.js`, `ljudval.js` |
 | Språk | `sprak.js`, `texter-sv.js`, `texter-en.js`, `texter-slut.js` |
 | Bara för prov, läggs inte ut | `test.js`, `duel.js`, `kolla.js`, `to.js`, `t2.py`, `shot.py`, `strid-prov.html` |

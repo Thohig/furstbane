@@ -34,6 +34,7 @@ Kontrollerad den 31 december 2026. **Gäller** betyder att texten ska stämma me
 | Fil | Innehåll | |
 | --- | --- | --- |
 | [`koncept/aventyrslage.md`](../koncept/aventyrslage.md) | äventyrsläget Den brutna freden | Skiss, inget byggt |
+| [`koncept/odets-kort.md`](../koncept/odets-kort.md) | Ödets kort och jokern: reglerna och mätningen | Byggt |
 | [`koncept/guld.md`](../koncept/guld.md) | sju sätt att använda guldet | Skiss, tre är byggda |
 | [`koncept/sidouppdrag.md`](../koncept/sidouppdrag.md) | åtta sidouppdrag | Skiss, tre är byggda |
 | [`koncept/nyborjarhjalp.md`](../koncept/nyborjarhjalp.md) | sju delar av hjälpen till nya spelare | Skiss, tre är byggda |

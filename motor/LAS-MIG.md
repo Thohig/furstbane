@@ -44,7 +44,7 @@ FORE=fore.cjs node motor/prov/granska.js                      # ska sluta med "K
 FORE=fore.cjs node motor/prov/prov-platser.js                 # ska sluta med "Alla 19 prov gick igenom."
 node motor/prov/prov-kop.js                                   # köpen. Ett andra värde är en motor från före köpen
 node motor/prov/prov-kort.js                                  # korta partier
-node motor/prov/facit/felprov.js                              # 107 små regeländringar, en i taget. Alla ska fångas
+node motor/prov/facit/felprov.js                              # 122 små regeländringar, en i taget. Alla ska fångas
 ```
 
 - **Mot en motor från före den 31 december 2026 (`f72e8d6` och äldre) krävs `DATOR=gammal`** före `jamfor.js` och `slumpprov.js`. Då ger den gamla datorn (`prov/gammaldator.js`) orderna i båda motorerna, och minnet `tomt` och `stod` räknas bort. Datorns egna val är avsiktligt andra sedan den slutade använda det fursten inte vet, men allt annat ska vara lika. Facit gör likadant med sina 84 äldsta partier och fall, som är orörda sedan den handskrivna motorn. De 35 nya (`nydator`) spelas av motorns egen dator.
@@ -102,6 +102,13 @@ Två fält förs för minnet, på alla nivåer och i alla partier: `players[p].t
 | M6 | Samma lottning som i ensamspelet, för alla antal furstar |
 | M7 | Ingen ändring i motorn, den tömmer aldrig `s.log`. Den som kör motorn ska tömma loggen först när rapporten är skickad. |
 | M8 | `march(s, a, väg, mot)`. Utan `mot` räknar motorn själv, som förut |
+
+### Ödets kort och jokern
+
+- **På eller av:** partiet har korten när `s.odda` finns. Servern ger partiet en tom lista när värden har valt det. Utan den är allt som förut, och `R.odet` är bara till för mätningar.
+- **Korten:** `odeTur` körs i skörden, `s.odet` är kortet som är sagt eller gäller (`fran` och `till`), `s.odda` de som har kommit och `s.stjarna` rutan där ett stjärnfall ligger. Allt det är lika för alla och får visas.
+- **Jokern:** `jokerHinder` och `spelaJoker(s, p, kort, a)`. Kortet `null` tar tillbaka den tills turen går. Ordern i `s.logg` heter `joker`. Andras `joker` får aldrig visas.
+- **Falskt rykte:** `a.rykte` är hemligt. Allt som visar eller räknar på en annan furstes här ska gå genom `synliga(s, a)`, även datorn, annars genomskådar den ryktet.
 
 ### Föremål, klasser och uppdrag
 

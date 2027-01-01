@@ -41,6 +41,8 @@ En version utan guldets köp har aldrig varit utlagd, så någon sådan finns in
 
 **Undantag: en version före Skyttarnas prov och Den förbannade byn (protokoll 7 och äldre).** Pågående partier går att spela klart med den gamla motorn: 60 partier spelade av datorn bytte motor mitt i, varav 36 hade något av de nya uppdragen, utan fel. **Men den gamla servern lägger undan de partier där en människa ser eller har tagit något av det nya** (33 av 120 i ett prov mot `dce97b6`), och spelaren får veta att partiet inte finns längre. Ta därför bort det nya ur partierna först: kopiera `deploy/rensa-nytt.mjs` till servern, `systemctl stop furstbane`, `node rensa-nytt.mjs /var/lib/furstbane`, och sedan `furstbane-byt tillbaka`. Efter det lästes alla 120. Uppdragen försvinner ur partierna, resten fortsätter (prov: `webb-motdatorn-backa`). Ordningen på den riktiga servern är inte provad. Protokollet skiljer sig, så backa servern och sidan tillsammans.
 
+**En version före Ödets kort (protokoll 10 och äldre):** den gamla servern lägger undan de partier där en människa har fått en rad om upproret eller jokern (3 av 60 i ett prov mot `ffb63cc`). Gör på samma sätt, men med `node rensa-nytt.mjs /var/lib/furstbane 10`, som bara tar bort korten och jokern. Efter det lästes alla 60. Utan talet tas även de fyra senaste uppdragen bort, vilket behövs för protokoll 7 och äldre.
+
 **Stoppa:** `systemctl stop furstbane`. Partierna sparas. En utläggning startar den igen, så stäng också av `furstbane-byt.timer` om den ska vara stoppad länge.
 
 **Ändrad tjänstfil eller ändrat skript i `deploy/`** följer inte med utläggningen. Gör steg 5 igen med en ny mapp på servern, och `systemctl restart furstbane` när ingen spelar.
@@ -98,7 +100,7 @@ Filerna hamnar i `ut/felsok/partier/`, som git inte tar med. Fortsättningen st�
 
 ## Vad som läggs ut
 
-Server, sida och motor hör ihop: **protokoll 10, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
+Server, sida och motor hör ihop: **protokoll 11, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
 
 Paketet är vanlig JavaScript, och `version` räknas på de filer som faktiskt körs.
 

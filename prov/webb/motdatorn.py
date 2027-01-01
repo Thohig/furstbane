@@ -2,6 +2,7 @@
 helt     ett helt parti med köp, värvning, stadsvakt, handel och uppdrag, omstart, paus, omladdad sida och en server som dödas. DATORER=1-3, KORT=1
 nytt     nytt parti mitt i ett parti och från startskärmen, avbrutet val, och byte till ett spel med andra
 geupp    ge upp mot datorn tar bort partiet, och med en annan människa spelar datorn vidare. Ångra och Escape ändrar inget
+odet     Ödets kort och jokern: valet, kortet som sägs, panelerna, jokern som spelas, tas tillbaka och spelas, och vädret. Utan dem syns inget
 telefon  från en vald hjälte i en stad till kartan och en marschorder på telefon, och när telefonen vrids. Kör i 390x844
 seger    segerskärmen är tillbaka efter en omladdad sida, och visas inte igen när den är stängd
 slutmeny knapparna på slutskärmen i sju storlekar, och vägen därifrån till startskärmen
@@ -138,6 +139,28 @@ def geupp(w):  # ge upp är för gott
     b, c = [v.oppna(w, spar=AV) for _ in range(2)]; ihop(b, c); n = len(v.filer()); fraga(b); klick(b, '#dlg [data-v="1"]'); b.wait_for_function(hem); b.wait_for_timeout(1000); ok(b.evaluate(borta), 'den som ger upp bland andra har ingen plats kvar'); ok(len(v.filer()) == n, 'men partiet finns kvar')
     ok(c.evaluate('spel.K.lage.platser.filter(p => p.p !== spel.jag && p.namn)[0].taget'), 'och den andra ser att datorn spelar'); ok(tur(c) == 'klar', 'som kan spela vidare')
 
+def odet(w):  # Ödets kort och jokern
+    inne = "s => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return r.width > 40 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + .5 && r.bottom <= innerHeight + .5 && e.scrollWidth <= e.clientWidth + 1; }"
+    def stall(v, **o):  # ändrar det sparade partiet medan servern är stoppad
+        v.stoppa(); f = f'{v.data}/{v.filer()[0]}'; d = json.load(open(f)); n = 0
+        def ga(x):
+            nonlocal n
+            if isinstance(x, list): [ga(y) for y in x]
+            elif isinstance(x, dict):
+                if 'armies' in x and 'turn' in x and 'odda' in x: x.update(o); n += 1
+                for y in list(x.values()): ga(y)
+        ga(d); ok(n > 0, 'läget går att ställa'); json.dump(d, open(f, 'w')); v.starta()
+    v = Varld(); q = v.oppna(w, spar=AV); klick(q, '#s2'); q.locator('.facs').wait_for(); q.wait_for_timeout(500); val = q.locator('[name=odet]'); ok(val.count() == 2 and q.locator('[name=odet]:checked').get_attribute('value') != '', 'valet finns och Med är förvalt'); bild(q, 'odet-val')
+    val.nth(1).check(force=True); q.locator('#dlg .fac').nth(0).click(); q.wait_for_function(PLAN); ok(q.evaluate("!spel.S.odda && !document.querySelector('[data-ode]')"), 'utan korten syns varken kort eller joker')
+    meny(q); klick(q, '#dlg [data-v=geupp]'); q.locator('#lamnaRub').wait_for(); klick(q, '#dlg [data-v="1"]'); q.wait_for_function(hem); q.wait_for_timeout(800); nytt(q, 0, 2); ok(q.evaluate("spel.S.odda.length === 0 && !!document.querySelector('[data-ode=joker]')"), 'med korten finns jokern från början')
+    stall(v, turn=8, odet={'typ':'storm', 'fran':9, 'till':10}, odda=['storm']); q.reload(); q.wait_for_function('window.spel && spel.S && ' + hem); fortsatt(q); q.locator('#odekort').wait_for(); ok(q.evaluate(inne, '#odekort'), 'kortet syns helt'); bild(q, 'odet-kort'); klick(q, '#odekort button'); ok(q.locator('#odekort').count() == 0, 'och stängs')
+    klick(q, '[data-ode=odet]'); q.locator('#kSida .odp').wait_for(); ok(q.evaluate(inne, '#kSida'), 'kortet går att läsa igen'); klick(q, '[data-ode=joker]'); q.locator('#kSida .jkort').first.wait_for(); ok(q.evaluate(inne, '#kSida'), 'jokerns panel får plats'); bild(q, 'odet-joker')
+    J = 'spel.S.players[spel.jag].joker'; mp = lambda: q.evaluate('spel.K.E.mpFor(spel.S, spel.K.E.heroes(spel.S, spel.jag)[0])'); m0 = mp(); klick(q, '[data-jk=ilmarsch]'); q.wait_for_function(f"{J} && {J}.k === 'ilmarsch'"); ok(mp() == 2 * m0, f'ilmarsch fördubblar marschen {m0} {mp()}')
+    klick(q, '[data-jk=""]'); q.wait_for_function('!' + J); ok(mp() == m0, 'och går att ta tillbaka'); klick(q, '[data-jk=vapenvila]'); q.wait_for_function(f"{J} && {J}.k === 'vapenvila'")
+    ok(tur(q) == 'klar' and T(q) == 9, 'turen går'); q.wait_for_function(PLAN); q.locator('#odevader').wait_for(state='attached'); ok(q.locator('#odekort').count() == 0, 'kortet visas bara en gång'); ok(q.locator('[data-ode=joker]').count() == 0, 'jokern är förbrukad'); ok('hälften' in q.evaluate("Sprak.t('ode.storm.text', {n:2})") if SPR == 'sv' else True, 'texten säger vad stormen gör'); bild(q, 'odet-storm')
+    for _ in range(2): tur(q); q.wait_for_function(PLAN)
+    ok(q.evaluate("!spel.S.odet || spel.S.odet.typ !== 'storm'") and not q.evaluate("document.getElementById('odevader')?.dataset.typ === 'storm'"), 'stormen är över')
+
 def telefon(w):  # panelerna får inte stänga vägen till kartan
     fri = "(() => { const R = [...document.querySelectorAll('#app .g, #app .hud button')].map(e => e.getBoundingClientRect()).filter(r => r.width > 2); let f = 0, n = 0; for (let x = 5; x < innerWidth; x += 10) for (let y = 5; y < innerHeight; y += 10) { n++; if (!R.some(r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)) f++; } return 100 * f / n; })()"
     v = Varld(); q = v.oppna(w, spar=AV); nytt(q); klick(q, '#kHj [data-h] >> nth=0'); q.wait_for_timeout(400); id = q.evaluate('spel.sel.a'); fore = q.evaluate(fri); ok(q.locator('#kSida').is_visible() and q.locator('#kKarta').is_visible(), 'hjälten och köplistan visas, med en knapp till kartan'); bild(q, 'telefon-paneler')
@@ -251,7 +274,7 @@ def karta(w):
     a, b = [v.oppna(w, spar=AV, malad=True) for _ in range(2)]; ihop(a, b); [x.wait_for_function(klar, timeout=90000) for x in (a, b)]; a.wait_for_timeout(1500); ok(not info(a)['ensam'], 'och med en annan människa'); bild(a, 'karta-fler')
 
 with sync_playwright() as p:
-    w = webbl.starta(p, WL); print(WL, w.version, PROV, STL, SPR, flush=True); FALL = {f.__name__:f for f in (helt, nytt_parti, geupp, telefon, seger, slutet, slutmeny, tyst, stilla, fullt, nere, gammalt, karta, byte, glapp, backa)}; FALL['nytt'] = FALL.pop('nytt_parti')
+    w = webbl.starta(p, WL); print(WL, w.version, PROV, STL, SPR, flush=True); FALL = {f.__name__:f for f in (helt, nytt_parti, geupp, odet, telefon, seger, slutet, slutmeny, tyst, stilla, fullt, nere, gammalt, karta, byte, glapp, backa)}; FALL['nytt'] = FALL.pop('nytt_parti')
     try: FALL[PROV](w)
     except Exception as e: ok(False, 'avbrutet: ' + str(e)[:900])
     for v in VARLDAR: v.stang()
