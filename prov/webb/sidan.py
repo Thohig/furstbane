@@ -82,8 +82,8 @@ try:
         bild = lambda s, n: BILDER and s.screenshot(path=f'{BILDER}/sidan-{WL}-{n}.png')
         u = flik(1440, 900, 'sv', TOM); kolla(u.locator('#oppna p').inner_text() == u.evaluate("() => Sprak.t('fler.nere')"), 'utan adress säger startskärmen att det inte går att spela'); u.context.close()
 
-        x, y = flik(1440, 900, 'sv'), flik(844, 390, 'en'); kolla(x.locator('#s4').is_visible() and y.locator('#s4').is_visible(), f"knappen: {x.locator('#s4').inner_text()!r} / {y.locator('#s4').inner_text()!r}"); bild(x, 'start')
-        x.locator('#s4').click(); f(x, 'skapa').click(); f(x, 'antal-2').check(force=True); f(x, 'skapa-ja').click(); f(x, 'starta').wait_for(); k = y.locator('#oppna button[data-id]').first; k.wait_for(timeout=30000); kolla(True, 'spelet syns hos den andra genom wss och https'); k.click()
+        x, y = flik(1440, 900, 'sv'), flik(844, 390, 'en'); kolla(x.locator('#s2').is_visible() and y.locator('#s2').is_visible(), f"knappen: {x.locator('#s2').inner_text()!r} / {y.locator('#s2').inner_text()!r}"); bild(x, 'start')
+        x.locator('#s2').click(); x.locator('[data-f=val-oppet]').click(); f(x, 'skapa').click(); f(x, 'antal-2').check(force=True); f(x, 'skapa-ja').click(); f(x, 'starta').wait_for(); k = y.locator('#oppna button[data-id]').first; k.wait_for(timeout=30000); kolla(True, 'spelet syns hos den andra genom wss och https'); k.click()
         x.wait_for_function("() => { const b = document.querySelector('#fler [data-f=starta]'); return b && !b.disabled; }"); f(x, 'starta').click()
         for s in (x, y): s.wait_for_function("() => window.spel && spel.K && spel.K.fler && spel.S.players.length === 2")
         x.wait_for_timeout(2500); kolla(x.evaluate('() => Koppling.adress') == f'wss://{NAMN}/furstbane', 'adressen kommer ur sidan'); kolla(sorted(s.evaluate('() => spel.jag') for s in (x, y)) == [0, 1], 'var sin plats'); bild(x, 'parti')
@@ -93,7 +93,7 @@ try:
         kolla(True, 'båda är i tur 3'); y.reload(); y.wait_for_timeout(1500); g = y.locator('#oppna [data-f=s-fortsatt]'); g.wait_for(); g.click(); y.wait_for_function("() => spel.K && spel.K.fler && spel.S.turn === 3"); kolla(True, 'den andra laddar om och fortsätter')
 
         # mot datorn
-        m = flik(390, 844, 'sv'); m.locator('#s2').click(); m.locator('#dlg .fac').first.wait_for(); m.wait_for_timeout(900); m.locator('#dlg .fac').first.click(); m.wait_for_function("() => spel.K.ensam && spel.phase === 'plan' && document.getElementById('start').hidden", timeout=60000)
+        m = flik(390, 844, 'sv'); m.locator('#s2').click(); m.locator('[data-f=val-dator]').click(); m.locator('#dlg .fac').first.wait_for(); m.wait_for_timeout(900); m.locator('#dlg .fac').first.click(); m.wait_for_function("() => spel.K.ensam && spel.phase === 'plan' && document.getElementById('start').hidden", timeout=60000)
         m.wait_for_timeout(700); m.locator('#bEnd').click(); m.wait_for_function("() => spel.S.turn === 2 && spel.phase === 'plan'", timeout=60000); kolla(m.evaluate('() => spel.S.players.length') == 4, 'ett parti mot datorn är i tur 2'); bild(m, 'motdatorn')
 
         # webbläsaren har kvar den förra sidans filer när den nya kommer
@@ -104,11 +104,11 @@ try:
 
         # klienten med ett äldre protokoll
         g = flik(1440, 900, 'sv', GAMMAL); laddat = []; g.on('load', lambda *_: laddat.append(1))
-        def skapa(): g.locator('#s4').click(); g.wait_for_timeout(500); f(g, 'skapa').click(); g.wait_for_timeout(500); f(g, 'skapa-ja').click(); g.wait_for_timeout(4000)
+        def skapa(): g.locator('#s2').click(); g.locator('[data-f=val-oppet]').click(); g.wait_for_timeout(500); f(g, 'skapa').click(); g.wait_for_timeout(500); f(g, 'skapa-ja').click(); g.wait_for_timeout(4000)
         skapa(); kolla(len(laddat) == 1 and g.locator('#start').is_visible(), f'ett äldre protokoll: sidan laddas om en gång ({len(laddat)})'); skapa(); t = ' '.join(g.locator('#fler').inner_text().split()); kolla(g.evaluate("() => Sprak.t('nat.laddaom')") in t and len(laddat) == 1, f'andra gången visas beskedet: {t[:120]}'); bild(g, 'fel-version'); g.context.close()
 
         kolla(not sidfel, f'inga fel på sidorna medan servern var uppe {sidfel[:3]}'); srv.terminate(); srv.wait(20); x.wait_for_timeout(1500); print('       raden när servern är nere:', x.locator('#nat').inner_text().replace('\n', ' | '))
-        z = flik(390, 844, 'sv'); z.locator('#s4').click(); z.wait_for_timeout(3500); print('       listan när servern är nere:', z.locator('#fler').inner_text()[:200].replace('\n', ' | ')); f(z, 'stang').click(); kolla(z.locator('#oppna p').inner_text() == z.evaluate("() => Sprak.t('fler.nere')"), 'startskärmen säger att servern är nere'); z.locator('#s2').click(); f(z, 'igen').wait_for(); kolla(z.locator('#dlg .fac').count() == 0, 'och inget nytt parti kan börjas'); bild(z, 'nere')
+        z = flik(390, 844, 'sv'); z.locator('#s2').click(); z.locator('[data-f=val-oppet]').click(); z.wait_for_timeout(3500); print('       listan när servern är nere:', z.locator('#fler').inner_text()[:200].replace('\n', ' | ')); f(z, 'stang').click(); kolla(z.locator('#oppna p').inner_text() == z.evaluate("() => Sprak.t('fler.nere')"), 'startskärmen säger att servern är nere'); z.locator('#s2').click(); z.locator('[data-f=val-dator]').click(); f(z, 'igen').wait_for(); kolla(z.locator('#dlg .fac').count() == 0, 'och inget nytt parti kan börjas'); bild(z, 'nere')
         server(); x.wait_for_function("() => spel.K.nat.lage === 'pa'", timeout=60000); kolla(x.evaluate('() => spel.S.turn') == 3, 'servern uppe igen: partiet fortsätter i tur 3'); m.wait_for_function("() => spel.K.nat.lage === 'pa'", timeout=60000); m.wait_for_timeout(500); m.locator('#bEnd').click(); m.wait_for_function('() => spel.S.turn === 3', timeout=60000); kolla(True, 'partiet mot datorn går vidare till tur 3')
         f(z, 'igen').click(); z.locator('#dlg .fac').first.wait_for(); kolla(True, 'Försök igen leder till valet av rike'); w.close()
     kolla(not utanfor, f'inga anrop någon annanstans: {utanfor}')

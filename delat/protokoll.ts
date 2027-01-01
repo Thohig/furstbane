@@ -8,8 +8,8 @@ import type { Kontroll, Typ } from './kontroll.ts';
 import { ORD } from './namn.ts';
 import type { Namn } from './namn.ts';
 
-/** 2: föremål, klasser och uppdrag. 3: kort parti, miljöer och segerskärmen. 4: köpen och uppdragens högre belöningar. 5: partier mot datorn. 8: Skyttarnas prov och Den förbannade byn */
-export const PROTOKOLL = 11;
+/** 2: föremål, klasser och uppdrag. 3: kort parti, miljöer och segerskärmen. 4: köpen och uppdragens högre belöningar. 5: partier mot datorn. 8: Skyttarnas prov och Den förbannade byn. 11: Ödets kort. 12: privat match med kod */
+export const PROTOKOLL = 12;
 
 // ---- grunder
 const plats = heltal(0, 3);
@@ -45,6 +45,11 @@ export const NYCKEL = /^[0-9a-f]{32}$/;
 export const RUMSID = /^[a-z0-9]{6}$/;
 const nyckel = text(NYCKEL);
 const rumsid = text(RUMSID);
+/** inbjudan till en privat match. Utan I, L, O, 0 och 1, som är lätta att läsa fel */
+export const KODTECKEN = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const inbjudan = text(/^[A-HJKMNP-Z2-9]{8}$/);
+/** furstar som datorn spelar från början. Bara i en privat match */
+const datorer = heltal(0, 2);
 const namn: Kontroll<Namn> = tupel(heltal(0, ORD - 1), heltal(0, ORD - 1));
 
 /** En text som slås upp på läsarens språk. Uppgifterna har bara de här namnen, så att inget annat följer med. */
@@ -94,12 +99,13 @@ const trupporder = nagon(objekt({ target: truppId }), objekt({ to: bradruta }));
 const IN = {
   hej: objekt({ v: heltal(0, 1_000_000), ver: heltal(0, 1_000_000), nyckel: valfri(nyckel) }),
   /** niva: hur svår datorn är. Gäller bara platser som datorn fyller */
-  skapa: objekt({ antal: antalFurstar, tomma, langd, niva, rike: rikeEllerNull, odet: medOdet }),
+  skapa: objekt({ antal: antalFurstar, tomma, langd, niva, rike: rikeEllerNull, odet: medOdet, /** syns inte i listan, och man kommer in med en kod. antal räknar också datorerna */ privat: valfri(sant), datorer: valfri(datorer) }),
   /** ett parti med en enda människa. Börjar direkt, utan väntrum, och syns inte för andra */
   'mot-datorn': objekt({ antal: antalFurstar, langd, niva, rike: rikeEllerNull, odet: medOdet }),
   'ga-in': objekt({ id: rumsid }),
+  'ga-in-kod': objekt({ kod: inbjudan }),
   rike: objekt({ rike: rikeEllerNull }),
-  val: objekt({ antal: antalFurstar, tomma, langd, niva, odet: medOdet }),
+  val: objekt({ antal: antalFurstar, tomma, langd, niva, odet: medOdet, datorer: valfri(datorer) }),
   starta: objekt({}),
   /** kasta: ett parti mot datorn glöms direkt i stället för att sparas. Gör inget i andra partier */
   lamna: objekt({ kasta: valfri(sant) }),
@@ -298,7 +304,7 @@ const lage = objekt({
   platser: lista(objekt({ p: plats, namn: ellerNull(namn), typ: spelartyp, taget: sant, ansluten: sant, klar: sant }), 4),
 });
 
-export const KODER = ['form', 'fas', 'tur', 'fullt', 'borta', 'startat', 'rike', 'vard', 'ensam', 'server-full', 'manga', 'order', 'nyckel'] as const;
+export const KODER = ['form', 'fas', 'tur', 'fullt', 'borta', 'startat', 'rike', 'vard', 'ensam', 'server-full', 'manga', 'order', 'nyckel', 'kod'] as const;
 export const HEJDA = ['omstart', 'annan-flik', 'stilla', 'uppdaterad', 'gammalt', 'fullt'] as const;
 
 const slutlage = objekt({
@@ -318,6 +324,8 @@ const UT = {
   /** jag och vard är platser i väntrummet. kvar: tiden tills partiet startar av sig självt, null när ingen nedräkning pågår */
   rum: objekt({
     id: rumsid, jag: plats, vard: plats, antal: antalFurstar, tomma, langd, niva, odet: sant, kvar,
+    /** bara i en privat match: koden att bjuda in med, och hur många furstar datorn spelar. platser har bara människornas platser */
+    kod: valfri(inbjudan), datorer: valfri(datorer),
     platser: lista(objekt({ namn: ellerNull(namn), rike: rikeEllerNull, ansluten: sant }), 4),
   }),
   vy: objekt({ vy, rapport, seger: ellerNull(seger), lage }),

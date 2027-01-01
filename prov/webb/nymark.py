@@ -51,7 +51,7 @@ def delar(w):
 LAGET = "() => { const T = spel.MK.vy.terrang; return {M:[...T.M], M2:[...T.M2], text:spel.S.miljo, sedda:spel.S.miljo.replace(/[?]/g, '').length, kam:{...spel.MK.vy.kamera}}; }"
 def vaxer(w, ensam):
     tyst_ny(robotar=0 if ensam else 1, tider={'marsch':900, 'val':1500, 'rundaForsta':1500, 'runda':1500, 'uppspelning':500, 'fraga':1500, 'order':100000, 'orderForsta':100000}); s = Skarm(w); p = s.p
-    if ensam: p.locator('#s2').click(); p.locator('.facs').wait_for(); p.wait_for_timeout(600); p.locator('[name=datorer][value="3"]').check(force=True); p.locator('#dlg .fac').nth(0).click()
+    if ensam: p.locator('#s2').click(); p.locator('[data-f=val-dator]').click(); p.locator('.facs').wait_for(); p.wait_for_timeout(600); p.locator('[name=datorer][value="3"]').check(force=True); p.locator('#dlg .fac').nth(0).click()
     else: s.skapa(4, 'ai'); styr('/in?id=' + p.evaluate("() => JSON.parse(localStorage.getItem('furstbane-plats')).id")); s.f('starta').click()
     s.igang(); p.wait_for_timeout(500); r = styr('/miljo?p=0'); sag(f"miljöerna i partiet: {', '.join(NAMN[t] for t in r['val'])}")
     KLAR = "() => window.spel && spel.K && spel.MK && spel.MK.lage === 'pa' && spel.phase === 'plan'"

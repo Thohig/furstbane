@@ -1,4 +1,30 @@
 [
-  {"t":"skapa","antal":4,"tomma":"ai","langd":"normal","niva":"latt","rike":null,"odet":true},
-  {"t":"skapa","antal":2,"tomma":"tom","langd":"normal","niva":"normal","rike":3}
+  {
+    "t": "skapa",
+    "antal": 4,
+    "tomma": "ai",
+    "langd": "normal",
+    "niva": "latt",
+    "rike": null,
+    "odet": true
+  },
+  {
+    "t": "skapa",
+    "antal": 2,
+    "tomma": "tom",
+    "langd": "normal",
+    "niva": "normal",
+    "rike": 3
+  },
+  {
+    "t": "skapa",
+    "antal": 4,
+    "tomma": "tom",
+    "langd": "normal",
+    "niva": "normal",
+    "rike": null,
+    "odet": true,
+    "privat": true,
+    "datorer": 2
+  }
 ]

@@ -17,6 +17,7 @@ import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { ledigtNamn } from '../delat/namn.ts';
 import type { FranKlient, FranServer, In, Kod, Langd, Niva, Namn, Tomma } from '../delat/protokoll.ts';
 import type { Granser, Tider } from '../delat/tal.ts';
+import { KODTECKEN } from '../delat/protokoll.ts';
 
 export interface Klocka { nu(): number; /** svarar med en funktion som avbryter */ om(ms: number, f: () => void): () => void }
 
@@ -70,6 +71,8 @@ export class Takt {
   private tider = new Map<string, number[]>();
   private max: number; private ms: number; private nu: () => number;
   private stadat = 0;
+  /** är gränsen nådd? Räknar inget */
+  full(vem: string): boolean { return (this.tider.get(vem) ?? []).filter(t => t > this.nu() - this.ms).length >= this.max; }
   constructor(max: number, ms: number, nu: () => number) { this.max = max; this.ms = ms; this.nu = nu; }
   ta(vem: string): boolean {
     const nu = this.nu(), kvar = (l: number[]) => l.filter(t => t > nu - this.ms);
@@ -94,7 +97,12 @@ interface Plats {
 interface Rum {
   slag: 'rum'; id: string; skapare: string;
   antal: number; tomma: Tomma; langd: Langd; niva: Niva; odet: boolean;
+  /** bara människornas platser */
   platser: (Plats | null)[];
+  /** en privat match har en kod och står inte i listan. Annars null */
+  kod: string | null;
+  /** furstar som datorn spelar från början, utöver platserna. Alltid 0 i ett öppet spel */
+  datorer: number;
   vard: Plats;
   start: { nar: number; avbryt: () => void } | null;
   avbrytStilla: () => void;
@@ -118,11 +126,13 @@ export class Hall {
   private klienter = new Map<Klient, { plats: Plats | null; avbryt: (() => void) | null; /** ett parti mot datorn väntar på att skapas. Avbryter det */ start: (() => void) | null }>();
   private skapade: Takt;
   private ensamStartade: Takt;
+  private felKoder: Takt;
   private stanger = false;
 
   constructor(val: Hallval) {
     this.val = val;
     this.skapade = new Takt(val.granser.skapadePerTimme, 60 * 60_000, val.klocka.nu);
+    this.felKoder = new Takt(val.granser.felKoderPerTimme, 60 * 60_000, val.klocka.nu);
     this.ensamStartade = new Takt(val.granser.ensamStartadePerTimme, 60 * 60_000, val.klocka.nu);
   }
 
@@ -134,10 +144,10 @@ export class Hall {
     for (const p of this.partier.values()) if (p.parti.pausad) pausade++; else if (p.ensam) ensamma++; else partier++;
     return { partier, ensamma, rum: this.rum.size, pausade };
   }
-  /** De öppna spelen, det senaste först. Fulla rum, och rum där ingen är ansluten, står inte med. */
+  /** De öppna spelen, det senaste först. Privata matcher, fulla rum, och rum där ingen är ansluten, står inte med. */
   lista(): Listrad[] {
     return [...this.rum.values()].reverse()
-      .filter(r => r.platser.includes(null) && r.platser.some(x => x?.klient))
+      .filter(r => r.kod === null && r.platser.includes(null) && r.platser.some(x => x?.klient))
       .map(r => ({ id: r.id, vard: r.vard.namn, antal: r.antal, inne: inne(r).length, tomma: r.tomma, langd: r.langd, niva: r.niva }));
   }
 
@@ -189,7 +199,7 @@ export class Hall {
     if (!plats) {
       this.utanPlats(k);
       if (har.start) { if (m.t === 'lamna') { har.start(); har.start = null; } else nej('fas'); return; } // ett parti i taget per förbindelse
-      const kod = m.t === 'skapa' ? this.skapa(k, m) : m.t === 'mot-datorn' ? this.koa(k, m) : m.t === 'ga-in' ? this.gaIn(k, m.id) : 'fas';
+      const kod = m.t === 'skapa' ? this.skapa(k, m) : m.t === 'mot-datorn' ? this.koa(k, m) : m.t === 'ga-in' ? this.gaIn(k, m.id) : m.t === 'ga-in-kod' ? this.gaInKod(k, m.kod) : 'fas';
       if (kod) nej(kod);
       return;
     }
@@ -197,7 +207,7 @@ export class Hall {
     if (hem.slag === 'parti') {
       const p = hem.platser.indexOf(plats);
       switch (m.t) {
-        case 'skapa': case 'mot-datorn': case 'ga-in': case 'rike': case 'val': case 'starta': nej('fas'); return;
+        case 'skapa': case 'mot-datorn': case 'ga-in': case 'ga-in-kod': case 'rike': case 'val': case 'starta': nej('fas'); return;
         case 'lamna': plats.klient = null; this.utanPlats(k); break;
       }
       hem.parti.ta(p, m);
@@ -211,12 +221,12 @@ export class Hall {
         break;
       case 'val': {
         if (!varden) return nej('vard');
-        const med = inne(hem);
-        if (m.antal < med.length) return nej('fullt');
+        const med = inne(hem), datorer = hem.kod === null ? 0 : m.datorer ?? hem.datorer, platser = m.antal - datorer;
+        if (platser < Math.max(2, med.length)) return nej('fullt');
         // färre platser: de som sitter längst bak flyttar fram, annars sitter alla kvar
-        if (hem.platser.slice(m.antal).some(Boolean)) hem.platser = med;
-        hem.platser = Array.from({ length: m.antal }, (_, i) => hem.platser[i] ?? null);
-        hem.antal = m.antal; hem.tomma = m.tomma; hem.langd = m.langd; hem.niva = m.niva; hem.odet = !!m.odet;
+        if (hem.platser.slice(platser).some(Boolean)) hem.platser = med;
+        hem.platser = Array.from({ length: platser }, (_, i) => hem.platser[i] ?? null);
+        hem.antal = m.antal; hem.datorer = datorer; if (hem.kod === null) hem.tomma = m.tomma; hem.langd = m.langd; hem.niva = m.niva; hem.odet = !!m.odet;
         break;
       }
       case 'starta': {
@@ -259,10 +269,14 @@ export class Hall {
     const g = this.val.granser;
     if (this.rum.size >= g.rum || this.fulltMedPartier()) return 'server-full';
     if ([...this.rum.values()].filter(r => r.skapare === k.ip).length >= g.oppnaPerAdress) return 'manga';
+    const datorer = m.privat ? m.datorer ?? 0 : 0;
+    if (m.antal - datorer < 2) return 'form';
     if (!this.skapade.ta(k.ip)) return 'manga';
     const r = {
-      slag: 'rum', id: this.nyttId(), skapare: k.ip, antal: m.antal, tomma: m.tomma, langd: m.langd, niva: m.niva, odet: !!m.odet,
-      platser: Array<Plats | null>(m.antal).fill(null), start: null, avbrytStilla: () => {},
+      slag: 'rum', id: this.nyttId(), skapare: k.ip, antal: m.antal, langd: m.langd, niva: m.niva, odet: !!m.odet,
+      // i en privat match har värden valt hur många datorn spelar, så en plats där ingen kommer står tom
+      kod: m.privat ? this.nyKod() : null, datorer, tomma: m.privat ? 'tom' : m.tomma,
+      platser: Array<Plats | null>(m.antal - datorer).fill(null), start: null, avbrytStilla: () => {},
     } as Omit<Rum, 'vard'> as Rum;
     this.rum.set(r.id, r);
     r.vard = this.nyPlats(k, r, 0);
@@ -313,7 +327,17 @@ export class Hall {
     const p = this.partier.get(id);
     if (p) return p.ensam ? 'borta' : 'startat'; // ett parti mot datorn finns inte för någon annan
     const r = this.rum.get(id);
-    if (!r) return 'borta';
+    if (!r || r.kod !== null) return 'borta'; // en privat match finns bara för den som har koden
+    return this.taPlats(k, r);
+  }
+  /** Fel kod räknas per adress. Den som har nått gränsen får inte veta om nästa kod var rätt */
+  private gaInKod(k: Klient, kod: string): Kod | null {
+    if (this.felKoder.full(k.ip)) return 'manga';
+    const r = [...this.rum.values()].find(x => x.kod === kod);
+    if (!r) { this.felKoder.ta(k.ip); return 'kod'; }
+    return this.taPlats(k, r);
+  }
+  private taPlats(k: Klient, r: Rum): Kod | null {
     const ledig = r.platser.indexOf(null);
     if (ledig < 0) return 'fullt';
     if (inne(r).filter(x => x.ip === k.ip).length >= this.val.granser.platserPerAdress) return 'manga';
@@ -359,7 +383,7 @@ export class Hall {
     else if (!r.start) this.raknaNed(r);
     const platser = r.platser.map(x => ({ namn: x?.namn ?? null, rike: x?.rike ?? null, ansluten: !!x?.klient }));
     r.platser.forEach((x, jag) => x?.klient?.send({
-      t: 'rum', id: r.id, jag, vard: r.platser.indexOf(r.vard), antal: r.antal, tomma: r.tomma, langd: r.langd, niva: r.niva, odet: r.odet,
+      t: 'rum', id: r.id, jag, vard: r.platser.indexOf(r.vard), antal: r.antal, tomma: r.tomma, langd: r.langd, niva: r.niva, odet: r.odet, ...(r.kod === null ? null : { kod: r.kod, datorer: r.datorer }),
       kvar: r.start ? Math.max(0, Math.ceil(r.start.nar - klocka.nu())) : null, platser,
     }));
   }
@@ -388,13 +412,13 @@ export class Hall {
     if (inne(r).length < 2) return 'ensam';
     if (this.fulltMedPartier()) return 'server-full';
     const lediga = blanda([0, 1, 2, 3].filter(f => !inne(r).some(x => x.rike === f)));
-    const med = r.tomma === 'tom' ? inne(r) : r.platser;
+    const med = [...(r.tomma === 'tom' ? inne(r) : r.platser), ...Array<null>(r.datorer).fill(null)];
     const platser = med.map((x): Partiplats => ({
       typ: x ? 'manniska' : 'ai', rike: x?.rike ?? lediga.pop()!, namn: x?.namn ?? null, nyckelhash: x?.hash ?? null,
     }));
     let p: Pagaende;
     try {
-      p = this.nyttParti(r.id, { antal: r.antal, tomma: r.tomma, langd: r.langd, niva: r.niva, ...(r.odet ? { odet: true } : null) }, platser, () => med);
+      p = this.nyttParti(r.id, { antal: r.antal, tomma: r.datorer ? 'ai' : r.tomma, langd: r.langd, niva: r.niva, ...(r.odet ? { odet: true } : null) }, platser, () => med);
     } catch (e) {
       this.val.logg(`Partiet gick inte att skapa: ${felText(e)}`);
       return 'server-full';
@@ -446,6 +470,12 @@ export class Hall {
   private nyttNamn(ny: Klient): Namn {
     const andra = [...this.klienter.keys()].filter(k => k !== ny).map(k => k.namn);
     return ledigtNamn([...andra, ...[...this.nycklar.values()].map(x => x.namn)], randomInt);
+  }
+  private nyKod(): string {
+    for (;;) {
+      const kod = Array.from({ length: 8 }, () => KODTECKEN[randomInt(KODTECKEN.length)]).join('');
+      if (![...this.rum.values()].some(r => r.kod === kod)) return kod;
+    }
   }
   private nyttId(): string {
     for (;;) {
