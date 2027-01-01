@@ -90,7 +90,7 @@ Alla tider och gränser står på ett ställe, `delat/tal.ts`.
 | --- | --- |
 | `server/index.ts` | HTTP och WebSocket, kontroll av `Origin`, gränser per adress, hälsan (`/furstbane/halsa`) och listan över öppna spel (`/furstbane/lista`) |
 | `server/ws.ts` | WebSocket, egen kod |
-| `server/rum.ts` | öppna spel, väntrum, slumpade namn och nycklarna till platserna |
+| `server/rum.ts` | öppna spel, privata matcher med kod, väntrum, slumpade namn och nycklarna till platserna |
 | `server/parti.ts` | ett pågående parti: faser, klockor, avbrott, paus och slut. Allt utifrån går genom `gor()` |
 | `server/lage.ts` | turens steg, utan klocka och nät |
 | `server/klocka.ts` | klockor som kan stanna, och kön där datorns furstar tänker en i taget. Partier med flera människor går före |
@@ -112,7 +112,7 @@ Den styrs med miljövariabler: `FURSTBANE_HOST`, `FURSTBANE_PORT`, `FURSTBANE_OR
 - **Ut:** `valkommen`, `ladda-om`, `nej`, `rum`, `vy`, `lage`, `eget`, `marsch`, `strid`, `runda`, `fraga`, `slut`, `puls`, `hejda`.
 - **Order:** `marsch`, `stopp`, `grav`, `kop`, `ge`, `varva`, `losen`, `foremal`, `fynd`, `uppdrag`, `lamna-uppdrag`, och guldets köp `vakt`, `vara`, `angra-vara` och `hyra`, samt `joker` (Ödets kort).
 
-Ändras något höjs `PROTOKOLL` där och i `spel/koppling.js`. 2 var föremål, klasser och uppdrag, 3 kort parti, miljöer och segerskärmen, 4 guldets köp, 5 partier mot datorn, 6 datorns nivåer, 7 de fem senaste miljöerna, 8 Skyttarnas prov och Den förbannade byn, 9 De försvunna spejarna, 10 Den sista vilan, 11 Ödets kort och jokern. En sida med fel nummer laddas om en gång och säger sedan att spelet har uppdaterats.
+Ändras något höjs `PROTOKOLL` där och i `spel/koppling.js`. 2 var föremål, klasser och uppdrag, 3 kort parti, miljöer och segerskärmen, 4 guldets köp, 5 partier mot datorn, 6 datorns nivåer, 7 de fem senaste miljöerna, 8 Skyttarnas prov och Den förbannade byn, 9 De försvunna spejarna, 10 Den sista vilan, 11 Ödets kort och jokern, 12 privat match. En sida med fel nummer laddas om en gång och säger sedan att spelet har uppdaterats.
 
 Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan fortsätta.
 
@@ -147,6 +147,8 @@ Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan f
 Det här minns webbläsaren: platsen på servern (`furstbane-plats`), sedda tips (`furstbane-tips`), språk (`baner-sprak`), ljudets reglage (`baner-ljud`), stridens tempo och kartans utseende (`baner-relik-3-tempo` och `-m`), och ett gammalt parti om det finns (`baner-relik-5`).
 
 ## Mot datorn
+
+Startskärmen har en enda knapp, Spela (`#s2`). Den öppnar `valj` i `klient/flerspel.ts`: mot datorn, öppet spel, privat match eller en kod.
 
 Klienten skickar `mot-datorn`, och servern startar ett parti direkt utan väntrum. `arEnsam` i `server/rum.ts` avgör om ett parti är ett sådant, `K.ensam` i klienten. Skillnaderna mot andra partier:
 

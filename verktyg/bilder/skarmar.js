@@ -42,7 +42,7 @@ module.exports = [
   {id:'start-sparat', namn:'Startskärmen med ett sparat parti från det gamla ensamspelet', lage:'mitt', fortsatt:false, fler:'tomt', steg:oppnalistan},
   {id:'start-plats', namn:'Startskärmen med ett parti mot datorn att fortsätta', fler:'ensam', kraver:'mot-datorn', steg:s => s.vanta(() => document.querySelector('[data-f="s-fortsatt"]'), 'knappen Fortsätt')},
   {id:'rike', namn:'Nytt parti mot datorn: val av rike', fler:'tomt', steg:rike},
-  {id:'rike-utan', namn:'Nytt parti när servern inte svarar', steg:async s => { await s.klick('#s2'); await s.ga(2500); }},
+  {id:'rike-utan', namn:'Nytt parti när servern inte svarar', steg:async s => { await s.klick('#s2'); await s.klick('[data-f=val-dator]'); await s.ga(2500); }},
   {id:'rike-nere', namn:'Val av rike, rullat längst ned', fler:'tomt', steg:async s => { await rike(s); await s.js(() => { const d = document.querySelector('#dlg'); d.scrollTop = d.scrollHeight; }); }},
   {id:'ljud', namn:'Ljudpanelen från startskärmen', fler:'tomt', steg:async s => { await oppnalistan(s); await s.klick('#start .ljk'); }},
   {id:'regler-vinna', namn:'Regler: Vinna', steg:flik(0)}, {id:'regler-kartan', namn:'Regler: Kartan', steg:flik(1)}, {id:'regler-striden', namn:'Regler: Striden', steg:flik(2)}, {id:'regler-hjaltar', namn:'Regler: Hjältar', steg:flik(3)},
@@ -133,6 +133,9 @@ module.exports = [
   {id:'ensam-slut', namn:'Mot datorn, slutskärmen', fler:'ensam-slut', kraver:'mot-datorn', webgl:false, sprak:['sv'], steg:async s => { await iparti(s); await klarmed(s); await s.vanta(() => { const b = document.querySelector('.sv button.go'); if (b) b.click(); const d = document.querySelector('.slutvy'); return d && d.querySelector('.sl-nytt') && d.querySelector('.sl-vanta.klar'); }, 'slutskärmen', 90000); await s.ga(300); }},
   // ---- flerspel, mot en lokal server. fler är namnet på en uppställning i flerserver.mjs
   {id:'fler-start', namn:'Startskärmen med öppna spel', fler:'oppna', steg:s => s.vanta(() => document.querySelectorAll('#oppna button').length >= 3, 'de öppna spelen')},
+  {id:'spela', namn:'Spela: mot datorn, öppet spel eller privat match', fler:'tomt', steg:async s => { await oppnalistan(s); await s.klick('#s2'); await s.ga(300); }},
+  {id:'privat', namn:'Privat match', fler:'tomt', steg:async s => { await oppnalistan(s); await s.klick('#s2'); await s.klick('[data-f=val-privat]'); await s.ga(600); }},
+  {id:'privat-kod', namn:'Jag har en kod', fler:'tomt', steg:async s => { await oppnalistan(s); await s.klick('#s2'); await s.klick('[data-f=kod]'); await s.ga(300); }},
   {id:'fler-lista', namn:'Spela med andra: öppna spel i listan', fler:'oppna', steg:lista},
   {id:'fler-tom', namn:'Spela med andra: inga öppna spel', fler:'tomt', steg:lista},
   {id:'fler-skapa', namn:'Skapa ett spel', fler:'tomt', steg:async s => { await lista(s); await s.klick('[data-f="skapa"]'); await s.ga(400); }},
@@ -161,9 +164,9 @@ module.exports = [
 // ---- flerspel
 // startskärmen har fått sitt svar från servern. Utan öppna spel visas ingen rad, men svarar servern inte står det där
 async function oppnalistan(s) { await s.ga(1500); await s.vanta(() => !document.querySelector('[data-f="s-igen"]'), 'svaret från servern'); }
-async function rike(s) { await oppnalistan(s); await s.klick('#s2'); await s.vanta(() => document.querySelector('#dlg:not([hidden]) .fac'), 'valet av rike'); await s.ga(300); }
+async function rike(s) { await oppnalistan(s); await s.klick('#s2'); await s.klick('[data-f=val-dator]'); await s.vanta(() => document.querySelector('#dlg:not([hidden]) .fac'), 'valet av rike'); await s.ga(300); }
 async function malade(s) { await s.vanta(() => spel.MK && spel.MK.lage === 'pa', 'den målade kartan', 90000); await s.ga(1500); }
-async function lista(s) { await s.klick('#s4'); await s.vanta(() => document.querySelector('#fler [data-f="skapa"]'), 'listan'); await s.ga(400); }
+async function lista(s) { await s.klick('#s2'); await s.klick('[data-f=val-oppet]'); await s.vanta(() => document.querySelector('#fler [data-f="skapa"]'), 'listan'); await s.ga(400); }
 async function nederst(s) { await s.js(() => { for (const e of [document.querySelector('#fler'), document.querySelector('#fler').firstElementChild, document.querySelector('#fIn')]) e.scrollTop = e.scrollHeight; }); await s.ga(300); }
 async function egetRum(s) { await lista(s); await s.klick('[data-f="skapa"]'); await s.klick('[data-f="skapa-ja"]'); await s.vanta(() => document.querySelector('#fler[data-vy=rum]'), 'väntrummet'); await s.ga(400); }
 async function iparti(s) { await s.vanta(() => document.querySelector('[data-f="s-fortsatt"]'), 'knappen Fortsätt ditt parti'); await s.klick('[data-f="s-fortsatt"]'); await s.vanta(() => !document.querySelector('#app').hidden && document.querySelector('#start').hidden, 'partiet', 60000); await s.ga(1500); }

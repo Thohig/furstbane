@@ -251,6 +251,51 @@ test('platser per adress', () => {
   assert.deepEqual([b.koder(), c.koder()], [[], ['manga']]);
 });
 
+test('privat match: bara koden släpper in, och datorn spelar så många som värden valde', () => {
+  const { hall, in_, fabrik } = ny(), [a, b, c] = [in_(), in_(), in_()];
+  hall.ta(a, { ...NORMAL, t: 'skapa', privat: true, antal: 4, datorer: 2, rike: 1 });
+  const r = a.sista('rum'), kod = r.kod!;
+  assert(/^[A-HJKMNP-Z2-9]{8}$/.test(kod));
+  assert.deepEqual([hall.lista(), r.platser.length, r.datorer, r.antal, r.kvar], [[], 2, 2, 4, null]);
+  hall.ta(b, { t: 'ga-in', id: r.id });
+  hall.ta(b, { t: 'ga-in-kod', kod: kod === 'AAAAAAAA' ? 'BBBBBBBB' : 'AAAAAAAA' });
+  assert.deepEqual(b.koder(), ['borta', 'kod']);
+  hall.ta(b, { t: 'ga-in-kod', kod });
+  assert.deepEqual([b.sista('rum').kod, b.sista('rum').jag, a.sista('rum').kvar], [kod, 1, 15_000]);
+  hall.ta(c, { t: 'ga-in-kod', kod });
+  assert.deepEqual(c.koder(), ['fullt']);
+  hall.ta(a, { t: 'starta' });
+  const p = fabrik.skapade[0].start;
+  assert.deepEqual([p.platser.map(x => x.typ), new Set(p.platser.map(x => x.rike)).size, p.installning], [['manniska', 'manniska', 'ai', 'ai'], 4, { antal: 4, tomma: 'ai', langd: 'normal', niva: 'normal' }]);
+  assert.equal(JSON.stringify(p).includes(kod), false); // koden följer inte med till partiet och loggen
+  hall.ta(c, { t: 'ga-in-kod', kod });
+  assert.deepEqual(c.koder(), ['fullt', 'kod']);
+});
+
+test('privat match: värden ändrar antalen, och en plats där ingen kommer står tom', () => {
+  const { hall, in_, fabrik } = ny(), [a, b] = [in_(), in_()], val = { ...NORMAL, t: 'val' } as const;
+  hall.ta(a, { ...NORMAL, t: 'skapa', privat: true, antal: 2, datorer: 1 });
+  assert.deepEqual([a.koder(), hall.rakna().rum], [['form'], 0]);
+  hall.ta(a, { ...NORMAL, t: 'skapa', privat: true, antal: 3, datorer: 0 });
+  hall.ta(b, { t: 'ga-in-kod', kod: a.sista('rum').kod! });
+  hall.ta(a, { ...val, antal: 3, datorer: 2 });
+  assert.deepEqual(a.koder(), ['form', 'fullt']);
+  hall.ta(a, { ...val, antal: 4, datorer: 1 });
+  assert.deepEqual([a.sista('rum').platser.length, a.sista('rum').datorer, a.sista('rum').tomma], [3, 1, 'tom']);
+  hall.ta(a, { t: 'starta' });
+  assert.deepEqual(fabrik.skapade[0].start.platser.map(x => x.typ), ['manniska', 'manniska', 'ai']);
+});
+
+test('fel koder tar slut, och då hjälper inte ens den rätta', () => {
+  const { hall, in_ } = ny({ felKoderPerTimme: 3 }), a = in_(), b = in_(undefined, 'gissar');
+  hall.ta(a, { ...NORMAL, t: 'skapa', privat: true, antal: 2 });
+  const kod = a.sista('rum').kod!;
+  for (let i = 0; i < 3; i++) hall.ta(b, { t: 'ga-in-kod', kod: 'A'.repeat(7) + '234'[i] });
+  hall.ta(b, { t: 'ga-in-kod', kod });
+  assert.deepEqual(b.koder(), ['kod', 'kod', 'kod', 'manga']);
+  const c = in_(undefined, 'annan'); hall.ta(c, { t: 'ga-in-kod', kod }); assert.deepEqual(c.koder(), []);
+});
+
 test('300 klienter får 300 olika namn', () => {
   const { in_ } = ny();
   assert.equal(new Set(Array.from({ length: 300 }, () => in_().namn.join())).size, 300);

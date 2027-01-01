@@ -20,7 +20,7 @@ const HJALTE = ['by', 'klass', 'fm', 'upp'], UPPDRAG = ['mal', 'eget', 'kvar', '
 const STRID = ['broke', 'vill', 'klass', 'bon', ...['bless', 'curse', 'stone', 'hold', 'root', 'guard'].map(f => `st[].${f}`)];
 const under = (vag: string, l: string[]) => l.map(f => `${vag}.${f}`);
 const SEGER = ['vy', 'slut'].flatMap(t => [`${t}.seger.beloning.odjur`, `${t}.seger.rader[].i`, `${t}.seger.trupper[][].ater`, ...['verkan', 'fran', 'odjur', 'till'].map(f => `${t}.seger.foremal[].${f}`)]);
-const VALFRIA = new Set(['skapa.odet', 'val.odet', 'mot-datorn.odet', ...under('vy.vy.odet', ['stader', 'i', 'p']), 'vy.vy.joker.h', 'eget.eget.joker.h', 'strid.strid.odjur', 'vy.vy.karta.langd', 'slut.S.karta.langd', 'vy.vy.karta.niva', 'slut.S.karta.niva', ...SEGER,
+const VALFRIA = new Set(['skapa.odet', 'skapa.privat', 'skapa.datorer', 'val.odet', 'val.datorer', 'rum.kod', 'rum.datorer', 'mot-datorn.odet', ...under('vy.vy.odet', ['stader', 'i', 'p']), 'vy.vy.joker.h', 'eget.eget.joker.h', 'strid.strid.odjur', 'vy.vy.karta.langd', 'slut.S.karta.langd', 'vy.vy.karta.niva', 'slut.S.karta.niva', ...SEGER,
   'hej.nyckel', 'lamna.kasta', 'o.namn', 'strid.magi', 'strid.magi.t', 'valkommen.nyckel', 'nej.nr',
   ...under('vy.vy.players[].heroes[]', HJALTE), ...under('eget.eget.heroes[]', HJALTE), 'marsch.hjaltar[].klass',
   ...under('vy.vy.upp[]', UPPDRAG), ...under('eget.eget.upp[]', UPPDRAG),
@@ -118,7 +118,7 @@ test('en vy som visar något av det andra äger avvisas', () => {
 
 test('varje sorts order har ett exempel, och koderna är de i planen', () => {
   assert.deepEqual([...new Set(EX.in.o.map(m => m.o))].sort(), [...ORDERTYPER].sort());
-  assert.equal(KODER.length, 13);
+  assert.equal(KODER.length, 14);
   assert(Object.keys(HANDELSER).every(k => k.startsWith('h.')));
 });
 

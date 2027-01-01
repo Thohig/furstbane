@@ -75,7 +75,10 @@ window.gjort ??= {}; window.driv = async () => { const S = spel.S, E = spel.K.E,
   return S.turn; };"""
 AV = {'furstbane-tips':json.dumps({'av':1, 'sedda':[]})}
 PLAN = "document.getElementById('start').hidden && spel.phase === 'plan' && document.getElementById('fler').hidden"
-def klick(q, s): q.wait_for_timeout(500); q.locator(s).click()
+def klick(q, s): # #s2 är Mot datorn och #s4 Spela med andra. Sidor från före den gemensamma knappen Spela har båda på startskärmen
+    q.wait_for_timeout(500)
+    if s in ('#s2', '#s4') and not q.locator('#s4').count(): q.locator('#s2').click(); s = '[data-f=val-dator]' if s == '#s2' else '[data-f=val-oppet]'; q.wait_for_timeout(300)
+    q.locator(s).click()
 def nytt(q, rike=1, datorer=3, kort=False):
     klick(q, '#s2'); q.locator('.facs').wait_for(); q.wait_for_timeout(500); q.locator(f'[name=datorer][value="{datorer}"]').check(force=True); kort and q.locator('[name=langd][value=kort]').check(force=True); q.locator('#dlg .fac').nth(rike).click(); q.wait_for_function(PLAN)
 def svara(q): # en fråga kan ligga framme när turen börjar, till exempel om packningen är full

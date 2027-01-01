@@ -43,6 +43,8 @@ export const GRANSER = {
   nyaPerMinut: 30,
   skapadePerTimme: 6, oppnaPerAdress: 2,
   platserPerAdress: 4,
+  /** fel koder till privata matcher. Koden har 31^8 möjligheter, så ingen hinner gissa sig in */
+  felKoderPerTimme: 20,
   httpPerMinut: 60,
   meddelandenPerSekund: 10, meddelandenSvep: 40, slapptaIRad: 200,
   felForm: 3,

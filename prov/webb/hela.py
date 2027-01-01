@@ -315,7 +315,7 @@ STILLA = {'tva':10, 'tre':10, 'fyra':11, 'tvadator':11}; PAUS = {k:(int(os.envir
 def spela(w):
     storl, antal, tomma = PARTIER[PARTI]; S = [Spelare(w, k, *x) for k, x in enumerate(storl)]; tider(**VANLIGT)
     # skapa, gå in och starta
-    a = S[0]; a.tr(a.p.locator('#s4')); a.vy('lista'); a.tr(a.f('skapa')); a.f(f'antal-{antal}').check(); a.f(f'tomma-{tomma}').check(); os.environ.get('KORT') and a.f('langd-kort').check(); a.f('rike-0').check(); a.tr(a.f('skapa-ja')); a.vy('rum'); a.koll('väntrummet')
+    a = S[0]; a.tr(a.p.locator('#s2')); a.vy('valj'); a.tr(a.f('val-oppet')); a.vy('lista'); a.tr(a.f('skapa')); a.f(f'antal-{antal}').check(); a.f(f'tomma-{tomma}').check(); os.environ.get('KORT') and a.f('langd-kort').check(); a.f('rike-0').check(); a.tr(a.f('skapa-ja')); a.vy('rum'); a.koll('väntrummet')
     for k, s in enumerate(S[1:]): b = s.p.locator('#oppna button[data-id]'); b.first.wait_for(timeout=25000); s.koll('startskärmen'); s.bild('start'); s.tr(b.first); s.vy('rum'); s.p.wait_for_timeout(200); k or s.f('rike-2').check(); s.koll('väntrummet')
     a.p.wait_for_timeout(400); a.bild('rum'); a.tr(a.f('starta'))
     for s in S: s.igang(); kolla(s.js('() => Sprak.sprak') == s.sprak, f'{s.namn} har rätt språk', True)
