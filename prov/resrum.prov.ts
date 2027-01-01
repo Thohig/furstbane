@@ -19,6 +19,7 @@ test('en resa går att spela genom order, och varje order är sparad', () => med
   let strider = 0; for (let v = 0; v < 8 && strider < 3; v++) {
   const R = oppna(), n = R.ny(0)!, rum = rummet(R.medNyckel(n.nyckel)); let r = 1, y = n.vy; const slump = () => (r = r * 16807 % 2147483647) / 2147483647;
   for (let k = 0; k < 250; k++) {
+    if (y.resa.slut) { assert.equal(y.resa.slut.vem, 'kopfursten'); assert.deepEqual(rum.order({ o: 'dag' }), { fel: 'slut' }); break; }
     if (y.strid) { strider++; const x = bra(rum.order(strider % 2 ? { o: 'avgor' } : { o: 'runda', ord: {} })); y = x.vy; continue; }
     const mal = y.vakter.length && k % 9 === 0 ? y.vakter[Math.floor(slump() * y.vakter.length)].i : (() => { const l = [...y.map].flatMap((t, i) => (t !== '?' && t !== 'w' && t !== 'm' ? [i] : [])); return l[Math.floor(slump() * l.length)]; })();
     const x = rum.order({ o: 'ga', i: mal }); y = 'fel' in x ? y : x.vy; if (!y.strid && (k % 2 || y.resa.kvar < 2)) y = bra(rum.order({ o: 'dag' })).vy;
