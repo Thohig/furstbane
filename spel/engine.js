@@ -42,7 +42,7 @@ const BAS         = {
   provTurer:5, provSkytt:7, provVakt:25, provDod:1, provSist:10, aiProv:80, // Skyttarnas prov: turer på sig, för en skytt, minsta vakt i ledarskap som räknas, så många av de egna trupperna får dö ut, sista turen då det går att ta (sedan är de flesta vakter slagna), datorns värdering
   byAvst:5, byMagiker:.8, aiBy:100, uppNytt:1, // den förbannade byn: högst så långt till ruinen, så stor del av vakten möter en magiker, datorns värdering utöver ruinens. uppNytt 0 stänger av båda uppdragen
   spejVakt:20, spejFolk:12, spejSikt:6, spejBit:.5, spejNara:3, aiSpej:60, uppSpej:1, // de försvunna spejarna: bakhållets styrka, trupper, så långt visas kartan, chans till en kartbit, så nära ser en spanare bakhållet, datorns värdering, 0 stänger av
-  vilaNara:4, vilaLangst:8, vilaTurer:5, vilaGuld:50, vilaBit:.5, aiVila:45, uppVila:1, // den sista vilan: kortast och längst till viloplatsen, turer på sig, guld för den som säljer benen, chans till en kartbit, datorns värdering, 0 stänger av
+  vilaNara:4, vilaLangst:6, vilaTurer:5, vilaGuld:50, vilaBit:.5, aiVila:45, uppVila:1, // den sista vilan: kortast och längst till viloplatsen, turer på sig, guld för den som säljer benen, chans till en kartbit, datorns värdering, 0 stänger av
   // guldet. Ett pris som är 0 stänger av den delen
   vaktPris:5, vaktKop:70, vaktKopHuvud:110, vaktEn:1, vaktSort:2, // stärk stadsvakten: guld per ledarskap, så långt går det att köpa, i en huvudstad, bara en stad per tur, rikets så många enklaste slag
   kopByte:5, kopVaror:2, kopPris:150, kopPrisV:25,               // köpmannen: turer mellan byten, varor, pris = kopPris + kopPrisV x föremålets värde

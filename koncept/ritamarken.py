@@ -1,5 +1,5 @@
-"""Uppdragsmärkena för Skyttarnas prov, Den förbannade byn och De försvunna spejarna, ritade som platta former i samma stil som de tre i marken.webp.
-   python ritamarken.py <gamla marken.webp> <utmapp>     skriver marken.webp (sex märken i rad, 160 px) och marken-stor.png"""
+"""Uppdragsmärkena för Skyttarnas prov, Den förbannade byn, De försvunna spejarna och Den sista vilan, ritade som platta former i samma stil som de tre i marken.webp.
+   python ritamarken.py <gamla marken.webp> <utmapp>     skriver marken.webp (sju märken i rad, 160 px) och marken-stor.png"""
 import sys, os, base64
 from playwright.sync_api import sync_playwright
 import cv2, numpy as np
@@ -29,12 +29,20 @@ spejare = ram(TRE, '#1f3330').replace('translate(256 256) scale(.86) translate(-
 <path d="M256 168 C276 222 338 256 322 326 C314 366 286 384 256 384 C226 384 198 366 190 326 C184 292 206 274 214 246 C226 262 232 268 240 272 C236 234 242 200 256 168 Z" fill="#e0701f"/>
 <path d="M258 262 C268 292 298 308 290 344 C284 366 272 374 256 374 C240 374 226 364 224 342 C222 318 250 300 258 262 Z" fill="#f9d25a" stroke="none"/></g>
 <g stroke-linecap="round"><path d="M172 404 L340 366 M340 404 L172 366" stroke="{K}" stroke-width="40"/><path d="M340 404 L172 366" stroke="#6d4327" stroke-width="20"/><path d="M172 404 L340 366" stroke="{K}" stroke-width="36"/><path d="M172 404 L340 366" stroke="#95613a" stroke-width="20"/></g>'''
+STEN = 'M60 150 L150 60 L362 60 L452 150 L452 362 L362 452 L150 452 L60 362 Z'
+vila = ram(STEN, '#1f2b26') + f'''
+<g stroke="{K}" stroke-linejoin="round" stroke-linecap="round">
+<path d="M138 388 L374 300 M374 388 L138 300" stroke-width="50"/><path d="M138 388 L374 300 M374 388 L138 300" stroke="#cfc19d" stroke-width="26"/>
+<path d="M256 112 C182 112 140 162 144 222 C146 256 164 274 186 286 L190 334 L322 334 L326 286 C348 274 366 256 368 222 C372 162 330 112 256 112 Z" fill="#eadfc0" stroke-width="13"/>
+<path d="M290 117 C340 130 370 172 368 222 C366 256 348 274 326 286 L322 334 L284 334 C330 270 326 180 290 117 Z" fill="#b5a684" stroke="none"/></g>
+<g fill="{K}"><path d="M172 222 Q202 188 236 214 Q238 256 206 260 Q176 258 172 222 Z"/><path d="M340 222 Q310 188 276 214 Q274 256 306 260 Q336 258 340 222 Z"/><path d="M256 254 L240 288 L272 288 Z"/></g>
+<path d="M222 334 L222 308 M256 334 L256 308 M290 334 L290 308" stroke="{K}" stroke-width="10"/>'''
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=os.environ['CHROMIUM']); s = b.new_page(viewport={'width': 1536, 'height': 512})
-    s.set_content('<body style="margin:0;display:flex;background:transparent">' + ''.join(f'<svg width=512 height=512 viewBox="0 0 512 512">{x}</svg>' for x in (prov, by, spejare)))
+    b = p.chromium.launch(executable_path=os.environ['CHROMIUM']); s = b.new_page(viewport={'width': 2048, 'height': 512})
+    s.set_content('<body style="margin:0;display:flex;background:transparent">' + ''.join(f'<svg width=512 height=512 viewBox="0 0 512 512">{x}</svg>' for x in (prov, by, spejare, vila)))
     r = cv2.imdecode(np.frombuffer(s.screenshot(omit_background=True), np.uint8), cv2.IMREAD_UNCHANGED); b.close()
 g = cv2.imread(GAMLA, cv2.IMREAD_UNCHANGED)[:, :480]
 def litet(x):
     f = x.astype(np.float32); a = f[..., 3:] / 255; f[..., :3] *= a; f = cv2.resize(f, (160, 160), interpolation=cv2.INTER_AREA); a = np.maximum(f[..., 3:] / 255, 1e-4); f[..., :3] /= a; return np.clip(f, 0, 255).astype(np.uint8)
 cv2.imwrite(UT + '/marken-stor.png', r)
-cv2.imwrite(UT + '/marken.webp', np.hstack([g] + [litet(r[:, k * 512:k * 512 + 512]) for k in (0, 1, 2)]), [cv2.IMWRITE_WEBP_QUALITY, 92])
+cv2.imwrite(UT + '/marken.webp', np.hstack([g] + [litet(r[:, k * 512:k * 512 + 512]) for k in (0, 1, 2, 3)]), [cv2.IMWRITE_WEBP_QUALITY, 92])
