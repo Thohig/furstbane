@@ -1,5 +1,5 @@
 """Bilderna till Ödets kort och jokern, tecknade som platta former. Inga texter: namn och regler skriver spelet.
-   WEBB=<webbläsaren> python odeskort.py <utmapp>     skriver <kort>.webp (400 x 400) och marken.webp (åtta märken i rad, 160 px)"""
+   WEBB=<webbläsaren> python odeskort.py <utmapp>     skriver marken.webp (åtta märken i rad, 160 px)"""
 import sys
 import math, os, random, pathlib
 from playwright.sync_api import sync_playwright
@@ -189,8 +189,5 @@ if __name__=='__main__':
     UT=pathlib.Path(sys.argv[1]); UT.mkdir(exist_ok=True); tolka=lambda b,f: cv2.imdecode(np.frombuffer(b,np.uint8),f)
     with sync_playwright() as p:
         b=p.chromium.launch(executable_path=os.environ['WEBB']); s=b.new_page(viewport={'width':400,'height':400},device_scale_factor=2)
-        for namn,f in KORT:
-            s.set_content('<style>*{margin:0}svg{display:block;width:400px;height:400px}</style>'+svg(f())); x=cv2.resize(tolka(s.screenshot(),cv2.IMREAD_COLOR),(400,400),interpolation=cv2.INTER_AREA)
-            cv2.imwrite(str(UT/f'{namn}.webp'),x,[cv2.IMWRITE_WEBP_QUALITY,86])
         s.set_viewport_size({'width':1280,'height':160}); s.set_content('<style>*{margin:0}body{display:flex}svg{display:block;width:160px;height:160px}</style>'+''.join(marke(n) for n in MARKEN))
         cv2.imwrite(str(UT/'marken.webp'),cv2.resize(tolka(s.screenshot(omit_background=True),cv2.IMREAD_UNCHANGED),(1280,160),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,90]); b.close()

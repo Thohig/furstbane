@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/kartvy.ts. Ändra inte här. bfab4baca9b15d4d */ // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
+/* Byggd av bygg.mjs från klient/kartvy.ts. Ändra inte här. 1a27980ccd000566 */ // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
 // Mått: mark i meter (x åt höger, y nedåt = söderut, z uppåt). Kartans enhet är px vid zoom 1: X = x*Q, Y = (y - z)*Q*K.
 //
 // Kartvy.ladda(bas) en gång, sedan vy = Kartvy.ny(canvas, S, opt), vy.styr({over, klick}), await vy.forbered().
@@ -338,13 +338,13 @@ void main(){
  if(eS>.01)mark=mix(mark,vec3(lum(mark))*vec3(.98,1.,1.05),fot*eS*.55);
  // snögränsen ligger högre i stora massiv, så att klippan syns mellan topparna; nedåt löses snön upp i lodräta stråk
  float mas=smoothstep(.62,.97,m.g),sg=mix(.74,.97,mas)-.12*eS,strak=fb(vec2(p0.x*4.6+p0.y*.9,p0.y*1.2));
- float sno=smoothstep(-.17,.15,hj-sg+(strak-.5)*.66+(fb(p0*vec2(12.,5.))-.5)*.12*(1.-smoothstep(.1,.4,hj-sg))+(lu-.35)*.25-max(brant-2.6,0.)*.08);
+ float sno=smoothstep(-.17,.15,hj-sg-.28+(strak-.5)*.66+(fb(p0*vec2(12.,5.))-.5)*.12*(1.-smoothstep(.1,.4,hj-sg))+(lu-.35)*.25-max(brant-2.6,0.)*.08);
  sno*=1.-eO;sno*=1.-.55*eT;sno*=1.-.80*eA;sno*=1.-.45*eY;sno*=1.-.55*eU;
  float kn=fb(p0*vec2(6.,5.)+40.),dr2=fb(vec2(p0.x*11.+p0.y*3.,p0.y*3.2)+9.);
  float rygg=smoothstep(.0,.075,hr(p)-(hr(p+vec2(.2,0))+hr(p-vec2(.2,0))+hr(p+vec2(0,.2))+hr(p-vec2(0,.2)))*.25);
  float st_=smoothstep(.30,.70,fb(p0*vec2(2.3,2.9)+140.)*.65+kn*.2+dr2*.15+rygg*.35);
  vec3 cno=mix(mix(vec3(.50,.55,.64),vec3(.665,.655,.63),st_),vec3(.90,.88,.84),max(rygg*.85,smoothstep(.62,1.,st_)*.45))*(1.+(fin-.5)*.08);
- mark=mix(mark,cno,sno);
+ mark=mix(mark,cno*.90,sno);
  // ---- upptrampat kring husen, sedan vägen: mjuk kant och två svaga hjulspår
  float tr=smoothstep(.25,.75,vm.g+(grov-.5)*.7+(fin-.5)*.3);
  vec3 jord=mix(vec3(.36,.27,.15),vec3(.50,.385,.215),fin*.6+lum(ck)*.9)*(.72+.28*lum(ck)/.4);

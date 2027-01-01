@@ -1,6 +1,6 @@
 # Ödets kort och jokern
 
-Byggt den 1 januari 2027. Väljs när partiet skapas och är på från början. Bilderna görs av `odeskort.py`, reglerna ligger i `motor/engine.ts` och visas av `klient/odesvy.ts`.
+Byggt den 1 januari 2027. Väljs när partiet skapas och är på från början. Kortens bilder görs av `odesfigurer.py` (spelets egna figurer mot målad bakgrund), märkena på kartan av `odeskort.py`, reglerna ligger i `motor/engine.ts` och visas av `klient/odesvy.ts`.
 
 ## Korten
 

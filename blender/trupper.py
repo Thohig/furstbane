@@ -107,16 +107,26 @@ def dvarg(r):
     with at(0,0,0,0,.92): yxa((h[0]+.02,h[1],h[2]+dz),d,.50,.45,True,1.05)
     surf(lambda a,b:(-.16-.22*a,(b-.5)*(.46+.20*a),1.02-.74*a+.02*math.sin(b*25)*a),10,26,BLUED,False,.012)
 # ---- fyrbenta
-def fyrben(r,K,m,vox=.024,fart=1):
+def kurva(P,n=6):
+    "mjuk kurva genom punkterna (Catmull-Rom), alla tal i punkten följer med"
+    P=[tuple(p) for p in P]; Q=[P[0]]+P+[P[-1]]; ut=[]
+    for i in range(1,len(Q)-2):
+        for j in range(n): t=j/n; ut.append(tuple(.5*(2*b_+(c-a)*t+(2*a-5*b_+4*c-d)*t*t+(3*b_-a-3*c+d)*t**3) for a,b_,c,d in zip(*Q[i-1:i+3])))
+    return ut+[P[-1]]
+def kedja(P,n=6): return [((x,y,z),(rx,ry,rz)) for x,y,z,rx,ry,rz in kurva(P,n)]
+def hastben(a,k,f,tj):
+    "lår, knä, smalt skenben och kota"
+    a,k,f=V(a),V(k),V(f); o=lambda p,q,t:tuple(p+(q-p)*t); return [(tuple(a),o(a,k,.45),tj,tj*.80),(o(a,k,.45),tuple(k),tj*.80,tj*.50),((tuple(k)),(tj*.53,)*3),(tuple(k),o(k,f,.35),tj*.48,tj*.34),(o(k,f,.35),o(k,f,.85),tj*.34,tj*.33),(o(k,f,.9),(tj*.44,)*3),(o(k,f,.85),tuple(f),tj*.36,tj*.42)]
+def fyrben(r,K,m,vox=.024,fart=1,jamn=6):
     """K: kropp=[blobdelar], ben=[(x,y,z,övre,undre,knäriktning,tjock,fotm)]. Valfri pose={benindex:(fot,knäriktning,hovriktning)} i kroppens mått går före gången."""
-    fas=[0,.5,.55,.05]; blob(K['kropp'],m,vox,6)
+    fas=[0,.5,.55,.05]; blob(K['kropp'],m,vox,jamn)
     for i,(x,y,z,l1,l2,kn,tj,fm) in enumerate(K['ben']):
-        if i in K.get('pose',{}): ft,pol,hr=K['pose'][i]; k_,f_=led((x,y,z),ft,l1,l2,pol); blob([((x,y,z),k_,tj,tj*.58),(k_,f_,tj*.55,tj*.42)],m,vox*.62,3); fm(f_,hr); continue
+        if i in K.get('pose',{}): ft,pol,hr=K['pose'][i]; k_,f_=led((x,y,z),ft,l1,l2,pol); blob(hastben((x,y,z),k_,f_,tj) if 'hast' in K else [((x,y,z),k_,tj,tj*.58),(k_,f_,tj*.55,tj*.42)],m,vox*.62,8 if 'hast' in K else 3); fm(f_,hr); continue
         if 1<=r<=4: c,l=gang((r-1)/4+fas[i]); fx,fh=c*K['steg'],l*K['steg']*.5
         elif r==6 and i<2: fx,fh=K['steg']*(1.5 if i else 1.1),K['steg']*(.9 if i else .5)
         elif r==5: fx,fh=(-K['steg']*.3 if i<2 else K['steg']*.3),0
         else: fx,fh=(K['steg']*.12 if i%2 else -K['steg']*.12),0
-        ft=(x+fx+K.get('fot',0),y,K.get('hov',.06)+fh); k_,f_=led((x,y,z),ft,l1,l2,(kn,0,0)); blob([((x,y,z),k_,tj,tj*.58),(k_,f_,tj*.55,tj*.42)],m,vox*.62,3); fm(f_)
+        ft=(x+fx+K.get('fot',0),y,K.get('hov',.06)+fh); k_,f_=led((x,y,z),ft,l1,l2,(kn,0,0)); blob(hastben((x,y,z),k_,f_,tj) if 'hast' in K else [((x,y,z),k_,tj,tj*.58),(k_,f_,tj*.55,tj*.42)],m,vox*.62,8 if 'hast' in K else 3); fm(f_)
 def bjorn(r):
     lyft=.10 if r==6 else 0; tass=lambda f:(blob([((f.x+.05,f.y,f.z-.01),(.125,.095,.065))],BROWN,.016,2),[cyl((f.x+.14,f.y+q*.045,f.z),(f.x+.205,f.y+q*.05,f.z-.035),.013,.001,OBONE,5) for q in(-1,0,1)])
     M.append(M[-1]@TR((-.7,0,0))@RY(-9 if r==6 else 0)@TR((.7,0,0)))
@@ -269,14 +279,18 @@ def enhorn(r):
         u=lambda g:V((math.cos(rad(g)),0,math.sin(rad(g)))); k=u(v1)*.46; return tuple(V((.60,y,1.06))+Br@(k+u(v2)*.50)),tuple(Br@u(v1)),tuple(Br@u(v3))
     pose={5:{0:fram(-.13,6,-122,-160),1:fram(.13,46,-66,-102),2:bak(-.66,-.15),3:bak(-.32,.15)},6:{0:fram(-.13,-32,-75,-88),1:fram(.13,14,-20,-40),2:bak(-1.27,-.13),3:bak(-.86,.13)}}.get(r,{})
     M.append(M[-1]@B)
-    K=dict(hov=.12,pose=pose,kropp=[((-.40,0,1.21),(.46,.26,.31)),((-.04,0,1.22),(.52,.25,.31)),((.30,0,1.22),(.42,.24,.31)),((-.74,0,1.27),(.34,.26,.31)),((.62,0,1.22),(.25,.21,.30)),((.70,0,1.36),hp(1.04+abs(d)*.4,0,1.86+d),.21,.125),(hp(1.08+abs(d)*.4,0,1.90+d),hp(1.38+abs(d)*.4,0,1.62+d),.115,.07),(hp(1.41+abs(d)*.4,0,1.585+d),(.068,.06,.062))],steg=.34,ben=[(.60,-.13,1.06,.46,.50,1,.125,hov),(.60,.13,1.06,.46,.50,1,.125,hov),(-.78,-.13,1.12,.52,.54,-1,.17,hov),(-.78,.13,1.12,.52,.54,-1,.17,hov)]); fyrben(r,K,WHITE)
+    u=abs(d)*.4; nk=lambda x,z,rx,ry,rz:(*hp(x,0,z),rx,ry,rz)
+    rygg=[(-.92,0,1.24,.16,.19,.22),(-.76,0,1.26,.20,.245,.295),(-.50,0,1.25,.20,.245,.285),(-.18,0,1.20,.20,.25,.275),(.16,0,1.18,.20,.25,.285),(.44,0,1.21,.20,.235,.30),(.66,0,1.26,.18,.205,.28)]
+    hals=[(.60,0,1.30,.19,.175,.24),(.76,0,1.47,.17,.135,.21),nk(.90+u*.5,1.68+d*.5,.145,.11,.165),nk(1.02+u,1.84+d,.12,.10,.13)]
+    skalle=[nk(1.04+u,1.88+d,.115,.095,.115),nk(1.14+u,1.83+d,.105,.088,.105),nk(1.26+u,1.72+d,.078,.068,.078),nk(1.37+u,1.62+d,.062,.056,.060),nk(1.42+u,1.575+d,.056,.054,.052)]
+    K=dict(hast=1,hov=.12,pose=pose,kropp=kedja(rygg)+kedja(hals)+kedja(skalle)+[(hp(1.12+u,0,1.775+d),(.085,.075,.085))],steg=.34,ben=[(.60,-.13,1.06,.46,.50,1,.125,hov),(.60,.13,1.06,.46,.50,1,.125,hov),(-.78,-.13,1.12,.52,.54,-1,.17,hov),(-.78,.13,1.12,.52,.54,-1,.17,hov)]); fyrben(r,K,WHITE,.016,jamn=14)
     M.append(M[-1]@H); e=abs(d)*.4; n=(1.21+e,0,1.95+d); dr=V((.62,0,{5:.46,6:.03}.get(r,.80))).normalized()
     for i in range(9): a=V(n)+dr*(.075*i); cyl(tuple(a),tuple(a+dr*.078),.036-.0038*i,.031-.0038*i,GULD if i%2 else GOLD,10)
-    for s in(-1,1): tube([(1.02+e,s*.055,1.98+d),(1.04+e,s*.07,2.10+d),(1.07+e,s*.055,2.16+d)],[.032,.026,.004],WHITE); sph((1.17+e,s*.083,1.86+d),(.022,.014,.024),BLACK,seg=10)
+    for s in(-1,1): tube([(1.02+e,s*.055,1.98+d),(1.04+e,s*.07,2.10+d),(1.07+e,s*.055,2.16+d)],[.032,.026,.004],WHITE); sph((1.155+e,s*.084,1.855+d),(.026,.016,.022),BLACK,seg=10); sph((1.425+e,s*.040,1.60+d),(.012,.010,.014),BLACK,seg=8)
     v=.16 if 1<=r<=4 or r==6 else .04
-    for i in range(30): t=i/29; a=V((1.06+e*(1-t)-.46*t,0,2.02-.56*t+d*(1-t))); [tube([tuple(a),tuple(a+V((-.09-v*.5,s*(.09+.03*math.sin(i*3)),.0))),tuple(a+V((-.16-v,s*.15,-.18-.05*math.sin(i*5)+v*.4))),tuple(a+V((-.22-v*1.6,s*(.16+.03*math.sin(i)),-.34+v)))],[.034,.036,.026,.003],HAIR if i%3 else CREAM) for s in(-1,1)]
+    for i in range(30): t=i/29; a=V((1.06+e*(1-t)-.46*t,0,2.02-.56*t+d*(1-t))); [tube(kurva([tuple(a),tuple(a+V((-.09-v*.5,s*(.09+.03*math.sin(i*3)),.0))),tuple(a+V((-.16-v,s*.15,-.18-.05*math.sin(i*5)+v*.4))),tuple(a+V((-.22-v*1.6,s*(.16+.03*math.sin(i)),-.34+v)))],4),[.040]*5+[.036]*4+[.022]*3+[.003],HAIR if i%3 else CREAM) for s in(-1,1)]
     M.pop(); r==5 and M.append(M[-1]@TR((-1.02,0,1.38))@RY(38)@TR((1.02,0,-1.38)))
-    for i in range(20): b=math.sin(i*2.4)*.06; tube([(-1.02,b*.4,1.38),(-1.24-v,b,1.36+v*.6),(-1.42-v*2,b*1.8,1.04+v),(-1.50-v*2.6-.05*math.sin(i),b*2.4,.60+v*1.6)],[.03,.036,.03,.002],HAIR if i%3 else CREAM)
+    for i in range(20): b=math.sin(i*2.4)*.06; tube(kurva([(-1.02,b*.4,1.36),(-1.20-v,b,1.37+v*.6),(-1.36-v*1.7,b*1.9,1.12+v),(-1.42-v*2.3-.04*math.sin(i),b*2.6,.80+v*1.3),(-1.36-v*2.8-.09*math.sin(i*1.7),b*2.2,.50+.06*math.sin(i*3)+v*1.6)],4),[.026]*3+[.034]*9+[.024]*4+[.002],HAIR if i%3 else CREAM)
     if r==5: M.pop()
     [sph((.74+.02*math.cos(a),.235*math.sin(a),1.38+.25*math.cos(a)),(.035,.035,.03),LEAF if i%2 else LEAF2) for i,a in enumerate([j*2*pi/18 for j in range(18)])]; M.pop()
 def ent(r):
