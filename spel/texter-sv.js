@@ -641,6 +641,8 @@ Object.assign(S.TEXT.sv, {
   'uppdrag.prov.eget': '{n} {n?tur|turer} kvar. Vinn mot en neutral vakt på minst {l} i ledarskap. Högst en av dina trupper får dö ut.',
   'upp.nytt.prov': 'Skyttarna har satt upp ett prov på kartan.',
   'upp.nytt.by': '{stad} är förbannad. Orsaken finns i en ruin i närheten.',
+  'upp.nytt.spejare': 'Spejare har försvunnit. De kan finnas på en märkt ruta på kartan.',
+  'upp.nytt.vila': 'Benen efter en fallen krigare har hittats på kartan.',
   'h.prov.klarat': '{namn} klarade Skyttarnas prov och fick ett föremål: {foremal} ({verkan}).',
   'h.prov.forlorat': '{namn} klarade inte Skyttarnas prov.',
   'h.prov.sent': 'Tiden är ute för {namn} i Skyttarnas prov.',

@@ -641,6 +641,8 @@ Object.assign(S.TEXT.en, {
   'uppdrag.prov.eget': '{n} {n?turn|turns} left. Defeat a neutral guard of at least {l} leadership. At most one of your troops may be wiped out.',
   'upp.nytt.prov': 'The archers have set up a trial on the map.',
   'upp.nytt.by': '{stad} is cursed. The cause lies in a ruin nearby.',
+  'upp.nytt.spejare': 'Scouts have gone missing. They may be on a marked hex on the map.',
+  'upp.nytt.vila': 'The bones of a fallen warrior have been found on the map.',
   'h.prov.klarat': '{namn} passed the archers’ trial and gained an item: {foremal} ({verkan}).',
   'h.prov.forlorat': '{namn} failed the archers’ trial.',
   'h.prov.sent': 'Time has run out for {namn} in the archers’ trial.',

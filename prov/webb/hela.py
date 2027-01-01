@@ -218,9 +218,9 @@ class Spelare:
         if stilla or s.dröj and time.time() - s.sedan < 6: return # den som inget gör får den stängd när tiden är ute
         try: s.p.keyboard.press('Enter') if not s.tryck and R.random() < .3 else s.tr(s.p.locator('.sv button.go'), timeout=1500)
         except Exception: s.syns('.sv') and rakna('segerskärmen gick inte att stänga med ett klick')
-    def klar(s):
-        s.stang_stad()
-        if s.nu()['fas'] == 'plan': s.tr(s.p.locator('#bEnd'))
+    def klar(s, tur): # har nästa tur redan börjat ska den inte avslutas
+        s.stang_stad(); m = s.nu()
+        if m['fas'] == 'plan' and m['tur'] == tur: s.tr(s.p.locator('#bEnd'))
     def slass(s, n, folkstrid): # ett steg i val, fråga och strid
         k = n['skede']
         try:
@@ -352,7 +352,7 @@ def spela(w):
             if hit: ko.remove(hit[0]); gor(hit[0][1], hit[1], S, hit[2]); hit[0][2] == 'folkstrid' and rakna('händelser i strid mellan människor'); continue
         aktiva = [(s, m) for s, m in zip(S, n) if not s.stilla and not L['platser'][s.js('spel.jag')]['taget']] # den som datorn spelar åt väntar på nästa tur
         # alla är framme i en ny orderfas: jämför, och ge sedan order en spelare i taget
-        if tur > kollad and L['fas'] == 'order' and aktiva and all(m['tur'] == tur and m['fas'] == 'plan' for _, m in aktiva):
+        if tur > kollad and L['fas'] == 'order' and aktiva and all(m['tur'] == tur and (m['fas'] == 'plan' or m['skede'] == 'väntar') for _, m in aktiva): # den som redan är klar väntar på de andra
             kollad = tur; klara = set()
             for s, m in aktiva: s.p.wait_for_timeout(120); s.jamfor(); s.koll('ny tur'); tur in (1, 9) and s.bild(f'tur{tur}')
             x = samla(); [handelser.__setitem__(k, handelser.get(k, 0) + v) for k, v in x['handelser'].items()]
@@ -386,10 +386,10 @@ def spela(w):
                 except Exception as e:
                     if s.nu()['fas'] == 'plan' and s.nu()['tur'] == tur: s.bild('orderfel'); kolla(False, f'{s.namn} tur {tur}: orderna gick inte: {str(e)[:500]}')
                 klara.add(s.nr); s.nu()['tur'] == tur and s.nu()['fas'] == 'plan' and R.random() < .3 and L['fas'] == 'order' and s.jamfor(' efter orderna')
-                try: s.klar()
+                try: s.klar(tur)
                 except Exception as e: s.nu()['fas'] == 'plan' and s.nu()['tur'] == tur and kolla(False, f'{s.namn}: Klar gick inte att trycka på: {str(e)[:300]}')
             elif kollad == tur and s.nr in klara and m['fas'] == 'plan' and m['tur'] == tur and L['fas'] == 'order' and m['nat']['lage'] == 'pa' and not L['platser'][s.js('spel.jag')]['klar']: # efter en krasch kan klicket ha gått förlorat
-                rakna('klar en gång till'); s.stang_stad(); s.tr(s.p.locator('#bEnd'))
+                rakna('klar en gång till'); s.klar(tur)
             elif m['fas'] == 'move' or m['skede'] in ('val', 'fråga', 'fynd', 'strid', 'stridslut', 'rundan', 'auto'): s.slass(m, folkstrid)
         time.sleep(.05)
     # slutet

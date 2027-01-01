@@ -85,6 +85,8 @@ const skurkar = new Set(); for (let k = 1; k < 12; k++) for (const x of E.newGam
 const ID = {trupp:Object.keys(E.U), magi:Object.keys(E.SPELL), formaga:Object.keys(E.INFO), rike:[0, 1, 2, 3], furste:[0, 1, 2, 3], skurk:[...skurkar], mark:Object.keys(E.T).filter(k => k !== '?'), lage:['bless', 'stone', 'curse', 'hold', 'root'], fynd:['ruin', 'chest'], vinst:['relic', 'cities', 'time']};
 const anvand = new Set(), krav = (k, var_) => { anvand.add(k); for (const [n, T] of [['sv', sv], ['en', en]]) if (!(k in T)) not('Nycklar som saknas', var_, 0, `${k} saknas i ${n}`); };
 for (const n of nyttjade) { const [k, v] = n.split('\0'); krav(k, v); }
+// varje slags uppdrag måste ha en rad i rapporten när det dyker upp
+for (const k of alla) { const m = /^uppdrag\.(\w+)\.text$/.exec(k); if (m) krav('upp.nytt.' + m[1], 'uppdrag'); }
 for (const [p, v] of prefix) { const i = p.indexOf('*'), g = p.slice(0, i), s = p.slice(i + 1), ids = ID[g.slice(0, -1)];
   if (!ids) { for (const k of alla) if (k.startsWith(g)) anvand.add(k); continue; }
   for (const id of ids) if (s.includes('*')) for (const k of alla) { if (k.startsWith(g + id + '.')) krav(k, v); } else krav(g + id + s, v); }
