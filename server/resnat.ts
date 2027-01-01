@@ -1,4 +1,6 @@
 // En förbindelse till resan i Den tomma tronen: meddelandena i delat/resprotokoll.ts till Resor och tillbaka, och gränserna per adress. index.ts äger själva förbindelsen.
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { RESPROTOKOLL } from '../delat/resprotokoll.ts';
 import type { ResIn, Reskod, ResUt } from '../delat/resprotokoll.ts';
 import { Reselager } from './reselager.ts';
@@ -7,11 +9,12 @@ import type { Resrum } from './resrum.ts';
 import { felText, Takt } from './rum.ts';
 import type { Klocka } from './rum.ts';
 
+const summa = (t: string): string => createHash('sha256').update(t.normalize('NFC').toLowerCase().replace(/[\s-]+/g, ' ').trim()).digest('hex');
 const MIN = 60_000, DYGN = 24 * 60 * MIN;
 export const RESGRANSER = { nyaPerTimme: 10, felKoderPerTimme: 20, oppnaPerAdress: 6, oppna: 80, /** utan resa på förbindelsen */ utanResa: 5 * MIN };
-export interface Resval { mapp: string; ver: number; klocka: Klocka; logg(text: string): void; datum?: () => number; granser?: Partial<typeof RESGRANSER> }
+export interface Resval { mapp: string; ver: number; klocka: Klocka; logg(text: string): void; datum?: () => number; granser?: Partial<typeof RESGRANSER>; /** filen med koden till läget. Saknas filen är läget stängt. Utan las är det öppet, bara för prov och den egna datorn */ las?: string }
 export interface Resklient { ip: string; send(m: ResUt): void; stang(varfor: string): void }
-interface Har { rum: Resrum | null; slutaVanta: () => void }
+interface Har { rum: Resrum | null; /** har rätt kod till läget */ inne: boolean; slutaVanta: () => void }
 
 export class Resnat {
   private val: Resval; private gr: typeof RESGRANSER; private lager: Reselager; private resor: Resor; private nya: Takt; private felKoder: Takt;
@@ -28,7 +31,12 @@ export class Resnat {
   private stada(): void {
     this.sluta = this.val.klocka.om(DYGN, () => { try { for (const x of this.klienter.values()) if (x.rum) this.lager.besok(x.rum.id); const n = this.lager.stada(); if (n) this.val.logg(`${n} resor hade inte besökts på länge och är borttagna`); } catch (e) { this.val.logg(`Städningen av resor gav fel: ${felText(e)}`); } this.stada(); });
   }
-  hej(k: Resklient): void { const har: Har = { rum: null, slutaVanta: () => {} }; this.klienter.set(k, har); this.vanta(k, har); k.send({ t: 'resa-valkommen' }); }
+  /** Koden läses varje gång, så att den går att byta utan att starta om servern. Den får aldrig stå i loggen */
+  private koden(): string | null { try { return readFileSync(this.val.las!, 'utf8').trim() || null; } catch { return null; } }
+  hej(k: Resklient): void {
+    const last = this.val.las !== undefined; if (last && !this.koden()) { k.send({ t: 'resa-nej', kod: 'stangt' }); return k.stang('stängt'); }
+    const har: Har = { rum: null, inne: !last, slutaVanta: () => {} }; this.klienter.set(k, har); this.vanta(k, har); k.send({ t: 'resa-valkommen', last });
+  }
   bort(k: Resklient): void { const x = this.klienter.get(k); if (!x) return; x.slutaVanta(); this.klienter.delete(k); if (x.rum) this.resor.stang(x.rum); }
   private vanta(k: Resklient, x: Har): void { x.slutaVanta(); x.slutaVanta = this.val.klocka.om(this.gr.utanResa, () => k.stang('stilla')); }
   private lamna(k: Resklient, x: Har): void { if (x.rum) this.resor.stang(x.rum); x.rum = null; this.vanta(k, x); }
@@ -45,7 +53,13 @@ export class Resnat {
   }
   ta(k: Resklient, m: ResIn): void {
     const x = this.klienter.get(k), nej = (kod: Reskod, nr?: number): void => k.send({ t: 'resa-nej', kod, ...(nr === undefined ? null : { nr }) }); if (!x) return;
+    if (!x.inne && m.t !== 'resa-las') return nej('last', m.t === 'resa-o' ? m.nr : undefined);
     switch (m.t) {
+      case 'resa-las': {
+        if (x.inne) return k.send({ t: 'resa-valkommen', last: false }); if (this.felKoder.full(k.ip)) return nej('manga');
+        const ratt = this.koden(); if (!ratt || summa(m.ord) !== summa(ratt)) { this.felKoder.ta(k.ip); return nej('last'); }
+        x.inne = true; return k.send({ t: 'resa-valkommen', last: false });
+      }
       case 'resa-hej': return nej('fas');
       case 'resa-ny': {
         const hinder = this.plats(k, x); if (hinder) return nej(hinder); if (!this.nya.ta(k.ip)) return nej('manga');

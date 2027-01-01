@@ -1,7 +1,7 @@
 // Resan över en riktig förbindelse: ny, order, omstart, resekod, och att den hålls isär från partierna
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { starta } from '../server/index.ts';
 import { nyFabrik } from '../server/parti.ts';
@@ -48,4 +48,14 @@ test('resan och partierna hålls isär, och fel form stänger', () => med(async 
 test('utan mapp finns inga resor, och gränsen per adress gäller', () => med(async ({ oppna }) => {
   const s = await oppna({ resor: undefined }); assert.equal(som(await new Resa(s.port).fraga({ t: 'resa-hej', v: RESPROTOKOLL, ver: 5 }), 'resa-nej').kod, 'stangt');
   const t = await oppna({ resgranser: { oppnaPerAdress: 1 } }), a = await new Resa(t.port).hej(), b = await new Resa(t.port).hej(); som(await a.fraga({ t: 'resa-ny', rike: 0 }), 'resa'); assert.equal(som(await b.fraga({ t: 'resa-ny', rike: 0 }), 'resa-nej').kod, 'manga');
+}));
+test('låset: inget släpps in utan kod, gissningar tar slut och koden går att byta utan omstart', () => med(async ({ oppna, logg }) => {
+  const m = mkdtempSync(`${tmpdir()}/reslas-`), las = `${m}/kod`; try {
+    const s = await oppna({ reslas: las, resgranser: { felKoderPerTimme: 3 } }); assert.equal(som(await new Resa(s.port).fraga({ t: 'resa-hej', v: RESPROTOKOLL, ver: 5 }), 'resa-nej').kod, 'stangt');
+    writeFileSync(las, 'Hemlig Provfras\n'); const a = new Resa(s.port); assert.equal(som(await a.fraga({ t: 'resa-hej', v: RESPROTOKOLL, ver: 5 }), 'resa-valkommen').last, true);
+    for (const q of [{ t: 'resa-ny', rike: 0 }, { t: 'resa-nyckel', nyckel: '0'.repeat(32) }, { t: 'resa-kod', kod: '1-2-3-4' }, { t: 'resa-o', nr: 1, o: 'dag' }, { t: 'resa-lamna' }, { t: 'resa-las', ord: 'fel' }]) assert.equal(som(await a.fraga(q), 'resa-nej').kod, 'last', q.t);
+    assert.equal(som(await a.fraga({ t: 'resa-las', ord: ' hemlig-PROVFRAS ' }), 'resa-valkommen').last, false); som(await a.fraga({ t: 'resa-ny', rike: 0 }), 'resa');
+    writeFileSync(las, 'en annan'); const b = await new Resa(s.port).hej(); assert.equal(som(await b.fraga({ t: 'resa-las', ord: 'hemlig provfras' }), 'resa-nej').kod, 'last'); som(await b.fraga({ t: 'resa-las', ord: 'en annan' }), 'resa-valkommen'); som(await a.order({ o: 'dag' }), 'resa-svar');
+    const c = await new Resa(s.port).hej(); await c.fraga({ t: 'resa-las', ord: 'gissning' }); assert.equal(som(await c.fraga({ t: 'resa-las', ord: 'en annan' }), 'resa-nej').kod, 'manga'); sant(!logg.join().toLowerCase().includes('provfras'));
+  } finally { rmSync(m, { recursive: true, force: true }); }
 }));

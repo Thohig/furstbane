@@ -31,6 +31,8 @@ const order: Kontroll<{ nr: number } & Resorder> = (v, vag) => { const o = (v as
 
 const IN = {
   'resa-hej': objekt({ v: heltal(0, 1_000_000), ver: heltal(0, 1_000_000) }),
+  /** koden till läget så länge det är under utveckling. Krävs före allt annat när resa-valkommen har last */
+  'resa-las': objekt({ ord: text(/^[\p{L}\d -]{1,40}$/u) }),
   /** en ny resa. Den som har en annan resa öppen på förbindelsen lämnar den, men den ligger kvar sparad */
   'resa-ny': objekt({ rike: heltal(0, 3), namn: valfri(text(/^[\p{L}][\p{L} '-]{0,29}$/u)) }),
   'resa-nyckel': objekt({ nyckel: text(/^[0-9a-f]{32}$/) }),
@@ -42,10 +44,10 @@ const IN = {
 };
 type Alla<M> = { [T in keyof M]: { t: T } & Typ<M[T]> }[keyof M];
 export type ResIn = Alla<typeof IN>;
-/** borta: ingen resa med den nyckeln eller koden. gammal: från en annan version. tagen: en annan enhet har tagit över. stangt: servern sparar inga resor */
-export type Reskod = Hinder | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig' | 'borta' | 'gammal' | 'kod' | 'tagen' | 'manga' | 'fullt' | 'stangt' | 'fas' | 'form' | 'fel';
+/** borta: ingen resa med den nyckeln eller koden. gammal: från en annan version. tagen: en annan enhet har tagit över. stangt: servern sparar inga resor, eller har ingen kod till läget. last: läget är låst, eller fel kod */
+export type Reskod = Hinder | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig' | 'borta' | 'gammal' | 'kod' | 'tagen' | 'manga' | 'fullt' | 'stangt' | 'last' | 'fas' | 'form' | 'fel';
 export type ResUt =
-  | { t: 'resa-valkommen' } | { t: 'ladda-om'; v: number; ver: number }
+  | { t: 'resa-valkommen'; last: boolean } | { t: 'ladda-om'; v: number; ver: number }
   /** nyckel kommer när den är ny, och ersätter den i webbläsaren. kod kommer bara när resan skapas, servern minns den inte i klartext */
   | { t: 'resa'; vy: Resvy; nyckel?: string; kod?: string }
   | { t: 'resa-svar'; nr: number; h: Handelse[]; runda?: Stridshandelse[]; strid?: Stridsvy; vy: Resvy }

@@ -52,6 +52,8 @@ export interface Val {
   /** mappen för resorna i Den tomma tronen. Utan den går läget inte att spela */
   resor?: string;
   resgranser?: Partial<typeof RESGRANSER>;
+  /** filen med koden till Den tomma tronen, se server/resnat.ts */
+  reslas?: string;
 }
 export interface Server { port: number; hall: Hall; stang(): Promise<void> }
 
@@ -82,7 +84,7 @@ export function starta(val: Val): Promise<Server> {
   const hall = new Hall({ fabrik: val.fabrik, klocka, tider, granser, logg });
   val.fabrik.aterta?.(hall);
   const ver = val.fabrik.ver, kodversion = version();
-  const resnat = val.resor ? new Resnat({ mapp: val.resor, ver, klocka, logg, granser: val.resgranser }) : null;
+  const resnat = val.resor ? new Resnat({ mapp: val.resor, ver, klocka, logg, granser: val.resgranser, las: val.reslas }) : null;
   /** alla öppna förbindelser, även de som inte har sagt hej, med sin adress */
   const oppna = new Map<Forbindelse, string>();
   const nya = new Takt(granser.nyaPerMinut, 60_000, klocka.nu), http = new Takt(granser.httpPerMinut, 60_000, klocka.nu);
@@ -220,7 +222,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const server = await starta({
     fabrik, port: Number(env.FURSTBANE_PORT ?? 8804), host: env.FURSTBANE_HOST ?? '127.0.0.1',
     origins: (env.FURSTBANE_ORIGINS ?? 'https://thohig.github.io').split(',').map(x => x.trim()).filter(Boolean),
-    lokalt: env.FURSTBANE_LOKALT === '1', resor: env.FURSTBANE_DATA && `${env.FURSTBANE_DATA}/resor`,
+    lokalt: env.FURSTBANE_LOKALT === '1', resor: env.FURSTBANE_DATA && `${env.FURSTBANE_DATA}/resor`, reslas: `${env.FURSTBANE_DATA}/aventyr-kod`,
   });
   skrivLogg(`Furstbane lyssnar på port ${server.port}`);
   const slut = () => { void server.stang().then(() => process.exit(0)); };
