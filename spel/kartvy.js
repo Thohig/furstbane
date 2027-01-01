@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/kartvy.ts. Ändra inte här. 737c3cb6bd431a8d */ // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
+/* Byggd av bygg.mjs från klient/kartvy.ts. Ändra inte här. 6c44cc6b32a4efcb */ // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
 // Mått: mark i meter (x åt höger, y nedåt = söderut, z uppåt). Kartans enhet är px vid zoom 1: X = x*Q, Y = (y - z)*Q*K.
 //
 // Kartvy.ladda(bas) en gång, sedan vy = Kartvy.ny(canvas, S, opt), vy.styr({over, klick}), await vy.forbered().
@@ -769,7 +769,7 @@ function husen(S           , W        ) {
   // två husplaner per rike, delade så att likadana städer hamnar så långt från varandra som möjligt
   const plan                             = {}; if (S.seen) S.cities.forEach((c, k) => plan[k] = hash(S.seed, c.i, 77) > .5 && (H_.stadb || [])[c.theme % H_.stad.length] ? 1 : 0); else H_.stad.forEach((_, t) => { const l = S.cities.map((c, k)                                 => { const r = c.i / W | 0; return [DX * (c.i % W + .5 * (r & 1)), DY * r, k, c]; }).filter(q => !q[3].cap && q[3].theme % H_.stad.length === t); if (!(H_.stadb || [])[t] || l.length < 2) return; const n = Math.min(l.length, 12); let bast = 9e9;
     for (let v = 0; v < 1 << n - 1; v++) { let p = 0; for (let a = 1; a < n; a++) for (let b = 0; b < a; b++) if ((v >> a & 1) === (v >> b & 1)) p += 1 / ((l[a][0] - l[b][0]) ** 2 + (l[a][1] - l[b][1]) ** 2) ** 1.5; if (p < bast) { bast = p; l.forEach((q, a) => plan[q[2]] = a < 12 ? v >> a & 1 : a & 1); } } });
-  S.cities.forEach((c, k) => { const t = c.theme % H_.stad.length; ny_(c.i, c.cap ? H_.borg[S.players[k].fac % H_.borg.length] : plan[k] ? H_.stadb [t]  : H_.stad[t], {stad:k + 1, cap:c.cap}); });
+  S.cities.forEach((c, k) => { const t = c.theme % H_.stad.length; ny_(c.i, c.cap ? H_.borg[(S.players[k]?.fac ?? c.theme) % H_.borg.length] : plan[k] ? H_.stadb [t]  : H_.stad[t], {stad:k + 1, cap:c.cap}); });
   const ru             = []; (S.sites || []).filter(q => q.kind === 'ruin' && !q.grav).map(q => q.i).sort((a, b) => a - b).forEach(i => { const r = i / W | 0, x = DX * (i % W + .5 * (r & 1)), y = DY * r;
     // den sort som står längst bort och har använts minst, så att två likadana aldrig hamnar intill varandra
     const v = S.seen ? hash(S.seed, i, 78) * H_.ruin.length | 0 : H_.ruin.map((_, k) => [ru.reduce((m, q) => q[2] === k ? m + 1 / (.5 + Math.hypot(q[0] - x, q[1] - y)) ** 2 + .04 : m, 0) + hash(S.seed, i, k) * .01, k]).sort((a, b) => a[0] - b[0])[0][1]; ru.push([x, y, v]); ny_(i, H_.ruin[v], {ruin:true}); });

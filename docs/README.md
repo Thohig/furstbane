@@ -26,6 +26,7 @@ Kontrollerad den 31 december 2026. **Gäller** betyder att texten ska stämma me
 | Fil | Innehåll | |
 | --- | --- | --- |
 | [`verktyg/felsok/LAS-MIG.md`](../verktyg/felsok/LAS-MIG.md) | felsökningsläget, med exempel | Gäller |
+| [`verktyg/provresa/LAS-MIG.md`](../verktyg/provresa/LAS-MIG.md) | provsidan för resan i Den tomma tronen | Gäller |
 | [`verktyg/balans/LAS-MIG.md`](../verktyg/balans/LAS-MIG.md) | balansverktyget | Gäller |
 | [`verktyg/bilder/LAS-MIG.md`](../verktyg/bilder/LAS-MIG.md) | bildgranskningen | Gäller |
 

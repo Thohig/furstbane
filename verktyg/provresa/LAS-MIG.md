@@ -1,0 +1,9 @@
+# Provsida för resan i Den tomma tronen
+
+Går runt i världen med en ensam hjälte, bara på den egna datorn. Läggs aldrig ut.
+
+    node verktyg/provresa/server.mjs
+
+Öppna adressen som skrivs ut. Resan sparas i webbläsaren. `?fro=5` börjar en bestämd värld om från början, och `?rike=1` väljer rike 0 till 3 i en ny värld. Ta bort `provresa-1` i webbläsarens lagring för en ny, lottad värld.
+
+Striden avgörs av datorn här. Texterna i `sida.mjs` flyttas till språktabellerna när skärmen är godkänd.

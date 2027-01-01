@@ -26,6 +26,8 @@ const TRAKT: Record<Traktnamn, Traktdata> = {
   kusten:     {w:.27, m:.05, h:.10, f:.18, miljo:'k', lya:[['orch', 'goblin'], ['troll', 'cyklop']]},
 };
 const NAMN = Object.keys(TRAKT) as Traktnamn[], HEM = NAMN.slice(0, 4);
+const STADSNAMN = ['Rödborg', 'Blåvik', 'Violfors', 'Havrehamn', 'Tornby', 'Askmark', 'Ekfäste', 'Granhult', 'Silverå', 'Dimsund', 'Korpvall', 'Stenbro', 'Lindås', 'Varggrind', 'Hjortnäs', 'Kvarnö', 'Rimfors', 'Järnsta', 'Månberga', 'Falkenå',
+  'Almeholm', 'Björkvad', 'Dunmora', 'Eldsberg', 'Frostnäs', 'Gråsten', 'Hästveda', 'Kråkered', 'Lövsta', 'Mörkdal', 'Norrgard', 'Ormsund', 'Rävlanda', 'Skuggebo', 'Tjärnby', 'Ulvsborg'];
 const B = 90, HOJD = 60, TB = 30, TH = 20;
 /** städer och platser per trakt, och vakternas styrka i ledarskap för faran 1 till 5 */
 const ANTAL = {stad:4, ruin:3, lager:2, gravplats:1, kista:6}, STYRKA = [16, 45, 95, 160, 230];
@@ -62,8 +64,9 @@ export function nyVarld(Motor: any, slump: () => number, rike: Rike = 0): Varlds
   const inne = (i: Ruta) => kol(i) > 1 && rad(i) > 1 && kol(i) < B - 2 && rad(i) < HOJD - 2;
   /** den av ett antal slumpade rutor som ligger längst från allt i l, men minst d bort */
   const glest = (bland: Ruta[], l: Ruta[], d: number, n = 24): Ruta | null => { let b: Ruta | null = null, bd = d - 1; for (let k = 0; k < n; k++) { const i = valj(bland); let m = 99; for (const q of l) { m = Math.min(m, dist(i, q)); if (m <= bd) break; } m = Math.min(m, 9); if (m > bd) { bd = m; b = i; } } return b; };
+  const stadsnamn = blanda(STADSNAMN);
   const stader: Ruta[] = [], stad = (i: Ruta, cap: number, tema: Rike) => {
-    const k = s.cities.length, c = {i, name:E.FAC && k < 28 ? '' : '', owner:-1, cap:cap >= 0, inc:cap >= 0 ? 70 : heltal(25, 40), prod:cap >= 0 ? 18 : heltal(11, 16), stock:{}, slots:cap >= 0 ? [0, 1, 2, 3, 4] : [0, heltal(1, 2), heltal(3, 4)], theme:tema, wild:null, can:[]} as unknown as Stad;
+    const k = s.cities.length, c = {i, name:stadsnamn[k] || '', owner:-1, cap:cap >= 0, inc:cap >= 0 ? 70 : heltal(25, 40), prod:cap >= 0 ? 18 : heltal(11, 16), stock:{}, slots:cap >= 0 ? [0, 1, 2, 3, 4] : [0, heltal(1, 2), heltal(3, 4)], theme:tema, wild:null, can:[]} as unknown as Stad;
     c.can = c.slots.map(q => E.FAC[tema].units[q]); for (const t of c.can) c.stock[t] = Math.max(1, c.prod * 1.5 / E.U[t].lead); s.cities.push(c); stader.push(i); return c;
   };
   riken.forEach((r, p) => { const k = trakter.findIndex(t => TRAKT[t.namn].rike === r), x = (k % 3 + .5) * TB, y = ((k / 3 | 0) + .5) * TH, nara = iTrakt[k].filter(i => Math.abs(kol(i) - x) < 6 && Math.abs(rad(i) - y) < 4); stad(valj(nara.length ? nara : iTrakt[k]), p, r); });

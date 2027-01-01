@@ -33,6 +33,9 @@ const hjalten = (s: Parti, a: Arme): Hjalte => s.players[0].heroes.find(h => h.i
 const traktAv = (s: Resparti, i: Ruta) => s.varld.trakter[s.varld.ruta[i]];
 const heltal = (E: M, s: Resparti, a: number, b: number): number => a + Math.floor(E.rnd(s) * (b - a + 1));
 
+/** Dagens marsch. Det som i det vanliga spelet gäller i en egen stad gäller här i alla städer */
+const marschen = (E: M, s: Resparti): number => { const a = armen(s); return E.mpFor(s, a) + (s.cities.some(c => c.i === a.i) ? E.bonus(hjalten(s, a)).avmarsch || 0 : 0); };
+
 /** En ny värld med en hjälte vid sin hemstad */
 export function nyResa(Motor: M, slump: () => number, rike: Rike = 0, namn?: string): Resparti {
   const v = nyVarld(Motor, slump, rike), E = Motor.skapaMotor(v.karta), s = v as Resparti;
@@ -41,7 +44,7 @@ export function nyResa(Motor: M, slump: () => number, rike: Rike = 0, namn?: str
   const h = {id:s.nid++, name:val.namn, klass:val.klass, fm:[], upp:null, lvl:1, xp:0, bonus:0, back:0} as unknown as Hjalte; s.players[0].heroes.push(h);
   const units: Trupp[] = LYCKA.start.map((l, k) => { const t = E.FAC[rike].units[k] as Truppslag; return {t, n:Math.max(1, Math.round(l / E.U[t].lead))}; });
   s.armies.push({id:s.nid++, owner:0, i:hem, units, hero:h.id, path:[]} as unknown as Arme); borjaUtrustning(s);
-  s.resa = {kvar:0, mal:null, hem, strid:null, fore:null, besokt:[s.cities.findIndex(c => c.i === hem)], segrar:0, nederlag:0}; s.resa.kvar = E.mpFor(s, armen(s)); E.look(s); return s;
+  s.resa = {kvar:0, mal:null, hem, strid:null, fore:null, besokt:[s.cities.findIndex(c => c.i === hem)], segrar:0, nederlag:0}; s.resa.kvar = marschen(E, s); E.look(s); return s;
 }
 
 /** Vägen dit, genom det som hjälten har sett. En vakt som syns spärrar vägen, om den inte står på målet. null: dit går det inte att komma */
@@ -105,7 +108,7 @@ export function efterStrid(E: M, s: Resparti): Handelse[] | Nej {
 
 function dagen(E: M, s: Resparti): void {
   s.turn++; for (const c of s.cities) for (const t of c.can) c.stock[t] = Math.min(Math.max(c.stock[t]!, 1, c.prod * 3 / E.U[t].lead), c.stock[t]! + c.prod * .5 / E.U[t].lead);
-  s.resa.kvar = E.mpFor(s, armen(s)); E.look(s);
+  s.resa.kvar = marschen(E, s); E.look(s);
 }
 /** Vilar till nästa morgon och fortsätter mot målet om det finns ett */
 export function nyDag(E: M, s: Resparti): Handelse[] | Nej {

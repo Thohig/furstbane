@@ -1,0 +1,10 @@
+// Provsida för resan i Den tomma tronen, bara på den egna datorn: node verktyg/provresa/server.mjs [port]. Öppna sedan adressen som skrivs ut.
+// Lämnar ut spel/ som den är och motorns ts-filer utan typer. Ingår aldrig i det som läggs ut.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { stripTypeScriptTypes } from 'node:module'; import { fileURLToPath } from 'node:url';
+const HAR = path.dirname(fileURLToPath(import.meta.url)), ROT = path.join(HAR, '../..'), port = +process.argv[2] || 8695;
+const TYP = {html:'text/html; charset=utf-8', js:'text/javascript', mjs:'text/javascript', css:'text/css', webp:'image/webp', png:'image/png', jpg:'image/jpeg', svg:'image/svg+xml', json:'application/json', woff2:'font/woff2', mp3:'audio/mpeg', ogg:'audio/ogg'};
+http.createServer((q, r) => {
+  const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), [bas, del] = u.startsWith('/motor/') ? [path.join(ROT, 'motor'), u.slice(7)] : u === '/' || u.startsWith('/prov/') ? [HAR, u === '/' ? 'index.html' : u.slice(6)] : [path.join(ROT, 'spel'), u.slice(1)], f = path.join(bas, del);
+  if (!f.startsWith(bas + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end(); }
+  const slut = path.extname(f).slice(1), ts = slut === 'ts'; r.writeHead(200, {'content-type':ts ? 'text/javascript' : TYP[slut] || 'application/octet-stream', 'cache-control':'no-store'}); r.end(ts ? stripTypeScriptTypes(fs.readFileSync(f, 'utf8')) : fs.readFileSync(f));
+}).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}/`));
