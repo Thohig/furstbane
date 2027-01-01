@@ -364,7 +364,7 @@ def spela(w):
             if not X and not stillad and tur == STILLA[PARTI] - 1: tider(**KORTA)
             if not X and not stillad and tur >= STILLA[PARTI]: stillad = True; X = stilla(S[-1], S, folk); continue
             if not X and not pausad and tur >= PAUS[PARTI][0]: pausad = True; paus(S, PAUS[PARTI][1]); kollad = 0; continue
-            if not X and not packad and tur >= 6: packad = True; p = S[tur % len(S)]; y = styr(f"/packa?p={p.js('spel.jag')}"); sag(f'full packning hos {p.namn}: {y}'); [(lambda m0: (styr(f'/dorr?k={x.nr}&lage=bryt'), atkomst(x, m0, 'packningen')))(x.nu()) for x in S]; p.p.wait_for_timeout(400); rakna('ställd: full packning')
+            if not X and not packad and tur >= 6 and (med := [x for x in S if x.js('Engine.heroes(spel.S, spel.jag).length')]): packad = True; p = med[tur % len(med)]; y = styr(f"/packa?p={p.js('spel.jag')}"); sag(f'full packning hos {p.namn}: {y}'); [(lambda m0: (styr(f'/dorr?k={x.nr}&lage=bryt'), atkomst(x, m0, 'packningen')))(x.nu()) for x in S]; p.p.wait_for_timeout(400); rakna('ställd: full packning')
             if not X and koptur and tur >= koptur[0] and tur != 6 and not (tur >= 8 and tur % 4 == 0):
                 par = S[:2] if koptur[0] < 10 else S[-2:]; y = styr(f"/kop?p={par[0].js('spel.jag')}&q={par[1].js('spel.jag')}")
                 if y['gick']:

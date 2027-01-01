@@ -77,7 +77,7 @@ with sync_playwright() as p:
                 if f['dlg']: klick(s, '#dlg [data-v]'); continue
                 if f['F']:
                     if f['busy']: s.wait_for_timeout(20); continue
-                    fel = js(s, """() => { const x = spel.F.L[0], b = x.b, j = spel.jag, T = Sprak.t, f = [], n = z => { const p = z ? b.dp : b.ao; return z && b.vill ? T('skurk.' + b.vill) : p < 0 ? T('vem.neutralt') : p === j ? b.hn[z] || T('vem.stadsvakt') : T('furste.' + spel.S.players[p].fac) + (b.hn[z] ? ', ' + b.hn[z] : ''); };
+                    fel = js(s, """() => { const x = spel.F.L[0], b = x.b, j = spel.jag, T = Sprak.t, f = [], n = z => { const p = z ? b.dp : b.ao; return z && b.odjur ? T('odjur.' + b.odjur) : z && b.vill ? T('skurk.' + b.vill) : p < 0 ? T('vem.neutralt') : p === j ? b.hn[z] || T('vem.stadsvakt') : T('furste.' + spel.S.players[p].fac) + (b.hn[z] ? ', ' + b.hn[z] : ''); };
                       if ((x.side ? b.dp : b.ao) !== j) f.push('fel sida'); if (!!x.ctl !== (b.hero[x.side] > 0)) f.push('fel styrning'); const t = document.getElementById('bNamn').textContent; if (!t.includes(n(0)) || !t.includes(n(1))) f.push('namnen: ' + t);
                       if (b.done) { const s = document.getElementById('bVald').textContent, v = T(b.done === 'T' ? (x.side ? 'utfall.holl' : 'utfall.retratt') : (b.done === 'A') === (x.side === 0) ? 'utfall.seger' : 'utfall.nederlag'); if (!s.includes(v)) f.push('utfallet: ' + s); } return f; }"""); ok(not fel, f'jag {jag} tur {t} strid: {fel}')
                     if f['slut']: strider += 1; s.wait_for_timeout(430)
