@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/kartvy.ts. Ändra inte här. dfdfddeef4ec9817 */ // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
+/* Byggd av bygg.mjs från klient/kartvy.ts. Ändra inte här. 1f229ec4a52fc25f */ // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
 // Mått: mark i meter (x åt höger, y nedåt = söderut, z uppåt). Kartans enhet är px vid zoom 1: X = x*Q, Y = (y - z)*Q*K.
 //
 // Kartvy.ladda(bas) en gång, sedan vy = Kartvy.ny(canvas, S, opt), vy.styr({over, klick}), await vy.forbered().
@@ -166,14 +166,14 @@ const bild = (u        ) => new Promise                  ((ok, fel) => { const b
 async function ladda(bas = 'delar/', steg_                          = () => {}) {
   delete root.KARTDELAR;
   await new Promise      (ok => { const s = document.createElement('script'); s.src = `${bas}data.js`; s.onload = s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
-  const d           = root.KARTDELAR || {}; if (root.UNIKA && d.hus) d.hus.unik = root.UNIKA; lista = {d, bas}; if (forhand) miljoforhand(...forhand);
+  const d           = root.KARTDELAR || {}; if (root.UNIKA && d.hus) d.hus.unik = root.UNIKA; if (root.MARKEN && d.hus) d.hus.marke = root.MARKEN; lista = {d, bas}; if (forhand) miljoforhand(...forhand);
   const cache                                                      = {}, hamta = (f        ) => cache[f] = cache[f] || bild(`${bas}${f}`).catch(e => (console.warn(e.message), null));
   let n = 0, klart = 0; const kvar =    (p            ) => { n++; return p.then(v => (steg_(++klart / n), v)); };
   const ut            = {q:d.q || Q, mark:{}, delar:{}, hus:{}                    , prov:[]};
   await Promise.all([
     ...Object.entries(d.mark || {}).filter(([k]) => !MARKER.includes(k)).map(async ([k, v]) => { ut.mark[k] = (await Promise.all(varv(v).map(async m => ({...m, b_:await kvar(hamta(m.fil))})))).filter(m => m.b_)              ; }),
     ...Object.entries(d.delar || {}).filter(([k]) => k !== 'berg' && k !== 'miljo').map(async ([k, v]) => { ut.delar[k] = (await Promise.all(varv(v).map(async m => ({x:0, y:0, ...m, b_:await kvar(hamta(m.fil))})))).filter(m => m.b_)             ; }),
-    ...(['borg', 'stad', 'stadb', 'ruin', ...((d.hus || {}).unik ? ['unik'         ] : [])]         ).map(async k => { if (k === 'stadb') { ut.hus[k] = await Promise.all(varv((d.hus || {})[k]).map(async m => { const b = await kvar(hamta(m.fil)); return b && {flaggor:[], ...m, b_:b}; })); return; } ut.hus[k] = await Promise.all((varv((d.hus || {})[k]).length ? varv(d.hus [k]) : [0, 1, 2, 3].slice(k === 'ruin' ? 2 : 0)).map(async (m                 , i        ) => { const b = (m          ).fil && await kvar(hamta((m          ).fil)); if (!b) ut.prov.push(k + i); return b ? {flaggor:[], ...(m          ), b_:b} : provHus(k, i); })); })]);
+    ...(['borg', 'stad', 'stadb', 'ruin', ...((d.hus || {}).unik ? ['unik'         ] : []), ...((d.hus || {}).marke ? ['marke'         ] : [])]         ).map(async k => { if (k === 'stadb') { ut.hus[k] = await Promise.all(varv((d.hus || {})[k]).map(async m => { const b = await kvar(hamta(m.fil)); return b && {flaggor:[], ...m, b_:b}; })); return; } ut.hus[k] = await Promise.all((varv((d.hus || {})[k]).length ? varv(d.hus [k]) : [0, 1, 2, 3].slice(k === 'ruin' ? 2 : 0)).map(async (m                 , i        ) => { const b = (m          ).fil && await kvar(hamta((m          ).fil)); if (!b) ut.prov.push(k + i); return b ? {flaggor:[], ...(m          ), b_:b} : provHus(k, i); })); })]);
   // samma höstton på alla delar: dämpat orange i löven, varmt grå stenar
   const tona = (l                       , f                                ) => (l || []).forEach(d => { const c = duk(d.w, d.h), g = c.getContext('2d', {willReadFrequently:true}); g .drawImage(d.b_, d.x, d.y, d.w, d.h, 0, 0, d.w, d.h); const a = g .getImageData(0, 0, d.w, d.h); f(a.data); g .putImageData(a, 0, 0); const b = duk(d.w, d.h); b.getContext('2d') .drawImage(c, 0, 0); d.b_ = b; d.x = d.y = 0; });
   tona(ut.delar.tuva, p => { for (let i = 0; i < p.length; i += 4) { const m = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 88; for (let k = 0; k < 3; k++) p[i + k] = p[i + k] * .25 + [112, 98, 46][k] * (.25 + .75 * m) * .75; } });
@@ -764,14 +764,16 @@ function* plantera(S           , T          , W        , H        , NB          
 
 // ---- husen: en borg per rike (S.cities[0..3], samma byggnad även efter erövring), städer efter tema och ruiner. Efterlysta ritas aldrig ut som plats, precis som i spelet.
 const RIKE = ['#e0423a', '#3a8bf0', '#a066e6', '#19b39c'], NEUTRAL = '#b8ad9c';
+const markesbild = (m        ) => (D .hus.marke || []).find(d => d.namn === m);
 function husen(S           , W        ) {
-  const H_ = D .hus, L            = [], ny_ = (i        , d         , o                                                  ) => { const r = i / W | 0; L.push({i, d, krona:d === H_.borg[3], x:DX * (i % W + .5 * (r & 1)), y:DY * r, fram:kl(d.b * .42, .5, .85), ...o}           ); };
+  const H_ = D .hus, L            = [], ny_ = (i        , d         , o                                                                   ) => { const r = i / W | 0; L.push({i, d, krona:d === H_.borg[3], x:DX * (i % W + .5 * (r & 1)), y:DY * r, fram:kl(d.b * .42, .5, .85), ...o}           ); };
   // två husplaner per rike, delade så att likadana städer hamnar så långt från varandra som möjligt
   const plan                             = {}; if (S.seen) S.cities.forEach((c, k) => plan[k] = hash(S.seed, c.i, 77) > .5 && (H_.stadb || [])[c.theme % H_.stad.length] ? 1 : 0); else H_.stad.forEach((_, t) => { const l = S.cities.map((c, k)                                 => { const r = c.i / W | 0; return [DX * (c.i % W + .5 * (r & 1)), DY * r, k, c]; }).filter(q => !q[3].cap && q[3].theme % H_.stad.length === t); if (!(H_.stadb || [])[t] || l.length < 2) return; const n = Math.min(l.length, 12); let bast = 9e9;
     for (let v = 0; v < 1 << n - 1; v++) { let p = 0; for (let a = 1; a < n; a++) for (let b = 0; b < a; b++) if ((v >> a & 1) === (v >> b & 1)) p += 1 / ((l[a][0] - l[b][0]) ** 2 + (l[a][1] - l[b][1]) ** 2) ** 1.5; if (p < bast) { bast = p; l.forEach((q, a) => plan[q[2]] = a < 12 ? v >> a & 1 : a & 1); } } });
   // i Den tomma tronen står en stad som ingen har sett på ruta -1
   S.cities.forEach((c, k) => { if (c.i < 0) return; const t = c.theme % H_.stad.length; ny_(c.i, c.cap ? H_.borg[(S.players[k]?.fac ?? c.theme) % H_.borg.length] : plan[k] ? H_.stadb [t]  : H_.stad[t], {stad:k + 1, cap:c.cap}); });
   const unik = (q                            ) => { const u = q                                    ; return u.slag === 'unik' && H_.unik ? H_.unik[u.unik ] : undefined; }; for (const q of S.sites || []) { const d = unik(q); if (d) ny_(q.i, d, {ruin:true}); }
+  for (const q of S.marken || []) { const d = markesbild(q.m); if (d && !L.some(h => h.i === q.i)) ny_(q.i, d, {marke:true}); }
   const ru             = []; (S.sites || []).filter(q => q.kind === 'ruin' && !q.grav && !unik(q)).map(q => q.i).sort((a, b) => a - b).forEach(i => { const r = i / W | 0, x = DX * (i % W + .5 * (r & 1)), y = DY * r;
     // den sort som står längst bort och har använts minst, så att två likadana aldrig hamnar intill varandra
     const v = S.seen ? hash(S.seed, i, 78) * H_.ruin.length | 0 : H_.ruin.map((_, k) => [ru.reduce((m, q) => q[2] === k ? m + 1 / (.5 + Math.hypot(q[0] - x, q[1] - y)) ** 2 + .04 : m, 0) + hash(S.seed, i, k) * .01, k]).sort((a, b) => a[0] - b[0])[0][1]; ru.push([x, y, v]); ny_(i, H_.ruin[v], {ruin:true}); });
@@ -905,7 +907,7 @@ function* nytt(cv                   , S           , opt            = {})        
   const klam = (x        , y        , z        , m           )        => { const f = (v        , a        , b        , h        ) => b - a < 2 * h ? (a + b) / 2 : kl(v, a + h, b - h); m = m || (opt.marg ? opt.marg() : {l:0, r:0, t:0, b:opt.botten || 0}); return [f(x, KAM[0] - m.l / z, KAM[2] + m.r / z, cw / 2 / z), f(y, KAM[1] - m.t / z, KAM[3] + m.b / z, ch / 2 / z)]; };
   function hall() { kamera.z = kl(kamera.z, opt.minz, opt.maxz); [kamera.x, kamera.y] = klam(kamera.x, kamera.y, kamera.z); }
   // ---- lagret ovanpå de färdiga bitarna: hus och opt.foremal på djupet, sedan opt.over och namnskyltar
-  const qh = Q / D .q, sedd = (i        ) => !sikt || !!sikt.visad[i], kvarhus = (h         ) => h.stad ? sedd(h.i) : sedd(h.i) && S.sites.some(x => x.i === h.i && x.kind === 'ruin' && !x.grav && !x.done), hylla                                  = {};
+  const qh = Q / D .q, sedd = (i        ) => !sikt || !!sikt.visad[i], kvarhus = (h         ) => h.stad || h.marke ? sedd(h.i) : sedd(h.i) && S.sites.some(x => x.i === h.i && x.kind === 'ruin' && !x.grav && !x.done), hylla                                  = {};
   const husplats = () => { for (const h of hus) { h.X = h.x * Q; h.Y = (h.y - T.hojd(h.x, h.y)) * Q * K; h.a = h.X - h.d.ax * qh; h.b = h.Y - h.d.ay * qh; h.w = h.d.w * qh; h.h = h.d.h * qh; h.topp = (h.d.topp || h.d.ay) * qh; } }; husplats(); yield* tradsikt(); yield;
   const fk = (h         ) => Math.max(h.cap ? 1.2 : 1.4, Math.min(2, 1.05 / kamera.z)), stang = (h         , q          , k        ) => (q.l || 0) * qh * k * (h.cap ? 1 : 1.3); // fanor och stänger växer när man zoomar ut
   const fantopp = (h         ) => (h.d.flaggor || []).reduce((m, q) => Math.max(m, h.Y - (h.b + (q.y + (q.l || 0)) * qh - stang(h, q, fk(h)))), h.topp);
@@ -960,9 +962,9 @@ function* nytt(cv                   , S           , opt            = {})        
   // ---- nymark: hexar som var '?' har blivit kända. Husen, vägnätet och gläntorna görs om direkt, och marken räknas om i stycken runt det som är nytt, i en egen tråd.
   // Under tiden ligger dimman kvar över det nya. Svarar sant medan uträkningen pågår. Ruiner som har varit kända får ligga kvar i marken även när de har försvunnit ur läget
   const RAM = 34; // så många punkter utanför stycket räknas med men används inte: kanten av en uträkning blir fel
-  const kand = Uint8Array.from(klar), ruiner = new Map                                  (); for (const q of S0.sites) if (q.kind === 'ruin') ruiner.set(q.i, q); let trad0                                 = null, raknar = false, trad                        = null, hamtar = false;
+  const kand = Uint8Array.from(klar), ruiner = new Map                                  (); for (const q of S0.sites) if (q.kind === 'ruin') ruiner.set(q.i, q); let trad0                                 = null, raknar = false, trad                        = null, hamtar = false; const markta         = []; // rutor som är sedda men har fått ett nytt utseende av ett val
   function nymark() {
-    if (!vaxer || raknar) return raknar; const nya         = []; if (hamtar) return true; for (let i = 0; i < W * H; i++) if (!kand[i] && S.map[i] !== '?') nya.push(i); if (!nya.length) return false;
+    if (!vaxer || raknar) return raknar; const nya         = []; if (hamtar) return true; for (let i = 0; i < W * H; i++) if (!kand[i] && S.map[i] !== '?') nya.push(i); for (const q of S.marken || []) if (kand[q.i] && markesbild(q.m) && !hus.some(h => h.i === q.i)) { nya.push(q.i); markta.push(q.i); } if (!nya.length) return false;
     // en miljö som inte har synts förut: bilderna hämtas först, och dimman ligger kvar så länge. En bild som inte går att hämta ger vanligt land
     { const n = D .miljodata ? behovs(S, W, H).filter(k => !hamtad[k]) : []; if (n.length) { hamtar = true; miljobilder(S, W, H).catch(e => console.warn(e.message)).then(() => { for (const k of n) hamtad[k] ||= 2; hamtar = false; if (!slut) nymark(); }); return true; } }
     // en bild som inte gick att hämta förut kan ha kommit nu: då räknas även den gamla marken i den miljön om
@@ -991,7 +993,7 @@ function* nytt(cv                   , S           , opt            = {})        
   const synligatrad = () => new Map(P.filter(p => !p.dold).map(p => [p.gx + ':' + p.gy, p])), trad_ = (a                        , b                        ) => a && b && a.d === b.d && a.s === b.s && a.v === b.v && a.m === b.m && Math.abs(a.Y - b.Y) < .5;
   // mer har blivit sett: marken målas om där den ändrats, och först när bitarna är klara (eller efter 1,2 s) lättar dimman och hus och namn visas
   function nysikt(andrade            ) { // andrade: från nymark, sett land som har ändrats
-    if (!sikt || !andrade && nymark()) return false; const nya = sikt.las(); if (!nya.length) return false; tomma.clear(); for (const k in kanter) delete kanter[k]; mittar.length = 0; husplats(); iett(tradsikt()); if (andrade) grannar(); for (const h of hus) if (nya.some(i => { const [x, y] = hexmitt(i); return Math.abs(x - h.X) < 330 && Math.abs(y - h.Y) < 330; })) h.bild = h.mork = null;
+    if (!sikt || !andrade && nymark()) return false; const nya = sikt.las(); if (andrade) nya.push(...markta.splice(0).filter(i => !nya.includes(i))); if (!nya.length) return false; tomma.clear(); for (const k in kanter) delete kanter[k]; mittar.length = 0; husplats(); iett(tradsikt()); if (andrade) grannar(); for (const h of hus) if (nya.some(i => { const [x, y] = hexmitt(i); return Math.abs(x - h.X) < 330 && Math.abs(y - h.Y) < 330; })) h.bild = h.mork = null;
     const P_ = nya.map(hexmitt); for (const [k, o] of bitar) { const [n, i, j] = k.split(':').map(Number), v = B / NIV[n], x = X0 + i * v, y = Y0 + j * v; if (P_.some(([a, b]) => a > x - 270 && a < x + v + 115 && b > y - 70 && b < y + v + 190)) o.g = true; }
     vantar = performance.now(); be(); return true;
     function grannar() { // sett land som ändrades när hexen intill blev känd målas också om

@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id), T = window.Sprak.t, E0 = window.Eng
 const TRAKT = new Proxy({}, {get:(_, n) => txt('trakt.' + String(n))}), PLATS = new Proxy({}, {get:(_, n) => txt('plats.' + String(n))});
 const fraga = new URLSearchParams(location.search); let s = {}, framme, uppe = false; const forsta = new Promise(r => { framme = r; });
 // samma objekt hela tiden: kartan läser det och ser själv vad som har blivit känt
-const tagIn = vy => { Object.assign(s, somResparti(vy)); s.miljo = s.varld.miljo; };
+const tagIn = vy => { Object.assign(s, somResparti(vy)); s.miljo = s.varld.miljo; s.marken = s.bok.marken; };
 const lagra = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} }, hamta = k => { try { return localStorage.getItem(k); } catch { return null; } };
 if (fraga.has('ny')) { lagra(NYCKEL, null); lagra(KOD, null); }
 const nat = anslut({adress:document.querySelector('meta[name=furstbane-server]').content, v:RESPROTOKOLL, ordet:() => hamta(ORD), ver:E0.VER, nyckel:() => hamta(NYCKEL), sparaNyckel:(n, kod) => { lagra(NYCKEL, n); if (kod) lagra(KOD, kod); }, pa:{
