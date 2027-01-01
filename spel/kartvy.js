@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/kartvy.ts. Ändra inte här. a67fbd3407703a98 */ // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
+/* Byggd av bygg.mjs från klient/kartvy.ts. Ändra inte här. 63f4023151174f64 */ // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
 // Mått: mark i meter (x åt höger, y nedåt = söderut, z uppåt). Kartans enhet är px vid zoom 1: X = x*Q, Y = (y - z)*Q*K.
 //
 // Kartvy.ladda(bas) en gång, sedan vy = Kartvy.ny(canvas, S, opt), vy.styr({over, klick}), await vy.forbered().
@@ -26,21 +26,118 @@
 //                Resultatet blir detsamma som om kartan öppnades på nytt med samma kunskap. I ensamspelet är hela kartan känd från början och inget räknas om
 //   vy.agare()   läser om S.cities och S.sites efter ett ägarbyte; marken byggs inte om
 //   vy.vag(i, j) punkter [x, y] i meter längs vägen mellan två grannhexar (genom hexen emellan om den raka länken är borttagen, men aldrig genom en stad; annars rakt över marken om väg saknas); vy.plats(i) = där en hjälte står; vy.punkt(x, y) = [X, Y] på kartan, i markens höjd
+/** Bilderna till kartan så som koncept/malakartdelar.py skriver dem i delar/data.js. w, h i px, ax, ay är fotpunkten, b bredden vid marken i meter */
+
+
+/** Fanans fäste: x, y är toppen, s längden och l stången under den */
+
+
+
+/** Samma delar med hämtad bild i b_. fil saknas på de enkla platshållarna */
+
+/** v: samma bild i andra kulörer och i skugga, görs i variant */
+
+/** m_: var huset täcker, i fjärdedels storlek. Görs i mask */
+
+/** Det som ladda() svarar. prov är namnen på delar som saknas och har fått en platshållare */
 
 
 
 
+
+
+/** Det som kartan läser i partiet. I flerspel är map '?' där spelaren inte har varit */
+
+/** Ett föremål på kartan, se opt.foremal. fri: namnskyltarna behöver inte väja. fast: figuren står still på sin ruta och träffas före rutans mitt */
+
+
+/** Valen till ny(), se överst i filen. lyft anropas när dimman har lättat, minne är högsta antalet målade bitar */
+
+
+
+
+
+/** Ett hus på kartan. krona: Skogsrikets borg, med träd omkring. stad är stadens nummer + 1. X till topp räknas ut i husplats, i kartans enhet */
+
+
+
+
+
+/** Husets färdiga bild och var i b den börjar */
+
+/** Ett träd eller en sten: gx, gy i meter, X, Y på kartan, s skala, v kulör, m skugga. kust: rutan som saken hör till */
+
+/** Vägarna: nod är där vägen går genom en ruta, lank punkterna mellan två rutor ('a:b'), gren vägskälen */
+
+/** Miljöernas andelar, fyra i varje fält */
+
+
+
+/** Ett värde i en punkt på marken, x och y i meter */
+
+/** Partiets miljöer: en enda ur adressen (tvang), en per ruta ur S.miljo (rutor, -1 vanligt land, -2 okänt) eller områden ur fröet */
+
+/** Fälten som skuggaren läser. A: skog, berg, vatten, kulle. Z höjden och BA andelen berg i dubbel täthet, V vägarna i dubbel täthet */
+
+/** Hela marken. strand, nykust och forratext sköts av ny() */
+
+
+
+
+/** Vad spelaren har sett, se vy.sikt överst i filen. sett: rutor som är sedda, visad: de som dimman har lättat från, rader: det av fälten som grafikkortet inte har fått än */
+
+
+
+
+/** En punkt på en rutas kant. Den sista säger om den syns eller göms av ett berg */
+
+/** Kartan på en duk, det som ny() svarar. X och Y är kartans enhet, x och y meter på marken, px och py skärmens px */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/** Det som filen använder av window, eller av self när den körs i tråden */
+
+
+
+
+/** Ett stycke av marken, i meter och i fältens punkter */
+
+/** Det som marken behöver av partiet. utan: miljöer vars bilder saknas */
+
+
+
+/** Frågan till tråden som räknar ut ny mark, och svaret */
 
 
 ;
-((root     ) => {
-const FIL = typeof document === 'undefined' ? '' : ((document.currentScript || {})       ).src || 'kartvy.js';
+((root         ) => {
+const FIL = typeof document === 'undefined' ? '' : ((document.currentScript || {})                              ).src || 'kartvy.js';
 const S3 = Math.sqrt(3), R = .95, Q = 96, K = Math.SQRT1_2, DX = R * S3, DY = R * 1.5, B = 512, NIV = [.5, 1, 2], G = 16, KANT = 2.4;
-const slump = (n     ) => { let a = (n | 0) + 0x6D2B79F5 | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
-const hash = (a     , b     , c     ) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 2147483647) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-const kl = (v     , a = 0, b = 1) => v < a ? a : v > b ? b : v, steg = (a     , b     , v     ) => { v = kl((v - a) / (b - a)); return v * v * (3 - 2 * v); };
-const duk = (w        , h     ) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const varv = (f     ) => Array.isArray(f) ? f : f ? [f] : [];
+const slump = (n        ) => { let a = (n | 0) + 0x6D2B79F5 | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+const hash = (a        , b        , c        ) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 2147483647) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const kl = (v        , a = 0, b = 1) => v < a ? a : v > b ? b : v, steg = (a        , b        , v        ) => { v = kl((v - a) / (b - a)); return v * v * (3 - 2 * v); };
+const duk = (w        , h        ) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const varv =    (f                     )      => Array.isArray(f) ? f : f ? [f] : [];
 
 // ---- brus: 256×256 tabell, samma i js och i skuggaren
 const BR = new Float32Array(65536); { const r = slump(4711); for (let i = 0; i < 65536; i++) BR[i] = r(); }
@@ -48,23 +145,23 @@ const brus = (x        , y        ) => { const a = Math.floor(x), b = Math.floor
 const fbm = (x        , y        ) => brus(x, y) * .53 + brus(x * 2.03 + 17, y * 2.03 + 5) * .3 + brus(x * 4.1 + 41, y * 4.1 + 29) * .17;
 
 // ---- byggdelar
-let D      = null;
-const bild = (u     ) => new Promise     ((ok, fel) => { const b = new Image(); b.onload = () => ok(b); b.onerror = () => fel(new Error('Saknar ' + u)); b.src = u; });
+let D                   = null;
+const bild = (u        ) => new Promise                  ((ok, fel) => { const b = new Image(); b.onload = () => ok(b); b.onerror = () => fel(new Error('Saknar ' + u)); b.src = u; });
 async function ladda(bas = 'delar/', steg_                          = () => {}) {
   delete root.KARTDELAR;
-  await new Promise     ((ok     ) => { const s = document.createElement('script'); s.src = `${bas}data.js`; s.onload = s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
-  const d = root.KARTDELAR || {}; lista = {d, bas}; if (forhand) miljoforhand(...(forhand         ));
-  const cache      = {}, hamta = (f     ) => cache[f] = cache[f] || bild(`${bas}${f}`).catch(e => (console.warn(e.message), null));
-  let n = 0, klart = 0; const kvar = (p     ) => { n++; return p.then((v     ) => (steg_(++klart / n), v)); };
-  const ut      = {q:d.q || Q, mark:{}, delar:{}, hus:{}, prov:[]};
+  await new Promise      (ok => { const s = document.createElement('script'); s.src = `${bas}data.js`; s.onload = s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  const d           = root.KARTDELAR || {}; lista = {d, bas}; if (forhand) miljoforhand(...forhand);
+  const cache                                                      = {}, hamta = (f        ) => cache[f] = cache[f] || bild(`${bas}${f}`).catch(e => (console.warn(e.message), null));
+  let n = 0, klart = 0; const kvar =    (p            ) => { n++; return p.then(v => (steg_(++klart / n), v)); };
+  const ut            = {q:d.q || Q, mark:{}, delar:{}, hus:{}                    , prov:[]};
   await Promise.all([
-    ...Object.entries(d.mark || {}).filter(([k]) => !MARKER.includes(k)).map(async ([k, v]) => { ut.mark[k] = (await Promise.all(varv(v).map(async m => ({...m, b_:await kvar(hamta(m.fil))})))).filter(m => m.b_); }),
-    ...Object.entries(d.delar || {}).filter(([k]) => k !== 'berg' && k !== 'miljo').map(async ([k, v]) => { ut.delar[k] = (await Promise.all(varv(v).map(async m => ({x:0, y:0, ...m, b_:await kvar(hamta(m.fil))})))).filter(m => m.b_); }),
-    ...['borg', 'stad', 'stadb', 'ruin'].map(async k => { if (k === 'stadb') { ut.hus[k] = await Promise.all(varv((d.hus || {})[k]).map(async m => { const b = await kvar(hamta(m.fil)); return b && {flaggor:[], ...m, b_:b}; })); return; } ut.hus[k] = await Promise.all((varv((d.hus || {})[k]).length ? varv(d.hus[k]) : [0, 1, 2, 3].slice(k === 'ruin' ? 2 : 0)).map(async (m, i) => { const b = m.fil && await kvar(hamta(m.fil)); if (!b) ut.prov.push(k + i); return b ? {flaggor:[], ...m, b_:b} : provHus(k, i); })); })]);
+    ...Object.entries(d.mark || {}).filter(([k]) => !MARKER.includes(k)).map(async ([k, v]) => { ut.mark[k] = (await Promise.all(varv(v).map(async m => ({...m, b_:await kvar(hamta(m.fil))})))).filter(m => m.b_)              ; }),
+    ...Object.entries(d.delar || {}).filter(([k]) => k !== 'berg' && k !== 'miljo').map(async ([k, v]) => { ut.delar[k] = (await Promise.all(varv(v).map(async m => ({x:0, y:0, ...m, b_:await kvar(hamta(m.fil))})))).filter(m => m.b_)             ; }),
+    ...(['borg', 'stad', 'stadb', 'ruin']         ).map(async k => { if (k === 'stadb') { ut.hus[k] = await Promise.all(varv((d.hus || {})[k]).map(async m => { const b = await kvar(hamta(m.fil)); return b && {flaggor:[], ...m, b_:b}; })); return; } ut.hus[k] = await Promise.all((varv((d.hus || {})[k]).length ? varv(d.hus [k]) : [0, 1, 2, 3].slice(k === 'ruin' ? 2 : 0)).map(async (m                 , i        ) => { const b = (m          ).fil && await kvar(hamta((m          ).fil)); if (!b) ut.prov.push(k + i); return b ? {flaggor:[], ...(m          ), b_:b} : provHus(k, i); })); })]);
   // samma höstton på alla delar: dämpat orange i löven, varmt grå stenar
-  const tona = (l     , f     ) => (l || []).forEach((d     ) => { const c = duk(d.w, d.h), g = c.getContext('2d', {willReadFrequently:true}); g .drawImage(d.b_, d.x, d.y, d.w, d.h, 0, 0, d.w, d.h); const a = g .getImageData(0, 0, d.w, d.h); f(a.data); g .putImageData(a, 0, 0); const b = duk(d.w, d.h); b.getContext('2d') .drawImage(c, 0, 0); d.b_ = b; d.x = d.y = 0; });
-  tona(ut.delar.tuva, (p     ) => { for (let i = 0; i < p.length; i += 4) { const m = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 88; for (let k = 0; k < 3; k++) p[i + k] = p[i + k] * .25 + [112, 98, 46][k] * (.25 + .75 * m) * .75; } });
-  tona(ut.delar.sten, (p     ) => { const s = [0, 0, 0]; let n = 1; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 200) { n++; for (let k = 0; k < 3; k++) s[k] += p[i + k]; } const q = [104, 90, 72].map((t, k) => t / Math.max(20, s[k] / n)); for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) p[i + k] *= q[k]; });
+  const tona = (l                       , f                                ) => (l || []).forEach(d => { const c = duk(d.w, d.h), g = c.getContext('2d', {willReadFrequently:true}); g .drawImage(d.b_, d.x, d.y, d.w, d.h, 0, 0, d.w, d.h); const a = g .getImageData(0, 0, d.w, d.h); f(a.data); g .putImageData(a, 0, 0); const b = duk(d.w, d.h); b.getContext('2d') .drawImage(c, 0, 0); d.b_ = b; d.x = d.y = 0; });
+  tona(ut.delar.tuva, p => { for (let i = 0; i < p.length; i += 4) { const m = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 88; for (let k = 0; k < 3; k++) p[i + k] = p[i + k] * .25 + [112, 98, 46][k] * (.25 + .75 * m) * .75; } });
+  tona(ut.delar.sten, p => { const s = [0, 0, 0]; let n = 1; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 200) { n++; for (let k = 0; k < 3; k++) s[k] += p[i + k]; } const q = [104, 90, 72].map((t, k) => t / Math.max(20, s[k] / n)); for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) p[i + k] *= q[k]; });
   for (const k of ['gras', 'skogsmark', 'sten', 'vatten', 'strand']) if (!(ut.mark[k] || []).length) { ut.mark[k] = [provMark(k)]; ut.prov.push(k); }
   if (!(ut.delar.skog || []).length) { ut.delar.skog = [0,1,2,3,4,5,6,7].map(provTrad); ut.prov.push('skog'); }
   for (const k of ['sten', 'tuva', 'berg', 'miljo']) ut.delar[k] = ut.delar[k] || [];
@@ -73,31 +170,31 @@ async function ladda(bas = 'delar/', steg_                          = () => {}) 
 }
 // samma del i lite olika kulör (t = 0..2) och i skugga (n = 0..3), görs när den behövs. I skugga bleknar delens egen slagskugga, annars blir den dubbel.
 const KULOR = [[1, 1, 1], [1.1, 1.06, .94], [.87, .91, .93]];
-function variant(d     , t     , n     ) {
+function variant(d         , t        , n        ) {
   if (!t && !n) return d.b_; const v = d.v = d.v || {}, k = t * 4 + n; if (v[k]) return v[k];
   const c = duk(d.w, d.h), g = c.getContext('2d', {willReadFrequently:true}); g .drawImage(d.b_, d.x, d.y, d.w, d.h, 0, 0, d.w, d.h); const a = g .getImageData(0, 0, d.w, d.h), p = a.data, u = n / 3, f = KULOR[t].map((q, i) => q * (1 - u * [.46, .41, .3][i]));
   for (let i = 0; i < p.length; i += 4) { for (let j = 0; j < 3; j++) p[i + j] = Math.min(255, p[i + j] * f[j]); if (u) p[i + 3] *= 1 - .75 * u * (1 - steg(190, 245, p[i + 3])); }
   g .putImageData(a, 0, 0); const o = v[k] = duk(d.w, d.h); o.getContext('2d') .drawImage(c, 0, 0); return o;
 }
 // enkla platshållare tills de målade delarna finns
-function provMark(k     ) {
+function provMark(k        ) {
   const F = {gras:['#6b6a2c','#8a7a30','#55602a','#77702c'], skogsmark:['#2f3a20','#3b4224','#28301c','#46431f'], sten:['#6f5a48','#84705a','#57473b','#7a6652'], vatten:['#2c6476','#38788a','#24566a','#447f8c'], strand:['#8f7440','#a5874b','#7a6238','#96793f']}[k          ], c = duk(512, 512), g = c.getContext('2d'), r = slump(k.length * 77 + k.charCodeAt(0));
   g .fillStyle = F[0]; g .fillRect(0, 0, 512, 512); g .lineCap = 'round';
   for (let n = 0; n < 2600; n++) { const x = r() * 512, y = r() * 512, l = 10 + r() * 34, a = (r() - .5) * 1.2, w = 3 + r() * 9; g .globalAlpha = .1 + r() * .25; g .strokeStyle = F[r() * 4 | 0]; g .lineWidth = w; for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) { if (x + dx < -50 || x + dx > 562 || y + dy < -50 || y + dy > 562) continue; g .beginPath(); g .moveTo(x + dx, y + dy); g .lineTo(x + dx + Math.cos(a) * l, y + dy + Math.sin(a) * l); g .stroke(); } }
   return {b_:c, w:512, h:512, m:[512 / Q, 512 / Q / K]};
 }
-function provTrad(n     ) {
-  const gran = n < 4, c = duk(110, 110), g = c.getContext('2d'), r = slump(n + 9), ax = 40, ay = 92, prick = (x        , y        , s     , f     ) => { g .fillStyle = f; g .beginPath(); g .ellipse(x, y, s, s * .8, r() * 3, 0, 7); g .fill(); };
+function provTrad(n        ) {
+  const gran = n < 4, c = duk(110, 110), g = c.getContext('2d'), r = slump(n + 9), ax = 40, ay = 92, prick = (x        , y        , s        , f        ) => { g .fillStyle = f; g .beginPath(); g .ellipse(x, y, s, s * .8, r() * 3, 0, 7); g .fill(); };
   g .globalAlpha = .38; g .fillStyle = '#0c1008'; g .beginPath(); g .ellipse(ax + 24, ay - 5, 32, 8, -.2, 0, 7); g .fill(); g .globalAlpha = 1;
   if (gran) for (let k = 0; k < 90; k++) { const t = k / 90, y = ay - 4 - t * 62, w = (1 - t) * 17 + 1, x = (r() * 2 - 1) * w; prick(ax + x, y, 3.5 - t * 1.5, x < -w * .2 ? '#4f6b3a' : x < w * .4 ? '#34502f' : '#1e3324'); }
   else { const F = n & 1 ? ['#c98a2a','#9a6420','#5d3f1a'] : ['#8c8a34','#5d6a2a','#37451f']; for (let k = 0; k < 90; k++) { const a = r() * 6.3, d = Math.sqrt(r()) * 19, x = Math.cos(a) * d, y = Math.sin(a) * d * .85; prick(ax + x, ay - 24 + y, 4.5, F[x + y * 1.2 < -7 ? 0 : x + y < 9 ? 1 : 2]); } }
   return {b_:c, x:0, y:0, w:110, h:110, ax, ay, b:.45, typ:gran ? 'gran' : 'lov'};
 }
 
-function provHus(k     , n     ) {
-  const F = [['#8d8172','#b5463a'], ['#6f7480','#b06a3c'], ['#4d4a55','#5f9a6a'], ['#7a6a4c','#4f6b3a']][n] || ['#9a917f','#777'], borg = k === 'borg', w = 420, h = borg ? 400 : 250, ax = 170, ay = h - 90, c = duk(w, h), g = c.getContext('2d'), fl        = [];
+function provHus(k        , n        ) {
+  const F = [['#8d8172','#b5463a'], ['#6f7480','#b06a3c'], ['#4d4a55','#5f9a6a'], ['#7a6a4c','#4f6b3a']][n] || ['#9a917f','#777'], borg = k === 'borg', w = 420, h = borg ? 400 : 250, ax = 170, ay = h - 90, c = duk(w, h), g = c.getContext('2d'), fl             = [];
   g .globalAlpha = .4; g .fillStyle = '#0c1008'; g .beginPath(); g .ellipse(ax + 90, ay, 150, 40, -.1, 0, 7); g .fill(); g .globalAlpha = 1; g .strokeStyle = '#1a120b'; g .lineWidth = 3; g .lineJoin = 'round';
-  const torn = (x        , y        , b        , l        , tak      ) => { g .fillStyle = F[0]; g .fillRect(x - b / 2, y - l, b, l); g .fillStyle = 'rgba(0,0,0,.35)'; g .fillRect(x, y - l, b / 2, l); g .strokeRect(x - b / 2, y - l, b, l); if (tak) { g .fillStyle = F[1]; g .beginPath(); g .moveTo(x - b * .65, y - l); g .lineTo(x, y - l - b); g .lineTo(x + b * .65, y - l); g .closePath(); g .fill(); g .stroke(); } };
+  const torn = (x        , y        , b        , l        , tak                   ) => { g .fillStyle = F[0]; g .fillRect(x - b / 2, y - l, b, l); g .fillStyle = 'rgba(0,0,0,.35)'; g .fillRect(x, y - l, b / 2, l); g .strokeRect(x - b / 2, y - l, b, l); if (tak) { g .fillStyle = F[1]; g .beginPath(); g .moveTo(x - b * .65, y - l); g .lineTo(x, y - l - b); g .lineTo(x + b * .65, y - l); g .closePath(); g .fill(); g .stroke(); } };
   if (borg) { for (const [x, y, b, l] of [[0, -40, 60, 190], [-90, -10, 44, 110], [90, -10, 44, 110], [0, 30, 190, 55], [-105, 50, 44, 85], [105, 50, 44, 85]]) torn(ax + x, ay + y, b, l, b < 100); g .lineWidth = 2; g .beginPath(); g .moveTo(ax, ay - 290); g .lineTo(ax, ay - 325); g .stroke(); fl.push({x:ax, y:ay - 325, s:44}); }
   else if (k === 'stad') { for (const [x, y] of [[-55, -30], [10, -45], [60, -15], [-70, 15], [0, 20], [55, 35]]) torn(ax + x, ay + y, 48, 32, 1); g .lineWidth = 2; g .beginPath(); g .moveTo(ax + 10, ay - 125); g .lineTo(ax + 10, ay - 155); g .stroke(); fl.push({x:ax + 10, y:ay - 155, s:36}); }
   else for (const [x, y, l] of [[-50, -10, 70], [-15, -20, 50], [30, 0, 80], [60, 20, 26]]) torn(ax + x, ay + y, 16, l);
@@ -332,60 +429,63 @@ void main(){vec4 c0=T(v);vec3 c=c0.rgb;
   c=mix(c,bc,bt*c0.a);}
  ut=vec4(c,1);}`;
 
-let gl      = null, glc      = null, pr      = null, pr2      = null, U      = {}, U2      = {}, fb      = null, fbt      = null, fbs = 0, ytor      = null, marker      = null;
+// gl till fbt är null tills startaGL har svarat sant. Allt som ritar går genom den först
+
+let gl                         = null , glc                    = null , pr               = null , pr2               = null , U            = {}, U2            = {}, fb                   = null , fbt               = null , fbs = 0, ytor                        = null, marker                      = null;
 const MARG = 26;
-function program(fs        ) {
+function program(fs        )                            {
   const p = gl.createProgram();
-  for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); }
-  gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-  const u      = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return [p, u];
+  for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]                      ) { const o = gl.createShader(t) ; gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o) ); gl.attachShader(p, o); }
+  gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) );
+  const u            = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i) .name; u[n] = gl.getUniformLocation(p, n); } return [p, u];
 }
 function startaGL() {
   if (gl && !gl.isContextLost()) return true;
-  glc = duk(B, B); gl = glc.getContext('webgl2', {alpha:false, antialias:false, depth:false, preserveDrawingBuffer:false}); if (!gl) return false;
+  glc = duk(B, B); gl = glc.getContext('webgl2', {alpha:false, antialias:false, depth:false, preserveDrawingBuffer:false}) ; if (!gl) return false;
   [pr, U] = program(FS); [pr2, U2] = program(FS2); fb = gl.createFramebuffer(); fbt = gl.createTexture(); fbs = 0; gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   ytor = marker = null; return true;
 }
-function yta(enhet        , namn     ) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U[namn], enhet); return t; }
+function yta(enhet        , namn        ) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + enhet); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U[namn], enhet); return t; }
 const par = (w        , mi        , ma        ) => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mi); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, ma); };
 // de målade ytornas medelfärg läggs på samma ton som förlagan (koncept/jmf/C-webb-karta.webp)
-const TON                            = {nG:[107, 92, 36], nF:[62, 62, 30], nS:[112, 92, 70], nV:[47, 89, 102], nK:[140, 113, 64], sand:[122, 95, 62], dy:[74, 71, 46], mossa:[46, 57, 29], sno:[122, 131, 146], aska:[92, 86, 94], lera:[104, 88, 64], gatsten:[118, 121, 108], snack:[150, 138, 110], grusmark:[118, 121, 126], strandang:[80, 100, 66], ljungmark:[100, 74, 88], sotmark:[57, 57, 51], hallmark:[52, 59, 66]};
-const snitt = (b     ) => { const c = duk(16, 16), g = c.getContext('2d', {willReadFrequently:true}); g .imageSmoothingQuality = 'high'; g .drawImage(b, 0, 0, 16, 16); const d = g .getImageData(0, 0, 16, 16).data, s = [0, 0, 0]; for (let i = 0; i < 1024; i++) if ((i & 3) < 3) s[i & 3] += d[i] / 256; return s; };
+const TON                                 = {nG:[107, 92, 36], nF:[62, 62, 30], nS:[112, 92, 70], nV:[47, 89, 102], nK:[140, 113, 64], sand:[122, 95, 62], dy:[74, 71, 46], mossa:[46, 57, 29], sno:[122, 131, 146], aska:[92, 86, 94], lera:[104, 88, 64], gatsten:[118, 121, 108], snack:[150, 138, 110], grusmark:[118, 121, 126], strandang:[80, 100, 66], ljungmark:[100, 74, 88], sotmark:[57, 57, 51], hallmark:[52, 59, 66]};
+const snitt = (b      ) => { const c = duk(16, 16), g = c.getContext('2d', {willReadFrequently:true}); g .imageSmoothingQuality = 'high'; g .drawImage(b, 0, 0, 16, 16); const d = g .getImageData(0, 0, 16, 16).data, s = [0, 0, 0]; for (let i = 0; i < 1024; i++) if ((i & 3) < 3) s[i & 3] += d[i] / 256; return s; };
 // miljöernas marker: ett lager var för dem som partiet har
 function laddaMarker() {
-  if (marker) return; const M = D.mark; marker = gl.createTexture();
+  if (marker) return; const M = D .mark; marker = gl.createTexture();
   { const L = aktiva.filter(k => hamtad[k] === 1 && M[MARKER[k]]), d0 = L.length ? M[MARKER[L[0]]][0] : {b_:duk(1, 1), m:[1, 1], w:1, h:1}, w = d0.w, h = d0.h, t = marker, A2 = gl.TEXTURE_2D_ARRAY, lager = new Float32Array(NM), n = new Float32Array(NM * 3); gl.activeTexture(gl.TEXTURE12); gl.bindTexture(A2, t); gl.uniform1i(U.tMi, 12);
-    gl.texStorage3D(A2, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h, Math.max(1, L.length)); L.forEach((k, i) => { const d = M[MARKER[k]][0], f = snitt(d.b_), z = TON[MARKER[k]]; let b = d.b_; if (b.width !== w || b.height !== h) { b = duk(w, h); b.getContext('2d').drawImage(d.b_, 0, 0, w, h); } gl.texSubImage3D(A2, 0, 0, 0, i, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); lager[k] = i; z.forEach((v     , j        ) => n[k * 3 + j] = v / Math.max(f[j], 1)); });
+    gl.texStorage3D(A2, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h, Math.max(1, L.length)); L.forEach((k, i) => { const d = M[MARKER[k]][0], f = snitt(d.b_), z = TON[MARKER[k]]; let b = d.b_; if (b.width !== w || b.height !== h) { b = duk(w, h); b.getContext('2d') .drawImage(d.b_, 0, 0, w, h); } gl.texSubImage3D(A2, 0, 0, 0, i, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); lager[k] = i; z.forEach((v, j) => n[k * 3 + j] = v / Math.max(f[j], 1)); });
     gl.generateMipmap(A2); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(A2, a, b); gl.uniform2f(U.mM, d0.m[0], d0.m[1]); gl.uniform1fv(U['lM[0]'], lager); gl.uniform3fv(U['nM[0]'], n); }
 }
 function laddaYtor() {
   laddaMarker();
-  if (ytor) return; const M = D.mark; ytor = [];
-  [['tG', 'mG', M.gras[0]], ['tG2', 'mG2', M.gras[1] || M.gras[0]], ['tF', 'mF', M.skogsmark[0]], ['tS', 'mS', M.sten[0]], ['tV', 'mV', M.vatten[0]], ['tK', 'mK', M.strand[0]]].forEach(([n, m, d], k) => {
-    ytor.push(yta(3 + k, n)); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, d.b_); gl.generateMipmap(gl.TEXTURE_2D); par(gl.REPEAT, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); gl.uniform2f(U[m], d.m[0], d.m[1]); const nn = 'n' + n.slice(1), f = snitt(d.b_), z = TON[nn]; if (z) gl.uniform3f(U[nn], ...z.map((v     , i        ) => v / Math.max(f[i], 1))); });
+  if (ytor) return; const M = D .mark; ytor = [];
+  ([['tG', 'mG', M.gras[0]], ['tG2', 'mG2', M.gras[1] || M.gras[0]], ['tF', 'mF', M.skogsmark[0]], ['tS', 'mS', M.sten[0]], ['tV', 'mV', M.vatten[0]], ['tK', 'mK', M.strand[0]]]                                ).forEach(([n, m, d], k) => {
+    ytor .push(yta(3 + k, n)); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, d.b_); gl.generateMipmap(gl.TEXTURE_2D); par(gl.REPEAT, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); gl.uniform2f(U[m], d.m[0], d.m[1]); const nn = 'n' + n.slice(1), f = snitt(d.b_), z = TON[nn]; if (z) gl.uniform3f(U[nn], ...(z.map((v, i) => v / Math.max(f[i], 1))                            )); });
   const b = new Uint8Array(65536); for (let i = 0; i < 65536; i++) b[i] = BR[i] * 255; ytor.push(yta(2, 'tN')); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, b); par(gl.REPEAT, gl.LINEAR, gl.LINEAR);
 }
 
 // mjukar bergens skarpa kammar en aning
-function jamna(Z     , w        , h     , B     ) { const r = new Float32Array(w); for (let v = 0; v < 2; v++) for (let j = 1; j < h - 1; j++) { const o = j * w; for (let i = 1; i < w - 1; i++) r[i] = B[o + i] > 0 ? Z[o + i] * .5 + (Z[o + i - 1] + Z[o + i + 1] + Z[o + i - w] + Z[o + i + w]) * .125 : Z[o + i]; for (let i = 1; i < w - 1; i++) Z[o + i] = r[i]; } }
+function jamna(Z     , w        , h        , B     ) { const r = new Float32Array(w); for (let v = 0; v < 2; v++) for (let j = 1; j < h - 1; j++) { const o = j * w; for (let i = 1; i < w - 1; i++) r[i] = B[o + i] > 0 ? Z[o + i] * .5 + (Z[o + i - 1] + Z[o + i + 1] + Z[o + i - w] + Z[o + i + w]) * .125 : Z[o + i]; for (let i = 1; i < w - 1; i++) Z[o + i] = r[i]; } }
 // ---- miljöerna. Ur fröet (miljo.js) är det två eller tre stora områden. Med färdig data (S.miljo) vägs hexarna runt punkten ihop, och okända hexar räknas inte alls
-const MILJO = ['oken', 'trask', 'tat', 'sno', 'aska', 'slagfalt', 'ruinstad', 'kust', 'bergspass', 'flodvad', 'hed', 'brandby', 'grotta'], TECKEN = 'otsnagrkpfhbu', NM = MILJO.length, ALLA = MILJO.map((_, k) => k), KUST = 7, FLOD = 9, LAGER = ['M', 'M2', 'M3', 'M4'], PLATS                            = {M:11, M2:13, M3:15, M4:14}, DELMILJO                            = {fjalltall:[8], 'ensam-fjall':[8], hall:[8], rose:[8], grus:[8], alskog:[9], 'ensam-al':[9], flodsten:[9], flodvass:[9], starr:[9], hedtall:[10], 'ensam-hedtall':[10], en:[10], ljung:[10], svedskog:[11], 'ensam-sved':[11], kolstubbe:[11], bjalkar:[11], grund:[11], ideskog:[12], 'ensam-ide':[12], skarva:[12], mynning:[12], palm:[0], 'ensam-palm':[0], akacia:[0], 'ensam-akacia':[0], klippa:[0], torr:[0, 3, 5, 8, 10, 11], kolskog:[4], 'ensam-kol':[4], basalt:[4], glesskog:[5], 'ensam-gles':[5], spjut:[5], skold:[5], hjul:[5], vimpel:[5], cypress:[6], 'ensam-cypress':[6], pelare:[6], murhorn:[6], murgrona:[6], vrak:[7], drivved:[7], strandsten:[7], tang:[7], strandrag:[7], vass:[0, 1], vide:[1], 'ensam-vide':[1], dod:[1], 'ensam-dod':[1], stubbe:[1, 2], snogran:[3], 'ensam-snogran':[3], snostor:[3], kal:[3], 'ensam-kal':[3], snobuske:[3], snosten:[3]}, MARKER = ['sand', 'dy', 'mossa', 'sno', 'aska', 'lera', 'gatsten', 'snack', 'grusmark', 'strandang', 'ljungmark', 'sotmark', 'hallmark'];
-const tillrutor = (m     ) => Int8Array.from(m            , (t        ) => t === '?' ? -2 : TECKEN.indexOf(t));
-function regioner(S     , W        , H        ) {
-  const m = S.miljo, tv = root.Miljo && root.Miljo.tvang; if (tv) return {tvang:tv, text:tv}; if (m === 'ingen' || MILJO.includes(m)) return {tvang:m, text:m};
+const MILJO = ['oken', 'trask', 'tat', 'sno', 'aska', 'slagfalt', 'ruinstad', 'kust', 'bergspass', 'flodvad', 'hed', 'brandby', 'grotta'], TECKEN = 'otsnagrkpfhbu', NM = MILJO.length, ALLA = MILJO.map((_, k) => k), KUST = 7, FLOD = 9, LAGER               = ['M', 'M2', 'M3', 'M4'], PLATS                                = {M:11, M2:13, M3:15, M4:14}, DELMILJO                                 = {fjalltall:[8], 'ensam-fjall':[8], hall:[8], rose:[8], grus:[8], alskog:[9], 'ensam-al':[9], flodsten:[9], flodvass:[9], starr:[9], hedtall:[10], 'ensam-hedtall':[10], en:[10], ljung:[10], svedskog:[11], 'ensam-sved':[11], kolstubbe:[11], bjalkar:[11], grund:[11], ideskog:[12], 'ensam-ide':[12], skarva:[12], mynning:[12], palm:[0], 'ensam-palm':[0], akacia:[0], 'ensam-akacia':[0], klippa:[0], torr:[0, 3, 5, 8, 10, 11], kolskog:[4], 'ensam-kol':[4], basalt:[4], glesskog:[5], 'ensam-gles':[5], spjut:[5], skold:[5], hjul:[5], vimpel:[5], cypress:[6], 'ensam-cypress':[6], pelare:[6], murhorn:[6], murgrona:[6], vrak:[7], drivved:[7], strandsten:[7], tang:[7], strandrag:[7], vass:[0, 1], vide:[1], 'ensam-vide':[1], dod:[1], 'ensam-dod':[1], stubbe:[1, 2], snogran:[3], 'ensam-snogran':[3], snostor:[3], kal:[3], 'ensam-kal':[3], snobuske:[3], snosten:[3]}, MARKER = ['sand', 'dy', 'mossa', 'sno', 'aska', 'lera', 'gatsten', 'snack', 'grusmark', 'strandang', 'ljungmark', 'sotmark', 'hallmark'];
+const tillrutor = (m        ) => Int8Array.from(m, (t        ) => t === '?' ? -2 : TECKEN.indexOf(t));
+function regioner(S            , W        , H        )            {
+  const m = S.miljo, tv = root.Miljo && root.Miljo.tvang; if (tv) return {tvang:tv, text:tv}; if (m === 'ingen' || MILJO.includes(m )) return {tvang:m , text:m };
   if (typeof m === 'string' && m.length === W * H) return {rutor:tillrutor(m), text:m, W, H};
   return root.Miljo ? Object.assign(root.Miljo.regioner(S.seed, W, H), {text:root.Miljo.for(S, W, H)}) : {tvang:'ingen', text:''};
 }
 // andelen av varje miljö i en punkt (ut[o..o+NM-1])
-function miljovid(RG     , sd        , x        , y        , ut     , o     ) {
-  if (!RG.rutor) return root.Miljo.vid(RG, x, y, ut, o);
+// any: miljo.ts säger att ut är number[], men den fungerar lika bra med ett Float32Array
+function miljovid(RG           , sd        , x        , y        , ut     , o        ) {
+  if (!RG.rutor) return root.Miljo .vid(RG           , x, y, ut       , o);
   const X = x + (fbm(x * 1.1, y * 1.1 + 31) - .5) * 1.4, Y = y + (fbm(x * 1.1 + 31, y * 1.1 + 60) - .5) * 1.4, r0 = Math.floor(Y / DY); let s = 1e-6;
   for (let r = r0 - 1; r <= r0 + 2; r++) { const f = .5 * (r & 1), c0 = Math.round(X / DX - f), dy = Y - r * DY; for (let c = c0 - 1; c <= c0 + 1; c++) { const dx = X - DX * (c + f); let k = 1 - (dx * dx + dy * dy) / 3.6; if (k <= 0) continue; const m = RG.rutor[kl(r, 0, RG.H - 1) * RG.W + kl(c, 0, RG.W - 1)]; if (m === -2) continue; k = k * k * k; s += k; if (m >= 0) ut[o + m] += k; } }
   for (let k = 0; k < NM; k++) ut[o + k] /= s;
 }
-function miljofalt(RG     , sd        , x0        , y0        , w        , h     ) {
-  const ut = Object.fromEntries(LAGER.map(l => [l, new Uint8Array(w * h * 4)])), L = LAGER.map(l => ut[l]); if (RG.tvang === 'ingen') return ut; const m = MILJO.indexOf(RG.tvang); if (m >= 0) { const A = L[m >> 2]; for (let o = m & 3; o < A.length; o += 4) A[o] = 255; return ut; }
+function miljofalt(RG           , sd        , x0        , y0        , w        , h        ) {
+  const ut = Object.fromEntries(LAGER.map(l => [l, new Uint8Array(w * h * 4)]))                                , L = LAGER.map(l => ut[l]); if (RG.tvang === 'ingen') return ut; const m = MILJO.indexOf(RG.tvang ); if (m >= 0) { const A = L[m >> 2]; for (let o = m & 3; o < A.length; o += 4) A[o] = 255; return ut; }
   const kk = RG.rutor ? ALLA.filter(k => RG.text.includes(TECKEN[k])) : [0, 1, 2, 3]; if (!kk.length) return ut;
   // punkterna ligger på samma ställen även när bara ett stycke av kartan räknas
   const st = 4, fi = Math.round((x0 + KANT) * G) % st, fj = Math.round((y0 + KANT) * G) % st, w4 = Math.ceil(w / st) + 3, h4 = Math.ceil(h / st) + 3, F = new Float32Array(w4 * h4 * NM); for (let j = 0, o = 0; j < h4; j++) for (let i = 0; i < w4; i++, o += NM) miljovid(RG, sd, x0 + (i * st - fi) / G, y0 + (j * st - fj) / G, F, o);
@@ -393,46 +493,47 @@ function miljofalt(RG     , sd        , x0        , y0        , w        , h    
   return ut;
 }
 // hämtar bilderna till miljöerna i partiets text, en gång var. Bakom ? kan det finnas fler, men vilka vet ingen förrän de syns: då hämtar nymark dem. Saknas en marks bild visas den miljön som vanligt land
-const hamtad = ALLA.map(() => 0); let aktiva        = []; // aktiva: miljöerna i partiet som visas, de andra tar ingen plats i grafikminnet
+const hamtad = ALLA.map(() => 0); let aktiva           = []; // aktiva: miljöerna i partiet som visas, de andra tar ingen plats i grafikminnet
 // visar kartan den här miljön? Saknas bilden till marken målas vanligt land, och då ska inte heller slagfältet visa miljön
-const visar = (n     ) => hamtad[MILJO.indexOf(n)] !== 2;
+const visar = (n        ) => hamtad[MILJO.indexOf(n)] !== 2;
 // en bild som aldrig kommer får inte stoppa kartan: efter 20 sekunder räknas den som saknad
-const bildtid = (u     ) => { let t     ; return Promise.race([bild(u), new Promise((_, fel) => { t = setTimeout(() => fel(new Error('Bilden dröjer: ' + u)), 20000); })]).finally(() => clearTimeout(t)); };
-const finns = (S     , W        , H        ) => { const t = regioner(S, W, H), s = t.tvang ? '' : t.text; return ALLA.filter(k => t.tvang ? t.tvang === MILJO[k] : s.includes(TECKEN[k])); }, behovs = (S     , W        , H        ) => finns(S, W, H).filter(k => hamtad[k] !== 1);
+const bildtid = (u        ) => { let t                    ; return Promise.race([bild(u), new Promise       ((_, fel) => { t = setTimeout(() => fel(new Error('Bilden dröjer: ' + u)), 20000); })]).finally(() => clearTimeout(t)); };
+const finns = (S            , W        , H        ) => { const t = regioner(S, W, H), s = t.tvang ? '' : t.text; return ALLA.filter(k => t.tvang ? t.tvang === MILJO[k] : s.includes(TECKEN[k])); }, behovs = (S            , W        , H        ) => finns(S, W, H).filter(k => hamtad[k] !== 1);
 // börjar hämta samma bilder direkt när partiet är känt, medan resten av kartans bilder kommer, så att kartan inte får vänta två gånger
 // ladda() talar om vilka filer som finns (lista). Har den inte kommit så långt väntar partiet i forhand
-const paVag = new Map(); let forhand      = null, lista      = null;
-function miljoforhand(S     , W = root.Engine.W, H = root.Engine.H) {
-  forhand = lista ? null : [S, W, H]; if (forhand || !lista.d.delar || !lista.d.delar.miljo) return; const {d, bas} = lista, n = behovs(S, W, H);
-  for (const f of [...n.map(k => d.mark[MARKER[k]]), ...d.delar.miljo.filter((q     ) => (DELMILJO[q.typ] || [2]).some((k     ) => n.includes(k)))]) if (f && !paVag.has(bas + f.fil)) { const p = bildtid(bas + f.fil); p.catch(() => paVag.delete(bas + f.fil)); paVag.set(bas + f.fil, p); }
+const paVag = new Map                                   (); let forhand                                               = null, lista                                      = null;
+function miljoforhand(S            , W = root.Engine.W, H = root.Engine.H) {
+  forhand = lista ? null : [S, W, H]; if (forhand || !lista .d.delar || !lista .d.delar.miljo) return; const {d, bas} = lista , n = behovs(S, W, H);
+  for (const f of [...n.map(k => d.mark [MARKER[k]]), ...d.delar .miljo.filter(q => (DELMILJO[q.typ] || [2]).some(k => n.includes(k)))]) if (f && !paVag.has(bas + f.fil)) { const p = bildtid(bas + f.fil); p.catch(() => paVag.delete(bas + f.fil)); paVag.set(bas + f.fil, p); }
 }
-const miljobild = (u     ) => paVag.get(u) || bildtid(u);
-async function miljobilder(S     , W = root.Engine.W, H = root.Engine.H) {
+const miljobild = (u        ) => paVag.get(u) || bildtid(u);
+async function miljobilder(S            , W = root.Engine.W, H = root.Engine.H) {
   if (!D || !D.miljodata) return; const slapp = () => { if (marker && gl) { gl.deleteTexture(marker); marker = null; } }; { const a = finns(S, W, H); if (a.join() !== aktiva.join()) { aktiva = a; slapp(); } } const n = behovs(S, W, H); if (!n.length) return;
-  const {bas, mark, delar} = D.miljodata, d = D, F = new Set(d.delar.miljo.map((q     ) => q.fil)), L = delar.filter((q     ) => !F.has(q.fil) && (DELMILJO[q.typ] || [2]).some((k     ) => n.includes(k))), forst      = {};
-  const [ut] = await Promise.all([Promise.all(L.map(async (m     ) => ({x:0, y:0, ...m, b_:await miljobild(bas + m.fil).catch((e     ) => (console.warn(e.message), null))}))), ...n.map(async k => { const m = mark[MARKER[k]]; forst[k] = m && {...m, b_:await miljobild(bas + m.fil).catch((e     ) => (console.warn(e.message), null))}; })]);
-  for (const k of n) { hamtad[k] = forst[k] && forst[k].b_ ? 1 : 2; if (hamtad[k] === 1) d.mark[MARKER[k]] = [forst[k]]; }
-  const nu = new Set(d.delar.miljo.map((q     ) => q.fil)); d.delar.miljo = [...d.delar.miljo, ...ut.filter(q => q.b_ && !nu.has(q.fil))].sort((a, b) => a.fil < b.fil ? -1 : 1);
+  const {bas, mark, delar} = D.miljodata, d = D, F = new Set(d.delar.miljo.map(q => q.fil)), L = delar.filter(q => !F.has(q.fil) && (DELMILJO[q.typ] || [2]).some(k => n.includes(k))), forst                                                     = {};
+  const [ut] = await Promise.all([Promise.all(L.map(async m => ({x:0, y:0, ...m, b_:await miljobild(bas + m.fil).catch(e => (console.warn(e.message), null))}))), ...n.map(async k => { const m = mark[MARKER[k]]; forst[k] = m && {...m, b_:await miljobild(bas + m.fil).catch(e => (console.warn(e.message), null))}; })]);
+  for (const k of n) { hamtad[k] = forst[k] && forst[k].b_ ? 1 : 2; if (hamtad[k] === 1) d.mark[MARKER[k]] = [forst[k]            ]; }
+  const nu = new Set(d.delar.miljo.map(q => q.fil)); d.delar.miljo = [...d.delar.miljo, ...ut.filter(q => q.b_ && !nu.has(q.fil))             ].sort((a, b) => a.fil  < b.fil  ? -1 : 1);
   slapp();
 }
 
 // ---- terrängen: andel skog, berg, vatten, kulle och höjden i ett rutnät, G punkter per meter
-function terrang(S     , W        , H        , NB     , nat     , hus     , glant     , fon      )      {
+function terrang(S           , W        , H        , NB          , nat         , hus           , glant               , fon              )           {
   const {x0, y0, w, h} = fon || {x0:-KANT, y0:-KANT, w:Math.ceil((DX * (W - .5) + 2 * KANT) * G), h:Math.ceil((DY * (H - 1) + 2 * KANT) * G)}, A = new Uint8Array(w * h * 4), Z0 = new Float32Array(w * h), sd = S.seed | 0, ox = hash(sd, 1, 2) * 200, oy = hash(sd, 3, 4) * 200;
-  const typ = (c     , r     ) => S.map[kl(r, 0, H - 1) * W + kl(c, 0, W - 1)], KOD                            = {f:0, m:1, w:2, h:3};
+  const typ = (c        , r        ) => S.map[kl(r, 0, H - 1) * W + kl(c, 0, W - 1)], KOD                                            = {f:0, m:1, w:2, h:3};
   // bergens stomme: en topp per hex, kammar mellan grannar och åsar som delar sig nedåt; det ger raviner med ljusa och mörka sidor
-  const till      = {}, seg        = [];
-  const as = (r     , x        , y        , z     , a     , l     , fall        , n     ) => { for (let i = 0; i < n; i++) { a += (r() + r() - 1) * .5; const X = x + l * Math.cos(a), Y = y + l * Math.sin(a), Z_ = z - fall * l * (.6 + r() * .75); seg.push([x, y, z, X, Y, Z_]); if ((n - i > 1 || l > .12) && l > .1) { const b = r() < .5 ? -1 : 1; as(r, X, Y, Z_, a + b * (.7 + r() * .4), l * .62, fall * 1.35, Math.max(1, n - i - 1)); if (r() < .7) as(r, X, Y, Z_, a - b * (.7 + r() * .4), l * .62, fall * 1.35, Math.max(1, n - i - 1)); } x = X; y = Y; z = Z_; if (z < 0) break; } };
-  for (let i = 0; i < W * H; i++) if (S.map[i] === 'm') { const r = i / W | 0, c = i % W, n = NB[i].filter((j        ) => S.map[j] === 'm').length; const j = n ? 1 : .4; till[i] = {x:DX * (c + .5 * (r & 1)) + (hash(i, sd, 5) - .5) * .6 * j, y:DY * r + .1 + (hash(i, sd, 6) - .5) * .5 * j, h:Math.max(1.26, n ? 1.0 + .11 * Math.min(n, 4) + hash(i, sd, 7) * .5 : 1.3 + hash(i, sd, 7) * .25)}; }
+  // as any nedan: for-in ger rutans nummer som text, och uttrycken räknar om den till tal
+  const till                                                       = {}, seg             = [];
+  const as = (r              , x        , y        , z        , a        , l        , fall        , n        ) => { for (let i = 0; i < n; i++) { a += (r() + r() - 1) * .5; const X = x + l * Math.cos(a), Y = y + l * Math.sin(a), Z_ = z - fall * l * (.6 + r() * .75); seg.push([x, y, z, X, Y, Z_]); if ((n - i > 1 || l > .12) && l > .1) { const b = r() < .5 ? -1 : 1; as(r, X, Y, Z_, a + b * (.7 + r() * .4), l * .62, fall * 1.35, Math.max(1, n - i - 1)); if (r() < .7) as(r, X, Y, Z_, a - b * (.7 + r() * .4), l * .62, fall * 1.35, Math.max(1, n - i - 1)); } x = X; y = Y; z = Z_; if (z < 0) break; } };
+  for (let i = 0; i < W * H; i++) if (S.map[i] === 'm') { const r = i / W | 0, c = i % W, n = NB[i].filter(j => S.map[j] === 'm').length; const j = n ? 1 : .4; till[i] = {x:DX * (c + .5 * (r & 1)) + (hash(i, sd, 5) - .5) * .6 * j, y:DY * r + .1 + (hash(i, sd, 6) - .5) * .5 * j, h:Math.max(1.26, n ? 1.0 + .11 * Math.min(n, 4) + hash(i, sd, 7) * .5 : 1.3 + hash(i, sd, 7) * .25)}; }
   // berg söder om ett hus eller en väg hålls lägre, så att de syns
-  for (const i in till) if (NB[i].some((j     ) => j < (i       ) - 1 && S.road[j])) { till[i].h = Math.min(till[i].h, 1.28); till[i].y += .14; }
+  for (const i in till) if (NB[i       ].some(j => j < (i       ) - 1 && S.road[j])) { till[i].h = Math.min(till[i].h, 1.28); till[i].y += .14; }
   for (const q of glant) for (const j of NB[q.i]) if (till[j] && j > q.i + 1) { till[j].h = Math.min(till[j].h, 1.12); till[j].y += .2; }
-  for (const i in till) { const t = till[i], r = slump(hash(i, sd, 55) * 1e9), n = 4 + (r() * 2 | 0), a = r() * 6.3; for (let k = 0; k < n; k++) as(r, t.x, t.y, t.h, a + k * 6.283 / n + (r() - .5) * .5, .27 * Math.sqrt(t.h / 1.2), .86, 4);
-    for (const j of NB[i]) if (j > i && till[j]) { const b = till[j], h = Math.min(t.h, b.h) * (.66 + r() * .2), mx = (t.x + b.x) / 2 + (r() - .5) * .3, my = (t.y + b.y) / 2 + (r() - .5) * .3, v = Math.atan2(b.y - t.y, b.x - t.x); seg.push([t.x, t.y, t.h, mx, my, h], [mx, my, h, b.x, b.y, b.h]); for (const s of [1.5, -1.5]) as(r, mx, my, h, v + s + (r() - .5) * .4, .24, .8, 3); } }
+  for (const i in till) { const t = till[i], r = slump(hash(i       , sd, 55) * 1e9), n = 4 + (r() * 2 | 0), a = r() * 6.3; for (let k = 0; k < n; k++) as(r, t.x, t.y, t.h, a + k * 6.283 / n + (r() - .5) * .5, .27 * Math.sqrt(t.h / 1.2), .86, 4);
+    for (const j of NB[i       ]) if (j > (i       ) && till[j]) { const b = till[j], h = Math.min(t.h, b.h) * (.66 + r() * .2), mx = (t.x + b.x) / 2 + (r() - .5) * .3, my = (t.y + b.y) / 2 + (r() - .5) * .3, v = Math.atan2(b.y - t.y, b.x - t.x); seg.push([t.x, t.y, t.h, mx, my, h], [mx, my, h, b.x, b.y, b.h]); for (const s of [1.5, -1.5]) as(r, mx, my, h, v + s + (r() - .5) * .4, .24, .8, 3); } }
   const V = vagfalt(nat, hus, x0, y0, w * 2, h * 2, G * 2), nyp = V.nyp;
   // en sjö på en eller två hexar får en egen rund form, annars följer stranden hexens sidor
-  const sma = new Set(), sjo        = []; for (let i = 0; i < W * H; i++) if (S.map[i] === 'w') { const n = NB[i].filter((j        ) => S.map[j] === 'w'), m = (k     ) => [DX * (k % W + .5 * ((k / W | 0) & 1)), DY * (k / W | 0)], q = i / W | 0, c = i % W; if (n.length > 1 || q === 0 || q === H - 1 || c === 0 || c === W - 1) continue; sma.add(i); const a = m(i), e = n.length ? m(n[0]) : [a[0] + (hash(i, sd, 71) - .5) * .5, a[1] + (hash(i, sd, 72) - .5) * .3]; sjo.push([...a, e[0] - a[0], e[1] - a[1], (n.length ? .60 : .56) + hash(i, sd, 73) * .1]); }
-  const sma_ = (c     , r     ) => c >= 0 && r >= 0 && c < W && r < H && sma.has(r * W + c);
+  const sma = new Set      (), sjo             = []; for (let i = 0; i < W * H; i++) if (S.map[i] === 'w') { const n = NB[i].filter(j => S.map[j] === 'w'), m = (k        ) => [DX * (k % W + .5 * ((k / W | 0) & 1)), DY * (k / W | 0)], q = i / W | 0, c = i % W; if (n.length > 1 || q === 0 || q === H - 1 || c === 0 || c === W - 1) continue; sma.add(i); const a = m(i), e = n.length ? m(n[0]) : [a[0] + (hash(i, sd, 71) - .5) * .5, a[1] + (hash(i, sd, 72) - .5) * .3]; sjo.push([...a, e[0] - a[0], e[1] - a[1], (n.length ? .60 : .56) + hash(i, sd, 73) * .1]); }
+  const sma_ = (c        , r        ) => c >= 0 && r >= 0 && c < W && r < H && sma.has(r * W + c);
   const v = [0, 0, 0, 0];
   for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) {
     const x = x0 + (i + .5) / G, y = y0 + (j + .5) / G, bx = x + ox, by = y + oy;
@@ -469,14 +570,14 @@ function terrang(S     , W        , H        , NB     , nat     , hus     , glan
   // samma sak för den färdiga höjden, berg inräknade: siktlinjen ned till vägen hålls öppen och vägen lutar aldrig brant bort från blicken, med mjuk övergång åt sidorna
   { const C = new Float32Array(w2 * h2).fill(9); for (let i = 0; i < w2; i++) for (let j = 0, t = 9; j < h2; j++) { const o = j * w2 + i, v = V.F[o * 4] < 70; t += (v && j && V.F[(o - w2) * 4] < 70 ? .35 : .86) / G2; if (v) t = Math.min(t, Z[o] + .02); if (t < 2.6) C[o] = t; else t = 9; }
     for (let j = 0; j < h2; j++) { const o = j * w2; for (let i = 1; i < w2; i++) C[o + i] = Math.min(C[o + i], C[o + i - 1] + 1.5 / G2); for (let i = w2 - 1; i--;) C[o + i] = Math.min(C[o + i], C[o + i + 1] + 1.5 / G2); } for (let o = 0; o < w2 * h2; o++) if (Z[o] > C[o]) Z[o] = C[o]; }
-  const las = (F     , st     , k     , w_        , h_        , g     ) => (x        , y        ) => { const u = kl((x - x0) * g - .5, 0, w_ - 1.01), t = kl((y - y0) * g - .5, 0, h_ - 1.01), i = u | 0, j = t | 0, a = u - i, b = t - j, o = (j * w_ + i) * st + k, n = w_ * st; return (F[o] * (1 - a) + F[o + st] * a) * (1 - b) + (F[o + n] * (1 - a) + F[o + n + st] * a) * b; };
+  const las = (F                   , st        , k        , w_        , h_        , g        ) => (x        , y        ) => { const u = kl((x - x0) * g - .5, 0, w_ - 1.01), t = kl((y - y0) * g - .5, 0, h_ - 1.01), i = u | 0, j = t | 0, a = u - i, b = t - j, o = (j * w_ + i) * st + k, n = w_ * st; return (F[o] * (1 - a) + F[o + st] * a) * (1 - b) + (F[o + n] * (1 - a) + F[o + n + st] * a) * b; };
   const F = [0, 1, 2, 3].map(k => { const f = las(A, 4, k, w, h, G); return (x        , y        ) => f(x, y) / 255; });
   const ML = ALLA.map(k => { const f = las(MF[LAGER[k >> 2]], 4, k & 3, w, h, G); return (x        , y        ) => f(x, y) / 255; });
   return {x0, y0, w, h, w2, h2, A, Z, ...MF, miljo:ML, RG, skog:F[0], berg:F[1], vatten:F[2], kulle:F[3], hojd:las(Z, 1, 0, w2, h2, G2), BA, V:V.F, berghojd:(f => (x        , y        ) => f(x, y) / 255)(las(BA, 1, 0, w2, h2, G2)), vagd:(f => (x        , y        ) => f(x, y) / 255 * .6)(las(V.F, 4, 0, w2, h2, G2))};
 }
 // två till tre rundade knallar per kullhex, och en låg sadel mot varje grannkulle så att de hänger ihop. Hjältens plats är en hylla mellan dem.
-function kullar(S     , W        , H        , NB     , sd        , x0        , y0        , w        , h     , A     , Z0     ) {
-  const L        = [], m = (i        ) => { const r = i / W | 0; return [DX * (i % W + .5 * (r & 1)), DY * r]; };
+function kullar(S           , W        , H        , NB          , sd        , x0        , y0        , w        , h        , A       , Z0     ) {
+  const L             = [], m = (i        ) => { const r = i / W | 0; return [DX * (i % W + .5 * (r & 1)), DY * r]; };
   for (let i = 0; i < W * H; i++) if (S.map[i] === 'h') {
     const r = slump(hash(i, sd, 141) * 1e9), [x, y] = m(i), s = r() < .5 ? -1 : 1, k = () => (r() - .5) * .22;
     L.push([x - s * .20 + k(), y - .24 + k(), .66 + r() * .2, .74 + r() * .1], [x + s * .50 + k(), y + .08 + k(), .36 + r() * .14, .50 + r() * .1]); if (r() < .4) L.push([x - s * .24 + k(), y + .50 + k() * .6, .20 + r() * .10, .44 + r() * .1]);
@@ -489,79 +590,81 @@ function kullar(S     , W        , H        , NB     , sd        , x0        , y
 }
 
 // ---- vägar: ett nät av mjuka kurvor genom väghexarna
-function vagnat(S     , W        , H        , NB     , hus     ) {
-  const sd = S.seed | 0, m = (i        ) => { const r = i / W | 0; return [DX * (i % W + .5 * (r & 1)), DY * r]; }, G_      = {}, stad      = {}, nod      = {}, lank      = {}, id = (a     , b     ) => a < b ? a + ':' + b : b + ':' + a;
+function vagnat(S           , W        , H        , NB          , hus           )         {
+  const sd = S.seed | 0, m = (i        )        => { const r = i / W | 0; return [DX * (i % W + .5 * (r & 1)), DY * r]; }, G_                   = {}, stad                           = {}, nod                = {}, lank                 = {}, id = (a      , b      ) => a < b ? a + ':' + b : b + ':' + a;
   for (const q of hus) if (q.stad) stad[q.i] = q;
-  for (let i = 0; i < W * H; i++) if (S.road[i]) G_[i] = new Set(NB[i].filter((j        ) => S.road[j]));
+  for (let i = 0; i < W * H; i++) if (S.road[i]) G_[i] = new Set(NB[i].filter(j => S.road[j]));
   // Väghexar som rör varandra tre och tre ger trianglar. Ur varje klunga tas lika många länkar som den har trianglar, så att inga små ringar blir kvar:
   // helst utan återvändsgränder, sedan med så få korsningar som möjligt.
-  const tri        = [], sida      = {}; for (const a in G_) for (const b of G_[a]) if (b > +a) for (const c of G_[a]) if (c > b && G_[b].has(c)) { const n = tri.push([+a, b, c]) - 1; for (const e of [id(+a, b), id(+a, c), id(b, c)]) (sida[e] = sida[e] || []).push(n); }
-  const tagen = new Set(); for (let n = 0; n < tri.length; n++) { if (tagen.has(n)) continue; const kl_ = [n], ks        = []; tagen.add(n); for (let q = 0; q < kl_.length; q++) { const [a, b, c] = tri[kl_[q]]; for (const e of [id(a, b), id(a, c), id(b, c)]) { if (!ks.includes(e)) ks.push(e); for (const t of sida[e]) if (!tagen.has(t)) { tagen.add(t); kl_.push(t); } } }
-    const grad      = {}, nd = [...new Set(ks.flatMap(e => e.split(':').map(Number)))]; nd.forEach(i => grad[i] = G_[i].size); let bast      = null, kvar = 60000;
-    const prova = (k     , val     , far     ) => { if (kvar-- <= 0) return; if (val.length === kl_.length) { let p = 0; for (const i of nd) p += stad[i] ? 0 : grad[i] < 2 ? 10 * (2 - grad[i]) : grad[i] > 2 ? grad[i] - 2 : 0; for (const e of val) { const [a, b] = e.split(':').map(Number); p += (stad[a] || stad[b] ? .4 : 0) + hash(a, b, sd) * .1; } if (!bast || p < bast.p) bast = {p, val:[...val]}; return; } if (ks.length - k < kl_.length - val.length) return;
-      const rot = (t     ) => { while (far[t] !== undefined) t = far[t]; return t; }, e = ks[k], [x, y = -1] = sida[e], u = rot(x), v = rot(y), [a, b] = e.split(':'); if (u !== v) { grad[a]--; grad[b]--; val.push(e); prova(k + 1, val, u === -1 ? {...far, [v]:u} : {...far, [u]:v}); val.pop(); grad[a]++; grad[b]++; } prova(k + 1, val, far); };
+  const tri             = [], sida                             = {}; for (const a in G_) for (const b of G_[a]) if (b > +a) for (const c of G_[a]) if (c > b && G_[b].has(c)) { const n = tri.push([+a, b, c]) - 1; for (const e of [id(+a, b), id(+a, c), id(b, c)]) (sida[e] = sida[e] || []).push(n); }
+  const tagen = new Set        (); for (let n = 0; n < tri.length; n++) { if (tagen.has(n)) continue; const kl_ = [n], ks           = []; tagen.add(n); for (let q = 0; q < kl_.length; q++) { const [a, b, c] = tri[kl_[q]]; for (const e of [id(a, b), id(a, c), id(b, c)]) { if (!ks.includes(e)) ks.push(e); for (const t of sida[e]) if (!tagen.has(t)) { tagen.add(t); kl_.push(t); } } }
+    const grad                          = {}, nd = [...new Set(ks.flatMap(e => e.split(':').map(Number)))]; nd.forEach(i => grad[i] = G_[i].size); let bast = null                                       , kvar = 60000;
+    const prova = (k        , val          , far                         ) => { if (kvar-- <= 0) return; if (val.length === kl_.length) { let p = 0; for (const i of nd) p += stad[i] ? 0 : grad[i] < 2 ? 10 * (2 - grad[i]) : grad[i] > 2 ? grad[i] - 2 : 0; for (const e of val) { const [a, b] = e.split(':').map(Number); p += (stad[a] || stad[b] ? .4 : 0) + hash(a, b, sd) * .1; } if (!bast || p < bast.p) bast = {p, val:[...val]}; return; } if (ks.length - k < kl_.length - val.length) return;
+      const rot = (t        ) => { while (far[t] !== undefined) t = far[t]; return t; }, e = ks[k], [x, y = -1] = sida[e], u = rot(x), v = rot(y), [a, b] = e.split(':'); if (u !== v) { grad[a]--; grad[b]--; val.push(e); prova(k + 1, val, u === -1 ? {...far, [v]:u} : {...far, [u]:v}); val.pop(); grad[a]++; grad[b]++; } prova(k + 1, val, far); };
     prova(0, [], {}); if (bast) for (const e of bast.val) { const [a, b] = e.split(':').map(Number); G_[a].delete(b); G_[b].delete(a); } }
   for (const a in G_) { const i = +a, [x, y] = m(i), g = [...G_[a]]; if (stad[i]) { nod[i] = [x + (hash(i, sd, 161) - .5) * .1, y + stad[i].fram]; continue; }
     let X = x + (hash(i, sd, 162) - .5) * .26, Y = y + (hash(i, sd, 163) - .5) * .2; if (g.length === 2) { const p = m(g[0]), q = m(g[1]), k = NB[g[0]].includes(g[1]) ? .36 : .17; X += ((p[0] + q[0]) / 2 - x) * k; Y += ((p[1] + q[1]) / 2 - y) * k; } nod[i] = [X, Y]; }
-  const norm = (v     ) => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l]; }, bakom = (i        , j        ) => stad[i] && (j / W | 0) < (i / W | 0), ande = (i        , j        ) => bakom(i, j) ? [m(i)[0], m(i)[1] - .1] : nod[i];
+  const norm = (v          )        => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l]; }, bakom = (i        , j        ) => stad[i] && (j / W | 0) < (i / W | 0), ande = (i        , j        )        => bakom(i, j) ? [m(i)[0], m(i)[1] - .1] : nod[i];
   // riktningen ut ur en hex mot grannen: genomfartens två länkar delar tangent, övriga ansluter i en mjuk gaffel
-  const ut      = {};
-  for (const a in G_) { const i = +a, g = [...G_[a]], d      = {}; for (const j of g) { const p = ande(i, j), q = nod[j]; d[j] = norm([q[0] - p[0], q[1] - p[1]]); } if (stad[i]) { for (const j of g) { const rad = (j / W | 0) - (i / W | 0); d[j] = rad === 0 ? [Math.sign(d[j][0]) * 1.5, .25] : rad > 0 ? norm([d[j][0] * .5, 1]) : d[j]; } }
-    else if (g.length > 1) { let b      = null; for (const j of g) for (const k of g) if (j < k) { const c = d[j][0] * d[k][0] + d[j][1] * d[k][1]; if (!b || c < b.c) b = {c, j, k}; } const t = norm([d[b.j][0] - d[b.k][0], d[b.j][1] - d[b.k][1]]); for (const j of g) if (j !== b.j && j !== b.k) { const s = d[j][0] * t[0] + d[j][1] * t[1] < 0 ? -1 : 1; d[j] = norm([d[j][0] * .8 + t[0] * s * .55, d[j][1] * .8 + t[1] * s * .55]); } d[b.j] = t; d[b.k] = [-t[0], -t[1]]; }
+  const ut                           = {};
+  for (const a in G_) { const i = +a, g = [...G_[a]], d                         = {}; for (const j of g) { const p = ande(i, j), q = nod[j]; d[j] = norm([q[0] - p[0], q[1] - p[1]]); } if (stad[i]) { for (const j of g) { const rad = (j / W | 0) - (i / W | 0); d[j] = rad === 0 ? [Math.sign(d[j][0]) * 1.5, .25] : rad > 0 ? norm([d[j][0] * .5, 1]) : d[j]; } }
+    else if (g.length > 1) { let b                                         = null; for (const j of g) for (const k of g) if (j < k) { const c = d[j][0] * d[k][0] + d[j][1] * d[k][1]; if (!b || c < b.c) b = {c, j, k}; } const t = norm([d[b .j][0] - d[b .k][0], d[b .j][1] - d[b .k][1]]); for (const j of g) if (j !== b .j && j !== b .k) { const s = d[j][0] * t[0] + d[j][1] * t[1] < 0 ? -1 : 1; d[j] = norm([d[j][0] * .8 + t[0] * s * .55, d[j][1] * .8 + t[1] * s * .55]); } d[b .j] = t; d[b .k] = [-t[0], -t[1]]; }
     for (const j of g) ut[i + '>' + j] = d[j]; }
-  const kurva = (i        , j        , ta     , tb     ) => { const p = ande(i, j), q = ande(j, i), l = Math.hypot(q[0] - p[0], q[1] - p[1]) * .95, o        = [], n = 16, v = (hash(i, j, sd + 5) - .5) * .2, nx = -(q[1] - p[1]) / l, ny_ = (q[0] - p[0]) / l; for (let k = 0; k <= n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t, a = 2 * t3 - 3 * t2 + 1, b = (t3 - 2 * t2 + t) * l, c = 3 * t2 - 2 * t3, d = (t2 - t3) * l, e = Math.sin(Math.PI * t) ** 2 * v; o.push([a * p[0] + b * ta[0] + c * q[0] + d * tb[0] + nx * e, a * p[1] + b * ta[1] + c * q[1] + d * tb[1] + ny_ * e]); } return o; };
+  const kurva = (i        , j        , ta       , tb       ) => { const p = ande(i, j), q = ande(j, i), l = Math.hypot(q[0] - p[0], q[1] - p[1]) * .95, o          = [], n = 16, v = (hash(i, j, sd + 5) - .5) * .2, nx = -(q[1] - p[1]) / l, ny_ = (q[0] - p[0]) / l; for (let k = 0; k <= n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t, a = 2 * t3 - 3 * t2 + 1, b = (t3 - 2 * t2 + t) * l, c = 3 * t2 - 2 * t3, d = (t2 - t3) * l, e = Math.sin(Math.PI * t) ** 2 * v; o.push([a * p[0] + b * ta[0] + c * q[0] + d * tb[0] + nx * e, a * p[1] + b * ta[1] + c * q[1] + d * tb[1] + ny_ * e]); } return o; };
   for (const a in G_) for (const j of G_[a]) if (j > +a) lank[id(+a, j)] = kurva(+a, j, ut[a + '>' + j], ut[j + '>' + a]);
-  const plats = (i        ) => nod[i] || (stad[i] ? [m(i)[0], m(i)[1] + stad[i].fram] : m(i));
+  const plats = (i        )        => nod[i] || (stad[i] ? [m(i)[0], m(i)[1] + stad[i].fram] : m(i));
   // punkter från i till j; bortom vägen (och i borttagna trianglar) en rak linje. Börjar och slutar alltid där hjälten står.
-  const vag = (i     , j     )      => { const l = lank[id(i, j)]; if (!l && G_[i] && G_[j]) { const fr = {[i]:-1}, ko = [i]; for (let n = 0; n < ko.length && !(j in fr); n++) for (const k of G_[ko[n]]) if (!(k in fr) && (!stad[k] || k == j)) { fr[k] = ko[n]; ko.push(k); } const s        = []; for (let k = j; k !== undefined && k !== -1; k = fr[k]) s.unshift(+k); if (s[0] === +i && s.length < 5) return s.slice(1).flatMap((k     , n        )      => vag(s[n], k).slice(n ? 1 : 0)); }
-    let o; if (l) o = (i < j ? l : [...l].reverse()).map((p     ) => [...p]); else { const p = plats(i), q = plats(j); o = Array.from({length:17}, (_, k) => [p[0] + (q[0] - p[0]) * k / 16, p[1] + (q[1] - p[1]) * k / 16]); } const n = (p     , f     ) => { const q = plats(p); if (Math.hypot(o[f ? o.length - 1 : 0][0] - q[0], o[f ? o.length - 1 : 0][1] - q[1]) > .02) { const e = o[f ? o.length - 1 : 0]; for (let k = 1; k < 7; k++) { const u = [e[0] + (q[0] - e[0]) * k / 6, e[1] + (q[1] - e[1]) * k / 6]; f ? o.push(u) : o.unshift(u); } } }; n(i, 0); n(j, 1); return o; };
+  const vag = (i      , j      )          => { const l = lank[id(i, j)]; if (!l && G_[i] && G_[j]) { const fr                        = {[i]:-1}, ko = [i]; for (let n = 0; n < ko.length && !(j in fr); n++) for (const k of G_[ko[n]]) if (!(k in fr) && (!stad[k] || k == j)) { fr[k] = ko[n]; ko.push(k); } const s         = []; for (let k = j; k !== undefined && k !== -1; k = fr[k]) s.unshift(+k); if (s[0] === +i && s.length < 5) return s.slice(1).flatMap((k, n) => vag(s[n], k).slice(n ? 1 : 0)); }
+    let o         ; if (l) o = (i < j ? l : [...l].reverse()).map(p => [...p]         ); else { const p = plats(i), q = plats(j); o = Array.from({length:17}, (_, k)        => [p[0] + (q[0] - p[0]) * k / 16, p[1] + (q[1] - p[1]) * k / 16]); } const n = (p      , f        ) => { const q = plats(p); if (Math.hypot(o[f ? o.length - 1 : 0][0] - q[0], o[f ? o.length - 1 : 0][1] - q[1]) > .02) { const e = o[f ? o.length - 1 : 0]; for (let k = 1; k < 7; k++) { const u        = [e[0] + (q[0] - e[0]) * k / 6, e[1] + (q[1] - e[1]) * k / 6]; f ? o.push(u) : o.unshift(u); } } }; n(i, 0); n(j, 1); return o; };
   return {nod, lank, vag, plats, gren:Object.keys(G_).filter(i => G_[i].size > 2 && !stad[i]).map(i => nod[i]), lankar:G_};
 }
 // avstånd till närmaste väg (0..0,6 m), upptrampat kring hus och var hjulspåren syns; nyp = 0 nära väg och hus, där marken planas ut och vatten och berg viker undan
-function vagfalt(nat     , hus     , x0        , y0        , w        , h     , G2     ) {
+function vagfalt(nat         , hus           , x0        , y0        , w        , h        , G2        ) {
   const d = new Float32Array(w * h).fill(.36), F = new Uint8Array(w * h * 4), T_ = new Float32Array(w * h), nyp = new Float32Array((w >> 1) * (h >> 1)).fill(1), R_ = .6;
-  const ruta = (xa     , ya     , xb     , yb     , f     ) => { const i0 = Math.max(0, (xa - x0) * G2 | 0), i1 = Math.min(w - 1, (xb - x0) * G2 | 0), j0 = Math.max(0, (ya - y0) * G2 | 0), j1 = Math.min(h - 1, (yb - y0) * G2 | 0); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * w + i, x0 + (i + .5) / G2, y0 + (j + .5) / G2); };
-  for (const l of Object.values     (nat.lank)) for (let k = 1; k < l.length; k++) { const [ax, ay] = l[k - 1], [bx, by] = l[k], dx = bx - ax, dy = by - ay, q = dx * dx + dy * dy + 1e-9; ruta(Math.min(ax, bx) - R_, Math.min(ay, by) - R_, Math.max(ax, bx) + R_, Math.max(ay, by) + R_, (o     , x        , y        ) => { const u = kl(((x - ax) * dx + (y - ay) * dy) / q), e = x - ax - dx * u, f = y - ay - dy * u, g = e * e + f * f; if (g < d[o]) d[o] = g; }); }
-  const sp = new Float32Array(w * h).fill(1); for (const [a, b] of nat.gren) ruta(a - .5, b - .5, a + .5, b + .5, (o     , x        , y        ) => { sp[o] = Math.min(sp[o], steg(.12, .45, Math.hypot(x - a, y - b))); });
+  const ruta = (xa        , ya        , xb        , yb        , f                                           ) => { const i0 = Math.max(0, (xa - x0) * G2 | 0), i1 = Math.min(w - 1, (xb - x0) * G2 | 0), j0 = Math.max(0, (ya - y0) * G2 | 0), j1 = Math.min(h - 1, (yb - y0) * G2 | 0); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * w + i, x0 + (i + .5) / G2, y0 + (j + .5) / G2); };
+  for (const l of Object.values(nat.lank)) for (let k = 1; k < l.length; k++) { const [ax, ay] = l[k - 1], [bx, by] = l[k], dx = bx - ax, dy = by - ay, q = dx * dx + dy * dy + 1e-9; ruta(Math.min(ax, bx) - R_, Math.min(ay, by) - R_, Math.max(ax, bx) + R_, Math.max(ay, by) + R_, (o, x, y) => { const u = kl(((x - ax) * dx + (y - ay) * dy) / q), e = x - ax - dx * u, f = y - ay - dy * u, g = e * e + f * f; if (g < d[o]) d[o] = g; }); }
+  const sp = new Float32Array(w * h).fill(1); for (const [a, b] of nat.gren) ruta(a - .5, b - .5, a + .5, b + .5, (o, x, y) => { sp[o] = Math.min(sp[o], steg(.12, .45, Math.hypot(x - a, y - b))); });
   const pl = new Float32Array(w * h).fill(1);
-  for (const q of hus) { const r = q.d.b / 2, a = q.x, b = q.y; ruta(a - r - .7, b - r - .7, a + r + .7, b + r + .9, (o     , x        , y        ) => { const e = Math.hypot(x - a, (y - b) * 1.12) - r; T_[o] = Math.max(T_[o], q.stad ? .85 * (1 - steg(-.12, .34, e)) : .6 * (1 - steg(-.34, .02, e)), q.stad ? .8 * (1 - steg(.1, .42, Math.hypot(x - a, (y - b - q.fram) * 1.3))) : 0); pl[o] = Math.min(pl[o], q.stad ? steg(-.05, .4, e) : steg(-.3, .06, e)); }); }
+  for (const q of hus) { const r = q.d.b / 2, a = q.x, b = q.y; ruta(a - r - .7, b - r - .7, a + r + .7, b + r + .9, (o, x, y) => { const e = Math.hypot(x - a, (y - b) * 1.12) - r; T_[o] = Math.max(T_[o], q.stad ? .85 * (1 - steg(-.12, .34, e)) : .6 * (1 - steg(-.34, .02, e)), q.stad ? .8 * (1 - steg(.1, .42, Math.hypot(x - a, (y - b - q.fram) * 1.3))) : 0); pl[o] = Math.min(pl[o], q.stad ? steg(-.05, .4, e) : steg(-.3, .06, e)); }); }
   for (let o = 0; o < w * h; o++) { const v = Math.sqrt(d[o]); F[o * 4] = Math.min(255, v / R_ * 255); F[o * 4 + 1] = T_[o] * 255; F[o * 4 + 2] = sp[o] * 255; F[o * 4 + 3] = 255; }
   for (let j = 0, k = 0; j < h >> 1; j++) for (let i = 0; i < w >> 1; i++, k++) { const o = j * 2 * w + i * 2; nyp[k] = Math.min(pl[o], steg(.1, .5, Math.sqrt(d[o]))); }
   return {F, nyp};
 }
 
 // ---- utplacering av träd, sten och tuvor
-function plantera(S     , T     , W        , H        , NB     , opt     , hus     ) {
-  const ut        = [], sd = S.seed | 0, ruta      = {}, L = D.delar, skala = Q / D.q, ox = hash(sd, 8, 2) * 200;
+/** Ett hus eller en glänta: hålls fri från träd */
+
+function plantera(S           , T          , W        , H        , NB          , opt           , hus            ) {
+  const ut               = [], sd = S.seed | 0, ruta                                 = {}, L = D .delar, skala = Q / D .q, ox = hash(sd, 8, 2) * 200;
   // skymd av ett berg framför: foten, kronans kanter eller skuggan
   const dold1 = (x        , y        ) => { const h = T.hojd(x, y); for (let z = .1; z < 2.2; z += .1) if (T.hojd(x, y + z) > z + h - .02 + (z < .5 ? .1 : 0)) return true; return false; };
   const dold = (x        , y        ) => [0, -.18, .22, .45, .7].some(d => dold1(x + d, y - Math.max(0, d) * .2));
-  const nara = (x        , y        , d     ) => { const r = Math.ceil(d), a = Math.floor(x), b = Math.floor(y), o        = []; for (let j = b - r; j <= b + r; j++) for (let i = a - r; i <= a + r; i++) for (const q of ruta[j * 999 + i] || []) { const e = Math.hypot(q.gx - x, q.gy - y); if (e < d) o.push([q, e]); } return o; };
-  const satt = (lista     , x        , y        , s        , r     )      => {
-    if (!lista.length) return; let bast      = null, bp = -1;
+  const nara = (x        , y        , d        ) => { const r = Math.ceil(d), a = Math.floor(x), b = Math.floor(y), o                         = []; for (let j = b - r; j <= b + r; j++) for (let i = a - r; i <= a + r; i++) for (const q of ruta[j * 999 + i] || []) { const e = Math.hypot(q.gx - x, q.gy - y); if (e < d) o.push([q, e]); } return o; };
+  const satt = (lista           , x        , y        , s        , r              )                         => {
+    if (!lista.length) return; let bast          = null , bp = -1;
     for (const d of lista) { const p = ((lista.indexOf(d) + Math.floor(x / .72) * 2 + Math.floor(y / .64) * 3) % lista.length + lista.length) % lista.length + r() * 1.9; if (p > bp) { bp = p; bast = d; } }
-    const z = T.hojd(x, y), o = {d:bast, gx:x, gy:y, X:x * Q, Y:(y - z) * Q * K, s:s * skala, v:/gran|lov|gul|bland|palm|akacia|vide|urek|urstor|dod|klippa|bunke|hogstam|valta|storstock|mossten|kolskog|ensam-kol|gles|cypress|fjall|alskog|ensam-al|hedtall|^en$|ljung|sved|ideskog|ensam-ide/.test(bast.typ) ? r() * 3 | 0 : 0, m:Math.round(3 * Math.max(skugga(x, y), moln(x, y) * .36))}; ut.push(o); const k = Math.floor(y) * 999 + Math.floor(x); (ruta[k] = ruta[k] || []).push(o); return o;
+    const z = T.hojd(x, y), o             = {d:bast, gx:x, gy:y, X:x * Q, Y:(y - z) * Q * K, s:s * skala, v:/gran|lov|gul|bland|palm|akacia|vide|urek|urstor|dod|klippa|bunke|hogstam|valta|storstock|mossten|kolskog|ensam-kol|gles|cypress|fjall|alskog|ensam-al|hedtall|^en$|ljung|sved|ideskog|ensam-ide/.test(bast.typ) ? r() * 3 | 0 : 0, m:Math.round(3 * Math.max(skugga(x, y), moln(x, y) * .36))}; ut.push(o); const k = Math.floor(y) * 999 + Math.floor(x); (ruta[k] = ruta[k] || []).push(o); return o;
   };
   // samma bergsskugga och molnskugga som i skuggaren, så att delarna mörknar med marken
   const skugga = (x        , y        ) => { const h = T.hojd(x, y); let s = 0; for (let i = 1; i <= 16; i++) { const d = i * .15; s = Math.max(s, (T.hojd(x - .8844 * d, y + .4668 * d) - h - d * .7615) / (.05 + d * .09)); } return kl(s * .9); }, moln = (x        , y        ) => steg(.44, .66, fbm(x * .13 + 80, y * .13 + 13));
-  const mitt = (x        , y        ) => { const r = Math.round(y / DY); let b      = null, bd = 9; for (let q = r - 1; q <= r + 1; q++) { const f = .5 * (q & 1), c = Math.round(x / DX - f), d = Math.hypot(x - DX * (c + f), y - q * DY); if (d < bd) { bd = d; b = [x - DX * (c + f), y - q * DY, kl(q, 0, H - 1) * W + kl(c, 0, W - 1)]; } } return b; };
-  const val = (f     ) => { const a = L.skog.filter(f); return a.length ? a : L.skog; }, liten = (t     ) => val((d     ) => d.b < 1 && d.typ === t), stor = (t     ) => val((d     ) => d.b >= 1 && t.includes(d.typ));
-  const barr = liten('gran'), LOV = {lov:liten('lov'), gul:liten('gul'), blandl:liten('blandl')}, ens = [val((d     ) => /ensam-gran/.test(d.typ)), val((d     ) => /ensam-lov/.test(d.typ))], dungar = [stor(['gran', 'bland']), stor(['lov', 'blandl'])];
+  const mitt = (x        , y        ) => { const r = Math.round(y / DY); let b                         = null , bd = 9; for (let q = r - 1; q <= r + 1; q++) { const f = .5 * (q & 1), c = Math.round(x / DX - f), d = Math.hypot(x - DX * (c + f), y - q * DY); if (d < bd) { bd = d; b = [x - DX * (c + f), y - q * DY, kl(q, 0, H - 1) * W + kl(c, 0, W - 1)]; } } return b; };
+  const val = (f                         ) => { const a = L.skog.filter(f); return a.length ? a : L.skog; }, liten = (t        ) => val(d => d.b < 1 && d.typ === t), stor = (t          ) => val(d => d.b >= 1 && t.includes(d.typ));
+  const barr = liten('gran'), LOV = {lov:liten('lov'), gul:liten('gul'), blandl:liten('blandl')}, ens = [val(d => /ensam-gran/.test(d.typ)), val(d => /ensam-lov/.test(d.typ))], dungar = [stor(['gran', 'bland']), stor(['lov', 'blandl'])];
   // kulören går i stora fält: mest gröna lundar, orange i samlade grupper, blandat i gränsen
-  const lovfarg = (x        , y        , r     ) => { const f = fbm(x * .55 + ox + 31, y * .55 + 12) + (r() - .5) * .1; return LOV[f > .585 ? 'gul' : f > .52 ? 'blandl' : r() < .05 ? 'gul' : 'lov']; };
+  const lovfarg = (x        , y        , r              ) => { const f = fbm(x * .55 + ox + 31, y * .55 + 12) + (r() - .5) * .1; return LOV[f > .585 ? 'gul' : f > .52 ? 'blandl' : r() < .05 ? 'gul' : 'lov']; };
   // miljön i en punkt: -1 = vanligt land. I gränsen blandas växterna slumpvis efter andelen.
   const miljo = (x        , y        ) => { let q = hash(Math.round(x * 211), Math.round(y * 197), sd + 506); for (const k of ALLA) if (k !== KUST && (q -= T.miljo[k](x, y)) < 0) return k; return -1; }; // kusten har egna saker sist, och skogen där är den vanliga
-  const mt = (...t     ) => (L.miljo || []).filter((d     ) => t.includes(d.typ)), MV = {palm:mt('palm'), epalm:mt('ensam-palm'), akacia:mt('akacia'), eakacia:mt('ensam-akacia'), vide:mt('vide'), evide:mt('ensam-vide'), dod:mt('dod'), edod:mt('ensam-dod'), urgran:mt('urgran'), urek:mt('urek'), urstor:mt('urstor'), vass:mt('vass'), torr:mt('torr'), orm:mt('orm'), stubbe:mt('stubbe'), stock:mt('stock'), bunke:mt('bunke'), hogstam:mt('hogstam'), valta:mt('valta'), storstock:mt('storstock'), mossten:mt('mossten'), klippa:mt('klippa'), sgran:mt('snogran'), esgran:mt('ensam-snogran'), sstor:mt('snostor'), kal:mt('kal'), ekal:mt('ensam-kal'), sbuske:mt('snobuske'), ssten:mt('snosten'), kol:mt('kolskog'), ekol:mt('ensam-kol'), basalt:mt('basalt'), gles:mt('glesskog'), egles:mt('ensam-gles'), spjut:mt('spjut'), skold:mt('skold'), hjul:mt('hjul'), vimpel:mt('vimpel'), cyp:mt('cypress'), ecyp:mt('ensam-cypress'), pelare:mt('pelare'), murhorn:mt('murhorn'), murgrona:mt('murgrona'), vrak:mt('vrak'), drivved:mt('drivved'), ssand:mt('strandsten'), tang:mt('tang'), rag:mt('strandrag'), fjall:mt('fjalltall'), efjall:mt('ensam-fjall'), hall:mt('hall'), rose:mt('rose'), grus:mt('grus'), al:mt('alskog'), eal:mt('ensam-al'), flodsten:mt('flodsten'), flodvass:mt('flodvass'), starr:mt('starr'), hedtall:mt('hedtall'), ehedtall:mt('ensam-hedtall'), en:mt('en'), ljung:mt('ljung'), sved:mt('svedskog'), esved:mt('ensam-sved'), kolstubbe:mt('kolstubbe'), bjalkar:mt('bjalkar'), grund:mt('grund'), ide:mt('ideskog'), eide:mt('ensam-ide'), skarva:mt('skarva'), mynning:mt('mynning')};
+  const mt = (...t          ) => (L.miljo || []).filter(d => t.includes(d.typ)), MV = {palm:mt('palm'), epalm:mt('ensam-palm'), akacia:mt('akacia'), eakacia:mt('ensam-akacia'), vide:mt('vide'), evide:mt('ensam-vide'), dod:mt('dod'), edod:mt('ensam-dod'), urgran:mt('urgran'), urek:mt('urek'), urstor:mt('urstor'), vass:mt('vass'), torr:mt('torr'), orm:mt('orm'), stubbe:mt('stubbe'), stock:mt('stock'), bunke:mt('bunke'), hogstam:mt('hogstam'), valta:mt('valta'), storstock:mt('storstock'), mossten:mt('mossten'), klippa:mt('klippa'), sgran:mt('snogran'), esgran:mt('ensam-snogran'), sstor:mt('snostor'), kal:mt('kal'), ekal:mt('ensam-kal'), sbuske:mt('snobuske'), ssten:mt('snosten'), kol:mt('kolskog'), ekol:mt('ensam-kol'), basalt:mt('basalt'), gles:mt('glesskog'), egles:mt('ensam-gles'), spjut:mt('spjut'), skold:mt('skold'), hjul:mt('hjul'), vimpel:mt('vimpel'), cyp:mt('cypress'), ecyp:mt('ensam-cypress'), pelare:mt('pelare'), murhorn:mt('murhorn'), murgrona:mt('murgrona'), vrak:mt('vrak'), drivved:mt('drivved'), ssand:mt('strandsten'), tang:mt('tang'), rag:mt('strandrag'), fjall:mt('fjalltall'), efjall:mt('ensam-fjall'), hall:mt('hall'), rose:mt('rose'), grus:mt('grus'), al:mt('alskog'), eal:mt('ensam-al'), flodsten:mt('flodsten'), flodvass:mt('flodvass'), starr:mt('starr'), hedtall:mt('hedtall'), ehedtall:mt('ensam-hedtall'), en:mt('en'), ljung:mt('ljung'), sved:mt('svedskog'), esved:mt('ensam-sved'), kolstubbe:mt('kolstubbe'), bjalkar:mt('bjalkar'), grund:mt('grund'), ide:mt('ideskog'), eide:mt('ensam-ide'), skarva:mt('skarva'), mynning:mt('mynning')};
   const pol = (x        , y        ) => fbm(x * .95 + 140, y * 1.25 + 60);
   // skogens och de glesa trädens slag i en miljö; f = andel skog
-  const miljotrad = (k     , x        , y        , f     , r     ) => { const gles = f < .4, s = fbm(x * .5 + ox, y * .5 + 141); return k > 3 ? [[MV.kol, MV.ekol], [MV.gles, MV.egles], [MV.cyp, MV.ecyp], [], [MV.fjall, MV.efjall], [MV.al, MV.eal], [MV.hedtall, k === 10 && r() < .5 ? MV.en : MV.ehedtall], [MV.sved, MV.esved], [MV.ide, MV.eide]][k - 4][gles ? 1 : 0] : k === 0 ? s > .53 ? (gles ? MV.epalm : MV.palm) : gles ? MV.eakacia : MV.akacia : k === 1 ? (r() < (gles ? .6 : .22) ? (gles ? MV.edod : MV.dod) : gles ? MV.evide : MV.vide) : k === 2 ? (tradslag(x, y) + (r() - .5) * .14 > .5 ? MV.urek : MV.urgran) : r() < (s > .56 ? .5 : .10) ? (gles ? MV.ekal : MV.kal) : gles ? MV.esgran : MV.sgran; };
-  const tradslag = (x        , y        ) => fbm(x * .42 + ox, y * .42 + 77), bh = (x        , y        ) => T.hojd(x, y) * T.berghojd(x, y), nara_ = (x        , y        , h     ) => { if (T.vagd(x, y) < .3) return true; for (let t = .15; t < h; t += .15) if (T.vagd(x, y - t) < .16) return true; return false; };
+  const miljotrad = (k        , x        , y        , f        , r              ) => { const gles = f < .4, s = fbm(x * .5 + ox, y * .5 + 141); return k > 3 ? [[MV.kol, MV.ekol], [MV.gles, MV.egles], [MV.cyp, MV.ecyp], [], [MV.fjall, MV.efjall], [MV.al, MV.eal], [MV.hedtall, k === 10 && r() < .5 ? MV.en : MV.ehedtall], [MV.sved, MV.esved], [MV.ide, MV.eide]][k - 4][gles ? 1 : 0] : k === 0 ? s > .53 ? (gles ? MV.epalm : MV.palm) : gles ? MV.eakacia : MV.akacia : k === 1 ? (r() < (gles ? .6 : .22) ? (gles ? MV.edod : MV.dod) : gles ? MV.evide : MV.vide) : k === 2 ? (tradslag(x, y) + (r() - .5) * .14 > .5 ? MV.urek : MV.urgran) : r() < (s > .56 ? .5 : .10) ? (gles ? MV.ekal : MV.kal) : gles ? MV.esgran : MV.sgran; };
+  const tradslag = (x        , y        ) => fbm(x * .42 + ox, y * .42 + 77), bh = (x        , y        ) => T.hojd(x, y) * T.berghojd(x, y), nara_ = (x        , y        , h        ) => { if (T.vagd(x, y) < .3) return true; for (let t = .15; t < h; t += .15) if (T.vagd(x, y - t) < .16) return true; return false; };
   // runt husen: fritt på platsen, och söder om dem så långt att kronorna inte når upp över muren
-  const vidhus = (x        , y        , h     ) => hus.some((q     ) => { const r = q.d.b / 2, e = Math.abs(x - q.x), f = y - q.y; return e < r + .3 && f > -r * .75 && f < r * .8 + h + Math.max(0, T.hojd(x, y) - T.hojd(q.x, q.y)) + .08 || e < r + .12 && f <= 0 && f > -r || q.krona && ((x - q.x) / 1.62) ** 2 + ((f + 1.45) / 1.6) ** 2 < 1; });
+  const vidhus = (x        , y        , h        ) => hus.some(q => { const r = q.d.b / 2, e = Math.abs(x - q.x), f = y - q.y; return e < r + .3 && f > -r * .75 && f < r * .8 + h + Math.max(0, T.hojd(x, y) - T.hojd(q.x, q.y)) + .08 || e < r + .12 && f <= 0 && f > -r || q.krona && ((x - q.x) / 1.62) ** 2 + ((f + 1.45) / 1.6) ** 2 < 1; });
   const hinder = (x        , y        , h = .7) => T.vatten(x, y) > .36 || bh(x, y) > .42 || T.berg(x, y) > .55 || bh(x + .3, y + .1) > .5 || bh(x + .55, y) > .7 || bh(x + .85, y - .1) > .7 || nara_(x, y, h) || vidhus(x, y, h + .15);
   // hela dungar i hörnen där skogshexar möts, så att hexarnas mitt hålls fri
-  const horn      = {}; for (let i = 0; i < W * H; i++) if (S.map[i] === 'f') { const q = i / W | 0; for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 6, x = DX * (i % W + .5 * (q & 1)) + R * Math.cos(a), y = DY * q + R * Math.sin(a), n = Math.round(x * 9) + ':' + Math.round(y * 9); (horn[n] = horn[n] || {x, y, n:0}).n++; } }
-  Object.values     (horn).forEach(h => { const r = slump(hash(Math.round(h.x * 9), Math.round(h.y * 9) + sd, 33) * 1e9); if (h.n < 3 || r() > .62) return; const x = h.x + (r() - .5) * .3, y = h.y + (r() - .5) * .22; if ([[0, 0], [.5, 0], [-.5, 0], [0, .45], [0, -.45]].some(([a, b]) => T.skog(x + a, y + b) < .5 || hinder(x + a, y + b, 1)) || dold(x, y) || h.y < -.6 || h.y > DY * (H - 1) + .8) return; const mk = miljo(x, y); if (mk >= 0) { const u = mitt(x, h.y - .95); if (Math.hypot(u[0], u[1]) < .3) return; } if (mk === 2 || mk === 3) { const o = satt(mk === 2 ? MV.urstor : MV.sstor, x, y, (mk === 2 ? .68 : .86) + r() * .12, r); if (o) o.dunge = 1; return; } if (mk >= 0) return; const l = dungar[tradslag(x, y) > .5 ? 1 : 0]; if (l.length) satt(l, x, y, .9 + r() * .15, r).dunge = 1; });
+  const horn                                                           = {}; for (let i = 0; i < W * H; i++) if (S.map[i] === 'f') { const q = i / W | 0; for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 6, x = DX * (i % W + .5 * (q & 1)) + R * Math.cos(a), y = DY * q + R * Math.sin(a), n = Math.round(x * 9) + ':' + Math.round(y * 9); (horn[n] = horn[n] || {x, y, n:0}).n++; } }
+  Object.values(horn).forEach(h => { const r = slump(hash(Math.round(h.x * 9), Math.round(h.y * 9) + sd, 33) * 1e9); if (h.n < 3 || r() > .62) return; const x = h.x + (r() - .5) * .3, y = h.y + (r() - .5) * .22; if ([[0, 0], [.5, 0], [-.5, 0], [0, .45], [0, -.45]].some(([a, b]) => T.skog(x + a, y + b) < .5 || hinder(x + a, y + b, 1)) || dold(x, y) || h.y < -.6 || h.y > DY * (H - 1) + .8) return; const mk = miljo(x, y); if (mk >= 0) { const u = mitt(x, h.y - .95); if (Math.hypot(u[0], u[1]) < .3) return; } if (mk === 2 || mk === 3) { const o = satt(mk === 2 ? MV.urstor : MV.sstor, x, y, (mk === 2 ? .68 : .86) + r() * .12, r); if (o) o.dunge = 1; return; } if (mk >= 0) return; const l = dungar[tradslag(x, y) > .5 ? 1 : 0]; if (l.length) satt(l, x, y, .9 + r() * .15, r) .dunge = 1; });
   // skog i förskjutet rutnät
   const dx = .36, dy = .32; let rad = 0;
   for (let y = -.85; y < DY * (H - 1) + .95; y += dy, rad++) for (let k = 0, x = -1 + (rad & 1) * dx / 2; x < DX * (W - .5) + 1; x += dx, k++) {
@@ -586,17 +689,17 @@ function plantera(S     , T     , W        , H        , NB     , opt     , hus  
     if (r() > (sten ? .16 + kul * .1 + b * .9 : .16 + kul * .25)) continue; const mk = miljo(x, y); if (mk === 2) { const u = mitt(x, y); if (u[1] > .1 && Math.abs(u[0]) < .62) continue; } satt(mk > 3 ? [sten ? MV.basalt : [], sten ? (r() < .5 ? L.sten : MV.skold) : MV.torr, sten ? (r() < .5 ? MV.pelare : L.sten) : MV.murgrona, [], sten ? MV.grus : MV.torr, sten ? MV.flodsten : MV.starr, sten ? L.sten : MV.ljung, sten ? MV.kolstubbe : MV.torr, sten ? MV.skarva : []][mk - 4] : mk === 0 ? (sten && r() < .5 ? L.sten : MV.torr) : mk === 1 ? (sten ? MV.stubbe : MV.vass) : mk === 2 ? (sten ? r() < .3 ? L.sten : MV.mossten : r() < .3 ? MV.stubbe : MV.bunke) : mk === 3 ? (sten ? MV.ssten : r() < .4 ? MV.sbuske : MV.torr) : sten ? L.sten : L.tuva, x, y, .7 + r() * .45, r);
   }
   // en hop klippblock på var tredje kulle, vid sidan av hjältens plats
-  const B3 = L.sten.filter((d     ) => d.b > .4); if (B3.length) for (let i = 0; i < W * H; i++) if (S.map[i] === 'h') { const r = slump(hash(i, sd, 171) * 1e9); if (r() > .34) continue; const q = i / W | 0, a = r() < .5 ? .35 + r() * .5 : 2.3 + r() * .5, x = DX * (i % W + .5 * (q & 1)) + Math.cos(a) * .6, y = DY * q - Math.sin(a) * .5; for (let k = 1 + (r() * 2.4 | 0); k--;) { const u = x + (r() - .5) * .42, v = y + (r() - .5) * .26; if (T.vatten(u, v) > .3 || bh(u, v) > .3 || T.vagd(u, v) < .28 || vidhus(u, v, .3)) continue; satt(miljo(u, v) === 3 ? MV.ssten : miljo(u, v) === 4 ? MV.basalt : miljo(u, v) === 8 ? MV.hall : miljo(u, v) === 12 ? MV.skarva : B3, u, v, .6 + r() * .5, r); } }
+  const B3 = L.sten.filter(d => d.b > .4); if (B3.length) for (let i = 0; i < W * H; i++) if (S.map[i] === 'h') { const r = slump(hash(i, sd, 171) * 1e9); if (r() > .34) continue; const q = i / W | 0, a = r() < .5 ? .35 + r() * .5 : 2.3 + r() * .5, x = DX * (i % W + .5 * (q & 1)) + Math.cos(a) * .6, y = DY * q - Math.sin(a) * .5; for (let k = 1 + (r() * 2.4 | 0); k--;) { const u = x + (r() - .5) * .42, v = y + (r() - .5) * .26; if (T.vatten(u, v) > .3 || bh(u, v) > .3 || T.vagd(u, v) < .28 || vidhus(u, v, .3)) continue; satt(miljo(u, v) === 3 ? MV.ssten : miljo(u, v) === 4 ? MV.basalt : miljo(u, v) === 8 ? MV.hall : miljo(u, v) === 12 ? MV.skarva : B3, u, v, .6 + r() * .5, r); } }
   const snar = ens[1]; for (let i = 0; i < W * H; i++) if (S.map[i] === 'h') { const r = slump(hash(i, sd, 181) * 1e9), q = i / W | 0; for (let k = 2 + r() * 3 | 0; k--;) { const a = r() * 6.3, x = DX * (i % W + .5 * (q & 1)) + Math.cos(a) * (.42 + r() * .38), y = DY * q + Math.sin(a) * (.42 + r() * .34); if (T.kulle(x, y) < .4 || hinder(x, y, .3) || dold(x, y) || nara(x, y, .25).length) continue; const mk = miljo(x, y), o = satt(mk < 0 ? r() < .45 ? snar : L.tuva : mk === 0 ? MV.torr : mk === 1 ? MV.vass : mk === 2 ? MV.bunke : mk > 3 ? [MV.basalt, MV.torr, MV.murgrona, [], MV.grus, MV.starr, MV.ljung, MV.torr, MV.skarva][mk - 4] : r() < .5 ? MV.sbuske : MV.torr, x, y, r() < .5 ? .40 : .52, r); if (o && mk < 0 && o.d.typ !== 'tuva') { o.v = 2; o.m = Math.max(o.m, 1); } } }
   // ---- miljöernas egna detaljer, mest i hexarnas kanter så att mitten hålls fri. Bara låga saker på öppen mark, så att skogen fortfarande är det enda som är skog
   if (L.miljo.length && T.RG.tvang !== 'ingen') { const fri = (x        , y        , h = .4) => !(T.vatten(x, y) > .40 || bh(x, y) > .32 || T.vagd(x, y) < .27 || vidhus(x, y, h) || nara_(x, y, h) || dold(x, y)), X1 = DX * (W - .5) + .6, Y1 = DY * (H - 1) + .7;
     // en hög stam får inte stå framför mitten av rutan norr om sig
     const hogfri = (x        , y        ) => [.55, .85, 1.1].every(t => { const m = mitt(x, y - t); return Math.abs(m[0]) > .26 || Math.abs(m[1]) > .34; });
     // urskogen: på ungefär var sjätte ruta en hög bruten stam, på var fjärde en grov stock eller en rotvälta. De får plats före ormbunkarna
-    if (MV.hogstam.length) for (let i = 0; i < W * H; i++) { const r = slump(hash(i, sd, 521) * 1e9), q = i / W | 0; for (const [andel, l, h, av] of [[.17, () => MV.hogstam, .8, .42], [.24, () => r() < .6 ? MV.storstock : MV.valta, .4, .5]]                                         ) { if (r() > andel) continue; for (let k = 0; k < 12; k++) { const a = r() * 6.283, d = .62 + r() * .26, x = DX * (i % W + .5 * (q & 1)) + d * Math.cos(a), y = DY * q + d * Math.sin(a); if (miljo(x, y) !== 2 || T.skog(x, y) > .3 || !fri(x, y, h) || nara(x, y, av).length || h > .5 && !hogfri(x, y)) continue; satt(l(), x, y, .78 + r() * .26, r); break; } } }
+    if (MV.hogstam.length) for (let i = 0; i < W * H; i++) { const r = slump(hash(i, sd, 521) * 1e9), q = i / W | 0; for (const [andel, l, h, av] of [[.17, () => MV.hogstam, .8, .42], [.24, () => r() < .6 ? MV.storstock : MV.valta, .4, .5]]                                               ) { if (r() > andel) continue; for (let k = 0; k < 12; k++) { const a = r() * 6.283, d = .62 + r() * .26, x = DX * (i % W + .5 * (q & 1)) + d * Math.cos(a), y = DY * q + d * Math.sin(a); if (miljo(x, y) !== 2 || T.skog(x, y) > .3 || !fri(x, y, h) || nara(x, y, av).length || h > .5 && !hogfri(x, y)) continue; satt(l(), x, y, .78 + r() * .26, r); break; } } }
     for (let i = 0; i < W * H * 14; i++) { const r = slump(hash(i, sd, 511) * 1e9), x = r() * (X1 + .7) - .7, y = r() * (Y1 + .7) - .7, k = miljo(x, y); if (k < 0) continue; const u = r(), m = mitt(x, y), d = Math.hypot(m[0], m[1]), v = T.vatten(x, y); if (d < .5 && !(k === 1 && v > .3)) continue; const f = T.skog(x, y); if (k === 2 && f < .35 && m[1] > .1 && Math.abs(m[0]) < .62) continue; // urskogens buskar är höga: framför rutans mitt skulle de täcka ringen under en hjälte
 
-      let l      = null, s = .8 + r() * .35, av = .3;
+      let l                   = null, s = .8 + r() * .35, av = .3;
       if (k === 0) { if (v > .24 && v < .4) { l = u < .16 ? (v < .30 && d > .74 ? MV.epalm : null) : u < .36 ? MV.vass : null; av = .4; } else if (f < .3 && d > .62) { l = u < .012 ? MV.klippa : u < .03 ? MV.eakacia : u < .13 ? MV.torr : null; if (l === MV.klippa) { av = .9; s *= .62; } } }
       else if (k === 1) { const p = pol(x, y); if (v > .30 && v < .44) { l = u < .60 ? MV.vass : u < .63 ? MV.edod : null; av = .19; } else if (f < .5 && p > .52 && p < .585) { l = u < .34 ? MV.vass : u < .38 ? MV.stubbe : u < .42 ? MV.edod : null; av = .22; } else if (f < .3) l = u < .03 ? MV.edod : u < .12 ? MV.vass : null; }
       else if (k === 2) { if (f < .35 && d > .58) { l = u < .19 ? MV.bunke : u < .23 ? MV.mossten : u < .28 ? MV.stubbe : u < .30 ? MV.stock : u < .37 ? MV.orm : null; } else if (f >= .35) l = u < .16 ? MV.bunke : u < .24 ? MV.orm : u < .26 ? MV.stock : null; }
@@ -607,70 +710,70 @@ function plantera(S     , T     , W        , H        , NB     , opt     , hus  
       else if (k === FLOD) { if (v > .22 && v < .42) { l = u < .24 ? MV.flodvass : u < .36 ? MV.flodsten : u < .48 ? MV.starr : null; av = .27; } else if (f < .35 && d > .56) l = u < .13 ? MV.starr : u < .155 ? MV.flodsten : u < .163 ? MV.eal : null; }
       else if (k === 10) { if (d > .56) { l = u < .24 ? MV.ljung : u < .29 ? (f < .5 ? MV.en : null) : u < .296 ? (f < .35 ? MV.ehedtall : null) : u < .33 ? MV.torr : null; av = u < .24 ? .28 : .42; } }
       // husgrunder och springor hålls ifrån hus och ruiner, och ifrån gläntorna, som finns för att inget ska avslöja en osedd ruin
-      else if (k === 11) { if (f < .35 && d > .60) { l = u < .046 ? MV.grund : u < .074 ? MV.kolstubbe : u < .090 ? MV.bjalkar : u < .098 ? MV.esved : u < .13 ? MV.torr : null; av = u < .046 ? 1.25 : u < .098 ? .5 : .3; if (u < .046) { s = .92 + r() * .16; if (d < .70 || hus.some((q     ) => Math.hypot(q.x - x, q.y - y) < 1.8)) l = null; } } }
-      else if (k === 12) { if (f < .35 && d > .62) { l = u < .036 ? MV.mynning : u < .070 ? MV.skarva : u < .078 ? MV.eide : null; av = u < .036 ? 1.3 : .45; if (u < .036) { s = .92 + r() * .16; if (hus.some((q     ) => Math.hypot(q.x - x, q.y - y) < 1.7)) l = null; } } }
+      else if (k === 11) { if (f < .35 && d > .60) { l = u < .046 ? MV.grund : u < .074 ? MV.kolstubbe : u < .090 ? MV.bjalkar : u < .098 ? MV.esved : u < .13 ? MV.torr : null; av = u < .046 ? 1.25 : u < .098 ? .5 : .3; if (u < .046) { s = .92 + r() * .16; if (d < .70 || hus.some(q => Math.hypot(q.x - x, q.y - y) < 1.8)) l = null; } } }
+      else if (k === 12) { if (f < .35 && d > .62) { l = u < .036 ? MV.mynning : u < .070 ? MV.skarva : u < .078 ? MV.eide : null; av = u < .036 ? 1.3 : .45; if (u < .036) { s = .92 + r() * .16; if (hus.some(q => Math.hypot(q.x - x, q.y - y) < 1.7)) l = null; } } }
       else if (f < .35 && d > .6) { l = u < .016 ? MV.ekal : u < .05 ? MV.sbuske : u < .08 ? MV.ssten : u < .14 ? MV.torr : null; }
       if (l && l.length && fri(x, y, l === MV.vass || l === MV.orm || l === MV.bunke ? .15 : .5) && !nara(x, y, av).length) { const o = satt(l, x, y, s, r); if (o && k === FLOD) o.kust = m[2]; } }
     // kusten: vrak halvvägs ute i vattnet, drivved, tång och stenar i strandlinjen och strandråg ovanför. kust = rutan de hör till, så att de visas ihop med stranden
-    if (MV.vrak.length) { const kust = (x        , y        ) => T.miljo[KUST](x, y), lagg = (l     , x        , y        , s     , r     ) => { const o = satt(l, x, y, s, r); if (o) o.kust = mitt(x, y)[2]; return o; }, V_        = [];
+    if (MV.vrak.length) { const kust = (x        , y        ) => T.miljo[KUST](x, y), lagg = (l           , x        , y        , s        , r              ) => { const o = satt(l, x, y, s, r); if (o) o.kust = mitt(x, y)[2]; return o; }, V_          = [];
       for (const i of [...S.map.keys()].filter(i => S.map[i] === 'w').sort((a, b) => hash(a, sd, 531) - hash(b, sd, 531))) { const r = slump(hash(i, sd, 532) * 1e9), q = i / W | 0, X = DX * (i % W + .5 * (q & 1)), Y = DY * q; if (V_.length > 4 || V_.some(([a, b]) => Math.hypot(a - X, b - Y) < 4.6) || kust(X, Y) < .8) continue; const a0 = r() * 6.3;
         for (let k = 0; k < 24; k++) { const a = a0 + (k % 12) * .5236, d = .55 + (k / 12 | 0) * .22, x = X + d * Math.cos(a), y = Y + d * Math.sin(a), v = T.vatten(x, y); if (v < .52 || v > .72 || kust(x, y) < .6 || T.vagd(x, y) < .34 || [[-.6, 0], [.6, 0]].some(([e, f]) => T.vagd(x + e, y + f) < .30) || vidhus(x, y, .7) || nara_(x, y, .8) || dold(x, y) || nara(x, y, .7).length) continue; if (lagg(MV.vrak, x, y, .92 + r() * .12, r)) V_.push([X, Y]); break; } }
-      for (let i = 0; i < W * H * 16; i++) { const r = slump(hash(i, sd, 533) * 1e9), x = r() * (X1 + .7) - .7, y = r() * (Y1 + .7) - .7; if (kust(x, y) < .55) continue; const u = r(), m = mitt(x, y), d = Math.hypot(m[0], m[1]), v = T.vatten(x, y), f = T.skog(x, y); let l      = null; if (v > .24 && v < .40) l = u < .15 ? MV.tang : u < .30 ? MV.ssand : u < .37 ? MV.drivved : null; else if (v <= .24 && f < .3 && d > .56) l = u < .15 ? MV.rag : u < .19 ? MV.ssand : u < .21 ? MV.drivved : null; if (l && d > .45 && fri(x, y, .3) && !nara(x, y, .34).length) lagg(l, x, y, .8 + r() * .3, r); } } }
-  if (opt.bergdelar && L.berg.length) for (let i = 0; i < W * H; i++) if (S.map[i] === 'm') { const r = slump(hash(i, sd, 17) * 1e9), q = i / W | 0, n = NB[i].filter((j        ) => S.map[j] === 'm').length, a = L.berg.filter((d     ) => d.typ === (n > 2 ? 'massiv' : 'topp')); const l = a.length ? a : L.berg; satt(l, DX * (i % W + .5 * (q & 1)) + (r() - .5) * .25, DY * q + .25 + (r() - .5) * .2, 1, r); }
+      for (let i = 0; i < W * H * 16; i++) { const r = slump(hash(i, sd, 533) * 1e9), x = r() * (X1 + .7) - .7, y = r() * (Y1 + .7) - .7; if (kust(x, y) < .55) continue; const u = r(), m = mitt(x, y), d = Math.hypot(m[0], m[1]), v = T.vatten(x, y), f = T.skog(x, y); let l                   = null; if (v > .24 && v < .40) l = u < .15 ? MV.tang : u < .30 ? MV.ssand : u < .37 ? MV.drivved : null; else if (v <= .24 && f < .3 && d > .56) l = u < .15 ? MV.rag : u < .19 ? MV.ssand : u < .21 ? MV.drivved : null; if (l && d > .45 && fri(x, y, .3) && !nara(x, y, .34).length) lagg(l, x, y, .8 + r() * .3, r); } } }
+  if (opt.bergdelar && L.berg.length) for (let i = 0; i < W * H; i++) if (S.map[i] === 'm') { const r = slump(hash(i, sd, 17) * 1e9), q = i / W | 0, n = NB[i].filter(j => S.map[j] === 'm').length, a = L.berg.filter(d => d.typ === (n > 2 ? 'massiv' : 'topp')); const l = a.length ? a : L.berg; satt(l, DX * (i % W + .5 * (q & 1)) + (r() - .5) * .25, DY * q + .25 + (r() - .5) * .2, 1, r); }
   return ut.sort((a, b) => a.Y - b.Y);
 }
 
 // ---- husen: en borg per rike (S.cities[0..3], samma byggnad även efter erövring), städer efter tema och ruiner. Efterlysta ritas aldrig ut som plats, precis som i spelet.
 const RIKE = ['#e0423a', '#3a8bf0', '#a066e6', '#19b39c'], NEUTRAL = '#b8ad9c';
-function husen(S     , W        ) {
-  const H_ = D.hus, L        = [], ny_ = (i        , d     , o     ) => { const r = i / W | 0; L.push({i, d, krona:d === H_.borg[3], x:DX * (i % W + .5 * (r & 1)), y:DY * r, fram:kl(d.b * .42, .5, .85), ...o}); };
+function husen(S           , W        ) {
+  const H_ = D .hus, L            = [], ny_ = (i        , d         , o                                                  ) => { const r = i / W | 0; L.push({i, d, krona:d === H_.borg[3], x:DX * (i % W + .5 * (r & 1)), y:DY * r, fram:kl(d.b * .42, .5, .85), ...o}           ); };
   // två husplaner per rike, delade så att likadana städer hamnar så långt från varandra som möjligt
-  const plan      = {}; if (S.seen) S.cities.forEach((c     , k     ) => plan[k] = hash(S.seed, c.i, 77) > .5 && (H_.stadb || [])[c.theme % H_.stad.length] ? 1 : 0); else H_.stad.forEach((_     , t     ) => { const l = S.cities.map((c     , k     ) => { const r = c.i / W | 0; return [DX * (c.i % W + .5 * (r & 1)), DY * r, k, c]; }).filter((q     ) => !q[3].cap && q[3].theme % H_.stad.length === t); if (!(H_.stadb || [])[t] || l.length < 2) return; const n = Math.min(l.length, 12); let bast = 9e9;
-    for (let v = 0; v < 1 << n - 1; v++) { let p = 0; for (let a = 1; a < n; a++) for (let b = 0; b < a; b++) if ((v >> a & 1) === (v >> b & 1)) p += 1 / ((l[a][0] - l[b][0]) ** 2 + (l[a][1] - l[b][1]) ** 2) ** 1.5; if (p < bast) { bast = p; l.forEach((q     , a     ) => plan[q[2]] = a < 12 ? v >> a & 1 : a & 1); } } });
-  S.cities.forEach((c     , k     ) => { const t = c.theme % H_.stad.length; ny_(c.i, c.cap ? H_.borg[S.players[k].fac % H_.borg.length] : plan[k] ? H_.stadb[t] : H_.stad[t], {stad:k + 1, cap:c.cap}); });
-  const ru        = []; (S.sites || []).filter((q     ) => q.kind === 'ruin' && !q.grav).map((q     ) => q.i).sort((a     , b     ) => a - b).forEach((i        ) => { const r = i / W | 0, x = DX * (i % W + .5 * (r & 1)), y = DY * r;
+  const plan                             = {}; if (S.seen) S.cities.forEach((c, k) => plan[k] = hash(S.seed, c.i, 77) > .5 && (H_.stadb || [])[c.theme % H_.stad.length] ? 1 : 0); else H_.stad.forEach((_, t) => { const l = S.cities.map((c, k)                                 => { const r = c.i / W | 0; return [DX * (c.i % W + .5 * (r & 1)), DY * r, k, c]; }).filter(q => !q[3].cap && q[3].theme % H_.stad.length === t); if (!(H_.stadb || [])[t] || l.length < 2) return; const n = Math.min(l.length, 12); let bast = 9e9;
+    for (let v = 0; v < 1 << n - 1; v++) { let p = 0; for (let a = 1; a < n; a++) for (let b = 0; b < a; b++) if ((v >> a & 1) === (v >> b & 1)) p += 1 / ((l[a][0] - l[b][0]) ** 2 + (l[a][1] - l[b][1]) ** 2) ** 1.5; if (p < bast) { bast = p; l.forEach((q, a) => plan[q[2]] = a < 12 ? v >> a & 1 : a & 1); } } });
+  S.cities.forEach((c, k) => { const t = c.theme % H_.stad.length; ny_(c.i, c.cap ? H_.borg[S.players[k].fac % H_.borg.length] : plan[k] ? H_.stadb [t]  : H_.stad[t], {stad:k + 1, cap:c.cap}); });
+  const ru             = []; (S.sites || []).filter(q => q.kind === 'ruin' && !q.grav).map(q => q.i).sort((a, b) => a - b).forEach(i => { const r = i / W | 0, x = DX * (i % W + .5 * (r & 1)), y = DY * r;
     // den sort som står längst bort och har använts minst, så att två likadana aldrig hamnar intill varandra
-    const v = S.seen ? hash(S.seed, i, 78) * H_.ruin.length | 0 : H_.ruin.map((_     , k     ) => [ru.reduce((m, q) => q[2] === k ? m + 1 / (.5 + Math.hypot(q[0] - x, q[1] - y)) ** 2 + .04 : m, 0) + hash(S.seed, i, k) * .01, k]).sort((a     , b     ) => a[0] - b[0])[0][1]; ru.push([x, y, v]); ny_(i, H_.ruin[v], {ruin:true}); });
+    const v = S.seen ? hash(S.seed, i, 78) * H_.ruin.length | 0 : H_.ruin.map((_, k) => [ru.reduce((m, q) => q[2] === k ? m + 1 / (.5 + Math.hypot(q[0] - x, q[1] - y)) ** 2 + .04 : m, 0) + hash(S.seed, i, k) * .01, k]).sort((a, b) => a[0] - b[0])[0][1]; ru.push([x, y, v]); ny_(i, H_.ruin[v], {ruin:true}); });
   return L.sort((a, b) => a.y - b.y || a.x - b.x);
 }
 // gläntor av samma sort som kring ruinerna, på slumpade hexar: en öppning i skogen avslöjar då inte en osedd ruin
-function gladen(S     , W        , H        , hus     ) {
-  const tagna = new Set(hus.map((h     ) => h.i)), L        = []; for (let i = 0; i < W * H; i++) if (/[gfh]/.test(S.map[i]) && !S.road[i] && !tagna.has(i)) L.push([hash(S.seed, i, 211), i]);
+function gladen(S           , W        , H        , hus           )             {
+  const tagna = new Set(hus.map(h => h.i)), L             = []; for (let i = 0; i < W * H; i++) if (/[gfh]/.test(S.map[i]) && !S.road[i] && !tagna.has(i)) L.push([hash(S.seed, i, 211), i]);
   return (S.seen ? L.filter(a => a[0] < 20 / (W * H)) : L.sort((a, b) => a[0] - b[0]).slice(0, 12)).map(([, i]) => { const r = i / W | 0; return {i, d:{b:1.55}, x:DX * (i % W + .5 * (r & 1)), y:DY * r, ruin:true}; });
 }
-const ton = (h     , f     ) => { const n = parseInt(h.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => Math.min(255, v * f) | 0)})`; };
+const ton = (h        , f        ) => { const n = parseInt(h.slice(1), 16); return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => Math.min(255, v * f) | 0)})`; };
 // en vimpel från stångens topp (x, y), l lång (stången ritas i lager, från flaggor[].l), som böljar lätt; tuschkant och tre toner
-function flagga(g      , x        , y        , l     , f     , t     , linje     ) {
-  const n = 9, h = l * .5, v = (k     ) => Math.sin(k * 5.2 - t * 5) * l * .075 * Math.min(1, k * 1.8) + k * k * l * .06, bred = (k     ) => h * (1 - .28 * k), o        = [], u        = [];
-  for (let i = 0; i <= n; i++) { const k = i / n; o.push([x + l * k, y + v(k) + h * .06]); u.push([x + l * k, y + v(k) + bred(k)]); } const m = [x + l * .8, y + v(.8) + bred(.8) * .55];
-  const form = () => { g.beginPath(); o.forEach(p => g.lineTo(...(p         ))); g.lineTo(...(m         )); for (let i = n; i >= 0; i--) g.lineTo(...(u[i]         )); g.closePath(); };
+function flagga(g      , x        , y        , l        , f        , t        , linje         ) {
+  const n = 9, h = l * .5, v = (k        ) => Math.sin(k * 5.2 - t * 5) * l * .075 * Math.min(1, k * 1.8) + k * k * l * .06, bred = (k        ) => h * (1 - .28 * k), o          = [], u          = [];
+  for (let i = 0; i <= n; i++) { const k = i / n; o.push([x + l * k, y + v(k) + h * .06]); u.push([x + l * k, y + v(k) + bred(k)]); } const m        = [x + l * .8, y + v(.8) + bred(.8) * .55];
+  const form = () => { g.beginPath(); o.forEach(p => g.lineTo(...p)); g.lineTo(...m); for (let i = n; i >= 0; i--) g.lineTo(...u[i]); g.closePath(); };
   g.lineJoin = g.lineCap = 'round'; form(); g.fillStyle = ton(f, .86); g.fill(); g.save(); g.clip();
-  for (let i = 0; i < n; i++) { const k = (i + .5) / n, d = Math.cos(k * 5.2 - t * 5); if (Math.abs(d) < .35) continue; g.fillStyle = d < 0 ? ton(f, 1.12) : ton(f, .6); g.beginPath(); g.moveTo(...(o[i]         )); g.lineTo(...(o[i + 1]         )); g.lineTo(...(u[i + 1]         )); g.lineTo(...(u[i]         )); g.fill(); }
-  g.restore(); form(); g.strokeStyle = '#1c110b'; g.lineWidth = linje; g.stroke();
+  for (let i = 0; i < n; i++) { const k = (i + .5) / n, d = Math.cos(k * 5.2 - t * 5); if (Math.abs(d) < .35) continue; g.fillStyle = d < 0 ? ton(f, 1.12) : ton(f, .6); g.beginPath(); g.moveTo(...o[i]); g.lineTo(...o[i + 1]); g.lineTo(...u[i + 1]); g.lineTo(...u[i]); g.fill(); }
+  g.restore(); form(); g.strokeStyle = '#1c110b'; g.lineWidth = linje ; g.stroke();
 }
 
 // ---- sikt: vad spelaren har utforskat. Osedd mark plattas till och töms i de fält som skuggaren och all placering läser, med mjuk övergång en bit in på den sedda sidan (dimman ligger ovanpå).
 // Fullständiga kopior sparas och läggs tillbaka hex för hex när mer blir sett. Därför kan inget i bilden bero på en osedd hex.
-function siktlager(S     , T     , W        , H        , sedd                    , ram          )      {
-  const N = W * H, {w, h, w2, x0, y0} = T, A0 = T.A.slice(), Z0 = T.Z.slice(), B0 = T.BA.slice(), V0 = T.V.slice(), KOD                            = {f:0, m:1, w:2, h:3}, sett = new Uint8Array(N), hx = new Int16Array(w * h), D_ = new Float32Array(w * h), F = new Float32Array(w * h), F2 = new Float32Array(w * h), F3 = new Float32Array(w * h);
-  const hexat = (x        , y        , inne      ) => { const q = Math.round(y / DY); let b = -1, bd = 9; for (let j = q - 1; j <= q + 1; j++) { const f = .5 * (j & 1), c = Math.round(x / DX - f), d = (x - DX * (c + f)) ** 2 + (y - DY * j) ** 2; if (d < bd) { bd = d; b = inne ? kl(j, 0, H - 1) * W + kl(c, 0, W - 1) : j < 0 || c < 0 || j >= H || c >= W ? -1 : j * W + c; } } return b; };
+function siktlager(S           , T          , W        , H        , sedd                      , ram          )           {
+  const N = W * H, {w, h, w2, x0, y0} = T, A0 = T.A.slice(), Z0 = T.Z.slice(), B0 = T.BA.slice(), V0 = T.V.slice(), KOD                                            = {f:0, m:1, w:2, h:3}, sett = new Uint8Array(N), hx = new Int16Array(w * h), D_ = new Float32Array(w * h), F = new Float32Array(w * h), F2 = new Float32Array(w * h), F3 = new Float32Array(w * h);
+  const hexat = (x        , y        , inne          ) => { const q = Math.round(y / DY); let b = -1, bd = 9; for (let j = q - 1; j <= q + 1; j++) { const f = .5 * (j & 1), c = Math.round(x / DX - f), d = (x - DX * (c + f)) ** 2 + (y - DY * j) ** 2; if (d < bd) { bd = d; b = inne ? kl(j, 0, H - 1) * W + kl(c, 0, W - 1) : j < 0 || c < 0 || j >= H || c >= W ? -1 : j * W + c; } } return b; };
   for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) hx[o] = hexat(x0 + (i + .5) / G, y0 + (j + .5) / G, true);
   const c = 6, gw = Math.ceil((ram[2] - ram[0]) / c), gh = Math.ceil((ram[3] - ram[1]) / c), hex = new Int16Array(gw * gh), tackt = new Uint8Array(gw * gh).fill(1);
   // utanför kartan gäller närmaste hex, så att dimman inte kryper in från kanten
   for (let j = 0, o = 0; j < gh; j++) for (let i = 0; i < gw; i++, o++) hex[o] = hexat((ram[0] + (i + .5) * c) / Q, (ram[1] + (j + .5) * c) / Q / K, true);
-  const sikt      = {c, w:gw, h:gh, x0:ram[0], y0:ram[1], hex, tackt, sett, visad:new Uint8Array(N), version:0, rader:null, bytta:[], hexat};
+  const sikt = {c, w:gw, h:gh, x0:ram[0], y0:ram[1], hex, tackt, sett, visad:new Uint8Array(N), version:0, rader:null, bytta:[], hexat}                                 ;
   // lägger in ett omräknat stycke U. in_ = [i0, j0, i1, j1] är den del av det som gäller, (a, b) hörnet av U i hela rutnätet. Redan sedda hexar där något märkbart ändrades läggs i andrade
-  sikt.byt = (U     , a     , b     , in_     , andrade     ) => {
+  sikt.byt = (U, a, b, in_, andrade) => {
     const [i0, j0, i1, j1] = in_;
     for (let j = j0; j <= j1; j++) for (let i = i0, o = j * w + i0; i <= i1; i++, o++) { const m = hx[o]; if (!sett[m] || andrade.has(m)) continue; const p = (j - b) * U.w + i - a, q = (j - b) * 2 * U.w2 + (i - a) * 2, z = j * 2 * w2 + i * 2; let s = Math.abs(Z0[z] - U.Z[q]) > .008 || Math.abs(V0[z * 4] - U.V[q * 4]) > 4 || Math.abs(V0[z * 4 + 1] - U.V[q * 4 + 1]) > 4 || Math.abs(V0[z * 4 + 2] - U.V[q * 4 + 2]) > 4; for (let n = 0; n < 4 && !s; n++) s = Math.abs(A0[o * 4 + n] - U.A[p * 4 + n]) > 4 || LAGER.some(l => Math.abs(T[l][o * 4 + n] - U[l][p * 4 + n]) > 8); if (s) andrade.add(m); }
-    for (const [till, fran, st, g] of [[A0, U.A, 4, 1], ...LAGER.map(l => [T[l], U[l], 4, 1]), [Z0, U.Z, 1, 2], [B0, U.BA, 1, 2], [V0, U.V, 4, 2], ...['Z1', 'Z2', 'BA1', 'BA2'].filter(n => T[n]).map(n => [T[n], U[n], 1, 2])]) for (let j = j0 * g; j < (j1 + 1) * g; j++) { const p = ((j - b * g) * U.w * g + (i0 - a) * g) * st; till.set(fran.subarray(p, p + (i1 - i0 + 1) * g * st), (j * w * g + i0 * g) * st); }
+    for (const [till, fran, st, g] of [[A0, U.A, 4, 1], ...LAGER.map(l => [T[l], U[l], 4, 1]), [Z0, U.Z, 1, 2], [B0, U.BA, 1, 2], [V0, U.V, 4, 2], ...(['Z1', 'Z2', 'BA1', 'BA2']         ).filter(n => T[n]).map(n => [T[n], U[n], 1, 2])]                                                ) for (let j = j0 * g; j < (j1 + 1) * g; j++) { const p = ((j - b * g) * U.w * g + (i0 - a) * g) * st; till.set(fran.subarray(p, p + (i1 - i0 + 1) * g * st), (j * w * g + i0 * g) * st); }
     for (let j = j0 * 2; j < (j1 + 1) * 2; j++) for (let i = i0 * 2, o = (j * w2 + i) * 4 + 2; i < (i1 + 1) * 2; i++, o += 4) T.V[o] = V0[o]; // vägskälen: las() rör dem inte
     sikt.bytta.push(in_);
   };
   // f körs med hela marken som den är, utan dimma
-  sikt.hel = (f     ) => { const L = [[T.A, A0], [T.Z, Z0], [T.BA, B0], [T.V, V0]], b = L.map(q => q[0].slice()); for (const [t, hela] of L) t.set(hela); f(); L.forEach(([t], n) => t.set(b[n])); };
+  sikt.hel = f => { const L                               = [[T.A, A0], [T.Z, Z0], [T.BA, B0], [T.V, V0]], b = L.map(q => q[0].slice()); for (const [t, hela] of L) t.set(hela); f(); L.forEach(([t], n) => t.set(b[n])); };
   sikt.las = () => {
-    const nya        = []; for (let i = 0; i < N; i++) if (!sett[i] && sedd(i)) { sett[i] = 1; nya.push(i); } if (!nya.length && !sikt.bytta.length && sikt.version) return nya; const allt = !sikt.version++;
+    const nya         = []; for (let i = 0; i < N; i++) if (!sett[i] && sedd(i)) { sett[i] = 1; nya.push(i); } if (!nya.length && !sikt.bytta.length && sikt.version) return nya; const allt = !sikt.version++;
     // avstånd i meter till närmaste osedda mark
     const e = 1 / G, f = 1.414 / G; for (let o = 0; o < w * h; o++) D_[o] = sett[hx[o]] ? 9 : 0;
     for (let j = 1; j < h; j++) for (let i = 1, o = j * w + 1; i < w - 1; i++, o++) { const d = Math.min(D_[o - 1] + e, D_[o - w] + e, D_[o - w - 1] + f, D_[o - w + 1] + f); if (d < D_[o]) D_[o] = d; }
@@ -685,37 +788,41 @@ function siktlager(S     , T     , W        , H        , sedd                   
     sikt.rader = sikt.rader ? [Math.min(sikt.rader[0], j0), Math.max(sikt.rader[1], j1)] : [j0, j1];
     // en ruta är täckt när blicken träffar osedd mark: en sedd bergstopp som sticker upp framför är alltså fri
     const hog = (i        ) => i >= 0 && sett[i] && /[mh]/.test(S.map[i]);
-    for (let j = 0, o = 0; j < gh; j++) for (let i = 0; i < gw; i++, o++) { const a = hex[o]; if (a >= 0 && sett[a]) { tackt[o] = 0; continue; } tackt[o] = 1; let nara      = false; for (let n = 1; n < 5 && !nara; n++) { const q = j + Math.round(n * .6 * Q * K / c); nara = q < gh && hog(hex[q * gw + i]); } if (!nara) continue;
+    for (let j = 0, o = 0; j < gh; j++) for (let i = 0; i < gw; i++, o++) { const a = hex[o]; if (a >= 0 && sett[a]) { tackt[o] = 0; continue; } tackt[o] = 1; let nara                   = false; for (let n = 1; n < 5 && !nara; n++) { const q = j + Math.round(n * .6 * Q * K / c); nara = q < gh && hog(hex[q * gw + i]); } if (!nara) continue;
       const x = (ram[0] + (i + .5) * c) / Q, y = (ram[1] + (j + .5) * c) / Q / K; for (let z = 2.3; z > .08; z -= .05) if (T.hojd(x, y + z) >= z) { const b = hexat(x, y + z); if (b >= 0 && sett[b]) tackt[o] = 0; break; } }
     return nya;
   };
   return sikt;
 }
 
-function ny(cv                   , S     , opt      = {})      {
+function ny(cv                   , S           , opt            = {})          {
   const E = opt && opt.motor || root.Engine, W = E.W, H = E.H, NB = E.NB, c2 = cv.getContext('2d', {alpha:false}) ; opt = {linjer:true, namn:true, vaj:true, bergdelar:false, minz:.35, maxz:1.6, ...opt};
   if (!D) throw new Error('Kör Kartvy.ladda först'); if (!startaGL()) throw new Error('Webbläsaren saknar WebGL 2');
-  const klar = Uint8Array.from(S.map            , (t     )      => t !== '?'), vaxer = klar.includes(0);
-  const t0 = performance.now(), hus = husen(S, W), glant = [...hus, ...gladen(S, W, H, hus)], nat = vagnat(S, W, H, NB, hus), utan = ALLA.filter(k => hamtad[k] !== 1), okand = S.map.includes('?'), miljotext = () => root.Miljo && root.Miljo.tvang || (typeof S.miljo === 'string' ? S.miljo : okand && root.Miljo ? root.Miljo.for(S, W, H) : undefined), T = terrang({...S, utan, miljo:miljotext()}, W, H, NB, nat, hus, glant); T.berg_ = opt.bergdelar; if (opt.bergdelar) T.Z = T.Z.map((z     ) => Math.min(z, .2));
-  const t1 = performance.now(); let P = plantera(S, T, W, H, NB, opt, glant), t2 = performance.now(); const nyatrad = () => sikt.hel(() => { P = plantera({...S, map:S.map.map((t     , i        ) => klar[i] ? t : '?')}, T, W, H, NB, opt, glant); });
+  // any: sant blir 1 i fältet
+  const klar = Uint8Array.from(S.map, (t)      => t !== '?'), vaxer = klar.includes(0);
+  const t0 = performance.now(), hus = husen(S, W), glant = [...hus, ...gladen(S, W, H, hus)], nat = vagnat(S, W, H, NB, hus), utan = ALLA.filter(k => hamtad[k] !== 1), okand = S.map.includes('?'), miljotext = () => root.Miljo && root.Miljo.tvang || (typeof S.miljo === 'string' ? S.miljo : okand && root.Miljo ? root.Miljo.for(S, W, H) : undefined), T = terrang({...S, utan, miljo:miljotext()}, W, H, NB, nat, hus, glant); T.berg_ = opt.bergdelar; if (opt.bergdelar) T.Z = T.Z.map(z => Math.min(z, .2));
+  const t1 = performance.now(); let P = plantera(S, T, W, H, NB, opt, glant), t2 = performance.now(); const nyatrad = () => sikt .hel(() => { P = plantera({...S, map:S.map.map((t, i) => klar[i] ? t : '?')}, T, W, H, NB, opt, glant); });
   // KAM: den yta kameran håller sig till. Det målade når lite längre, så att träd och berg i de yttersta raderna får plats även ovanför kartans kant
   const KAM = [-DX / 2 * Q - 125, -(R + 1) * Q * K - 12, DX * W * Q + 115, (DY * (H - 1) + R) * Q * K + 50], ut_ = opt.sedd ? [60, 78, 60, 24] : [0, 0, 0, 0], X0 = KAM[0] - ut_[0], Y0 = KAM[1] - ut_[1], X1 = KAM[2] + ut_[2], Y1 = KAM[3] + ut_[3];
-  const sikt = opt.sedd ? siktlager(S, T, W, H, i => opt.sedd(i) && klar[i], [X0, Y0, X1, Y1]) : null; if (sikt) { sikt.las(); sikt.visad.set(sikt.sett); }
+  const sikt = opt.sedd ? siktlager(S, T, W, H, i => opt.sedd (i) && klar[i], [X0, Y0, X1, Y1]) : null; if (sikt) { sikt.las(); sikt.visad.set(sikt.sett); }
   // träden syns när hexen de står i är sedd; en dunge täcker flera hexar och väntar på alla
   const strandsikt = () => {
-    if (!T.RG.rutor || T.RG.text.includes('?') || !/[kf]/.test(T.RG.text) || S.map.includes('?')) return; const t = root.Miljo.strand(T.RG.text, S.map, W, H, (i        ) => sikt.sett[i]), f = T.strand; if (t === f) return; T.strand = t; { const U = miljofalt({...T.RG, rutor:tillrutor(t)}, S.seed | 0, T.x0, T.y0, T.w, T.h); for (const l of ['M2', 'M3']) T[l].set(U[l]); } for (const k of utan) if (k > 3 && k < 12) { const A2 = T[LAGER[k >> 2]]; for (let o = k & 3; o < A2.length; o += 4) A2[o] = 0; } T.nykust = true;
+    if (!T.RG.rutor || T.RG.text.includes('?') || !/[kf]/.test(T.RG.text) || S.map.includes('?')) return; const t = root.Miljo .strand(T.RG.text, S.map, W, H, i => sikt .sett[i]), f = T.strand; if (t === f) return; T.strand = t; { const U = miljofalt({...T.RG, rutor:tillrutor(t)}, S.seed | 0, T.x0, T.y0, T.w, T.h); for (const l of ['M2', 'M3']         ) T[l].set(U[l]); } for (const k of utan) if (k > 3 && k < 12) { const A2 = T[LAGER[k >> 2]]; for (let o = k & 3; o < A2.length; o += 4) A2[o] = 0; } T.nykust = true;
     if (f) for (let i = 0; i < W * H; i++) if (t[i] !== f[i]) { const [a, b] = hexmitt(i); for (const [k, o] of bitar) { const [n, c, d] = k.split(':').map(Number), v = B / NIV[n], x = X0 + c * v, y = Y0 + d * v; if (a > x - 240 && a < x + v + 240 && b > y - 180 && b < y + v + 180) o.g = true; } }
   };
-  const tradsikt = () => { if (!sikt) return; strandsikt(); const s = (x     , y        ) => { const q = Math.round(y / DY); let b = -1, bd = 9; for (let j = q - 1; j <= q + 1; j++) { const f = .5 * (j & 1), c = Math.round(x / DX - f), d = (x - DX * (c + f)) ** 2 + (y - DY * j) ** 2; if (d < bd) { bd = d; b = kl(j, 0, H - 1) * W + kl(c, 0, W - 1); } } return sikt.sett[b]; }; for (const p of P) { const r = p.d.b > .6 ? p.d.b * p.s * .55 : 0; p.dold = !(s(p.gx, p.gy) && (!r || s(p.gx - r, p.gy) && s(p.gx + r, p.gy) && s(p.gx, p.gy - r * .7) && s(p.gx, p.gy + r * .7)) && (p.kust === undefined || !T.strand || 'kf'.includes(T.strand[p.kust]))); p.Y = (p.gy - T.hojd(p.gx, p.gy)) * Q * K; } P.sort((a, b) => a.Y - b.Y); };
-  let fore        = [], vantar = 0, tappat = 0; const tomma = new Map();
-  const bitar = new Map(), tak = opt.minne || (Math.min(screen.width, screen.height) < 700 ? 56 : 150); let klocka = 0, dpr = 1, cw = 0, ch = 0, mark      = null, bild_ = 0, slut = false, flyg      = null, glT      = null, vajar = 0, skyltar      = null;
+  const tradsikt = () => { if (!sikt) return; strandsikt(); const s = (x        , y        ) => { const q = Math.round(y / DY); let b = -1, bd = 9; for (let j = q - 1; j <= q + 1; j++) { const f = .5 * (j & 1), c = Math.round(x / DX - f), d = (x - DX * (c + f)) ** 2 + (y - DY * j) ** 2; if (d < bd) { bd = d; b = kl(j, 0, H - 1) * W + kl(c, 0, W - 1); } } return sikt.sett[b]; }; for (const p of P) { const r = p.d.b > .6 ? p.d.b * p.s * .55 : 0; p.dold = !(s(p.gx, p.gy) && (!r || s(p.gx - r, p.gy) && s(p.gx + r, p.gy) && s(p.gx, p.gy - r * .7) && s(p.gx, p.gy + r * .7)) && (p.kust === undefined || !T.strand || 'kf'.includes(T.strand[p.kust]))); p.Y = (p.gy - T.hojd(p.gx, p.gy)) * Q * K; } P.sort((a, b) => a.Y - b.Y); };
+  /** En målad bit av marken. g: behöver målas om, t: när den senast användes */
+
+
+  let fore                = [], vantar = 0, tappat = 0; const tomma = new Map                 ();
+  const bitar = new Map                 (), tak = opt.minne || (Math.min(screen.width, screen.height) < 700 ? 56 : 150); let klocka = 0, dpr = 1, cw = 0, ch = 0, mark              = null, bild_ = 0, slut = false, flyg                  = null, glT                  = null, vajar = 0, skyltar                                   = null;
   const kamera = {x:(KAM[0] + KAM[2]) / 2, y:(KAM[1] + KAM[3]) / 2, z:1};
-  const brukad = (l     ) => { const n = LAGER.indexOf(l) * 4, t = T.forratext || T.RG.text, tv = T.RG.tvang; return tv ? MILJO.indexOf(tv) >> 2 === n >> 2 && tv !== 'ingen' : !T.RG.rutor ? !n : [0, 1, 2, 3].some(k => TECKEN[n + k] && t.includes(TECKEN[n + k])); };
+  const brukad = (l            ) => { const n = LAGER.indexOf(l) * 4, t = T.forratext || T.RG.text, tv = T.RG.tvang; return tv ? MILJO.indexOf(tv) >> 2 === n >> 2 && tv !== 'ingen' : !T.RG.rutor ? !n : [0, 1, 2, 3].some(k => TECKEN[n + k] && t.includes(TECKEN[n + k])); };
   function kartytor() {
     if (!startaGL()) throw new Error('WebGL 2 gick förlorat'); gl.useProgram(pr); laddaYtor(); const ny_ = !glT || glT.gl !== gl, rader = sikt && sikt.rader;
     if (glT && glT.gl === gl) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glT.a); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, glT.h); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, glT.v);
       if (sikt && sikt.rader) { const [a, b] = sikt.rader, n = b - a + 1; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.activeTexture(gl.TEXTURE0); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, a, T.w, n, gl.RGBA, gl.UNSIGNED_BYTE, T.A.subarray(a * T.w * 4, (b + 1) * T.w * 4)); const p = a * 2 * T.w2, q = (b + 1) * 2 * T.w2, zb = new Float32Array((q - p) * 2); for (let o = p; o < q; o++) { zb[(o - p) * 2] = T.Z[o]; zb[(o - p) * 2 + 1] = T.BA[o] / 255; } gl.activeTexture(gl.TEXTURE1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, a * 2, T.w2, n * 2, gl.RG, gl.FLOAT, zb); gl.activeTexture(gl.TEXTURE10); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, a * 2, T.w2, n * 2, gl.RGBA, gl.UNSIGNED_BYTE, T.V.subarray(p * 4, q * 4)); sikt.rader = null; } }
-    else { if (sikt) sikt.rader = null; glT = {gl}; glT.a = yta(0, 'tA'); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, T.w, T.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, T.A); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); glT.h = yta(1, 'tH'); const zb = new Float32Array(T.w2 * T.h2 * 2); for (let o = 0; o < T.Z.length; o++) { zb[o * 2] = T.Z[o]; zb[o * 2 + 1] = T.BA[o] / 255; } gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, T.w2, T.h2, 0, gl.RG, gl.FLOAT, zb); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); glT.v = yta(10, 'tW'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, T.w2, T.h2, 0, gl.RGBA, gl.UNSIGNED_BYTE, T.V); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); }
+    else { if (sikt) sikt.rader = null; glT = {gl}            ; glT.a = yta(0, 'tA'); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, T.w, T.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, T.A); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); glT.h = yta(1, 'tH'); const zb = new Float32Array(T.w2 * T.h2 * 2); for (let o = 0; o < T.Z.length; o++) { zb[o * 2] = T.Z[o]; zb[o * 2 + 1] = T.BA[o] / 255; } gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, T.w2, T.h2, 0, gl.RG, gl.FLOAT, zb); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); glT.v = yta(10, 'tW'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, T.w2, T.h2, 0, gl.RGBA, gl.UNSIGNED_BYTE, T.V); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); }
     // andelarna av miljöerna, fyra i varje bild. En bild som inget används i är en enda tom punkt, tills kartan växer in i en sådan miljö
     for (const l of LAGER) {
       const full = brukad(l), k = T.nykust && (l === 'M2' || l === 'M3') ? [0, T.h - 1] : rader, dags = ny_ || full && !glT.full[l]; if (ny_) { glT[l] = yta(PLATS[l], 't' + l); (glT.full ||= {})[l] = false; } else { gl.activeTexture(gl.TEXTURE0 + PLATS[l]); gl.bindTexture(gl.TEXTURE_2D, glT[l]); }
@@ -726,14 +833,14 @@ function ny(cv                   , S     , opt      = {})      {
     gl.uniform4f(U.uG, T.x0, T.y0, G / T.w, G / T.h); gl.uniform2f(U.uGn, T.w, T.h); gl.uniform2f(U.uHx, W, H); gl.uniform1f(U.uL, opt.linjer ? 1 : 0);
   }
   // hexlinjer som skymtar genom skogen, en gång per sida och bara där marken är låg
-  const skogslinjer        = [], skoglinje = () => { skogslinjer.length = 0; for (let h = 0; h < W * H; h++) if (S.map[h] === 'f') { const r = h / W | 0, mx = DX * (h % W + .5 * (r & 1)), my = DY * r; for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 6, b = a + Math.PI / 3, p = [mx + R * Math.cos(a), my + R * Math.sin(a)], q = [mx + R * Math.cos(b), my + R * Math.sin(b)], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; const gr = NB[h].find((n     ) => S.map[n] === 'f' && Math.hypot(DX * (n % W + .5 * ((n / W | 0) & 1)) + mx - 2 * x, DY * (n / W | 0) + my - 2 * y) < .1); if (k > 2 || gr === undefined) continue; if ([p, [x, y], q].some(([a, b]) => T.hojd(a, b) > .28 || T.hojd(a, b + .5) > .55)) continue; const v      = []; for (let t = 0; t <= 14; t++) { const a = p[0] + (q[0] - p[0]) * t / 14, b = p[1] + (q[1] - p[1]) * t / 14; v.push([(a - (brus(a * 4, b * 4) - .5) * .07 - (brus(a * 13, b * 13) - .5) * .022) * Q, (b - (brus(a * 4 + 50, b * 4 + 50) - .5) * .07 - (brus(a * 13 + 50, b * 13 + 50) - .5) * .022) * Q * K]); } v.par = [h, gr]; skogslinjer.push(v); } } }; skoglinje();
+  const skogslinjer                                = [], skoglinje = () => { skogslinjer.length = 0; for (let h = 0; h < W * H; h++) if (S.map[h] === 'f') { const r = h / W | 0, mx = DX * (h % W + .5 * (r & 1)), my = DY * r; for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 6, b = a + Math.PI / 3, p = [mx + R * Math.cos(a), my + R * Math.sin(a)], q = [mx + R * Math.cos(b), my + R * Math.sin(b)], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; const gr = NB[h].find(n => S.map[n] === 'f' && Math.hypot(DX * (n % W + .5 * ((n / W | 0) & 1)) + mx - 2 * x, DY * (n / W | 0) + my - 2 * y) < .1); if (k > 2 || gr === undefined) continue; if ([p, [x, y], q].some(([a, b]) => T.hojd(a, b) > .28 || T.hojd(a, b + .5) > .55)) continue; const v = []                                        ; for (let t = 0; t <= 14; t++) { const a = p[0] + (q[0] - p[0]) * t / 14, b = p[1] + (q[1] - p[1]) * t / 14; v.push([(a - (brus(a * 4, b * 4) - .5) * .07 - (brus(a * 13, b * 13) - .5) * .022) * Q, (b - (brus(a * 4 + 50, b * 4 + 50) - .5) * .07 - (brus(a * 13 + 50, b * 13 + 50) - .5) * .022) * Q * K]); } v.par = [h, gr]; skogslinjer.push(v); } } }; skoglinje();
   // höjden där blicken genom markpunkten (x,y) träffar terrängen
-  const traff = (x     , y        ) => { let a = 2.4; for (let z = 2.35; z > 0; z -= .05) { if (T.hojd(x, y + z) >= z) { let b = z; for (let k = 0; k < 5; k++) { const c = (a + b) / 2; if (T.hojd(x, y + c) >= c) b = c; else a = c; } return b; } a = z; } return 0; };
+  const traff = (x        , y        ) => { let a = 2.4; for (let z = 2.35; z > 0; z -= .05) { if (T.hojd(x, y + z) >= z) { let b = z; for (let k = 0; k < 5; k++) { const c = (a + b) / 2; if (T.hojd(x, y + c) >= c) b = c; else a = c; } return b; } a = z; } return 0; };
   // hexens kant lagd över terrängen; delar som göms bakom ett berg ritas svagt
-  const kanter      = {}, kant = (i        ) => kanter[i] || (kanter[i] = (() => { const [mx, my] = hexmitt(i), o        = [], n = 8; for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30), b = a + Math.PI / 3; for (let t = 0; t < n; t++) { const x = mx / Q + R * .955 * (Math.cos(a) * (1 - t / n) + Math.cos(b) * t / n), y = my / Q / K + R * .955 * (Math.sin(a) * (1 - t / n) + Math.sin(b) * t / n), z = T.hojd(x, y); o.push([x * Q, (y - z) * Q * K, traff(x, y - z) < z + .12]); } } return o; })());
-  const dra = (c     , k     , syns     ) => { c.beginPath(); k.forEach((p     , i        ) => { const q = k[(i + 1) % k.length]; if ((p[2] && q[2]) === syns) { c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); } }); };
-  const hexmitt = (i        ) => { const r = i / W | 0; return [DX * (i % W + .5 * (r & 1)) * Q, DY * r * Q * K]; };
-  function bygg(n     , i        , j        ) {
+  const kanter                               = {}, kant = (i        ) => kanter[i] || (kanter[i] = (() => { const [mx, my] = hexmitt(i), o              = [], n = 8; for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30), b = a + Math.PI / 3; for (let t = 0; t < n; t++) { const x = mx / Q + R * .955 * (Math.cos(a) * (1 - t / n) + Math.cos(b) * t / n), y = my / Q / K + R * .955 * (Math.sin(a) * (1 - t / n) + Math.sin(b) * t / n), z = T.hojd(x, y); o.push([x * Q, (y - z) * Q * K, traff(x, y - z) < z + .12]); } } return o; })());
+  const dra = (c      , k             , syns         ) => { c.beginPath(); k.forEach((p, i) => { const q = k[(i + 1) % k.length]; if ((p[2] && q[2]) === syns) { c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); } }); };
+  const hexmitt = (i        )        => { const r = i / W | 0; return [DX * (i % W + .5 * (r & 1)) * Q, DY * r * Q * K]; };
+  function bygg(n        , i        , j        ) {
     const s = NIV[n], v = B / s, x = X0 + i * v, y = Y0 + j * v, k = duk(B, B), g = k.getContext('2d', {alpha:false});
     kartytor(); const f = B + 2 * MARG * s, u = v + 2 * MARG, a0 = x - MARG, b0 = y - MARG; gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(gl.TEXTURE_2D, fbt); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     if (fbs !== f) { fbs = f; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, f, f, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); par(gl.CLAMP_TO_EDGE, gl.LINEAR, gl.LINEAR); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbt, 0); }
@@ -741,50 +848,50 @@ function ny(cv                   , S     , opt      = {})      {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(pr2); gl.viewport(0, 0, B, B); gl.uniform1i(U2.tB, 9); gl.uniform4f(U2.uB, x, y, v, v); gl.uniform3f(U2.uO, a0, b0, u); gl.drawArrays(gl.TRIANGLES, 0, 3); g .drawImage(glc, 0, 0); if (gl.isContextLost()) { k.width = 0; if (++tappat > 3) throw new Error('WebGL 2 gick förlorat'); return null; }
     g .setTransform(s, 0, 0, s, -x * s, -y * s); g .imageSmoothingQuality = 'high';
     for (const p of P) { if (p.dold) continue; const d = p.d, q = p.s, a = p.X - d.ax * q, b = p.Y - d.ay * q; if (a > x + v || b > y + v || a + d.w * q < x || b + d.h * q < y) continue; g .drawImage(variant(d, p.v, p.m), 0, 0, d.w, d.h, a, b, d.w * q, d.h * q); }
-    if (opt.linjer) { g .strokeStyle = 'rgba(18,12,6,.26)'; g .lineWidth = 1.6; g .lineCap = 'round'; g .beginPath(); for (const l of skogslinjer) { if (sikt && !l.par.every((i        ) => sikt.sett[i])) continue; const [p, q] = l[0], [a, b] = l[14]; if (Math.max(p, a) > x - 9 && Math.min(p, a) < x + v + 9 && Math.max(q, b) > y - 9 && Math.min(q, b) < y + v + 9) l.forEach((c     , i        ) => i ? g .lineTo(...(c         )) : g .moveTo(...(c         ))); } g .stroke(); }
-    const o = {k, t:++klocka}, gm = bitar.get(n + ':' + i + ':' + j); if (gm) gm.k.width = 0; bitar.set(n + ':' + i + ':' + j, o); tappat = 0; return o;
+    if (opt.linjer) { g .strokeStyle = 'rgba(18,12,6,.26)'; g .lineWidth = 1.6; g .lineCap = 'round'; g .beginPath(); for (const l of skogslinjer) { if (sikt && !l.par.every(i => sikt.sett[i])) continue; const [p, q] = l[0], [a, b] = l[14]; if (Math.max(p, a) > x - 9 && Math.min(p, a) < x + v + 9 && Math.max(q, b) > y - 9 && Math.min(q, b) < y + v + 9) l.forEach((c, i) => i ? g .lineTo(...c) : g .moveTo(...c)); } g .stroke(); }
+    const o          = {k, t:++klocka}, gm = bitar.get(n + ':' + i + ':' + j); if (gm) gm.k.width = 0; bitar.set(n + ':' + i + ':' + j, o); tappat = 0; return o;
   }
   // bitar som helt ligger under dimman behöver aldrig målas
-  const tomt = (n     , i        , j        ) => { if (!sikt) return false; const nyckel = n + ':' + i + ':' + j, t = tomma.get(nyckel); if (t !== undefined) return t; const v = B / NIV[n], c = sikt.c, a0 = Math.max(0, i * v / c - 1 | 0), a1 = Math.min(sikt.w - 1, (i + 1) * v / c + 1 | 0), b0 = Math.max(0, j * v / c - 1 | 0), b1 = Math.min(sikt.h - 1, (j + 1) * v / c + 1 | 0); let r = true; for (let b = b0; b <= b1 && r; b++) for (let a = a0; a <= a1; a++) if (!sikt.tackt[b * sikt.w + a]) { r = false; break; } tomma.set(nyckel, r); return r; };
+  const tomt = (n        , i        , j        ) => { if (!sikt) return false; const nyckel = n + ':' + i + ':' + j, t = tomma.get(nyckel); if (t !== undefined) return t; const v = B / NIV[n], c = sikt.c, a0 = Math.max(0, i * v / c - 1 | 0), a1 = Math.min(sikt.w - 1, (i + 1) * v / c + 1 | 0), b0 = Math.max(0, j * v / c - 1 | 0), b1 = Math.min(sikt.h - 1, (j + 1) * v / c + 1 | 0); let r = true; for (let b = b0; b <= b1 && r; b++) for (let a = a0; a <= a1; a++) if (!sikt.tackt[b * sikt.w + a]) { r = false; break; } tomma.set(nyckel, r); return r; };
   const niva = () => { const e = kamera.z * dpr; let n = NIV.findIndex(s => s >= e * .8); return n < 0 ? NIV.length - 1 : n; };
-  const syns = (n     ) => { const v = B / NIV[n], a = cw / 2 / kamera.z, b = ch / 2 / kamera.z, o        = [], nx = Math.ceil((X1 - X0) / v), ny_ = Math.ceil((Y1 - Y0) / v); for (let j = Math.max(0, Math.floor((kamera.y - b - Y0) / v)); j < ny_ && Y0 + j * v < kamera.y + b; j++) for (let i = Math.max(0, Math.floor((kamera.x - a - X0) / v)); i < nx && X0 + i * v < kamera.x + a; i++) o.push([i, j]); return o; };
-  const alla = (n     ) => { const v = B / NIV[n], o        = []; for (let j = 0; j * v < Y1 - Y0; j++) for (let i = 0; i * v < X1 - X0; i++) o.push([i, j]); return o; };
-  const klam = (x        , y        , z        , m      ) => { const f = (v     , a     , b     , h     ) => b - a < 2 * h ? (a + b) / 2 : kl(v, a + h, b - h); m = m || (opt.marg ? opt.marg() : {l:0, r:0, t:0, b:opt.botten || 0}); return [f(x, KAM[0] - m.l / z, KAM[2] + m.r / z, cw / 2 / z), f(y, KAM[1] - m.t / z, KAM[3] + m.b / z, ch / 2 / z)]; };
+  const syns = (n        ) => { const v = B / NIV[n], a = cw / 2 / kamera.z, b = ch / 2 / kamera.z, o          = [], nx = Math.ceil((X1 - X0) / v), ny_ = Math.ceil((Y1 - Y0) / v); for (let j = Math.max(0, Math.floor((kamera.y - b - Y0) / v)); j < ny_ && Y0 + j * v < kamera.y + b; j++) for (let i = Math.max(0, Math.floor((kamera.x - a - X0) / v)); i < nx && X0 + i * v < kamera.x + a; i++) o.push([i, j]); return o; };
+  const alla = (n        ) => { const v = B / NIV[n], o          = []; for (let j = 0; j * v < Y1 - Y0; j++) for (let i = 0; i * v < X1 - X0; i++) o.push([i, j]); return o; };
+  const klam = (x        , y        , z        , m           )        => { const f = (v        , a        , b        , h        ) => b - a < 2 * h ? (a + b) / 2 : kl(v, a + h, b - h); m = m || (opt.marg ? opt.marg() : {l:0, r:0, t:0, b:opt.botten || 0}); return [f(x, KAM[0] - m.l / z, KAM[2] + m.r / z, cw / 2 / z), f(y, KAM[1] - m.t / z, KAM[3] + m.b / z, ch / 2 / z)]; };
   function hall() { kamera.z = kl(kamera.z, opt.minz, opt.maxz); [kamera.x, kamera.y] = klam(kamera.x, kamera.y, kamera.z); }
   // ---- lagret ovanpå de färdiga bitarna: hus och opt.foremal på djupet, sedan opt.over och namnskyltar
-  const qh = Q / D.q, sedd = (i        ) => !sikt || !!sikt.visad[i], kvarhus = (h     ) => h.stad ? sedd(h.i) : sedd(h.i) && S.sites.some((x     ) => x.i === h.i && x.kind === 'ruin' && !x.grav && !x.done), hylla      = {};
+  const qh = Q / D .q, sedd = (i        ) => !sikt || !!sikt.visad[i], kvarhus = (h         ) => h.stad ? sedd(h.i) : sedd(h.i) && S.sites.some(x => x.i === h.i && x.kind === 'ruin' && !x.grav && !x.done), hylla                                  = {};
   const husplats = () => { for (const h of hus) { h.X = h.x * Q; h.Y = (h.y - T.hojd(h.x, h.y)) * Q * K; h.a = h.X - h.d.ax * qh; h.b = h.Y - h.d.ay * qh; h.w = h.d.w * qh; h.h = h.d.h * qh; h.topp = (h.d.topp || h.d.ay) * qh; } }; husplats(); tradsikt();
-  const fk = (h     ) => Math.max(h.cap ? 1.2 : 1.4, Math.min(2, 1.05 / kamera.z)), stang = (h     , q     , k     ) => (q.l || 0) * qh * k * (h.cap ? 1 : 1.3); // fanor och stänger växer när man zoomar ut
-  const fantopp = (h     ) => (h.d.flaggor || []).reduce((m     , q     ) => Math.max(m, h.Y - (h.b + (q.y + (q.l || 0)) * qh - stang(h, q, fk(h)))), h.topp);
+  const fk = (h         ) => Math.max(h.cap ? 1.2 : 1.4, Math.min(2, 1.05 / kamera.z)), stang = (h         , q          , k        ) => (q.l || 0) * qh * k * (h.cap ? 1 : 1.3); // fanor och stänger växer när man zoomar ut
+  const fantopp = (h         ) => (h.d.flaggor || []).reduce((m, q) => Math.max(m, h.Y - (h.b + (q.y + (q.l || 0)) * qh - stang(h, q, fk(h)))), h.topp);
   const hyll = () => { for (const n in hylla) delete hylla[n]; for (const p of P) { const n = Math.floor(p.gy); (hylla[n] = hylla[n] || []).push(p); } }; hyll();
   // träden framför en punkt som når in i rutan (a, b, w, h) på kartan
-  const framfor = (gy        , a     , b     , w        , h     ) => { const o        = []; for (let n = Math.floor(gy); n < gy + 3 + h / Q; n++) for (const p of hylla[n] || []) { if (p.dold || p.gy <= gy) continue; const d = p.d, q = p.s, x = p.X - d.ax * q, y = p.Y - d.ay * q; if (x < a + w && x + d.w * q > a && y < b + h && y + d.h * q > b) o.push(p); } return o; };
+  const framfor = (gy        , a        , b        , w        , h        ) => { const o               = []; for (let n = Math.floor(gy); n < gy + 3 + h / Q; n++) for (const p of hylla[n] || []) { if (p.dold || p.gy <= gy) continue; const d = p.d, q = p.s, x = p.X - d.ax * q, y = p.Y - d.ay * q; if (x < a + w && x + d.w * q > a && y < b + h && y + d.h * q > b) o.push(p); } return o; };
   // skär bort det som träden täcker; träden själva är redan målade i bitarna
-  const skar = (g      , l     ) => { g.globalCompositeOperation = 'destination-out'; for (const p of l) { const d = p.d, q = p.s; g.drawImage(d.b_, d.x, d.y, d.w, d.h, p.X - d.ax * q, p.Y - d.ay * q, d.w * q, d.h * q); } g.globalCompositeOperation = 'source-over'; };
+  const skar = (g      , l              ) => { g.globalCompositeOperation = 'destination-out'; for (const p of l) { const d = p.d, q = p.s; g.drawImage(d.b_, d.x, d.y, d.w, d.h, p.X - d.ax * q, p.Y - d.ay * q, d.w * q, d.h * q); } g.globalCompositeOperation = 'source-over'; };
   // husets målade slagskugga ligger platt: där marken reser sig bakom huset tonas den ut (själva huset har full täckning och rörs inte)
-  const skuggfel = (h     ) => { const R_ = 12, d = h.d, w = Math.ceil(d.w / R_) + 1, n = Math.ceil(d.h / R_) + 1, F = new Float32Array(w * n), z0 = T.hojd(h.x, h.y); let nagon = false; for (let j = 0; j < n; j++) for (let i = 0; i < w; i++) { const x = (h.a + i * R_ * qh) / Q, y = (h.b + j * R_ * qh) / Q / K, f = 1 - steg(.10, .42, traff(x, y) - z0); F[j * w + i] = f; if (f < .98) nagon = true; } if (!nagon) return null;
-    const c = duk(d.w, d.h), g = c.getContext('2d', {willReadFrequently:true}); g .drawImage(d.b_, d.x || 0, d.y || 0, d.w, d.h, 0, 0, d.w, d.h); const a = g .getImageData(0, 0, d.w, d.h), p = a.data, W4 = d.w * 4, tat = (o     ) => p[o] > 236;
+  const skuggfel = (h         ) => { const R_ = 12, d = h.d, w = Math.ceil(d.w / R_) + 1, n = Math.ceil(d.h / R_) + 1, F = new Float32Array(w * n), z0 = T.hojd(h.x, h.y); let nagon = false; for (let j = 0; j < n; j++) for (let i = 0; i < w; i++) { const x = (h.a + i * R_ * qh) / Q, y = (h.b + j * R_ * qh) / Q / K, f = 1 - steg(.10, .42, traff(x, y) - z0); F[j * w + i] = f; if (f < .98) nagon = true; } if (!nagon) return null;
+    const c = duk(d.w, d.h), g = c.getContext('2d', {willReadFrequently:true}); g .drawImage(d.b_, d.x || 0, d.y || 0, d.w, d.h, 0, 0, d.w, d.h); const a = g .getImageData(0, 0, d.w, d.h), p = a.data, W4 = d.w * 4, tat = (o        ) => p[o] > 236;
     for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) { const o = (j * d.w + i) * 4 + 3; if (!p[o] || tat(o) || tat(o - 4) || tat(o + 4) || tat(o - W4) || tat(o + W4) || tat(o - 8) || tat(o + 8)) continue; const u = i / R_, v = j / R_, m = u | 0, k = v | 0, e = u - m, f = v - k, q = k * w + m; p[o] *= (F[q] * (1 - e) + F[q + 1] * e) * (1 - f) + (F[q + w] * (1 - e) + F[q + w + 1] * e) * f; }
     g .putImageData(a, 0, 0); return c; };
-  const husbild = (h     ) => { if (h.bild) return h.bild; const l = framfor(h.y + .1, h.a, h.b, h.w, h.h), sk = skuggfel(h); if (!l.length && sk) return h.bild = {b:sk, x:0, y:0}; if (!l.length) return h.bild = {b:h.d.b_, x:h.d.x || 0, y:h.d.y || 0}; const c = duk(h.d.w, h.d.h), g = c.getContext('2d'); if (sk) g .drawImage(sk, 0, 0); else g .drawImage(h.d.b_, h.d.x || 0, h.d.y || 0, h.d.w, h.d.h, 0, 0, h.d.w, h.d.h); g .setTransform(1 / qh, 0, 0, 1 / qh, -h.a / qh, -h.b / qh); skar(g , l); return h.bild = {b:c, x:0, y:0}; };
+  const husbild = (h         )          => { if (h.bild) return h.bild; const l = framfor(h.y + .1, h.a, h.b, h.w, h.h), sk = skuggfel(h); if (!l.length && sk) return h.bild = {b:sk, x:0, y:0}; if (!l.length) return h.bild = {b:h.d.b_, x:h.d.x || 0, y:h.d.y || 0}; const c = duk(h.d.w, h.d.h), g = c.getContext('2d'); if (sk) g .drawImage(sk, 0, 0); else g .drawImage(h.d.b_, h.d.x || 0, h.d.y || 0, h.d.w, h.d.h, 0, 0, h.d.w, h.d.h); g .setTransform(1 / qh, 0, 0, 1 / qh, -h.a / qh, -h.b / qh); skar(g , l); return h.bild = {b:c, x:0, y:0}; };
   // hus som ligger utanför det man ser just nu
-  const morkbild = (h     , b     ) => { if (h.mork) return h.mork; const c = duk(h.d.w, h.d.h), g = c.getContext('2d'); g .drawImage(b.b, b.x, b.y, h.d.w, h.d.h, 0, 0, h.d.w, h.d.h); g .globalCompositeOperation = 'source-atop'; g .fillStyle = 'rgba(20,14,27,.44)'; g .fillRect(0, 0, h.d.w, h.d.h); return h.mork = {b:c, x:0, y:0}; };
-  const farg = (h     ) => { const o = !h.stad ? -1 : opt.agare ? opt.agare(h.stad - 1) : S.cities[h.stad - 1].owner; return o >= 0 ? RIKE[S.players[o].fac] : NEUTRAL; }, still = matchMedia('(prefers-reduced-motion:reduce)').matches, pek = matchMedia('(pointer:coarse)').matches;
-  let fanrutor        = [], rord = 0, sist = '', helt = true;
+  const morkbild = (h         , b         )          => { if (h.mork) return h.mork; const c = duk(h.d.w, h.d.h), g = c.getContext('2d'); g .drawImage(b.b, b.x, b.y, h.d.w, h.d.h, 0, 0, h.d.w, h.d.h); g .globalCompositeOperation = 'source-atop'; g .fillStyle = 'rgba(20,14,27,.44)'; g .fillRect(0, 0, h.d.w, h.d.h); return h.mork = {b:c, x:0, y:0}; };
+  const farg = (h         ) => { const o = !h.stad ? -1 : opt.agare ? opt.agare(h.stad - 1) : S.cities[h.stad - 1].owner; return o >= 0 ? RIKE[S.players[o].fac] : NEUTRAL; }, still = matchMedia('(prefers-reduced-motion:reduce)').matches, pek = matchMedia('(pointer:coarse)').matches;
+  let fanrutor             = [], rord = 0, sist = '', helt = true;
   // marken framför ett föremål: för varje kolumn hur högt upp på figuren (px) som terrängen når. Null när fötterna är fria.
-  const markfram = (o     , a     ) => { const z = T.hojd(o.x, o.y), n = Math.max(6, Math.ceil(o.b / 5)), H_        = []; let nagon = false; for (let i = 0; i <= n; i++) { const x = (a + o.b * i / n) / Q; let m = 0; for (let t = .1; t < 2.2; t += .06) { const u = T.hojd(x, o.y + t) - z - t; if (u > m) m = u; } if (m > .03) nagon = true; H_.push(m > .03 ? m * Q * K : -99); } return nagon ? H_ : null; };
-  const lada        = []; // små dukar för föremål som skyms, återanvänds
+  const markfram = (o             , a        ) => { const z = T.hojd(o.x, o.y), n = Math.max(6, Math.ceil(o.b / 5)), H_           = []; let nagon = false; for (let i = 0; i <= n; i++) { const x = (a + o.b * i / n) / Q; let m = 0; for (let t = .1; t < 2.2; t += .06) { const u = T.hojd(x, o.y + t) - z - t; if (u > m) m = u; } if (m > .03) nagon = true; H_.push(m > .03 ? m * Q * K : -99); } return nagon ? H_ : null; };
+  const lada                      = []; // små dukar för föremål som skyms, återanvänds
   function lager() {
     const s = kamera.z * dpr, vx = cw / 2 / kamera.z, vy_ = ch / 2 / kamera.z, x0 = kamera.x - vx, x1 = kamera.x + vx, y0 = kamera.y - vy_, y1 = kamera.y + vy_, tid = opt.vaj && !still ? Math.floor(performance.now() / 125) / 8 : 0; let fanor = 0, nl = 0;
     c2.save(); c2.setTransform(s, 0, 0, s, cv.width / 2 - kamera.x * s, cv.height / 2 - kamera.y * s); c2.imageSmoothingQuality = 'high';
     if (opt.under) { c2.save(); opt.under(c2, vy); c2.restore(); } fanrutor = [];
-    const L        = []; for (const h of hus) if (h.a < x1 && h.a + h.w > x0 && h.b - 20 < y1 && h.b + h.h > y0 && kvarhus(h)) L.push({y:h.y, hus:h});
+    const L                                                                                                                                                      = []; for (const h of hus) if (h.a < x1 && h.a + h.w > x0 && h.b - 20 < y1 && h.b + h.h > y0 && kvarhus(h)) L.push({y:h.y, hus:h});
     fore = typeof opt.foremal === 'function' ? opt.foremal(vy) : opt.foremal || []; for (const o of fore) { const X = o.x * Q, Y = (o.y - T.hojd(o.x, o.y)) * Q * K; if (X + o.b / 2 > x0 && X - o.b / 2 < x1 && Y + o.h * .3 > y0 && Y - o.h < y1) { L.push({y:o.y, o, X, Y}); if (o.fana) { fanor++; fanrutor.push([X + o.fana[0], Y + o.fana[1], o.fana[2], o.fana[3]]); } } }
     for (const {hus:h, o, X, Y, y} of L.sort((a, b) => a.y - b.y)) {
       if (h) { const b = opt.synlig && !opt.synlig(h.i) ? morkbild(h, husbild(h)) : husbild(h), f = farg(h), k = fk(h);
-        c2.drawImage(b.b, b.x, b.y, h.d.w, h.d.h, h.a, h.b, h.w, h.h); if (h.stad) (h.d.flaggor || []).forEach((q     , n     ) => { const x = h.a + q.x * qh, bas = h.b + (q.y + (q.l || 0)) * qh, y = bas - stang(h, q, k); if (q.l) { c2.lineCap = 'round'; for (const [b, f_] of [[3.4, '#1c110b'], [1.3, '#8a6a42']]                      ) { c2.beginPath(); c2.moveTo(x, bas); c2.lineTo(x, y - 1.5); c2.lineWidth = b * Math.sqrt(k); c2.strokeStyle = f_; c2.stroke(); } } flagga(c2, x, y, q.s * qh * k, f, tid + n * .37 + h.i * .7, 1.7 * Math.sqrt(k)); fanor++; { const l = q.s * qh * k; fanrutor.push([x - 4, y - l * .3 - 4, l + 9, l * 1.1 + 9]); } }); continue; }
+        c2.drawImage(b.b, b.x, b.y, h.d.w, h.d.h, h.a, h.b, h.w, h.h); if (h.stad) (h.d.flaggor || []).forEach((q, n) => { const x = h.a + q.x * qh, bas = h.b + (q.y + (q.l || 0)) * qh, y = bas - stang(h, q, k); if (q.l) { c2.lineCap = 'round'; for (const [b, f_] of [[3.4, '#1c110b'], [1.3, '#8a6a42']]                      ) { c2.beginPath(); c2.moveTo(x, bas); c2.lineTo(x, y - 1.5); c2.lineWidth = b * Math.sqrt(k); c2.strokeStyle = f_; c2.stroke(); } } flagga(c2, x, y, q.s * qh * k, f, tid + n * .37 + h.i * .7, 1.7 * Math.sqrt(k)); fanor++; { const l = q.s * qh * k; fanrutor.push([x - 4, y - l * .3 - 4, l + 9, l * 1.1 + 9]); } }); continue; }
       const a = X - o.b / 2, b = Y - o.h, hh = o.h * 1.3, l = framfor(y, a, b, o.b, hh), mf = markfram(o, a); if (mf) { c2.save(); c2.globalAlpha = .3; c2.translate(X, Y); o.rita(c2); c2.restore(); } if (!l.length && !mf) { c2.save(); c2.translate(X, Y); o.rita(c2); c2.restore(); continue; }
-      const w = Math.ceil(o.b * s) + 1, h_ = Math.ceil(hh * s) + 1, c = lada[nl] = lada[nl] || duk(1, 1); nl++; if (c.width < w || c.height < h_) { c.width = Math.max(w, c.width); c.height = Math.max(h_, c.height); } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(s, 0, 0, s, -a * s, -b * s); g.save(); g.translate(X, Y); o.rita(g); g.restore(); skar(g, l); if (mf) { g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(a - 2, b + hh + 200); mf.forEach((m, i) => g.lineTo(a + o.b * i / (mf.length - 1), Y - m)); g.lineTo(a + o.b + 2, b + hh + 200); g.fill(); g.globalCompositeOperation = 'source-over'; } c2.drawImage(c, 0, 0, w, h_, a, b, w / s, h_ / s);
+      const w = Math.ceil(o.b * s) + 1, h_ = Math.ceil(hh * s) + 1, c = lada[nl] = lada[nl] || duk(1, 1); nl++; if (c.width < w || c.height < h_) { c.width = Math.max(w, c.width); c.height = Math.max(h_, c.height); } const g = c.getContext('2d') ; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(s, 0, 0, s, -a * s, -b * s); g.save(); g.translate(X, Y); o.rita(g); g.restore(); skar(g, l); if (mf) { g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(a - 2, b + hh + 200); mf.forEach((m, i) => g.lineTo(a + o.b * i / (mf.length - 1), Y - m)); g.lineTo(a + o.b + 2, b + hh + 200); g.fill(); g.globalCompositeOperation = 'source-over'; } c2.drawImage(c, 0, 0, w, h_, a, b, w / s, h_ / s);
     }
     if (opt.over) { c2.save(); opt.over(c2, vy); c2.restore(); } if (opt.namn) namnen(); c2.restore();
     // fanorna får egna små omritningar; på pekskärm vilar de efter en stund utan att något händer
@@ -793,116 +900,116 @@ function ny(cv                   , S     , opt      = {})      {
   // namnskyltar i skärmens storlek. Lägena räknas om när zoomen ändras: under huset, annars vid sidan, sist över. Två skyltar hålls isär så att ingen läses som grannens.
   function namnen() {
     const z = kamera.z, f = z < .6 ? 11.5 : z < .9 ? 12.5 : 14, u = 1 / z;
-    if (!skyltar || skyltar.z !== z) { const L        = [], T_ = hus.filter(kvarhus).map(h => [h.X - h.d.b * Q * .42, h.Y - (h.stad ? fantopp(h) : h.topp * .8), h.X + h.d.b * Q * .42, h.Y + h.d.b * Q * K * .3, h]); for (const o of fore) if (!o.fri) { const X = o.x * Q, Y = (o.y - T.hojd(o.x, o.y)) * Q * K; T_.push([X - o.b * .3, Y - o.h * .8, X + o.b * .36, Y + 15 * u, o]); } c2.save(); for (const h of hus) if (h.stad && sedd(h.i)) { const c = S.cities[h.stad - 1], st = c.cap ? f + 1.5 : f; c2.font = `700 ${st}px "Alegreya Sans",Candara,"Gill Sans",sans-serif`; const w = (c2.measureText(c.name).width + 21) * u, hg = (st + 7) * u, un = h.Y + h.d.b * .5 * Q * K + 5; let b      = null; const mx = h.X - w / 2, sx = h.d.b * .5 * Q + 5, my = h.Y - hg * .3; for (const [x, y, k] of [[mx, un, 0], [mx, un + hg * .8, .1], [h.X + sx, my, .2], [h.X - sx - w, my, .2], [h.X + sx * .6, un, .3], [h.X - sx * .6 - w, un, .3], [mx, h.Y - fantopp(h) - hg - 4, .6], [mx, un + hg * 1.7, .7]]) { const r = [x, y, x + w, y + hg], tr = (q     , m     ) => r[0] < q[2] + m && r[2] > q[0] - m && r[1] < q[3] + m && r[3] > q[1] - m, p = L.reduce((n, q) => n + (tr(q.r, 3 * u) ? 10 : tr(q.r, 14 * u) ? .5 : 0), k) + T_.reduce((n, q) => n + (q[4] !== h && tr(q, 0) ? q[4].d ? 1 : 2.5 : 0), 0); if (!b || p < b.p) b = {p, r}; if (p <= k) break; } L.push({r:b.r, h, st, w, hg}); } c2.restore(); skyltar = {z, L}; }
+    if (!skyltar || skyltar.z !== z) { const L          = [], T_ = hus.filter(kvarhus).map((h)                                                          => [h.X - h.d.b * Q * .42, h.Y - (h.stad ? fantopp(h) : h.topp * .8), h.X + h.d.b * Q * .42, h.Y + h.d.b * Q * K * .3, h]); for (const o of fore) if (!o.fri) { const X = o.x * Q, Y = (o.y - T.hojd(o.x, o.y)) * Q * K; T_.push([X - o.b * .3, Y - o.h * .8, X + o.b * .36, Y + 15 * u, o]); } c2.save(); for (const h of hus) if (h.stad && sedd(h.i)) { const c = S.cities[h.stad - 1], st = c.cap ? f + 1.5 : f; c2.font = `700 ${st}px "Alegreya Sans",Candara,"Gill Sans",sans-serif`; const w = (c2.measureText(c.name).width + 21) * u, hg = (st + 7) * u, un = h.Y + h.d.b * .5 * Q * K + 5; let b                                    = null; const mx = h.X - w / 2, sx = h.d.b * .5 * Q + 5, my = h.Y - hg * .3; for (const [x, y, k] of [[mx, un, 0], [mx, un + hg * .8, .1], [h.X + sx, my, .2], [h.X - sx - w, my, .2], [h.X + sx * .6, un, .3], [h.X - sx * .6 - w, un, .3], [mx, h.Y - fantopp(h) - hg - 4, .6], [mx, un + hg * 1.7, .7]]) { const r = [x, y, x + w, y + hg], tr = (q                              , m        ) => r[0] < q[2] + m && r[2] > q[0] - m && r[1] < q[3] + m && r[3] > q[1] - m, p = L.reduce((n, q) => n + (tr(q.r, 3 * u) ? 10 : tr(q.r, 14 * u) ? .5 : 0), k) + T_.reduce((n, q) => n + (q[4] !== h && tr(q, 0) ? (q[4]           ).d ? 1 : 2.5 : 0), 0); if (!b || p < b.p) b = {p, r}; if (p <= k) break; } L.push({r:b .r, h, st, w, hg}); } c2.restore(); skyltar = {z, L}; }
     c2.textBaseline = 'middle'; c2.textAlign = 'left';
-    for (const {r, h, st, w, hg} of skyltar.L) { if (!sedd(h.i)) continue; const c = S.cities[h.stad - 1]; c2.save(); c2.translate(r[0], r[1]); c2.scale(u, u); const W_ = w * z, H_ = hg * z; c2.beginPath(); c2.roundRect(0, 0, W_, H_, 3); c2.fillStyle = 'rgba(22,16,11,.88)'; c2.fill(); c2.strokeStyle = c.cap ? 'rgba(214,170,86,.8)' : 'rgba(10,6,4,.9)'; c2.lineWidth = 1; c2.stroke(); c2.fillStyle = farg(h); c2.beginPath(); c2.roundRect(2.5, 2.5, 5, H_ - 5, 1.5); c2.fill(); c2.font = `700 ${st}px "Alegreya Sans",Candara,"Gill Sans",sans-serif`; c2.fillStyle = '#f3e8d2'; c2.fillText(c.name, 13, H_ / 2 + .8); c2.restore(); }
+    for (const {r, h, st, w, hg} of skyltar.L) { if (!sedd(h.i)) continue; const c = S.cities[h.stad  - 1]; c2.save(); c2.translate(r[0], r[1]); c2.scale(u, u); const W_ = w * z, H_ = hg * z; c2.beginPath(); c2.roundRect(0, 0, W_, H_, 3); c2.fillStyle = 'rgba(22,16,11,.88)'; c2.fill(); c2.strokeStyle = c.cap ? 'rgba(214,170,86,.8)' : 'rgba(10,6,4,.9)'; c2.lineWidth = 1; c2.stroke(); c2.fillStyle = farg(h); c2.beginPath(); c2.roundRect(2.5, 2.5, 5, H_ - 5, 1.5); c2.fill(); c2.font = `700 ${st}px "Alegreya Sans",Candara,"Gill Sans",sans-serif`; c2.fillStyle = '#f3e8d2'; c2.fillText(c.name, 13, H_ / 2 + .8); c2.restore(); }
   }
   // pekar man på ett hus gäller husets hex, även när tornet sticker upp över hexen bakom; nära mitten av en annan hex gäller den
-  const mask = (d     ) => { if (d.m_) return d.m_; const w = Math.ceil(d.w / 4), h = Math.ceil(d.h / 4), c = duk(w, h), g = c.getContext('2d', {willReadFrequently:true}); g .drawImage(d.b_, d.x || 0, d.y || 0, d.w, d.h, 0, 0, w, h); const p = g .getImageData(0, 0, w, h).data, o = new Uint8Array(w * h); for (let i = 0; i < o.length; i++) o[i] = p[i * 4 + 3] > 200 ? 1 : 0; return d.m_ = {w, h, o}; };
-  const mittar        = [], narmitt = (X        , Y        ) => { if (!mittar.length) for (let i = 0; i < W * H; i++) { const [x, y] = hexmitt(i); mittar.push([x, y - T.hojd(x / Q, y / Q / K) * Q * K, (!sikt || !!sikt.sett[i]) && /[mw]/.test(S.map[i])]); } let b, bd = .24 * Q, bo = true; mittar.forEach(([x, y, ofram], i) => { const d = Math.hypot(X - x, Y - y); if (d < .24 * Q && (bo && !ofram || bo === ofram && d < bd)) { b = i; bd = d; bo = ofram; } }); return b; };
-  let fast      = null; const figvid = (X        , Y        ) => { fast = null; let b = husvid(X, Y), by = b < 0 ? -9 : hus.find(h => h.i === b).y; for (const o of fore) { if (o.hex === undefined || o.y < by) continue; const x = o.x * Q, y = (o.y - T.hojd(o.x, o.y)) * Q * K; if (Math.abs(X - x) < o.b * .34 && Y < y + 5 && Y > y - o.h * .92) { b = o.hex; by = o.y; fast = o.fast ? [x, y - o.h * .35] : null; } } return b; };
+  const mask = (d         ) => { if (d.m_) return d.m_; const w = Math.ceil(d.w / 4), h = Math.ceil(d.h / 4), c = duk(w, h), g = c.getContext('2d', {willReadFrequently:true}); g .drawImage(d.b_, d.x || 0, d.y || 0, d.w, d.h, 0, 0, w, h); const p = g .getImageData(0, 0, w, h).data, o = new Uint8Array(w * h); for (let i = 0; i < o.length; i++) o[i] = p[i * 4 + 3] > 200 ? 1 : 0; return d.m_ = {w, h, o}; };
+  const mittar                              = [], narmitt = (X        , Y        ) => { if (!mittar.length) for (let i = 0; i < W * H; i++) { const [x, y] = hexmitt(i); mittar.push([x, y - T.hojd(x / Q, y / Q / K) * Q * K, (!sikt || !!sikt.sett[i]) && /[mw]/.test(S.map[i])]); } let b, bd = .24 * Q, bo = true; mittar.forEach(([x, y, ofram], i) => { const d = Math.hypot(X - x, Y - y); if (d < .24 * Q && (bo && !ofram || bo === ofram && d < bd)) { b = i; bd = d; bo = ofram; } }); return b; };
+  let fast               = null; const figvid = (X        , Y        ) => { fast = null; let b = husvid(X, Y), by = b < 0 ? -9 : hus.find(h => h.i === b) .y; for (const o of fore) { if (o.hex === undefined || o.y < by) continue; const x = o.x * Q, y = (o.y - T.hojd(o.x, o.y)) * Q * K; if (Math.abs(X - x) < o.b * .34 && Y < y + 5 && Y > y - o.h * .92) { b = o.hex; by = o.y; fast = o.fast ? [x, y - o.h * .35] : null; } } return b; };
   const husvid = (X        , Y        ) => { for (let n = hus.length; n--;) { const h = hus[n], x = (X - h.a) / qh / 4 | 0, y = (Y - h.b) / qh / 4 | 0; if (X < h.a || Y < h.b || !kvarhus(h)) continue; const m = mask(h.d); if (x < m.w && y < m.h && m.o[y * m.w + x]) return h.i; } return -1; };
   // ritar det som finns och bygger det som saknas inom några ms per bildruta
-  function rita(budget         , bara          ) { try { rita_(budget, bara); } catch (e     ) { if (!opt.fel) throw e; if (!slut) { slut = true; opt.fel(e); } } }
+  function rita(budget         , bara          ) { try { rita_(budget, bara); } catch (e) { if (!opt.fel) throw e; if (!slut) { slut = true; opt.fel(e); } } }
   // ---- nymark: hexar som var '?' har blivit kända. Husen, vägnätet och gläntorna görs om direkt, och marken räknas om i stycken runt det som är nytt, i en egen tråd.
   // Under tiden ligger dimman kvar över det nya. Svarar sant medan uträkningen pågår. Ruiner som har varit kända får ligga kvar i marken även när de har försvunnit ur läget
   const RAM = 34; // så många punkter utanför stycket räknas med men används inte: kanten av en uträkning blir fel
-  const kand = Uint8Array.from(klar), ruiner = new Map(); for (const q of S.sites || []) if (q.kind === 'ruin') ruiner.set(q.i, q); let trad0      = null, raknar = false, trad      = null, hamtar = false;
+  const kand = Uint8Array.from(klar), ruiner = new Map                                  (); for (const q of S.sites || []) if (q.kind === 'ruin') ruiner.set(q.i, q); let trad0                                 = null, raknar = false, trad                        = null, hamtar = false;
   function nymark() {
-    if (!vaxer || raknar) return raknar; const nya        = []; if (hamtar) return true; for (let i = 0; i < W * H; i++) if (!kand[i] && S.map[i] !== '?') nya.push(i); if (!nya.length) return false;
+    if (!vaxer || raknar) return raknar; const nya         = []; if (hamtar) return true; for (let i = 0; i < W * H; i++) if (!kand[i] && S.map[i] !== '?') nya.push(i); if (!nya.length) return false;
     // en miljö som inte har synts förut: bilderna hämtas först, och dimman ligger kvar så länge. En bild som inte går att hämta ger vanligt land
-    { const n = D.miljodata ? behovs(S, W, H).filter(k => !hamtad[k]) : []; if (n.length) { hamtar = true; miljobilder(S, W, H).catch(e => console.warn(e.message)).then(() => { for (const k of n) hamtad[k] ||= 2; hamtar = false; if (!slut) nymark(); }); return true; } }
+    { const n = D .miljodata ? behovs(S, W, H).filter(k => !hamtad[k]) : []; if (n.length) { hamtar = true; miljobilder(S, W, H).catch(e => console.warn(e.message)).then(() => { for (const k of n) hamtad[k] ||= 2; hamtar = false; if (!slut) nymark(); }); return true; } }
     // en bild som inte gick att hämta förut kan ha kommit nu: då räknas även den gamla marken i den miljön om
     const kom = utan.filter(k => hamtad[k] === 1).map(k => TECKEN[k]); utan.splice(0, utan.length, ...ALLA.filter(k => hamtad[k] !== 1)); for (const i of nya) kand[i] = 1;
-    const t = performance.now(), gamla = new Map(hus.map(h => [h.i, h])), fore = nat.lank, gren = nat.gren.map(String), berg = (i        ) => S.map[i] === 'm', L        = []; for (const q of S.sites) if (q.kind === 'ruin') ruiner.set(q.i, q);
+    const t = performance.now(), gamla = new Map(hus.map(h => [h.i, h])), fore = nat.lank, gren = nat.gren.map(String), berg = (i        ) => S.map[i] === 'm', L             = []; for (const q of S.sites) if (q.kind === 'ruin') ruiner.set(q.i, q);
     const nh = husen({...S, sites:[...ruiner.values()]}, W).map(h => Object.assign(gamla.get(h.i) || h, h)); hus.splice(0, hus.length, ...nh); husplats(); glant.splice(0, glant.length, ...hus, ...gladen(S, W, H, hus)); Object.assign(nat, vagnat(S, W, H, NB, hus));
     // stycken i punkter. Berg når längre än annan mark, och en vägbit som har flyttat sig tar med marken omkring
     // en miljö når 2,85: radien 1,9, förskjutningen 0,7 och provpunkternas steg 0,25. Vid kartans kant räknas kantens ruta även utanför, och når en halv ruta till
-    const ruta = (a     , b     , c     , d     ) => L.push([a, b, c, d].map((v, n) => kl(Math.round((v + KANT) * G), 0, (n & 1 ? T.h : T.w) - 1)));
+    const ruta = (a        , b        , c        , d        ) => L.push([a, b, c, d].map((v, n) => kl(Math.round((v + KANT) * G), 0, (n & 1 ? T.h : T.w) - 1)));
     { const t = miljotext(), f = T.forratext || T.RG.text; T.forratext = t; if (t && f && t.length === f.length) for (let i = 0; i < W * H; i++) if ((t[i] !== f[i] || kom.includes(t[i])) && f[i] !== '?') { const [x, y] = hexmitt(i), X = x / Q, Y = y / Q / K, r = NB[i].length < 6 ? 3.7 : 2.9; ruta(X - r, Y - r, X + r, Y + r); } }
     for (const i of nya) { const [x, y] = hexmitt(i), X = x / Q, Y = y / Q / K, r = NB[i].length < 6 ? 3.7 : berg(i) || NB[i].some(berg) ? 3.4 : 2.9; ruta(X - r, Y - r, X + r, Y + r); }
-    for (const n of new Set([...Object.keys(fore), ...Object.keys(nat.lank)])) { const a = fore[n], b = nat.lank[n]; if (a && b && a.every((p     , k     ) => p[0] === b[k][0] && p[1] === b[k][1])) continue; const p = [...a || [], ...b || []], xs = p.map(q => q[0]), ys = p.map(q => q[1]); ruta(Math.min(...xs) - .7, Math.min(...ys) - .7, Math.max(...xs) + .7, Math.max(...ys) + 1.2); }
+    for (const n of new Set([...Object.keys(fore), ...Object.keys(nat.lank)])) { const a = fore[n], b = nat.lank[n]; if (a && b && a.every((p, k) => p[0] === b[k][0] && p[1] === b[k][1])) continue; const p = [...a || [], ...b || []], xs = p.map(q => q[0]), ys = p.map(q => q[1]); ruta(Math.min(...xs) - .7, Math.min(...ys) - .7, Math.max(...xs) + .7, Math.max(...ys) + 1.2); }
     for (const q of new Set([...gren, ...nat.gren.map(String)])) if (gren.includes(q) !== nat.gren.some(g => String(g) === q)) { const [x, y] = q.split(',').map(Number); ruta(x - .6, y - .6, x + .6, y + .6); } // vägskäl som har kommit till eller försvunnit
     // stycken läggs ihop så länge det blir mindre att räkna
-    const yta = ([a, b, c, d]     ) => (Math.min(T.w, c + RAM) - Math.max(0, a - RAM)) * (Math.min(T.h, d + RAM) - Math.max(0, b - RAM)), ihop = (p     , q     ) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])];
-    for (;;) { let b      = null; for (let i = 1; i < L.length; i++) for (let j = 0; j < i; j++) { const u = ihop(L[i], L[j]), v = yta(L[i]) + yta(L[j]) - yta(u); if (v >= 0 && (!b || v > b.v)) b = {v, i, j, u}; } if (!b) break; L.splice(b.i, 1); L[b.j] = b.u; }
+    const yta = ([a, b, c, d]          ) => (Math.min(T.w, c + RAM) - Math.max(0, a - RAM)) * (Math.min(T.h, d + RAM) - Math.max(0, b - RAM)), ihop = (p          , q          ) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])];
+    for (;;) { let b                                                          = null; for (let i = 1; i < L.length; i++) for (let j = 0; j < i; j++) { const u = ihop(L[i], L[j]), v = yta(L[i]) + yta(L[j]) - yta(u); if (v >= 0 && (!b || v > b.v)) b = {v, i, j, u}; } if (!b) break; L.splice(b.i, 1); L[b.j] = b.u; }
     const D_ = L.map(in_ => { const a = Math.max(0, in_[0] - RAM), b = Math.max(0, in_[1] - RAM); return {in_, a, b, fon:{x0:-KANT + a / G, y0:-KANT + b / G, w:Math.min(T.w, in_[2] + RAM + 1) - a, h:Math.min(T.h, in_[3] + RAM + 1) - b}}; });
     // bara det som terrang läser, och inget som inte går att skicka till en tråd
-    const m = {S:{map:[...S.map], road:[...S.road], seed:S.seed, seen:[], miljo:miljotext(), utan}, W, H, NB, nat:{lank:nat.lank, gren:nat.gren}, hus:hus.map(q => ({i:q.i, x:q.x, y:q.y, fram:q.fram, stad:q.stad, d:{b:q.d.b}})), glant:glant.map(q => ({i:q.i})), fon:D_.map(q => q.fon)};
+    const m            = {S:{map:[...S.map], road:[...S.road], seed:S.seed, seen:[], miljo:miljotext(), utan}, W, H, NB, nat:{lank:nat.lank, gren:nat.gren}, hus:hus.map(q => ({i:q.i, x:q.x, y:q.y, fram:q.fram, stad:q.stad, d:{b:q.d.b}})), glant:glant.map(q => ({i:q.i})), fon:D_.map(q => q.fon)};
     raknar = true; vy.tid.nymark = {rutor:nya.length, stycken:L.length, andel:L.reduce((s, q) => s + yta(q), 0) / T.w / T.h, start:performance.now() - t}; const t1 = performance.now(), sjalv = () => { if (trad) trad.terminate(); trad = false; fardig(stycken(m)); };
-    const fardig = (U     ) => { if (slut || !raknar) return; const t2 = performance.now(), andrade = new Set(); trad0 = synligatrad(); D_.forEach((q, n) => sikt.byt(U[n], q.a, q.b, q.in_, andrade)); for (const i of nya) klar[i] = 1; nyatrad(); raknar = false; const t3 = performance.now(); nysikt(andrade); Object.assign(vy.tid.nymark, {terrang:t2 - t1, trad:t3 - t2, sikt:performance.now() - t3, sist:performance.now() - t2, malasom:andrade.size, egentrad:!!trad}); nymark(); };
-    if (trad === null) try { trad = new Worker(FIL); } catch (e     ) { trad = false; }
-    if (trad) { trad.onmessage = (e     ) => { if (e.data.fel) sjalv(); else fardig(e.data.U); }; trad.onerror = (e     ) => { e.preventDefault(); sjalv(); }; trad.postMessage(m); } else setTimeout(sjalv); return true;
+    const fardig = (U            ) => { if (slut || !raknar) return; const t2 = performance.now(), andrade = new Set      (); trad0 = synligatrad(); D_.forEach((q, n) => sikt .byt(U[n], q.a, q.b, q.in_, andrade)); for (const i of nya) klar[i] = 1; nyatrad(); raknar = false; const t3 = performance.now(); nysikt(andrade); Object.assign(vy.tid.nymark , {terrang:t2 - t1, trad:t3 - t2, sikt:performance.now() - t3, sist:performance.now() - t2, malasom:andrade.size, egentrad:!!trad}); nymark(); };
+    if (trad === null) try { trad = new Worker(FIL); } catch (e) { trad = false; }
+    if (trad) { trad.onmessage = (e                        ) => { if (e.data.fel) sjalv(); else fardig(e.data.U ); }; trad.onerror = e => { e.preventDefault(); sjalv(); }; trad.postMessage(m); } else setTimeout(sjalv); return true;
   }
   // de träd som syns, för att hitta dem som har bytts när marken intill ändrades
-  const synligatrad = () => new Map(P.filter(p => !p.dold).map(p => [p.gx + ':' + p.gy, p])), trad_ = (a     , b     ) => a && b && a.d === b.d && a.s === b.s && a.v === b.v && a.m === b.m && Math.abs(a.Y - b.Y) < .5;
+  const synligatrad = () => new Map(P.filter(p => !p.dold).map(p => [p.gx + ':' + p.gy, p])), trad_ = (a                        , b                        ) => a && b && a.d === b.d && a.s === b.s && a.v === b.v && a.m === b.m && Math.abs(a.Y - b.Y) < .5;
   // mer har blivit sett: marken målas om där den ändrats, och först när bitarna är klara (eller efter 1,2 s) lättar dimman och hus och namn visas
-  function nysikt(andrade     ) { // andrade: från nymark, sett land som har ändrats
-    if (!sikt || !andrade && nymark()) return false; const nya = sikt.las(); if (!nya.length) return false; tomma.clear(); for (const k in kanter) delete kanter[k]; mittar.length = 0; husplats(); tradsikt(); if (andrade) grannar(); for (const h of hus) if (nya.some((i        ) => { const [x, y] = hexmitt(i); return Math.abs(x - h.X) < 330 && Math.abs(y - h.Y) < 330; })) h.bild = h.mork = null;
-    const P_ = nya.map(hexmitt); for (const [k, o] of bitar) { const [n, i, j] = k.split(':').map(Number), v = B / NIV[n], x = X0 + i * v, y = Y0 + j * v; if (P_.some(([a, b]     ) => a > x - 270 && a < x + v + 115 && b > y - 70 && b < y + v + 190)) o.g = true; }
+  function nysikt(andrade            ) { // andrade: från nymark, sett land som har ändrats
+    if (!sikt || !andrade && nymark()) return false; const nya = sikt.las(); if (!nya.length) return false; tomma.clear(); for (const k in kanter) delete kanter[k]; mittar.length = 0; husplats(); tradsikt(); if (andrade) grannar(); for (const h of hus) if (nya.some(i => { const [x, y] = hexmitt(i); return Math.abs(x - h.X) < 330 && Math.abs(y - h.Y) < 330; })) h.bild = h.mork = null;
+    const P_ = nya.map(hexmitt); for (const [k, o] of bitar) { const [n, i, j] = k.split(':').map(Number), v = B / NIV[n], x = X0 + i * v, y = Y0 + j * v; if (P_.some(([a, b]) => a > x - 270 && a < x + v + 115 && b > y - 70 && b < y + v + 190)) o.g = true; }
     vantar = performance.now(); be(); return true;
     function grannar() { // sett land som ändrades när hexen intill blev känd målas också om
-      hyll(); skoglinje(); const nu = synligatrad(); for (const [k, p] of [...trad0, ...nu]) if (!trad_(trad0.get(k), nu.get(k))) { const i = sikt.hexat(p.gx, p.gy, true); if (i >= 0) andrade.add(i); } for (const i of andrade) if (!nya.includes(i)) nya.push(i);
+      hyll(); skoglinje(); const nu = synligatrad(); for (const [k, p] of [...trad0 , ...nu]) if (!trad_(trad0 .get(k), nu.get(k))) { const i = sikt .hexat(p.gx, p.gy, true); if (i >= 0) andrade .add(i); } for (const i of andrade ) if (!nya.includes(i)) nya.push(i);
     }
   }
   function rita_(budget = 9, bara = false) {
     bild_ = 0; if (slut || !cw) return; if (flyg) { const u = kl((performance.now() - flyg.t) / (flyg.d || 450)), e = u * u * (3 - 2 * u); kamera.x = flyg.x + (flyg.X - flyg.x) * e; kamera.y = flyg.y + (flyg.Y - flyg.y) * e; if (u >= 1) flyg = null; }
-    hall(); const nu = [kamera.x, kamera.y, kamera.z, cw, ch, dpr].join(), del_ = bara && !helt && nu === sist && fanrutor.length > 0; sist = nu; helt = false; if (!del_) rord = performance.now(); const n = niva(), beh = syns(n).filter(a => !tomt(n, ...(a         ))), start = performance.now(), saknas        = []; klocka++;
+    hall(); const nu = [kamera.x, kamera.y, kamera.z, cw, ch, dpr].join(), del_ = bara && !helt && nu === sist && fanrutor.length > 0; sist = nu; helt = false; if (!del_) rord = performance.now(); const n = niva(), beh = syns(n).filter(a => !tomt(n, ...a)), start = performance.now(), saknas          = []; klocka++;
     for (const [i, j] of beh) { const o = bitar.get(n + ':' + i + ':' + j); if (o) o.t = klocka; if (!o || o.g) saknas.push([i, j]); }
     saknas.sort((a, b) => Math.hypot(...mittav(n, a)) - Math.hypot(...mittav(n, b)));
-    let max = 3; while (saknas.length && max-- && performance.now() - start < budget) { if (bygg(n, ...(saknas[0]         ))) saknas.shift(); vy.byggda++; }
+    let max = 3; while (saknas.length && max-- && performance.now() - start < budget) { if (bygg(n, ...saknas[0])) saknas.shift(); vy.byggda++; }
     // i lugn och ro: den grova nivån, som visas medan de fina bitarna målas
-    let grov = false; if (n && !saknas.length && performance.now() - start < 3) { const a = syns(0).find(a => !tomt(0, ...(a         )) && (!bitar.has('0:' + a.join(':')) || bitar.get('0:' + a.join(':')).g)); if (a) { bygg(0, ...(a         )); grov = true; } }
-    if (vantar && (!saknas.length || performance.now() - vantar > 1200)) { vantar = 0; sikt.visad.set(sikt.sett); skyltar = null; if (opt.lyft) opt.lyft(); }
+    let grov = false; if (n && !saknas.length && performance.now() - start < 3) { const a = syns(0).find(a => !tomt(0, ...a) && (!bitar.has('0:' + a.join(':')) || bitar.get('0:' + a.join(':')) .g)); if (a) { bygg(0, ...a); grov = true; } }
+    if (vantar && (!saknas.length || performance.now() - vantar > 1200)) { vantar = 0; sikt .visad.set(sikt .sett); skyltar = null; if (opt.lyft) opt.lyft(); }
     c2.setTransform(1, 0, 0, 1, 0, 0); if (del_) { const s = kamera.z * dpr; c2.save(); c2.beginPath(); for (const [x, y, w, h] of fanrutor) { const a = Math.floor((x - kamera.x) * s + cv.width / 2), b = Math.floor((y - kamera.y) * s + cv.height / 2); c2.rect(a, b, Math.ceil(w * s) + 1, Math.ceil(h * s) + 1); } c2.clip(); }
     c2.fillStyle = '#0e0d0b'; c2.fillRect(0, 0, cv.width, cv.height); c2.imageSmoothingQuality = 'medium';
     if (saknas.length && n) for (const [i, j] of syns(0)) lagg(0, i, j); for (const [i, j] of beh) lagg(n, i, j);
-    if (mark != null && mark >= 0) { const s = kamera.z * dpr; c2.setTransform(s, 0, 0, s, cv.width / 2 - kamera.x * s, cv.height / 2 - kamera.y * s); const k = kant(mark), b = 1 / Math.max(.7, kamera.z); c2.beginPath(); k.forEach((p     ) => c2.lineTo(p[0], p[1])); c2.closePath(); c2.fillStyle = 'rgba(255,214,130,.10)'; c2.fill(); c2.lineCap = c2.lineJoin = 'round'; for (const [syns, al] of [[false, .28], [true, 1]]                       ) { c2.globalAlpha = al; dra(c2, k, syns); c2.strokeStyle = 'rgba(20,12,6,.85)'; c2.lineWidth = 5.5 * b; c2.stroke(); c2.strokeStyle = '#f0c66a'; c2.lineWidth = 2.4 * b; c2.stroke(); } c2.globalAlpha = 1; }
+    if (mark != null && mark >= 0) { const s = kamera.z * dpr; c2.setTransform(s, 0, 0, s, cv.width / 2 - kamera.x * s, cv.height / 2 - kamera.y * s); const k = kant(mark), b = 1 / Math.max(.7, kamera.z); c2.beginPath(); k.forEach(p => c2.lineTo(p[0], p[1])); c2.closePath(); c2.fillStyle = 'rgba(255,214,130,.10)'; c2.fill(); c2.lineCap = c2.lineJoin = 'round'; for (const [syns, al] of [[false, .28], [true, 1]]                       ) { c2.globalAlpha = al; dra(c2, k, syns); c2.strokeStyle = 'rgba(20,12,6,.85)'; c2.lineWidth = 5.5 * b; c2.stroke(); c2.strokeStyle = '#f0c66a'; c2.lineWidth = 2.4 * b; c2.stroke(); } c2.globalAlpha = 1; }
     lager(); if (del_) c2.restore();
-    if (bitar.size > tak) for (const [k] of [...bitar].filter(([k, o]) => k[0] !== '0' && o.t < klocka).sort((a, b) => a[1].t - b[1].t).slice(0, bitar.size - tak)) { bitar.get(k).k.width = 0; bitar.delete(k); }
+    if (bitar.size > tak) for (const [k] of [...bitar].filter(([k, o]) => k[0] !== '0' && o.t < klocka).sort((a, b) => a[1].t - b[1].t).slice(0, bitar.size - tak)) { bitar.get(k) .k.width = 0; bitar.delete(k); }
     vy.kvar = saknas.length; if (saknas.length || flyg || grov || vantar) be();
   }
   // väntar tills grafikkortet är klart, annars hackar första rörelsen
   const gpuklar = async () => { if (!gl || gl.isContextLost()) return; const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); for (let k = 0; f && k < 400 && !slut; k++) { const v = gl.clientWaitSync(f, 0, 0); if (v !== gl.TIMEOUT_EXPIRED) break; await new Promise(r => setTimeout(r, 5)); } if (f) gl.deleteSync(f); await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 300); }); };
-  const mittav = (n     , [i, j]     ) => [X0 + (i + .5) * B / NIV[n] - kamera.x, Y0 + (j + .5) * B / NIV[n] - kamera.y];
-  function lagg(n     , i        , j        ) { const o = bitar.get(n + ':' + i + ':' + j); if (!o) return; const v = B / NIV[n], s = kamera.z * dpr, px = (x     ) => Math.round((x - kamera.x) * s + cv.width / 2), py = (y        ) => Math.round((y - kamera.y) * s + cv.height / 2), a = px(X0 + i * v), b = py(Y0 + j * v); c2.drawImage(o.k, a, b, px(X0 + (i + 1) * v) - a, py(Y0 + (j + 1) * v) - b); }
+  const mittav = (n        , [i, j]       )        => [X0 + (i + .5) * B / NIV[n] - kamera.x, Y0 + (j + .5) * B / NIV[n] - kamera.y];
+  function lagg(n        , i        , j        ) { const o = bitar.get(n + ':' + i + ':' + j); if (!o) return; const v = B / NIV[n], s = kamera.z * dpr, px = (x        ) => Math.round((x - kamera.x) * s + cv.width / 2), py = (y        ) => Math.round((y - kamera.y) * s + cv.height / 2), a = px(X0 + i * v), b = py(Y0 + j * v); c2.drawImage(o.k, a, b, px(X0 + (i + 1) * v) - a, py(Y0 + (j + 1) * v) - b); }
   const be = () => { helt = true; if (!bild_ && !slut) bild_ = requestAnimationFrame(() => rita()); };
-  const ner        = [], av = (m     , t     , f     , o      ) => { m.addEventListener(t, f, o); ner.push(() => m.removeEventListener(t, f, o)); };
-  const vy      = {
+  const ner                 = [], av =                                      (m             , t   , f                                     , o                          ) => { m.addEventListener(t, f, o); ner.push(() => m.removeEventListener(t, f, o)); };
+  const vy          = {
     miljotext:T.RG.text, kamera, byggda:0, kvar:0, sikt, nysikt, get raknar() { return raknar || hamtar; }, klam, kant, dra, Q, K, get cw() { return cw; }, get ch() { return ch; }, get dpr() { return dpr; }, get fore() { return fore; },
     // glid: kameran till en punkt på kartan på d ms. stanna: avbryter
-    glid(X        , Y        , d     ) { flyg = {t:performance.now(), x:kamera.x, y:kamera.y, X, Y, d}; be(); }, stanna() { flyg = null; }, nyaskyltar() { skyltar = null; }, get delar() { return P.length; }, get planterat() { return P; }, tid:{terrang:t1 - t0, plantering:t2 - t1}, rita, be, terrang:T,
+    glid(X, Y, d) { flyg = {t:performance.now(), x:kamera.x, y:kamera.y, X, Y, d}; be(); }, stanna() { flyg = null; }, nyaskyltar() { skyltar = null; }, get delar() { return P.length; }, get planterat() { return P; }, tid:{terrang:t1 - t0, plantering:t2 - t1}, rita, be, terrang:T,
     storlek() { const r = cv.getBoundingClientRect(); dpr = Math.min(root.devicePixelRatio || 1, opt.skarpa || 2); cw = r.width; ch = r.height; const w = Math.round(cw * dpr), h = Math.round(ch * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } hall(); },
     // allt som behövs för första bilden, med framsteg
-    async forbered(steg_                          = () => {}) { const t = performance.now(), n = niva(), l = [...alla(0).map(a => [0, ...a]), ...(n ? syns(n).map(a => [n, ...a]) : [])].filter(a => !tomt(...(a                            ))); let v = performance.now(); for (let k = 0; k < l.length && !slut; k++) { if (!bitar.has(l[k].join(':'))) while (!bygg(...(l[k]                            )) && !slut); if (performance.now() - v > 60) { steg_(k / l.length); await new Promise(r => setTimeout(r)); v = performance.now(); } } rita(); await gpuklar(); vy.tid.bitar = performance.now() - t; steg_(1); },
+    async forbered(steg_                          = () => {}) { const t = performance.now(), n = niva(), l = [...alla(0).map((a)                           => [0, ...a]), ...(n ? syns(n).map((a)                           => [n, ...a]) : [])].filter(a => !tomt(...a)); let v = performance.now(); for (let k = 0; k < l.length && !slut; k++) { if (!bitar.has(l[k].join(':'))) while (!bygg(...l[k]) && !slut); if (performance.now() - v > 60) { steg_(k / l.length); await new Promise(r => setTimeout(r)); v = performance.now(); } } rita(); await gpuklar(); vy.tid.bitar = performance.now() - t; steg_(1); },
     // peka på det man ser: samma stråle som i skuggaren, träffpunktens hex gäller (bergets topp hör till berget, inte till hexen bakom)
     // Nära mitten av en framkomlig hex gäller den alltid, även om en kulle eller krona framför når in där. Figurer med hex träffas som hus.
     ruta(px        , py        ) { const r = cv.getBoundingClientRect(), X = (px - r.left - cw / 2) / kamera.z + kamera.x, Y = (py - r.top - ch / 2) / kamera.z + kamera.y, Z_ = X / Q, i = narmitt(X, Y) ?? vy.hex(Z_, Y / Q / K), b = figvid(X, Y); if (b < 0 || b === i) return i; if (i >= 0) { const [x, y] = hexmitt(i); if (Math.hypot(X - x, Y - y + T.hojd(x / Q, y / Q / K) * Q * K) < .42 * Q && (!fast || Math.hypot(X - x, Y - y + T.hojd(x / Q, y / Q / K) * Q * K) < Math.hypot(X - fast[0], Y - fast[1]))) return i; } return b; },
-    hex(x     , y        ) { y += traff(x, y); const q = Math.round(y / DY); let b = -1, bd = R * R; for (let j = q - 1; j <= q + 1; j++) { const f = .5 * (j & 1), c = Math.round(x / DX - f), d = (x - DX * (c + f)) ** 2 + (y - DY * j) ** 2; if (d < bd) { bd = d; b = j < 0 || c < 0 || j >= H || c >= W ? -1 : j * W + c; } } return b; },
+    hex(x, y) { y += traff(x, y); const q = Math.round(y / DY); let b = -1, bd = R * R; for (let j = q - 1; j <= q + 1; j++) { const f = .5 * (j & 1), c = Math.round(x / DX - f), d = (x - DX * (c + f)) ** 2 + (y - DY * j) ** 2; if (d < bd) { bd = d; b = j < 0 || c < 0 || j >= H || c >= W ? -1 : j * W + c; } } return b; },
     // hexens mitt på skärmen, i markens höjd
     mitt(i        ) { const r = cv.getBoundingClientRect(), [x, y] = hexmitt(i), z = T.hojd(x / Q, y / Q / K) * Q * K; return {x:(x - kamera.x) * kamera.z + cw / 2 + r.left, y:(y - z - kamera.y) * kamera.z + ch / 2 + r.top}; },
-    get lankar() { return nat.lankar; }, get vag() { return nat.vag; }, get plats() { return nat.plats; }, punkt:(x     , y        ) => [x * Q, (y - T.hojd(x, y)) * Q * K], hus,
+    get lankar() { return nat.lankar; }, get vag() { return nat.vag; }, get plats() { return nat.plats; }, punkt:(x, y) => [x * Q, (y - T.hojd(x, y)) * Q * K], hus,
     // läser om ägare och genomsökta ruiner; ett nytt spelläge för samma karta kan skickas med
-    agare(n     ) { if (n) S = n; be(); },
-    markera(i        ) { if (mark !== i) { mark = i; be(); } },
-    till(i        , direkt     ) { const [x, y] = hexmitt(i); if (direkt || matchMedia('(prefers-reduced-motion:reduce)').matches) { flyg = null; kamera.x = x; kamera.y = y; hall(); } else flyg = {t:performance.now(), x:kamera.x, y:kamera.y, X:x, Y:y}; be(); },
-    zooma(f     , px        , py        ) { const r = cv.getBoundingClientRect(), a = (px ?? r.left + cw / 2) - r.left - cw / 2, b = (py ?? r.top + ch / 2) - r.top - ch / 2, z = kamera.z; flyg = null; kamera.z = kl(z * f, opt.minz, opt.maxz); kamera.x += a / z - a / kamera.z; kamera.y += b / z - b / kamera.z; hall(); be(); },
-    satt(o     ) { const rita_om = 'linjer' in o || !Object.keys(o).length; Object.assign(opt, o); if (!rita_om) { be(); return Promise.resolve(); } for (const b of bitar.values()) b.k.width = 0; bitar.clear(); return vy.forbered(); },
+    agare(n) { if (n) S = n; be(); },
+    markera(i) { if (mark !== i) { mark = i; be(); } },
+    till(i, direkt) { const [x, y] = hexmitt(i); if (direkt || matchMedia('(prefers-reduced-motion:reduce)').matches) { flyg = null; kamera.x = x; kamera.y = y; hall(); } else flyg = {t:performance.now(), x:kamera.x, y:kamera.y, X:x, Y:y}; be(); },
+    zooma(f, px, py) { const r = cv.getBoundingClientRect(), a = (px ?? r.left + cw / 2) - r.left - cw / 2, b = (py ?? r.top + ch / 2) - r.top - ch / 2, z = kamera.z; flyg = null; kamera.z = kl(z * f, opt.minz, opt.maxz); kamera.x += a / z - a / kamera.z; kamera.y += b / z - b / kamera.z; hall(); be(); },
+    satt(o) { const rita_om = 'linjer' in o || !Object.keys(o).length; Object.assign(opt, o); if (!rita_om) { be(); return Promise.resolve(); } for (const b of bitar.values()) b.k.width = 0; bitar.clear(); return vy.forbered(); },
     // mus, pekfingrar och hjul
     styr({over = () => {}, klick = () => {}}                                                      = {}) {
-      const f = new Map(); let gick = 0, av_      = 0; const matt = () => { const [a, b] = [...f.values()]; return {x:(a.x + b.x) / 2, y:(a.y + b.y) / 2, d:Math.hypot(a.x - b.x, a.y - b.y)}; };
-      av(cv, 'pointerdown', (e     ) => { if (e.pointerType === 'mouse' && e.button) return; cv.setPointerCapture(e.pointerId); f.set(e.pointerId, {x:e.clientX, y:e.clientY}); if (f.size === 1) gick = 0; else { gick = 99; av_ = matt(); } flyg = null; });
-      av(cv, 'pointermove', (e     ) => { const p = f.get(e.pointerId); if (!p) { const i = vy.ruta(e.clientX, e.clientY); vy.markera(i); over(i); return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (f.size === 1) { gick += Math.abs(dx) + Math.abs(dy); if (gick > 5) { kamera.x -= dx / kamera.z; kamera.y -= dy / kamera.z; hall(); be(); } } else if (f.size === 2) { const m = matt(); kamera.x -= (m.x - av_.x) / kamera.z; kamera.y -= (m.y - av_.y) / kamera.z; vy.zooma(m.d / Math.max(1, av_.d), m.x, m.y); av_ = m; } });
-      const upp = (e     ) => { if (!f.delete(e.pointerId)) return; if (f.size) return; if (gick <= 5 && e.type === 'pointerup') { const i = vy.ruta(e.clientX, e.clientY); vy.markera(i); over(i); klick(i); } };
-      av(cv, 'pointerup', upp); av(cv, 'pointercancel', upp); av(cv, 'pointerleave', (e     ) => { if (!f.size && e.pointerType === 'mouse') { vy.markera(null); over(-1); } });
-      av(cv, 'wheel', (e     ) => { e.preventDefault(); vy.zooma(Math.exp(-kl(e.deltaY * (e.deltaMode ? 16 : 1), -120, 120) * (e.ctrlKey ? .01 : .0022)), e.clientX, e.clientY); }, {passive:false});
+                                                      const f = new Map                                  (); let gick = 0, av_          = 0; const matt = () => { const [a, b] = [...f.values()]; return {x:(a.x + b.x) / 2, y:(a.y + b.y) / 2, d:Math.hypot(a.x - b.x, a.y - b.y)}; };
+      av(cv, 'pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; cv.setPointerCapture(e.pointerId); f.set(e.pointerId, {x:e.clientX, y:e.clientY}); if (f.size === 1) gick = 0; else { gick = 99; av_ = matt(); } flyg = null; });
+      av(cv, 'pointermove', e => { const p = f.get(e.pointerId); if (!p) { const i = vy.ruta(e.clientX, e.clientY); vy.markera(i); over(i); return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (f.size === 1) { gick += Math.abs(dx) + Math.abs(dy); if (gick > 5) { kamera.x -= dx / kamera.z; kamera.y -= dy / kamera.z; hall(); be(); } } else if (f.size === 2) { const m = matt(); kamera.x -= (m.x - (av_       ).x) / kamera.z; kamera.y -= (m.y - (av_       ).y) / kamera.z; vy.zooma(m.d / Math.max(1, (av_       ).d), m.x, m.y); av_ = m; } });
+      const upp = (e              ) => { if (!f.delete(e.pointerId)) return; if (f.size) return; if (gick <= 5 && e.type === 'pointerup') { const i = vy.ruta(e.clientX, e.clientY); vy.markera(i); over(i); klick(i); } };
+      av(cv, 'pointerup', upp); av(cv, 'pointercancel', upp); av(cv, 'pointerleave', e => { if (!f.size && e.pointerType === 'mouse') { vy.markera(null); over(-1); } });
+      av(cv, 'wheel', e => { e.preventDefault(); vy.zooma(Math.exp(-kl(e.deltaY * (e.deltaMode ? 16 : 1), -120, 120) * (e.ctrlKey ? .01 : .0022)), e.clientX, e.clientY); }, {passive:false});
     },
     slut() { slut = true; if (trad) trad.terminate(); cancelAnimationFrame(bild_); ner.forEach(f => f()); for (const b of bitar.values()) b.k.width = 0; bitar.clear(); if (glT && glT.gl === gl) { gl.deleteTexture(glT.a); gl.deleteTexture(glT.h); gl.deleteTexture(glT.v); for (const l of LAGER) gl.deleteTexture(glT[l]); } clearTimeout(vajar); }
   };
   vy.storlek(); return vy;
 }
 // marken i de stycken som nymark ber om. Bara fälten: funktionerna i svaret från terrang går inte att skicka
-const stycken = (m     ) => m.fon.map((f     ) => { const T = terrang(m.S, m.W, m.H, m.NB, m.nat, m.hus, m.glant, f), U      = {w:T.w, h:T.h, w2:T.w2, h2:T.h2}; for (const n of ['A', 'Z', 'BA', 'V', ...LAGER, 'Z1', 'Z2', 'BA1', 'BA2']) if (T[n]) U[n] = T[n]; return U; });
-if (!FIL) root.onmessage = (e     ) => { try { const U = stycken(e.data); root.postMessage({U}, U.flatMap((u     ) => Object.values     (u).filter(v => v.buffer).map(v => v.buffer))); } catch (f     ) { root.postMessage({fel:String(f && f.stack || f)}); } };
+const stycken = (m           ) => m.fon.map(f => { const T = terrang(m.S, m.W, m.H, m.NB, m.nat, m.hus, m.glant, f), U                                           = {w:T.w, h:T.h, w2:T.w2, h2:T.h2}; for (const n of ['A', 'Z', 'BA', 'V', ...LAGER, 'Z1', 'Z2', 'BA1', 'BA2']         ) if (T[n]) U[n] = T[n]; return U            ; });
+if (!FIL) root.onmessage = (e                         ) => { try { const U = stycken(e.data); (root                      ).postMessage({U}, U.flatMap(u => Object.values(u).filter(v => (v         ).buffer).map(v => (v         ).buffer))); } catch (f     ) { (root                      ).postMessage({fel:String(f && f.stack || f)}); } };
 root.Kartvy = {ladda, ny, miljobilder, miljoforhand, visar, flagga, fbm, Q, K, get delar() { return D; }};
 })(typeof window !== 'undefined' ? window : self);
