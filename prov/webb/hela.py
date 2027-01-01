@@ -357,6 +357,10 @@ def spela(w):
             for s, m in aktiva: s.p.wait_for_timeout(120); s.jamfor(); s.koll('ny tur'); tur in (1, 9) and s.bild(f'tur{tur}')
             x = samla(); [handelser.__setitem__(k, handelser.get(k, 0) + v) for k, v in x['handelser'].items()]
             st = L['vy']['cities']; sag(f"tur {tur}: städer {[sum(c['owner'] == p for c in st) for p in range(len(L['platser']))]}, {len(fel)} fel"); rakna('turer')
+            if lott and tur > lott['tur'] and any(getattr(s, 'stalld', None) for s in lott['S']): # en av dem fick aldrig sin tur, till exempel för att datorn nyss spelade åt den: då har ingen lottning skett
+                sag(f"lotten om {lott['vara']} görs om: " + ', '.join(s.namn for s in lott['S'] if getattr(s, 'stalld', None)) + ' fick aldrig ge sin order'); rakna('lotten görs om')
+                for s in lott['S']: s.stalld = None
+                lott = None; koptur.insert(0, tur + 1)
             if lott and tur > lott['tur']: # vem fick varan?
                 svar = {s.nr:[x['k'] for x in s.js("() => spel.K.rapport.filter(x => /^h.kopman/.test(x.k))")] for s in lott['S']}; tagna = lott.get('datorn')
                 kolla(sorted(sum(svar.values(), [])) == ['h.kopman.kop', 'h.kopman.slut'] or tagna and sum(svar.values(), []).count('h.kopman.kop') < 2 and all(len(x) == 1 for x in svar.values()), f"två ville ha {lott['vara']}: {svar}" + (', en annan furste kan också ha köpt' if tagna else '')); rakna('lotten om en vara'); [s.bild(f'lott-{svar[s.nr][0][9:] if svar[s.nr] else "inget"}') for s in lott['S']]; lott = None
