@@ -34,6 +34,7 @@ const PARTI = {
   v: 'S', turn: 'S', brott: 'S', karta: 'S', seed: 'O', rng: 'D', nid: 'D', log: 'D', logg: 'D', map: 'O', road: 'O', seen: 'O', win: 'O', hist: 'D', relic: 'D', patch: 'D', pmap: 'D',
   ask: 'O', cities: 'O', sites: 'O', armies: 'O', players: 'O',
   upp: 'O', fynd: 'O', gomda: 'D', lagda: 'D', odjur: 'D', uppTur: 'D', kop: 'O', gar: 'D',
+  /** Ödets kort visas inte för någon än: provversionen finns bara i motorn */ odet: 'D', odda: 'D', odeTur: 'D', stjarna: 'D',
 } satisfies Tabell<Parti>;
 const STAD = { i: 'S', name: 'S', owner: 'S', cap: 'S', theme: 'S', inc: 'O', can: 'O', stock: 'O', prod: 'D', slots: 'D', /** bara genom handel.lego */ wild: 'O' } satisfies Tabell<Stad>;
 const FYND = { i: 'S', kind: 'S', deep: 'S', name: 'S', grav: 'S', vakt: 'S', done: 'O', gold: 'D' } satisfies Tabell<Fynd>;

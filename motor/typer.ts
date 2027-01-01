@@ -25,7 +25,7 @@ export interface Kartmatt {
 export type Regler = Record<
   'djup' | 'vakt' | 'vaktSp' | 'ruin0' | 'ruin1' | 'folk' | 'kista' | 'gravFran' | 'grav0' | 'gravUpp' | 'gravFolk' | 'bitar' | 'mal' |
   'vaktStad' | 'vaktHuvud' | 'vaktNy' | 'vaktVaxt' | 'spana' | 'aiStad' | 'aiHuvud' | 'aiMal' | 'aiFalt' | 'aiGrav' | 'aiKar' | 'aiSkydda' | 'aiOdjur' | 'aiSkurk' |
-  'fKista' | 'fRuin' | 'fRuinDjup' | 'fHog' | 'fSkurk' | 'uppOppna' | 'uppSist' | 'uppVar' | 'karGuld' | 'karFolk' | 'karBit' | 'karPlundra' | 'karTurer' | 'karTakt' | 'karTaktFalt' |
+  'fKista' | 'fRuin' | 'fRuinDjup' | 'fHog' | 'fSkurk' | 'odet' | 'odeFran' | 'odeMax' | 'odeVar' | 'odeSist' | 'odeChans' | 'odeBara' | 'stormTurer' | 'stormMp' | 'skordGuld' | 'pestStader' | 'pestKvar' | 'aiStjarna' | 'uppOppna' | 'uppSist' | 'uppVar' | 'karGuld' | 'karFolk' | 'karBit' | 'karPlundra' | 'karTurer' | 'karTakt' | 'karTaktFalt' |
   'odjurVakt' | 'odjurGuld' | 'odjurKrigare' | 'skurkFolk' |
   'provTurer' | 'provSkytt' | 'provVakt' | 'provDod' | 'provSist' | 'aiProv' | 'byAvst' | 'byMagiker' | 'aiBy' | 'uppNytt' | 'spejVakt' | 'spejFolk' | 'spejSikt' | 'spejBit' | 'spejNara' | 'aiSpej' | 'uppSpej' | 'vilaNara' | 'vilaLangst' | 'vilaTurer' | 'vilaGuld' | 'vilaBit' | 'aiVila' | 'uppVila' |
   'vaktPris' | 'vaktKop' | 'vaktKopHuvud' | 'vaktEn' | 'vaktSort' | 'kopByte' | 'kopVaror' | 'kopPris' | 'kopPrisV' | 'legoPris' | 'legoFolk' | 'legoVila' | 'legoMoral' | 'legoMoralDod' | 'legoMod' | 'aiKop' | 'aiKopKassa' | 'aiLego' | 'aiVaktKassa', number>;
@@ -247,6 +247,8 @@ export type Loggorder =
  * gomda, lagda, odjur, uppTur, upp och andras fynd får aldrig visas: använd uppdragFor, uppdragVal och fyndFor.
  * kop, och andras lego, vakt och arméernas kop, får aldrig visas: använd guldvy.
  */
+/** Ödets kort, lika för alla furstar */
+export type Odestyp = 'storm' | 'skord' | 'pest' | 'stjarna';
 export interface Parti extends Slump {
   v: number; seed: number; turn: number;
   map: Terrang[]; road: number[];
@@ -269,6 +271,12 @@ export interface Parti extends Slump {
   uppTur: number;
   /** saknas i partier som sparades innan köpmannen fanns, till nästa skörd */
   kop?: Kopman;
+  /** Ödets kort: det som har sagts och ännu inte är över. fran och till är turerna då det gäller, stader rutorna som pesten drabbar. Alla får veta allt */
+  odet?: { typ: Odestyp; fran: number; till: number; stader?: Ruta[]; i?: Ruta };
+  /** de kort som har kommit, och turen då det senaste var över */
+  odda?: Odestyp[]; odeTur?: number;
+  /** rutan där ett stjärnfall ligger kvar, tills en hjälte står där när turen är slut */
+  stjarna?: Ruta;
   /** finns från det att turen börjar gå tills den är skördad. Då går inget att köpa */
   gar?: 1;
   /** bara i partier med platser och i korta partier: kartan och reglerna som partiet skapades med */

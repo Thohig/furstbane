@@ -1,7 +1,7 @@
 // Spelmotor för Furstarnas bane. Ingen DOM: samma fil ska kunna köras i webbläsaren och på servern.
 // All slump går genom rnd(s), så samma frö + samma order ger samma parti. Servern lägger i stället en hemlig ström på s[SLUMP].
 // Den enda källan för reglerna: node bygg.mjs gör spel/engine.js (sidan) och motor/bygge/engine.mjs (servern) av den. Använd bara typer som kan strykas: inga enum, namespace eller parameteregenskaper.
-import type {
+import type {Odestyp, 
   Arme, Bonus, Bonusfalt, Forflyttning, Foremalsdata, Foremalsnamn, Formaga, Fynd, Fyndfraga, Guldvy, Handelsedata, Handelsenyckel, Hinder, Hjalte, Kartmatt, Karavan, Kistval, Klassnamn, Kophinder, Kopmansvy, Langd, Ledigt, Legovy, Loggorder, Magi, Magidata, Magiorder,
   Egen, Mote, Niva, Odjursnamn, Parti, Plats, Platsfel, Platsval, Regler, Rike, Ruta, Sida, Skurkuppdrag, Spejaruppdrag, Vilouppdrag, Slump, Spelare, Stad, Steg, Strid, Stridsfalt, Stridshandelse, Stridsorder, Stridsplats, Stridstrupp, Strom, Terrang,
   Textnyckel, Trupp, Truppdata, Truppslag, Uppdrag, Uppdragsval, Uppdragsvy, Uppstallning, Vagar, Vaktvy, Vantande, Vara,
@@ -35,6 +35,8 @@ const BAS: Regler = {
   spana:.8, aiStad:45, aiHuvud:80, aiMal:100, aiFalt:.3, aiGrav:150, // datorns värdering: okänd ruta, fiendestad, huvudstad, tillägg nära stadsmålet, fiendehjälte per ledarskap, gravhög
   aiKar:45, aiSkydda:130, aiOdjur:75, aiSkurk:50, // karavan, att skydda den hela vägen, odjur, rutan intill en skurk som vill byta sida
   fKista:.2, fRuin:.15, fRuinDjup:.4, fHog:.25, fSkurk:1, // chansen att ett fynd också ger ett föremål
+  odet:0, odeFran:5, odeMax:3, odeVar:3, odeSist:5, odeChans:.5, odeBara:0, // Ödets kort, avstängt: första turen då något händer, högst så många, minst så många turer mellan, inga under de sista turerna, chansen varje tur, 1-4 ger bara det kortet (för mätning)
+  stormTurer:2, stormMp:.5, skordGuld:1.5, pestStader:3, pestKvar:.5, aiStjarna:120, // snöstorm: turer och andel av marschen. skördefest: guld. pest: antal städer och hur mycket av vakten som är kvar. datorns värdering av ett stjärnfall
   uppOppna:4, uppSist:6, uppVar:3,         // högst så många öppna uppdrag, inga nya de sista turerna, minst så många turer mellan nya
   karGuld:100, karFolk:12, karBit:.5, karPlundra:50, karTurer:5, karTakt:5, karTaktFalt:7, // karavanen: lön, trupper, chans till en kartbit, byte vid plundring, turer på sig, marsch per tur, marsch med en fältherre
   odjurVakt:40, odjurGuld:70, odjurKrigare:.1, // odjuret: styrka i ledarskap, guld, krigarens extra skada mot det
@@ -292,12 +294,15 @@ function pathTo(res: Vagar, to: Ruta): Ruta[] | null {
   return p;
 }
 const findPath = (s: Parti, p: Plats, from: Ruta, to: Ruta): Ruta[] | null => pathTo(costs(s, from, blocks(s, p), p), to);
-const MP = 8;
+const MP = 8, MINMP = Math.max(...Object.values(T).map(t => t.c));
+// Ödets kort som gäller turen t
+const odetNu = (s: Parti, typ: Odestyp, t = s.turn): boolean => !!s.odet && s.odet.typ === typ && t >= s.odet.fran && t <= s.odet.till;
+const snoat = (s: Parti, mp: number, sedan?: 0 | 1): number => odetNu(s, 'storm', s.turn + (sedan || 0)) ? Math.max(MINMP, Math.ceil(mp * R.stormMp)) : mp; // det dyraste landet går alltid att ta sig in i
 // Marschen den här turen, räknat från rutan där hjälten står. sedan = 1: turerna därefter. En hjälte som följer karavanen går i dess takt.
 const mpFor = (s: Parti, a: Arme, sedan?: 0 | 1): number => {
   const h = H_(s, a.hero); if (!h) return MP;
-  if (h.upp || a.val === 'skydda') return h.klass === 'falt' ? R.karTaktFalt : R.karTakt;
-  return MP + (bonus(h).marsch || 0) + (!sedan && cityAt(s, a.i)?.owner === a.owner ? bonus(h).avmarsch || 0 : 0);
+  if (h.upp || a.val === 'skydda') return h.klass === 'falt' ? R.karTaktFalt : R.karTakt; // karavanen går i sin egen takt även i storm
+  return snoat(s, MP + (bonus(h).marsch || 0) + (!sedan && cityAt(s, a.i)?.owner === a.owner ? bonus(h).avmarsch || 0 : 0), sedan);
 };
 // Turen då varje ruta på vägen nås. mp gäller första turen, sedan turerna därefter.
 const turerFor = (s: Parti, a: Arme, path: Ruta[]): number[] => turnsFor(s, path, a.owner, mpFor(s, a), mpFor(s, a, 1));
@@ -1447,6 +1452,31 @@ function aiVakt(s: Parti, p: Plats, foes: Arme[]): void {
 
 // ---- skörd och turskifte
 const watchCap = (c: Stad): number => c.cap ? R.vaktHuvud : R.vaktStad;
+// ---- Ödets kort: sägs en tur i förväg, gäller alla furstar lika
+function odeNytt(s: Parti): void {
+  const kvar = (['storm', 'skord', 'pest', 'stjarna'] as Odestyp[]).filter((t, k) => !s.odda!.includes(t) && (!R.odeBara || R.odeBara === k + 1)); if (!kvar.length) return;
+  const typ = pick(s, kvar), fran = s.turn + 1, o: NonNullable<Parti['odet']> = {typ, fran, till:fran + (typ === 'storm' ? R.stormTurer - 1 : 0)};
+  if (typ === 'pest') { const c = shuffle(s, s.cities.filter(c => c.owner < 0).map(c => c.i)).slice(0, R.pestStader); if (!c.length) return; o.stader = c.sort((a, b) => a - b); }
+  if (typ === 'stjarna') { // ungefär lika långt för de två furstar som har närmast
+    const nara = (i: Ruta) => s.players.map((_, p) => Math.min(99, ...s.armies.filter(a => a.owner === p && a.hero).map(a => dist(a.i, i)))).sort((a, b) => a - b), L: Ruta[] = [];
+    for (let i = 0; i < N; i++) if (ledig(s, i)) { const n = nara(i); if (n[0] >= 4 && n[0] <= 9 && n[1] - n[0] <= 2) L.push(i); }
+    if (!L.length || !s.gomda.length) return; o.i = pick(s, L);
+  }
+  s.odet = o; s.odda!.push(typ); for (const i of [...o.stader || [], ...o.i != null ? [o.i] : []]) s.seen.forEach(v => { v[i] = 1; });
+}
+function odeTur(s: Parti): void {
+  if (!R.odet || s.win) return; s.odda ||= [];
+  if (s.odet && s.turn > s.odet.till) { s.odeTur = s.odet.till; delete s.odet; }
+  const o = s.odet;
+  if (o && s.turn === o.fran) {
+    if (o.typ === 'pest') for (const a of s.armies) if (!a.hero && o.stader!.includes(a.i)) a.units = a.units.map(u => ({...u, n:Math.max(1, Math.round(u.n * R.pestKvar))}));
+    if (o.typ === 'stjarna') s.stjarna = o.i;
+  }
+  if (!s.odet && s.odda.length < R.odeMax && s.turn + 1 >= R.odeFran && s.turn + 1 <= MAXT - R.odeSist && s.turn - (s.odeTur ?? -99) >= R.odeVar && rnd(s) < R.odeChans) odeNytt(s);
+}
+function stjarnan(s: Parti): void { // den som står på rutan när turen är slut får föremålet
+  if (s.stjarna == null) return; const a = s.armies.find(a => a.hero && a.owner >= 0 && a.i === s.stjarna); if (a) { hitta(s, a.owner, a.hero, a.i); delete s.stjarna; }
+}
 function harvest(s: Parti): void {
   kollaKarta(s);
   for (const x of [...s.fynd]) laggIfran(s, x.p, x.h, samst(s, x)); // frågor utan svar
@@ -1474,12 +1504,12 @@ function harvest(s: Parti): void {
       if (!g || lead(g.units) < watchCap(c)) s.armies.push({id:s.nid++, owner:c.owner, i:c.i, hero:0, path:[], units:s.turn % 2 ? squad(s, c.owner, [g ? R.vaktVaxt : R.vaktNy]) : squad(s, c.owner, [0, g ? R.vaktVaxt : R.vaktNy])});
     }
   }
-  uppSkord(s);
+  uppSkord(s); stjarnan(s);
   tidy(s); look(s);
   const cnt = s.players.map((_, p) => s.cities.filter(c => c.owner === p).length);
   if (!s.win) cnt.forEach((n, p) => { if (n >= goal(s)) s.win = {p, how:'cities'}; });
   if (!s.win && s.turn >= MAXT) { const sc = s.players.map((q, p) => score(s, p)); s.win = {p:frams(s, sc), how:'time'}; }
-  if (!s.win) { s.turn++; mound(s); uppNya(s); }
+  if (!s.win) { s.turn++; mound(s); uppNya(s); odeTur(s); }
   kandUpp(s); delete s.gar; guldTur(s);
   s.players.forEach((q, p) => {
     const v = snabbsyn(s, p), f = q.stod || []; minnsTomt(s, p, i => v[i]); if (manniska(s, p)) { delete q.stod; return; }
@@ -1500,7 +1530,7 @@ function frams(s: Parti, sc: number[]): Plats {
   return kvar.length > 1 ? pick(s, kvar) : kvar[0];
 }
 const score = (s: Parti, p: Plats): number => s.cities.filter(c => c.owner === p).length + s.players[p].pieces.length;
-const income = (s: Parti, p: Plats): number => s.cities.reduce((a, c) => a + (c.owner === p && !forbannad(s, c) ? c.inc : 0), 0) * (facOf(s, p) === 0 ? 1.2 : 1) + heroes(s, p).reduce((a, x) => a + (bonus(H_(s, x.hero)).guld || 0), 0) | 0;
+const income = (s: Parti, p: Plats): number => s.cities.reduce((a, c) => a + (c.owner === p && !forbannad(s, c) ? c.inc : 0), 0) * (facOf(s, p) === 0 ? 1.2 : 1) * (odetNu(s, 'skord') ? R.skordGuld : 1) + heroes(s, p).reduce((a, x) => a + (bonus(H_(s, x.hero)).guld || 0), 0) | 0;
 
 // ---- AI-furstar, på alla nivåer. Datorn planerar på en kopia som bara har det fursten vet: utforskad mark, egna trupper och städer, och det som syns just nu.
 // Kopian görs fält för fält, som en spelares vy på servern (delat/vy.ts), så att inget dolt kan påverka ett val. Allt sorteras, eftersom motorns ordning följer när något skapades. Orderna i kopians logg utförs sedan i det riktiga läget.
@@ -1536,7 +1566,7 @@ function kannedom(s: Parti, p: Plats): Parti {
     nid:1e6, log:[], win:null, ask:null, hist:[],
     players:s.players.map((x, k): Spelare => k === p ? {...x, plats:p, pieces:[...x.pieces], heroes:x.heroes.map(h => ({...h, fm:[...h.fm]}))} : {fac:x.fac, gold:0, pieces:x.pieces.map(() => -1), typ:x.typ,
       heroes:syns.filter(a => a.owner === k && a.hero).map(a => H_(s, a.hero)!).map(h => ({id:h.id, name:h.name, klass:h.klass, fm:[], upp:null, lvl:h.lvl, xp:0, bonus:0, back:0}))}),
-    seen:s.seen.map((x, k) => k === p ? x : []), brott:s.brott, relic:-1, patch:[], pmap:[], gomda:[], lagda:[], fynd:s.fynd.filter(x => x.p === p).map(x => ({...x})), upp:upp.sort((x, y) => x.i - y.i), odjur:[], uppTur:0, karta:s.karta, logg:[],
+    seen:s.seen.map((x, k) => k === p ? x : []), brott:s.brott, relic:-1, patch:[], pmap:[], gomda:[], lagda:[], fynd:s.fynd.filter(x => x.p === p).map(x => ({...x})), upp:upp.sort((x, y) => x.i - y.i), odjur:[], uppTur:0, karta:s.karta, logg:[], ...(s.odet ? {odet:s.odet} : null), ...(s.stjarna != null ? {stjarna:s.stjarna} : null),
   } as Parti;
   guldlas(K, p, guldvy(s, p)); return K;
 }
@@ -1588,6 +1618,7 @@ function planeraNormal(s: Parti, p: Plats, skatt: Skatt | null): void {
     return (v[i] ? L : !c || c.owner === p ? L : c.owner < 0 ? djup[i] ? R.vakt + R.vaktSp / 2 : 14 + s.turn : Math.min(watchCap(c), 8 + R.vaktVaxt * s.turn / 2)) * (c ? 1.25 : 1);
   };
   const krigar = (o: Plats) => s.turn > FRED || s.brott[o];
+  const sjuk = s.odet && s.odet.typ === 'pest' && s.turn < s.odet.fran ? s.odet.stader! : [], stj = s.stjarna ?? (s.odet && s.odet.i); // pestens städer är svagare nästa tur, och till ett stjärnfall lönar det sig att gå i förväg
   const fred = new Set(foes.filter(f => f.owner >= 0 && !krigar(f.owner)).map(f => f.i)); // där står en furste som freden skyddar
   const own = s.cities.filter(c => c.owner === p), krig = R.aiMal * own.length / goal(s);
   const stockV = (c: Stad) => c.can.reduce((a, t) => a + (t === c.can[0] ? 0 : Math.floor(c.stock[t]) * U[t].lead), 0);
@@ -1610,7 +1641,7 @@ function planeraNormal(s: Parti, p: Plats, skatt: Skatt | null): void {
       const d = res.D[j]; if (d >= 1e9 || taken.has(j) || fred.has(j) || (need && L < need * 1.25)) return;
       const sc = val / (d + 8); if (sc > bs) { bs = sc; best = j; }
     };
-    for (const c of s.cities) if (c.owner !== p && s.seen[p][c.i] && (c.owner < 0 || krigar(c.owner))) add(c.i, (c.cap ? R.aiHuvud : c.owner >= 0 ? R.aiStad : 100) + krig, defP(c.i) + .1);
+    for (const c of s.cities) if (c.owner !== p && s.seen[p][c.i] && (c.owner < 0 || krigar(c.owner))) add(c.i, (c.cap ? R.aiHuvud : c.owner >= 0 ? R.aiStad : 100) + krig, defP(c.i) * (sjuk.includes(c.i) && res.D[c.i] > MP ? R.pestKvar : 1) + .1);
     for (const x of s.sites) if (!x.done && s.seen[p][x.i]) add(x.i,
       x.kind === 'chest' ? (x.deep ? 70 : 45) : x.grav ? q.pieces.length < PIECES ? R.aiGrav : 110 : x.kind === 'ruin' && !x.deep ? 80 : 110,
       x.kind === 'chest' || v[x.i] ? defP(x.i) : x.grav ? R.grav0 + R.gravUpp * s.turn : x.kind === 'villain' ? 80 : x.deep ? R.ruin1 : R.ruin0);
@@ -1625,6 +1656,7 @@ function planeraNormal(s: Parti, p: Plats, skatt: Skatt | null): void {
       else if (u.typ === 'by') { const x = siteAt(s, u.i), c = cityAt(s, u.mal); if (x && c && c.owner < 0) add(u.i, (x.deep ? 110 : 80) + R.aiBy + krig, v[u.i] ? defP(u.i) : x.deep ? R.ruin1 : R.ruin0); }
       else if (L < 80 * 1.25 && cap(s, a) - lead(a.units) >= R.skurkFolk / 2) for (const n of NB[u.i]) if (!bl[n]) add(n, R.aiSkurk, 0);
     }
+    if (stj != null && s.armies.every(x => x === a || x.i !== stj)) { if (stj === i) continue; add(stj, R.aiStjarna, 0); }
     aiHandelsresa(s, p, a, bl, add);
     const room = cap(s, a) - lead(a.units); for (const c of s.cities) if (c.owner === p && c.i !== i) add(c.i, 2 * Math.min(room, stockV(c), q.gold / 3), 0);
     if (kar) { const sk = kar.v > bs; valjUppdrag(s, a, sk ? 'skydda' : 'plundra'); if (sk) { if (kar.j !== i) march(s, a, pathTo(res, kar.j)); continue; } }
@@ -1657,6 +1689,7 @@ function planera(s: Parti, p: Plats, niva: Egen, skatt: Skatt | null): void {
     const c = cityAt(s, i), L = foes.reduce((a, x) => a + (x.i === i ? styrkan(x) : 0), 0);
     return (v[i] ? L : !c || c.owner === p ? L : c.owner < 0 ? djup[i] ? R.vakt + R.vaktSp / 2 : 14 + s.turn : Math.min(watchCap(c), 8 + R.vaktVaxt * s.turn / 2)) * (c ? 1.25 : 1);
   };
+  const sjuk = s.odet && s.odet.typ === 'pest' && s.turn < s.odet.fran ? s.odet.stader! : [], stj = s.stjarna ?? (s.odet && s.odet.i); // pestens städer är svagare nästa tur, och till ett stjärnfall lönar det sig att gå i förväg
   const fred = new Set(foes.filter(f => f.owner >= 0 && !krigar(f.owner)).map(f => f.i)), own = s.cities.filter(c => c.owner === p), krig = R.aiMal * own.length / goal(s);
   const stockV = (c: Stad) => c.can.reduce((a, t) => a + (t === c.can[0] ? 0 : Math.floor(c.stock[t]) * U[t].lead), 0);
   for (const h of q.heroes) if (h.by != null && h.back > 1 && q.gold > ransom(h) * 1.3) payRansom(s, p, h.id);
@@ -1681,7 +1714,7 @@ function planera(s: Parti, p: Plats, niva: Egen, skatt: Skatt | null): void {
       const d = res.D[j]; if (d >= 1e9 || fred.has(j)) return; 
       const sc = val / (d + 8), o = M.get(j); if (!o || sc > o.sc) M.set(j, {j, sc, d, val, need});
     };
-    for (const c of s.cities) if (c.owner !== p && (c.owner < 0 || krigar(c.owner))) add(c.i, (c.cap ? R.aiHuvud : c.owner >= 0 ? R.aiStad : 100) + krig, defP(c.i) + .1);
+    for (const c of s.cities) if (c.owner !== p && (c.owner < 0 || krigar(c.owner))) add(c.i, (c.cap ? R.aiHuvud : c.owner >= 0 ? R.aiStad : 100) + krig, defP(c.i) * (sjuk.includes(c.i) && res.D[c.i] > MP ? R.pestKvar : 1) + .1);
     for (const x of s.sites) add(x.i,
       x.kind === 'chest' ? (x.deep ? 70 : 45) : x.grav ? q.pieces.length < PIECES ? R.aiGrav : 110 : x.kind === 'ruin' && !x.deep ? 80 : 110,
       x.kind === 'chest' || v[x.i] ? defP(x.i) : (x.grav ? R.grav0 + R.gravUpp * s.turn : x.kind === 'villain' ? 80 : x.deep ? R.ruin1 : R.ruin0));
@@ -1696,6 +1729,7 @@ function planera(s: Parti, p: Plats, niva: Egen, skatt: Skatt | null): void {
       else if (u.typ === 'by') { const x = siteAt(s, u.i), c = cityAt(s, u.mal); if (x && c && c.owner < 0) add(u.i, (x.deep ? 110 : 80) + R.aiBy + krig, v[u.i] ? defP(u.i) : x.deep ? R.ruin1 : R.ruin0); }
       else if (L < 80 * 1.25 && cap(s, a) - lead(a.units) >= R.skurkFolk / 2) for (const n of NB[u.i]) if (!bl[n]) add(n, R.aiSkurk, 0);
     }
+    if (stj != null && s.armies.every(x => x === a || x.i !== stj)) { if (stj === i) continue; add(stj, R.aiStjarna, 0); }
     aiHandelsresa(s, p, a, bl, add);
     const room = cap(s, a) - lead(a.units); for (const c of s.cities) if (c.owner === p && c.i !== i) add(c.i, 2 * Math.min(room, stockV(c), q.gold / 3), 0);
     // en egen stad som en starkare fiende kan ta: gå dit om hären och vakten klarar det tillsammans
