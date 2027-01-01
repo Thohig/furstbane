@@ -1,0 +1,116 @@
+// Resorna i Den tomma tronen: skapar, öppnar och kör spelarens order. Utan nät: index.ts skickar hit det som kommer och svaren tillbaka.
+// Läget lämnar aldrig den här filen, bara vyn (delat/resvy.ts). Varje godtagen order sparas direkt, så att en omladdning aldrig ger nya tärningar.
+import { randomBytes, randomInt } from 'node:crypto';
+import { Engine } from '../delat/motor.ts';
+import type { Parti, Truppslag } from '../delat/motor.ts';
+import { stridsorder } from '../delat/order.ts';
+import { resvyFor } from '../delat/resvy.ts';
+import type { Resvy } from '../delat/resvy.ts';
+import type { In, Stridshandelse } from '../delat/protokoll.ts';
+import { rundvy } from '../delat/vy.ts';
+import * as R from '../motor/resa.ts';
+import type { Handelse, Resparti } from '../motor/resa.ts';
+import type { Rike } from '../motor/typer.ts';
+import * as U from '../motor/utrustning.ts';
+import type { Hinder, Kroppsplats } from '../motor/utrustning.ts';
+import { avtryck, RESFORMAT } from './reselager.ts';
+import type { Reselager } from './reselager.ts';
+
+export type Resorder =
+  | { o: 'ga'; i: number } | { o: 'dag' } | { o: 'stanna' } | { o: 'segla'; stad: number }
+  | { o: 'kop' | 'lamna' | 'hamta'; slag: string; n: number }
+  | { o: 'pa' | 'slang' | 'vara' | 'salj'; id: number } | { o: 'av'; plats: string } | { o: 'las'; id: number; pa: boolean }
+  | { o: 'runda'; ord: In<'strid'>['ord'] | null; magi?: In<'strid'>['magi'] } | { o: 'avgor' };
+export type Resfel = Hinder | 'vag' | 'hamn' | 'stad' | 'ogiltig';
+/** h: det som hände, i ordning. runda: stridsrundan som spelades. klar: striden är slut, och h säger hur det gick */
+export type Ressvar = { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[]; vy: Resvy };
+/** Koden är fyra tal under KODORD. Klienten visar dem som ord ur spelarens egen språktabell, så servern har inga ord */
+export const KODORD = 256;
+export interface Nyresa { nyckel: string; kod: string; id: string; vy: Resvy }
+
+const helt = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
+const slaget = (t: unknown): t is Truppslag => typeof t === 'string' && Object.hasOwn(Engine.U, t);
+const arFel = (x: unknown): x is { fel: Resfel } => typeof x === 'object' && x !== null && 'fel' in x;
+
+/** En öppen resa. Ett fel kastas bara om motorn är trasig, och då gäller det som senast sparades */
+export class Resrum {
+  readonly id: string;
+  private s: Resparti; private bild: number; private spara: (s: Resparti) => void;
+  constructor(id: string, s: Resparti, bild: number, spara: (s: Resparti) => void) { this.id = id; this.s = s; this.bild = bild; this.spara = spara; }
+  vy(): Resvy { return resvyFor(this.s, this.bild); }
+
+  /** Kör ordern på en kopia. Går den inte, eller går den inte att spara, är läget som förut */
+  order(o: Resorder): Ressvar {
+    const s = JSON.parse(JSON.stringify(this.s)) as Resparti, r = this.utfor(s, o); if (arFel(r)) return r;
+    const E = Engine.motorFor(s as Parti); if (!s.resa.strid) R.boden(E, s); // boden fylls på när hjälten kommer, så att vyn har varorna
+    this.spara(s); this.s = s; return { ...r, vy: this.vy() };
+  }
+  private utfor(s: Resparti, o: Resorder): { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[] } {
+    const E = Engine.motorFor(s as Parti), a = s.armies.find(x => x.owner === 0 && x.hero)!, b = s.resa.strid;
+    const svar = (r: Handelse[] | { fel: Resfel } | Hinder | null): { fel: Resfel } | { h: Handelse[] } => (Array.isArray(r) ? { h: r } : r === null ? { h: [] } : typeof r === 'string' ? { fel: r } : r);
+    if (o.o === 'runda' || o.o === 'avgor') {
+      if (!b) return { fel: 'ogiltig' };
+      if (o.o === 'avgor') { E.autoBattle(s, b); return svar(R.efterStrid(E, s)); }
+      const ev = E.battleRound(s, b, stridsorder(b, 0, o.ord, o.magi), E.aiBattle(b, 1)), runda = rundvy(b, ev, 0).h;
+      if (!b.done) return { h: [], runda };
+      const r = svar(R.efterStrid(E, s)); return arFel(r) ? r : { ...r, runda };
+    }
+    if (b) return { fel: 'strid' };
+    switch (o.o) {
+      case 'ga': return helt(o.i) ? svar(R.ga(E, s, o.i)) : { fel: 'ogiltig' };
+      case 'dag': return svar(R.nyDag(E, s));
+      case 'stanna': R.stanna(s); return { h: [] };
+      case 'segla': return helt(o.stad) ? svar(R.segla(E, s, o.stad)) : { fel: 'ogiltig' };
+      case 'kop': return slaget(o.slag) ? svar(R.kopTrupp(E, s, o.slag, o.n)) : { fel: 'ogiltig' };
+      case 'lamna': return slaget(o.slag) ? svar(R.lamna(s, o.slag, o.n)) : { fel: 'ogiltig' };
+      case 'hamta': return slaget(o.slag) ? svar(R.hamta(E, s, o.slag, o.n)) : { fel: 'ogiltig' };
+      case 'pa': return svar(U.taPa(E, s, a, o.id));
+      case 'av': return U.KROPP.includes(o.plats as Kroppsplats) ? svar(U.taAv(E, s, a, o.plats as Kroppsplats)) : { fel: 'ogiltig' };
+      case 'las': return typeof o.pa === 'boolean' ? svar(U.las(s, a, o.id, o.pa)) : { fel: 'ogiltig' };
+      case 'slang': return svar(U.slang(s, a, o.id));
+      case 'vara': return svar(U.kopVara(s, a, o.id));
+      case 'salj': return svar(U.saljSak(s, a, o.id, s.varld.trakter[s.varld.ruta[a.i]].namn));
+      default: return { fel: 'ogiltig' };
+    }
+  }
+}
+
+const TECKEN = 'abcdefghijklmnopqrstuvwxyz0123456789', dra = (n: number): string => Array.from({ length: n }, () => TECKEN[randomInt(TECKEN.length)]).join('');
+const nyNyckel = (): string => randomBytes(24).toString('hex'), nyKod = (): string => Array.from({ length: 4 }, () => randomInt(KODORD)).join('-');
+/** bilden räknas ur id:t, så att kartan ser likadan ut varje gång utan att säga något om världens frö */
+const bildFor = (id: string): number => Number.parseInt(avtryck(`bild ${id}`).slice(0, 7), 16);
+
+export class Resor {
+  private lager: Reselager; private ver: number; private datum: () => number; private oppna = new Map<string, Resrum>();
+  constructor(lager: Reselager, ver: number, datum: () => number) { this.lager = lager; this.ver = ver; this.datum = datum; }
+
+  /** null: det är fullt. Nyckeln stannar i webbläsaren, och koden visas för spelaren */
+  ny(rike: Rike, namn?: string): Nyresa | null {
+    if (this.lager.fullt()) return null;
+    let id = dra(6); while (this.lager.finns(id)) id = dra(6);
+    let kod = nyKod(); while (this.lager.hitta('kod', kod)) kod = nyKod();
+    const nyckel = nyNyckel(), s = R.nyResa(Engine, () => randomInt(2 ** 32) / 2 ** 32, rike, namn); R.boden(Engine.motorFor(s as Parti), s);
+    const rum = this.rum(id, s, this.datum(), avtryck(nyckel), avtryck(kod)); this.skriv(id, s, this.datum(), avtryck(nyckel), avtryck(kod)); this.oppna.set(id, rum); return { nyckel, kod, id, vy: rum.vy() };
+  }
+  /** Fortsätter på samma enhet. gammal: resan är från en annan version av reglerna */
+  medNyckel(nyckel: string): Resrum | 'borta' | 'gammal' { const x = this.lager.hitta('nyckel', nyckel); return !x ? 'borta' : x.gammal ? 'gammal' : this.las(x.id); }
+  /** Fortsätter på en annan enhet. Den får en ny nyckel, och den förra enheten kommer inte längre in utan koden. Den som anropar måste begränsa antalet försök */
+  medKod(kod: string): { rum: Resrum; nyckel: string } | 'borta' | 'gammal' {
+    const x = this.lager.hitta('kod', kod); if (!x) return 'borta'; if (x.gammal) return 'gammal';
+    const r = this.lager.las(x.id); if (!r) return 'borta'; const nyckel = nyNyckel(), s = (r.S as Resparti); this.skriv(x.id, s, r.skapad, avtryck(nyckel), r.kod);
+    const rum = this.rum(x.id, s, r.skapad, avtryck(nyckel), r.kod); this.oppna.set(x.id, rum); return { rum, nyckel };
+  }
+  /** rummet gäller fortfarande. En annan enhet kan ha tagit över med koden */
+  galler(rum: Resrum): boolean { return this.oppna.get(rum.id) === rum; }
+  /** spelaren gick. Resan ligger redan på disken */
+  stang(rum: Resrum): void { if (this.galler(rum)) { this.lager.besok(rum.id); this.oppna.delete(rum.id); } }
+  geUpp(rum: Resrum): void { if (this.galler(rum)) { this.oppna.delete(rum.id); this.lager.bort(rum.id); } }
+
+  private las(id: string): Resrum | 'borta' {
+    const r = this.lager.las(id); if (!r) return 'borta'; const rum = this.rum(id, r.S as Resparti, r.skapad, r.nyckel, r.kod); this.oppna.set(id, rum); return rum;
+  }
+  private rum(id: string, s: Resparti, skapad: number, nyckel: string, kod: string): Resrum {
+    const rum: Resrum = new Resrum(id, s, bildFor(id), t => { if (!this.galler(rum)) throw new Error('resan är öppen på en annan plats'); this.skriv(id, t, skapad, nyckel, kod); }); return rum;
+  }
+  private skriv(id: string, S: Resparti, skapad: number, nyckel: string, kod: string): void { this.lager.skriv({ format: RESFORMAT, ver: this.ver, id, skapad, nyckel, kod, S }); }
+}
