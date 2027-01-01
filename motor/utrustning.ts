@@ -73,6 +73,11 @@ export function las(s: Utrustat, a: Arme, id: number, pa: boolean): Hinder | nul
   const h = hjalten(s, a); if (!h) return 'okand'; const p = packningFor(s, h), x = [...p.vaska, ...KROPP.map(k => p.pa[k])].find(q => q?.id === id); if (!x) return 'okand';
   if (pa) x.last = 1; else delete x.last; return null;
 }
+/** Kastar saken för gott. Bara ur väskan, och aldrig något låst eller namngivet */
+export function slang(s: Utrustat, a: Arme, id: number): Hinder | null {
+  const h = hjalten(s, a); if (s.ask) return 'strid'; if (!h) return 'okand'; const p = packningFor(s, h), k = p.vaska.findIndex(x => x.id === id); if (k < 0) return 'okand';
+  if (p.vaska[k].last) return 'last'; if (namngiven(p.vaska[k].f)) return 'namngiven'; p.vaska.splice(k, 1); return null;
+}
 
 // ---- handeln
 const staden = (s: Parti, a: Arme): number => s.cities.findIndex((c: Stad) => c.i === a.i);
