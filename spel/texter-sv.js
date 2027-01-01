@@ -505,6 +505,8 @@ Object.assign(S.TEXT.sv, {
   // Helskärm: kartans kantlager
   'knapp.meny': 'Meny',
   'knapp.stang': 'Stäng',
+  'knapp.tillkartan': 'Till kartan',
+  'knapp.visahjalte': 'Visa hjälten',
   'knapp.rapport': 'Rapport',
   'knapp.skatt': 'Skattkarta',
   'aria.laget': 'Läget',

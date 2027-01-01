@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/sida.ts. Ändra inte här. 6097dbfd650aac59 */ /** Finns inte i dag: marschen frågar efter den och tar annars svaret från kopplingen */
+/* Byggd av bygg.mjs från klient/sida.ts. Ändra inte här. 0aacb722ef22e6a1 */ /** Finns inte i dag: marschen frågar efter den och tar annars svaret från kopplingen */
 
 /** Sidans egen felsökning och proven, se sist i filen */
 
@@ -215,7 +215,9 @@ function hexAt(x        , y        ) { x += cam.x; y += cam.y; let b = -1, d = c
 const hero = () => (sel && sel.a && S.armies.find(a => a.id === sel .a))                           , H1 = (a      )         => E.hero(S, a.hero) , mineAt = (i      ) => S.armies.filter(a => a.owner === jag && a.hero && a.i === i);
 const mine = (i      ) => mineAt(i).length || (E.cityAt(S, i) || {}).owner === jag;
 let prev                = null;
-function select(i             , aid         ) { varv = null; Stadsvy.glom(); Handel.glom(); const old = hero(); prev = old && old.i !== i ? old.id : null; flik = null; if (i == null) { sel = prev = null; } else { const L = mineAt(i), a = L.find(x => x.id === aid) || L.find(x => !x.path.length) || L[0]; sel = {i, a:a ? a.id : null}; res = a ? E.costs(S, i, E.blocks(S, jag), jag) : null; } panel(); $('kVald').scrollTop = 0; redraw(); }
+let smal = false; // på telefon: spelaren har gått till kartan med en vald hjälte, och panelerna är en smal rad
+function tillKartan() { smal = true; varv = null; panel(); redraw(); karta.visa(sel .i); if ($('kFull')) $('kFull').focus({preventScroll:true}); }
+function select(i             , aid         ) { varv = null; smal = false; Stadsvy.glom(); Handel.glom(); const old = hero(); prev = old && old.i !== i ? old.id : null; flik = null; if (i == null) { sel = prev = null; } else { const L = mineAt(i), a = L.find(x => x.id === aid) || L.find(x => !x.path.length) || L[0]; sel = {i, a:a ? a.id : null}; res = a ? E.costs(S, i, E.blocks(S, jag), jag) : null; } panel(); $('kVald').scrollTop = 0; redraw(); }
 let tt                    ; function toast(m        ) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3200); }
 function foesAt(i      )          { const as = V[i] ? S.armies.filter(a => a.i === i && a.owner !== jag) : [], us          = []; as.forEach(a => a.units.forEach(u => { const x = us.find(q => q.t === u.t); x ? x.n += u.n : us.push({...u}); })); return {us, hero:as.find(a => a.hero), as}; }
 function chance(i      , us         , lvl        , h        ) { const f = foesAt(i); if (!f.as.length) return null; return Math.round(E.estimate(us, lvl, f.us, f.hero ? H1(f.hero).lvl : 0, !!E.cityAt(S, i), [S.players[jag].fac, f.hero ? S.players[f.hero.owner].fac : -1], [jagar(f, h), f.hero ? E.synligBonus(S, jag, H1(f.hero)) : {}]) * 100); }
@@ -277,6 +279,9 @@ function panel() {
     if (a && !c && !E.siteAt(S, sel.i) && q.pieces.length >= E.DIG) r += `<button id="kD" aria-pressed="${!!a.dig}">${txt(a.dig ? 'grav.pagar' : 'grav.knapp')}</button>`;
     r += Handel.visaigen(hl); if (r) h += `<div class="row">${r}</div>`; if (a && !a.path.length) h += `<p class="mut">${txt('order.peka')}</p>`;
   }
+  const liten = cw <= 680 && !!a && Stadsvy.oppen == null, vik = liten && smal && !flik && varv == null;
+  if (vik) h = `<div class="smalrad"><span><b>${H1(a ).name}</b><small>${txt(a .path.length ? 'hjalte.marsch' : 'order.peka')}</small></span><button id="kFull">${txt('knapp.visahjalte')}</button></div>`;
+  else if (liten && h) h = `<button id="kKarta">${txt('knapp.tillkartan')}</button>` + h;
   $('kVald').hidden = !h; $('kVald').innerHTML = h; $('kVald').classList.toggle('harval', h.includes('class="uppv"'));
   // högerkanten: det man väljer ur
   const sk = S.skatt; cands = sk && sk.synliga; const P = $('kSida'); h = '';
@@ -290,6 +295,7 @@ function panel() {
     h += `<p class="mut"><span data-fk="inkomst">${txt('stad.inkomst', {g:Math.floor(c.inc * (q.fac === 0 ? 1.2 : 1))})}</span> <span data-fk="vakt">${g ? txt('stad.vakt', {trupper:list(g.units)}) : txt('stad.ovaktad')}</span></p><button id="kH" data-fk="varva" ${q.heroes.length >= E.MAXH || q.gold < hc ? 'disabled' : ''}>${q.heroes.length >= E.MAXH ? txt('stad.fullt', {n:E.MAXH}) : txt('stad.varva', {g:hc})}</button>${Handel.knappar(hl)}`; }
   else if (plan) h = Handel.sida(hl);
   h = Stadsvy.panel(h, hl) || (plan && stad && !flik ? Handel.sida(hl) : '');
+  if (vik) h = '';
   P.hidden = !h; P.innerHTML = h && `<button id="kX2" aria-label="${txt('knapp.stang')}">×</button>` + h; $('kVerk').querySelectorAll             ('[data-f]').forEach((b) => b.setAttribute('aria-pressed', titta && flik === b.dataset.f));
   if (plan && S.turn === 1 && !sel && !flik && q.heroes.length && id && !Nyborjare.pa) toast(txt('rapport.peka'));
   const A = $('app'); FV.mala(A); A.querySelectorAll                   ('canvas[data-s]').forEach((c) => pic(c, c.dataset.s , col(jag))); if ($('chart')) chart();
@@ -305,7 +311,8 @@ function panel() {
   on('o', async (d) => { const m = E.partner(S, a ), r = await K.order({o:'foremal', a:a .id, till:m .id, f:d.o }); if (!r.ok && !/^(nat|fas)/.test(r.kod )) toast(E.foremalAv(S, jag, H1(m )) .length >= E.MAXF ? txt('ge.fullpackat', {namn:H1(m ).name, n:E.MAXF}) : txt('ge.behovs', {namn:H1(a ).name, foremal:E.foremalText(d.o                ).namn})); done(); });
   on('j', async (d) => { const i = sel .i, vald = sel, r = await K.order({o:'varva', i, namn:d.j}), x = r.ok && S.armies.find(z => z.id === r.ny); if (x) { toast(txt('hjalte.ny', {namn:H1(x).name})); save(); if (sel === vald) select(i, x.id); else panel(); } });
   // <<<
-  if ($('kX2')) $('kX2').onclick = () => { if (varv != null && !flik) { varv = null; panel(); const b = $({hjalte:'kH', vakt:'kV', handel:'kHm'}[lista] ); return b && b.focus({preventScroll:true}); } if (!flik && a && P.lastElementChild .classList.contains('hdr')) { Handel.vik(); panel(); return $('kHm') && $('kHm').focus({preventScroll:true}); } if (flik) { flik = null; panel(); } else select(null); cv.focus({preventScroll:true}); };
+  if ($('kX2')) $('kX2').onclick = () => { if (varv != null && !flik) { varv = null; panel(); const b = $({hjalte:'kH', vakt:'kV', handel:'kHm'}[lista] ); return b && b.focus({preventScroll:true}); } if (!flik && a && P.lastElementChild .classList.contains('hdr')) { Handel.vik(); panel(); return $('kHm') && $('kHm').focus({preventScroll:true}); } if (flik) { flik = null; panel(); } else if (liten) return tillKartan(); else select(null); cv.focus({preventScroll:true}); };
+  if ($('kKarta')) $('kKarta').onclick = tillKartan; if ($('kFull')) $('kFull').onclick = () => { smal = false; panel(); redraw(); if ($('kKarta')) $('kKarta').focus({preventScroll:true}); };
   if ($('kD')) $('kD').addEventListener('click', () => { if (!a .dig) a .path = []; }, true); /* den som gräver står still */ if ($('kD')) $('kD').onclick = async () => { await K.order({o:'grav', a:a .id, pa:!a .dig}); done(); }; if ($('kX')) $('kX').onclick = async () => { await K.order({o:'stopp', a:a .id}); done(); };
   Handel.efter(hl, {gjort:() => { save(); panel(); redraw(); }, oppna:typ => { if (stad && (Stadsvy.oppen != null || !P.hidden)) { varv = sel .i; lista = typ; $('toast').hidden = true; } panel(); $('kSida').scrollTop = 0; if ($('kX2')) $('kX2').focus({preventScroll:true}); }});
   if ($('kH')) $('kH').onclick = () => { varv = sel .i; lista = 'hjalte'; $('toast').hidden = true; panel(); $('kSida').scrollTop = 0; const b = $('kSida').querySelector             ('[data-j]'); if (b) b.focus({preventScroll:true}); };
@@ -767,7 +774,8 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { pilar.delete(e.key); }, true); addEventListener('blur', () => pilar.clear());
 addEventListener('keydown', e => { if (!$('dlg').hidden || !$('start').hidden) return; if (F) return bTangent(e); if ((e.target               ).closest('button,input')) return; if (e.key === 'Enter' && !e.repeat && performance.now() - stangd > 900) endTurn(); if (e.key === 'Escape') { if (flik) { flik = null; panel(); } else select(null); } });
-new ResizeObserver(() => { karta.storlek(); bSize(); if (F) trupp(); }).observe($('mapw')); const ro = new ResizeObserver(bSize); ro.observe($('stor')); ro.observe($('sma'));
+let varLiten                 = null; // vrids telefonen ska den smala raden bort eller komma tillbaka
+new ResizeObserver(() => { karta.storlek(); bSize(); const l = $('mapw').clientWidth <= 680; if (varLiten != null && l !== varLiten && S && phase === 'plan' && sel && Stadsvy.oppen == null) panel(); varLiten = l; if (F) trupp(); }).observe($('mapw')); const ro = new ResizeObserver(bSize); ro.observe($('stor')); ro.observe($('sma'));
 (function loop() { if (dirty && S && (terr || malad())) { dirty = false; draw(); } requestAnimationFrame(loop); })();
 function stadsvyn() { return {S, E, K, galler:(k            ) => k === K, toast, jag, sel, varv, flik, plan:phase === 'plan', karta, hero, select, panel, redraw, skills, list, truppnamn, trupper, slapp:() => { varv = null; }}; }
 Stadsvy.starta(stadsvyn);
