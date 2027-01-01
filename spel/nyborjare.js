@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/nyborjare.ts. Ändra inte här. d8ca4df2a42a2da0 */ // Nybörjarhjälpen: tips i rätt ögonblick, första målen och flikarna i reglerna. Följer koncept/nyborjarhjalp.md.
+/* Byggd av bygg.mjs från klient/nyborjare.ts. Ändra inte här. 094ec12ea052b944 */ // Nybörjarhjälpen: tips i rätt ögonblick, första målen och flikarna i reglerna. Följer koncept/nyborjarhjalp.md.
 // Allt tipsen vet kommer ur syn(), som bara läser det spelaren på plats jag själv ser. Inget här ändrar partiet eller drar slumptal.
 // Tipsen avstängda: ingen klocka går, inget läggs i sidan och inget räknas ut. Förklaringen vid pekning finns ändå, men gör inget förrän någon pekar.
 /** Det som tipsen läser ur en strid på slagfältet: b är striden, ctl om spelaren styr den, set rutorna som spelaren har ändrat och pick den valda truppen */
@@ -331,6 +331,7 @@ const fkNyckelSak = (e             ) => e.isConnected ? fkNyckel(e) : null, fkMe
 // det som inte är en knapp får ett stopp för tangentbordet. Köpknapparna talar för sin egen rad, så att den inte behöver ett eget
 const fkTan = (e             )                     => { const b = e.closest('.buy,.hdv'), r = e.matches('[data-b],[data-vk],[data-hl]') && b && b.querySelector             ('[data-fk]'); return r || fkVid(e); };
 function fkMark() {
+  // as any: talet blir text i webbläsaren
   fkBild = 0; for (const e of document.querySelectorAll             (FKSEL)) { if (e.matches(KNAPPAR) || e.closest('button') || e.dataset.nyfk) continue; e.dataset.nyfk = 1       ; const b = e.closest('.buy,.hdv'); if (b && b.querySelector('button:not(:disabled)')) continue; e.tabIndex = 0; if (!e.hasAttribute('role') && !e.id) e.setAttribute('role', 'note'); }
   if (fkFokus && !fkFokus.e.isConnected) { const n = document.activeElement === document.body && fkMed(fkFokus.n)                      ; fkFokus = null; if (n && n.tabIndex === 0) n.focus({preventScroll:true}); }
 }

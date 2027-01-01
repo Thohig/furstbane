@@ -331,6 +331,7 @@ const fkNyckelSak = (e: HTMLElement) => e.isConnected ? fkNyckel(e) : null, fkMe
 // det som inte är en knapp får ett stopp för tangentbordet. Köpknapparna talar för sin egen rad, så att den inte behöver ett eget
 const fkTan = (e: HTMLElement): HTMLElement | null => { const b = e.closest('.buy,.hdv'), r = e.matches('[data-b],[data-vk],[data-hl]') && b && b.querySelector<HTMLElement>('[data-fk]'); return r || fkVid(e); };
 function fkMark() {
+  // as any: talet blir text i webbläsaren
   fkBild = 0; for (const e of document.querySelectorAll<HTMLElement>(FKSEL)) { if (e.matches(KNAPPAR) || e.closest('button') || e.dataset.nyfk) continue; e.dataset.nyfk = 1 as any; const b = e.closest('.buy,.hdv'); if (b && b.querySelector('button:not(:disabled)')) continue; e.tabIndex = 0; if (!e.hasAttribute('role') && !e.id) e.setAttribute('role', 'note'); }
   if (fkFokus && !fkFokus.e.isConnected) { const n = document.activeElement === document.body && fkMed(fkFokus.n) as HTMLElement | null; fkFokus = null; if (n && n.tabIndex === 0) n.focus({preventScroll:true}); }
 }

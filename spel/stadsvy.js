@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/stadsvy.ts. Ändra inte här. f2578c52ec08186a */ // Stadsvyn: rikets stad målad i helskärm, med trupperna som går att köpa på gården. Öppnas när spelaren pekar på en egen stad.
+/* Byggd av bygg.mjs från klient/stadsvy.ts. Ändra inte här. 2d2b18f361f0abf4 */ // Stadsvyn: rikets stad målad i helskärm, med trupperna som går att köpa på gården. Öppnas när spelaren pekar på en egen stad.
 // Den ligger i samma kantlager som kartan. Läget, hjältarna, det valda och Klar står kvar på sina platser, och knapparna styrs av panel() i index.html.
 // Bara spelarens egna städer visas, så ägarens rike är alltid spelarens. En erövrad stad säljer ägarens trupper (canOf i engine.js) och får därför ägarens vy.
 // Saknas bilden visas den gamla rutan.
@@ -92,8 +92,8 @@ function starta(f                 ) {
   const ut = document.createElement('button'); ut.id = 'svUt'; ut.hidden = true; ut.onclick = stang; const lapp = () => { ut.textContent = txt('stadsvy.karta'); }; lapp(); $('#bEnd') .before(ut); new MutationObserver(lapp).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
   // kartan ligger kvar under vyn: ingen plats på den syns, och tangenterna ska inte flytta den
   const l = f(), plats = l.karta.plats; l.karta.plats = i => ram.hidden ? plats(i) : [NaN, NaN];
-  addEventListener('keydown', (e     ) => { if (ram.hidden || !$('#dlg') .hidden || !$('#start') .hidden || e.target.closest && e.target.closest('#nyTips')) return; if (/^Arrow/.test(e.key)) e.stopImmediatePropagation(); if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (hamta().varv != null) $('#kX2') .click(); else stang(); } }, true);
-  let t     ; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!ram.hidden) hamta().panel(); }, 120); });
+  addEventListener('keydown', e => { if (ram.hidden || !$('#dlg') .hidden || !$('#start') .hidden || (e.target           ).closest && (e.target           ).closest('#nyTips')) return; if (/^Arrow/.test(e.key)) e.stopImmediatePropagation(); if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (hamta().varv != null) $('#kX2') .click(); else stang(); } }, true);
+  let t        ; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!ram.hidden) hamta().panel(); }, 120); });
 }
 // glom: hjälten eller staden väljs på nytt, och då kommer köplistan tillbaka
 root.Stadsvy = {starta, glom() { lamnad = null; }, oppna, panel, efter, get oppen() { return ram && !ram.hidden ? oppen : null; }};

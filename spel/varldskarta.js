@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. 373a797371750132 */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
+/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. bf839079350b5113 */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
 // Reglerna och klicken ligger kvar i index.html. Den här filen frågar efter läget (opt.lage) varje gång något ska ritas och ändrar det aldrig.
 //   lage() => {S, V, jag, plan, val, peka, vag, anim, gravplatser}
 //     anim: {armies, cities, steps, t, clash, efter?}. Ett steg med to null går ur sikte (tonas ut), och ett med from lika med to kommer in i sikte (tonas in). efter: arméerna när marschen är klar, om S inte har dem än
@@ -311,6 +311,7 @@ function ny(opt         )             {
   const SIDOR = [[1, 0, 0], [-1, 0, 0], [1, .2, -.16], [-1, .2, -.16], [1, .56, -.32], [-1, .56, -.32], [0, 0, .28], [1, 1.18, -.5], [-1, 1.18, -.5]];
   function uppstallning(armeer               )              {
     const paHex                                    = {}, ut              = {}; for (const a of armeer) (paHex[a.i] = paHex[a.i] || []).push(a); const stader = [];
+    // as any: sant räknas som 1, så att hjältarna kommer först
     for (const i in paHex) { const l = paHex[i].sort((a, b) => (b.hjalte       ) - (a.hjalte       )), n = l.length, site = E.siteAt(S, +i); if (E.cityAt(S, +i)) { stader.push(+i); continue; } l.forEach((a, j) => { const hog = S.sites.some(x => x.grav && x.i === +i); ut[a.id] = [(j - (n - 1) / 2) * .62 - (hog ? .52 : 0), j * -.1 + (hog ? .48 : site && site.kind === 'ruin' && a.agare < 0 ? .42 : 0), 0]; /* vid en gravhög står vakten, och den som har genomsökt den, framför till vänster */ }); }
     for (const i of stader) {
       const h = vy.hus.find(q => q.i === i) , p0 = plats(i), m = mitten(i), tagna             = [], T = vy.terrang; for (const q in paHex) { const j = +q; if (j === i || E.dist(i, j) > 2 || E.cityAt(S, j)) continue; for (const a of paHex[j]) { const [x, y] = plats(j), u = ut[a.id]; tagna.push([x + u[0], y + u[1], a.hjalte ? .46 : .4]); } }
@@ -326,6 +327,7 @@ function ny(opt         )             {
   let upp                                                                      = {}, visad = new Map                                                                  (), kopPlats                  = null; const stallen = (syn         ) => { const n = (l               ) => l.map((a) => a.id + ':' + a.i).join(), kop = L.handel && L.handel.kop ? [{id:'kopman', i:L.handel.kop.i, hjalte:false, agare:-1}] : [] /* köpmannen får en egen plats vid porten */, efter = ((L.anim ? synligt({S:L.anim.efter ? {...S, armies:L.anim.efter} : S, V:L.V, jag, motor:E}).armeer : syn.armeer)                 ).concat(kop), fore = (syn.armeer                 ).concat(kop), nyckel = n(fore) + '|' + n(efter); if (upp.vy !== vy) visad = new Map(); if (upp.vy !== vy || upp.nyckel !== nyckel) { const f = uppstallning(L.anim ? fore.filter((a) => !kommer(a.id)) : fore); upp = {vy, nyckel, f, e:L.anim ? uppstallning(efter) : f}; } return upp                        ; };
   function foremal() {
     if (!L) return []; const z = vy.kamera.z, kz = kl(.72 / z, 1, 1.45), ut                = [], V = L.V, an = L.anim, syn = synligt(L), ordn                                 = {};
+    // as any: sant räknas som 1, så att hjältarna kommer först
     const stall = stallen(syn); for (const a of syn.armeer) (ordn[a.i] = ordn[a.i] || []).push(a); for (const i in ordn) ordn[i].sort((a, b) => (b.hjalte       ) - (a.hjalte       ));
     if (an && (!resa || resa.an !== an)) { resa = {an, t0:performance.now(), vag:{}, fran:new Map(visad)}; for (const q of an.steps) (resa.vag[q.a] = resa.vag[q.a] || []).push(q); } if (!an) resa = null;
     // gravhögen: bilden ritas för sig och får ingen hex, eftersom slagskuggan når långt åt höger. Klicket tas av en osynlig ruta lika stor som högen. Träden på samma ruta står bakom den öppna högen (fr), och arméer på marsch framför den genomsökta

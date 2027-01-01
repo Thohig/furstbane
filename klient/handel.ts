@@ -4,8 +4,10 @@
 // l är samma läge som stadsvyn får: {S, E, K, jag, sel, a, varv, flik, plan …}. a är den valda hjältens armé.
 /** Ett sällskap legoknektar. max: så många som går att hyra med den valda hjälten */
 type Legorad = import('../motor/typer.ts').Legovy & { max?: number };
+/** En order ur panelen. Vilka fält som finns beror på sorten, se Order i delat/protokoll.ts */
+type Ordern = { o: Order['o']; a?: number; i?: Ruta; n?: number; f?: string; slag?: string };
 interface Utbud { kop: Kopmansvy | null; lego: Legorad[] }
-interface Kopknapp { knapp: string; falt(l: Panellage, d: DOMStringMap): object; /** varför ordern o nekades, null: vyn ger inget skäl */ nej(l: Panellage, o: any): string | null }
+interface Kopknapp { knapp: string; falt(l: Panellage, d: DOMStringMap): object; /** varför ordern o nekades, null: vyn ger inget skäl */ nej(l: Panellage, o: Ordern): string | null }
 interface Handelskarta { kop: { i: Ruta; kopt: boolean } | null; lego: { i: Ruta; vilar: boolean }[] }
 interface Handelstips { vakt: Ruta[]; kopman: Ruta | null; lego: Ruta[] }
 interface HandelApi {
@@ -90,13 +92,13 @@ const vantar = (P: HTMLElement) => P.querySelectorAll<HTMLButtonElement>(KOP).fo
 const fattas = (l: Pick<Panellage, 'S' | 'jag'>, pris: number, n: number) => { const g = l.S.players[l.jag].gold; return txt('handel.nej.guld', {g:tal((g < pris ? pris : pris * n) - g)}); }; // räcker det inte till en enda sägs samma summa som i rutan
 // orderna: knapparna de hör till, fälten, och varför en order nekades
 const ORDER: { [o: string]: Kopknapp } = {
-  vara:{knapp:'[data-hk]', falt:(l, d) => ({a:l.a!.id, f:d.hk}), nej(l, o) { const {S, E, jag, a} = l, k = E.kopmanFor(S, jag), x = k && (k.varor || []).find(x => x && x.f === o.f), h = E.kopHinder(S, a!, o.f); return h === 'plats' ? txt('handel.skicka') : !h ? null : x ? varfor(l, k!, x) : txt('handel.nej.annars'); }},
+  vara:{knapp:'[data-hk]', falt:(l, d) => ({a:l.a!.id, f:d.hk}), nej(l, o) { const {S, E, jag, a} = l, k = E.kopmanFor(S, jag), x = k && (k.varor || []).find(x => x && x.f === o.f), h = E.kopHinder(S, a!, o.f as Foremalsnamn); return h === 'plats' ? txt('handel.skicka') : !h ? null : x ? varfor(l, k!, x) : txt('handel.nej.annars'); }},
   'angra-vara':{knapp:'[data-hu]', falt:l => ({a:l.a!.id}), nej:() => null},
-  hyra:{knapp:'[data-hl]', falt:(l, d) => ({a:l.a!.id, i:+d.hl!, n:+d.n!}), nej(l, o) { const {S, E, a} = l, h = E.hyrHinder(S, a!, o.i, o.n), x = E.legoFor(S, a!).find(x => x.i === o.i); return h === 'plats' ? txt('handel.skicka') : !x ? null : h === 'vila' ? txt('handel.nej.vila', {n:x.klar}) : /^(slag|tak)$/.test(h!) ? txt('handel.nej.' + h, {namn:hjalte(l, a!)}) : h === 'lager' ? txt('handel.nej.fler', {n:x.n}) : h === 'guld' ? fattas(l, x.pris, o.n) : null; }},
-  vakt:{knapp:'[data-vk]', falt:(l, d) => ({i:l.sel!.i, slag:d.vk, n:+d.n!}), nej({S, E, jag}, o) { const h = E.forstarkHinder(S, jag, o.i, o.slag, o.n), v = E.vaktFor(S, jag, o.i), r = v && v.rader.find(r => r.t === o.slag); return !r ? null : h === 'kopt' ? txt('handel.vakt.upptagen', {stad:v!.upptagen}) : h === 'tak' ? txt('handel.vakt.trangt') : h === 'lager' ? r.lager < 1 ? txt('handel.nej.lager') : txt('handel.nej.fler', {n:r.lager}) : h === 'guld' ? fattas({S, jag}, r.pris, o.n) : null; }},
+  hyra:{knapp:'[data-hl]', falt:(l, d) => ({a:l.a!.id, i:+d.hl!, n:+d.n!}), nej(l, o) { const {S, E, a} = l, h = E.hyrHinder(S, a!, o.i!, o.n!), x = E.legoFor(S, a!).find(x => x.i === o.i); return h === 'plats' ? txt('handel.skicka') : !x ? null : h === 'vila' ? txt('handel.nej.vila', {n:x.klar}) : /^(slag|tak)$/.test(h!) ? txt('handel.nej.' + h, {namn:hjalte(l, a!)}) : h === 'lager' ? txt('handel.nej.fler', {n:x.n}) : h === 'guld' ? fattas(l, x.pris, o.n!) : null; }},
+  vakt:{knapp:'[data-vk]', falt:(l, d) => ({i:l.sel!.i, slag:d.vk, n:+d.n!}), nej({S, E, jag}, o) { const h = E.forstarkHinder(S, jag, o.i!, o.slag as Truppslag, o.n!), v = E.vaktFor(S, jag, o.i!), r = v && v.rader.find(r => r.t === o.slag); return !r ? null : h === 'kopt' ? txt('handel.vakt.upptagen', {stad:v!.upptagen}) : h === 'tak' ? txt('handel.vakt.trangt') : h === 'lager' ? r.lager < 1 ? txt('handel.nej.lager') : txt('handel.nej.fler', {n:r.lager}) : h === 'guld' ? fattas({S, jag}, r.pris, o.n!) : null; }},
 };
 const egen = (o?: { o: string } | null) => !!o && Object.hasOwn(ORDER, o.o); // nekas de här säger rutan själv varför
-const skal = (l: Panellage, o: any, kod: string) => { if (/^(fas|tur)$/.test(kod)) return txt('handel.nej.fas'); const a = l.S.armies.find(x => x.id === o.a && x.owner === l.jag && x.hero); return (o.a == null || a) && ORDER[o.o].nej({...l, a}, o) || txt('nej.order'); };
+const skal = (l: Panellage, o: Ordern, kod: string) => { if (/^(fas|tur)$/.test(kod)) return txt('handel.nej.fas'); const a = l.S.armies.find(x => x.id === o.a && x.owner === l.jag && x.hero); return (o.a == null || a) && ORDER[o.o].nej({...l, a}, o) || txt('nej.order'); };
 
 // ---- när panel() har satt sina knappar. gjort sparar, ritar om panelen och kartan
 function efter(l: Panellage, {gjort, oppna}: { gjort(): void; oppna(typ: string): void }) {

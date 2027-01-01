@@ -6,7 +6,8 @@
 //                     Språkets regel "mitt" ändrar namn som hamnar mitt i en mening: "The Bone King" blir "the Bone King"
 //                     {fält?ett|flera}  numerus: första ledet när talet är 1, annars det andra. # i ett led är talet självt
 type Sprakkod = 'sv' | 'en';
-/** Värdena till fälten i en mall: tal, text, en post {k, d} som översätts, eller en lista av sådana */
+/** Värdena till fälten i en mall: tal, text, en post {k, d} som översätts, eller en lista av sådana.
+    any och inte unknown, för annars går motorns namngivna typer för samma värden inte att skicka in */
 type Textdata = Record<string, any>;
 interface SprakApi {
   TEXT: Record<Sprakkod, Record<string, string>>;
@@ -19,7 +20,7 @@ interface SprakApi {
   satt(s: string): Sprakkod;
   lyft<P extends Partial<Parti>>(S: P): P;
   /** ändrar i x och svarar med det */
-  rensa(x: any): any;
+  rensa<T>(x: T): T;
   fel: Set<string>;
   readonly sprak: Sprakkod;
 }
@@ -38,9 +39,9 @@ const finns = (k: string, s = sprak) => Object.prototype.hasOwnProperty.call(TEX
 const tal = (n: number, s = sprak) => Number.isInteger(n) ? REGEL[s].tal(n) : String(n);
 const lista = (a: unknown[], s = sprak): string => REGEL[s].och(a.map(x => varde(x, null, s)));
 
-function varde(x: any, form: string | null, s: Sprakkod): string {
+function varde(x: unknown, form: string | null, s: Sprakkod): string {
   if (Array.isArray(x)) return lista(x, s);
-  if (x && typeof x === 'object') return t(x.k + (form ? '.' + form : ''), x.d, s);
+  if (x && typeof x === 'object') return t((x as Ordpost).k + (form ? '.' + form : ''), (x as Ordpost).d, s);
   if (form) return t('ort.' + form, {ort:x}, s);
   return typeof x === 'number' ? tal(x, s) : String(x);
 }
@@ -64,9 +65,9 @@ function valj(sprakLista?: readonly string[] | null, tvinga?: string | null): Sp
 const satt = (s: string) => sprak = Object.keys(TEXT).includes(s) ? s as Sprakkod : FORVAL;
 
 // Allt som läses in, från sparat parti eller server, går genom rensa. Namn och nycklar i det hamnar i sidans HTML, så tecken som kan bli taggar tas bort.
-function rensa(x: any): any {
-  if (typeof x === 'string') return x.replace(/[<>&"'`]/g, '');
-  if (x && typeof x === 'object') for (const k of Object.keys(x)) x[k] = rensa(x[k]);
+function rensa<T>(x: T): T {
+  if (typeof x === 'string') return x.replace(/[<>&"'`]/g, '') as T & string;
+  if (x && typeof x === 'object') for (const k of Object.keys(x) as (keyof T)[]) x[k] = rensa(x[k]);
   return x;
 }
 

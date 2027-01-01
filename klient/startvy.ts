@@ -71,7 +71,7 @@ function bygg(rot: HTMLElement, val: { mapp?: string; lugn?: boolean } = {}): St
   const ska = () => !stopp && !rot.hidden && !document.hidden && !lugnt.matches && !val.lugn;
   function steg(n: number) { ram = 0; if (!ska()) return; if (n - forra > 30) { forra = n; rita(n / 1000 + 20); } ram = requestAnimationFrame(steg); }
   function folj() { if (rot.hidden || stopp) { cancelAnimationFrame(ram); ram = 0; return; } lagg(); if (ska()) { rita(performance.now() / 1000 + 20); if (!ram) ram = requestAnimationFrame(steg); } else { cancelAnimationFrame(ram); ram = 0; rita(20); } }
-  const klick = (e: any) => { const b = e.target.closest('#s1,#s2,#s3'); if (b) rot.dispatchEvent(new CustomEvent('startval', {bubbles:true, detail:{val:{s1:'fortsatt', s2:'nytt', s3:'regler'}[b.id as string]}})); };
+  const klick = (e: Event) => { const b = (e.target as Element).closest('#s1,#s2,#s3'); if (b) rot.dispatchEvent(new CustomEvent('startval', {bubbles:true, detail:{val:{s1:'fortsatt', s2:'nytt', s3:'regler'}[b.id as string]}})); };
   rot.addEventListener('click', klick); addEventListener('resize', folj); document.addEventListener('visibilitychange', folj); lugnt.addEventListener('change', folj);
   const oga = new MutationObserver(folj); oga.observe(rot, {attributes:true, attributeFilter:['hidden']}); folj();
   return {bild, folj, get igang() { return !!ram; }, stopp() { stopp = true; folj(); oga.disconnect(); rot.removeEventListener('click', klick); removeEventListener('resize', folj); document.removeEventListener('visibilitychange', folj); lugnt.removeEventListener('change', folj); }};

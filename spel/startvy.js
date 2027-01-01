@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/startvy.ts. Ändra inte här. fdf4832db4088554 */ // Startskärmen "Fyra riken": bilden i lager, som flyttas om i stående format, och lugn rörelse ritad med kod.
+/* Byggd av bygg.mjs från klient/startvy.ts. Ändra inte här. 8d302bbbf07a1dff */ // Startskärmen "Fyra riken": bilden i lager, som flyttas om i stående format, och lugn rörelse ritad med kod.
 //   const vy = Startvy.bygg(document.getElementById('start'), {mapp:'img/start/'});
 // Elementet ska innehålla rubriken, #s1 (fortsätt), #s2 (nytt) och #s3 (regler). Vyn följer elementets hidden: dold = ingen rörelse, inga bilder hämtas.
 // Varje val skickas som händelsen 'startval' på elementet, detail.val = 'fortsatt', 'nytt' eller 'regler'. Texterna sköts utanför.
@@ -71,7 +71,7 @@ function bygg(rot             , val                                    = {})    
   const ska = () => !stopp && !rot.hidden && !document.hidden && !lugnt.matches && !val.lugn;
   function steg(n        ) { ram = 0; if (!ska()) return; if (n - forra > 30) { forra = n; rita(n / 1000 + 20); } ram = requestAnimationFrame(steg); }
   function folj() { if (rot.hidden || stopp) { cancelAnimationFrame(ram); ram = 0; return; } lagg(); if (ska()) { rita(performance.now() / 1000 + 20); if (!ram) ram = requestAnimationFrame(steg); } else { cancelAnimationFrame(ram); ram = 0; rita(20); } }
-  const klick = (e     ) => { const b = e.target.closest('#s1,#s2,#s3'); if (b) rot.dispatchEvent(new CustomEvent('startval', {bubbles:true, detail:{val:{s1:'fortsatt', s2:'nytt', s3:'regler'}[b.id          ]}})); };
+  const klick = (e       ) => { const b = (e.target           ).closest('#s1,#s2,#s3'); if (b) rot.dispatchEvent(new CustomEvent('startval', {bubbles:true, detail:{val:{s1:'fortsatt', s2:'nytt', s3:'regler'}[b.id          ]}})); };
   rot.addEventListener('click', klick); addEventListener('resize', folj); document.addEventListener('visibilitychange', folj); lugnt.addEventListener('change', folj);
   const oga = new MutationObserver(folj); oga.observe(rot, {attributes:true, attributeFilter:['hidden']}); folj();
   return {bild, folj, get igang() { return !!ram; }, stopp() { stopp = true; folj(); oga.disconnect(); rot.removeEventListener('click', klick); removeEventListener('resize', folj); document.removeEventListener('visibilitychange', folj); lugnt.removeEventListener('change', folj); }};

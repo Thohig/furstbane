@@ -10,7 +10,7 @@ declare var Pekskydd: { readonly spok: boolean | null; readonly tryckt: number }
 const TID = 500, SYNS = 400, NARA = 24, TAK = 1200; // så länge efter att förra trycket började, så länge efter att det gav något på skärmen (ms), och så nära (bildpunkter). TAK: den som fortsätter att trycka på samma ställe kommer igenom efter så lång tid
 const VAD = 'button,label,[data-kop],canvas';   // figurerna på stadens gård har data-kop
 let nu: Tryck | null = null, spok: boolean | null = false, ruta = 0;
-const vad = (e: any): HTMLElement | null => e && e.closest ? e.closest(VAD) : null, nara = (r: Yta, x: number, y: number) => x > r[0] - NARA && x < r[2] + NARA && y > r[1] - NARA && y < r[3] + NARA;
+const vad = (e: EventTarget | null): HTMLElement | null => e && (e as HTMLElement).closest ? (e as HTMLElement).closest(VAD) : null, nara = (r: Yta, x: number, y: number) => x > r[0] - NARA && x < r[2] + NARA && y > r[1] - NARA && y < r[3] + NARA;
 // panelerna ritas om vid varje köp, så en knapp känns igen på vad den gör. Antalet (data-n) ändras och räknas inte. Varje ny ruta i #dlg är en egen
 const namn = (e: HTMLElement) => (e.closest('#dlg') ? ruta + '|' : '') + (e.id || Object.entries(e.dataset).filter(([k]) => k !== 'n').join(';') || e.className + '|' + e.textContent);
 function las(e: PointerEvent): Tryck {

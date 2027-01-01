@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/slutvy.ts. Ändra inte här. eb09350bf1056211 */ // Slutskärmen "Landet minns": partiets egen karta som landskap, vinnarens banér, och vid förlust den egna fursten på knä.
+/* Byggd av bygg.mjs från klient/slutvy.ts. Ändra inte här. bdab14a5613d897f */ // Slutskärmen "Landet minns": partiets egen karta som landskap, vinnarens banér, och vid förlust den egna fursten på knä.
 //   const vy = await Slutvy.visa({S, E, tittare, nytt, karta, ...})      öppnar skärmen ovanpå spelet
 //     S, E          partiet (S.win satt) och motorn. S ändras aldrig. Kartans storlek, antal spelare och namn läses härifrån
 //     tittare       platsen som tittar, 0 till antal spelare - 1. Måste anges
@@ -17,6 +17,36 @@
 
 
 
+
+
+/** texter-slut.js */
+
+/** Skärmens delar, var och en med klassen sl- och namnet */
+
+
+
+
+
+
+/** Det som skärmen använder av kartritaren. Reservkartan saknar storlek och forbered */
+
+
+
+/** En bilds plats på skärmen i px */
+
+/** fx och fy är punkten där figuren står. De räknas bara vid förlust */
+
+/** Uppställningen på skärmen, räknad i stall(). u, kna, baner och borg finns bara vid förlust */
+
+
+
+
+
+
+/** En skylt på landet. over är höjden där den hamnar om den måste ligga ovanför staden */
+
+/** Rikets namn i motorn, när språktabellen saknas */
+
 ;
 ((root                   ) => {
 'use strict';
@@ -25,7 +55,7 @@ const Q = 96, K = Math.SQRT1_2, R = .95, DX = R * Math.sqrt(3), DY = R * 1.5, BL
 const FARG = ['#e0423a', '#3a8bf0', '#a066e6', '#19b39c'], DUK = [['#a3201f', '#e3ab3c'], ['#1f4a80', '#d08748'], ['#4c2478', '#e6dcbc'], ['#23562b', '#e09a2e']], PIG = ['#b03a26', '#2f69a8', '#7547a8', '#1d8f7c'];
 const kl = (v        , a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = (a        , b        , v        ) => { v = kl((v - a) / (b - a)); return v * v * (3 - 2 * v); }, duk = (w        , h        ) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 const bild = (u        ) => new Promise                  ((ok, fel) => { const b = new Image(); b.onload = () => ok(b); b.onerror = () => fel(Error('Saknar ' + u)); b.src = u; }), hs = (a        , b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return x - Math.floor(x); };
-const T = (k        , d           )         => (root       ).SlutTexter.t(k, d);
+const T = (k        , d           )         => root.SlutTexter.t(k, d);
 
 
 // ---------- riksmärken: enkla former för fanor och listan
@@ -43,16 +73,16 @@ function fanduk(f        , w        , h        , trasig         ) {
   return c;
 }
 // en stor fana som böljar: duken läggs i smala remsor, tre ljussteg, tusch runt om. dir = åt vilket håll den flyger
-const FT                            = {};
+const FT                                                                                                         = {};
 function fana(g      , f        , x        , y        , l        , h        , t        , dir        , natt        , trasig         , tusch = 4) {
-  const d = Math.min(2, devicePixelRatio || 1), W = Math.round(l * d), nyckel = f + ':' + W + ':' + trasig, P = FT[nyckel] = FT[nyckel] || (() => { const Ht = Math.ceil(h * 1.75 * d); return {d:fanduk(f, W, h * d, trasig), o:duk(W, Ht), s:duk(W, Ht), Ht}; })(), c = P.o.getContext('2d'), {Ht} = P;
+  const d = Math.min(2, devicePixelRatio || 1), W = Math.round(l * d), nyckel = f + ':' + W + ':' + trasig, P = FT[nyckel] = FT[nyckel] || (() => { const Ht = Math.ceil(h * 1.75 * d); return {d:fanduk(f, W, h * d, trasig), o:duk(W, Ht), s:duk(W, Ht), Ht}; })(), c = P.o.getContext('2d') , {Ht} = P;
   const v = (k        ) => (Math.sin(k * 6.4 - t * 2.3) * .10 * Math.min(1, k * 2.2) + Math.sin(k * 12 - t * 3.7) * .018 * k + k * k * .12) * h * d;
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, Ht); for (let i = 0; i < W; i++) c.drawImage(P.d, i, 0, 1, P.d.height, i, h * d * .3 + v(i / W), 1, h * d);
   // veck: hela sneda band i en skugga och en dager, inga toningar
   c.globalCompositeOperation = 'source-atop'; const band = (a        , b        , s        , f_        ) => { c.fillStyle = f_; c.beginPath(); c.moveTo(a * W, 0); c.bezierCurveTo((a + s) * W, Ht * .35, (a - s) * W, Ht * .6, (a - s * .6) * W, Ht); c.lineTo((b - s * 1.7) * W, Ht); c.bezierCurveTo((b - s * .6) * W, Ht * .6, (b + s) * W, Ht * .35, b * W, 0); c.fill(); };
   for (let n = -2; n < 3; n++) { const a = (t * 2.3 + n * 6.283 + 2.0) / 6.4; if (a > 1.3 || a < -.4) continue; const s = .075; band(a, a + .27, s, 'rgba(14,6,32,.36)'); band(a + .06, a + .17, s, 'rgba(14,6,32,.30)'); band(a + .47, a + .60, s, 'rgba(255,226,170,.20)'); }
   if (natt) { c.fillStyle = `rgba(14,10,28,${natt})`; c.fillRect(0, 0, W, Ht); }
-  const z = P.s.getContext('2d'); z.globalCompositeOperation = 'source-over'; z.clearRect(0, 0, W, Ht); z.drawImage(P.o, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = BLACK; z.fillRect(0, 0, W, Ht);
+  const z = P.s.getContext('2d') ; z.globalCompositeOperation = 'source-over'; z.clearRect(0, 0, W, Ht); z.drawImage(P.o, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = BLACK; z.fillRect(0, 0, W, Ht);
   g.save(); g.translate(x, y - h * .3); g.scale(dir, 1); for (let k = 0; k < 12; k++) g.drawImage(P.s, Math.cos(k * .5236) * tusch, Math.sin(k * .5236) * tusch, l, Ht / d); g.drawImage(P.o, 0, 0, l, Ht / d); g.restore();
 }
 function stang(g      , x        , y0        , y1        , b        , natt        ) { g.fillStyle = BLACK; g.fillRect(x - b * .9, y0, b * 1.8, y1 - y0); g.fillStyle = '#5d3f24'; g.fillRect(x - b * .5, y0, b, y1 - y0); g.fillStyle = '#a87a45'; g.fillRect(x - b * .5, y0, b * .32, y1 - y0); g.beginPath(); for (const [a, c] of [[0, -5.6], [1.5, -2.4], [.7, 0], [-.7, 0], [-1.5, -2.4]]) g.lineTo(x + a * b, y0 + c * b); g.closePath(); g.lineJoin = 'round'; g.lineWidth = b * .7; g.strokeStyle = BLACK; g.stroke(); g.fillStyle = '#aeb9c6'; g.fill(); g.beginPath(); g.moveTo(x, y0 - 5.6 * b); g.lineTo(x, y0); g.lineTo(x + .7 * b, y0); g.lineTo(x + 1.5 * b, y0 - 2.4 * b); g.fillStyle = '#5c6675'; g.fill(); if (natt) { g.fillStyle = `rgba(14,10,28,${natt})`; g.fillRect(x - b * .9, y0, b * 1.8, y1 - y0); } }
@@ -66,12 +96,12 @@ function eld(g      , x        , y        , s        , t        , n        ) { c
   // lösryckta flagor ovanför
   for (let i = 0; i < 3; i++) { const u = (hs(i, n) + t * .55) % 1, q = s * .16 * (1 - u), X = x + s * (hs(i, n + 4) - .5) * 1.5 - s * u * .3, Y = y - s * (1.7 + u * 1.7); g.fillStyle = u < .5 ? '#e8701c' : '#a92c17'; g.beginPath(); g.moveTo(X, Y - q * 2); g.quadraticCurveTo(X + q, Y, X, Y + q); g.quadraticCurveTo(X - q, Y, X, Y - q * 2); g.fill(); } }
 // röken: en sammanhängande pelare i två platta toner, den ljusa nederst där elden lyser upp den
-function rok(g      , x        , y        , s        , t        , n        ) { const P        = []; for (let i = 0; i < 40; i++) { const u = (i / 40 + t * .022 + n * .13) % 1; P.push([x + s * (-1.6 * u * u * u + Math.sin(i * 2.4 + n) * (.12 + .55 * u) + Math.sin(u * 7 - t * .3 + n) * .5 * u), y - s * u * 9, s * (.42 + 1.75 * u ** .8) * Math.min(1, u * 9) * (1 - ss(.86, 1, u)), u]); }
+function rok(g      , x        , y        , s        , t        , n        ) { const P             = []; for (let i = 0; i < 40; i++) { const u = (i / 40 + t * .022 + n * .13) % 1; P.push([x + s * (-1.6 * u * u * u + Math.sin(i * 2.4 + n) * (.12 + .55 * u) + Math.sin(u * 7 - t * .3 + n) * .5 * u), y - s * u * 9, s * (.42 + 1.75 * u ** .8) * Math.min(1, u * 9) * (1 - ss(.86, 1, u)), u]); }
   const lager = (f        , k        , dx        , dy        , max        ) => { g.fillStyle = f; g.beginPath(); for (const [X, Y, r, u] of P) { if (u > max) continue; const q = r * k * (max < 1 ? 1 - u / max * .8 : 1); g.moveTo(X + dx * r + q, Y + dy * r); g.arc(X + dx * r, Y + dy * r, q, 0, 7); } g.fill(); };
   g.save(); g.globalAlpha = .80; lager('#1a1319', 1, 0, 0, 1); g.globalAlpha = .9; lager('#2b1c22', .80, .10, .14, .5); lager('#4a2822', .85, .06, .2, .16); g.restore(); }
 // ---------- reservkartan: utan WebGL 2, eller om kartritaren inte går att ladda, målas landet enkelt med penseldrag. Samma mått som kartritaren.
 const MARK                               = {g:['#76803c', '#858a45', '#686f34'], f:['#38502b', '#2f4526', '#46602f'], h:['#8a7c48', '#978650', '#776a3c'], m:['#6d6862', '#7e776e', '#57534f'], w:['#3b6474', '#457384', '#325765']};
-function enkelKarta(cv                   , S     , {W, H, mitt, under, z, skarpa}                                                                                                 ) {
+function enkelKarta(cv                   , S             , {W, H, mitt, under, z, skarpa}                                                                                                 )            {
   const b = (DX * W * Q + 240), h = (DY * H * Q * K + 190), g = cv.getContext('2d'), k = z * skarpa; cv.width = b * k; cv.height = h * k; const kam = {x:b / 2 - 120, y:h / 2 - 95, z}, fast = duk(cv.width, cv.height), f = fast.getContext('2d');
   f .scale(k, k); f .translate(b / 2 - kam.x, h / 2 - kam.y); f .fillStyle = MARK.g[2]; f .fillRect(-400, -400, b + 800, h + 800);
   const dab = (x        , y        , r        , c        , v        ) => { f .fillStyle = c; f .beginPath(); f .ellipse(x, y, r, r * .42, v, 0, 7); f .fill(); };
@@ -103,17 +133,17 @@ const hist = Array.isArray(S0.hist) && S0.hist.every((h) => S.cities[h[1]]) ? S0
 const agareVid = (t        )           => { if (t >= slutTur) return slutAgare; const a = [...startAgare]; for (const [u, c, , till] of hist ) if (u <= t) a[c] = till; return a; };
 const huvudstad = (p        ) => { const k = hist ? S.cities.findIndex((c, k        ) => c.cap && startAgare[k] === p) : -1; return k >= 0 ? k : S.cities[p] && S.cities[p].cap ? p : -1; };
 const minR = fac(tittare), vinR = fac(vinnare), minBorg = huvudstad(tittare), vinBorg = huvudstad(vinnare), fallen = minBorg >= 0 && slutAgare[minBorg] !== tittare, brand = !seger && fallen;
-const kod = (f     ) => f === 0 && opt.kungariket === 'drottning' ? 4 : f, VK = 's' + kod(vinR), MK = 'k' + kod(minR), BK = (tid ? 'h' : 'b') + minR;
-const Sp = root.Sprak, namn = (p        ) => opt.namn ? opt.namn(p) : Sp && Sp.finns('furste.' + fac(p)) ? T('furste.' + fac(p)) : (E.FAC[fac(p)]       ).lord || (S.players[p]       ).name, rikenamn = (p        ) => Sp && Sp.finns('rike.' + fac(p)) ? T('rike.' + fac(p)) : (E.FAC[fac(p)]       ).name || '';
+const kod = (f        ) => f === 0 && opt.kungariket === 'drottning' ? 4 : f, VK = 's' + kod(vinR), MK = 'k' + kod(minR), BK = (tid ? 'h' : 'b') + minR;
+const Sp = root.Sprak, namn = (p        ) => opt.namn ? opt.namn(p) : Sp && Sp.finns('furste.' + fac(p)) ? T('furste.' + fac(p)) : (E.FAC[fac(p)]            ).lord || (S.players[p]                                  ).name , rikenamn = (p        ) => Sp && Sp.finns('rike.' + fac(p)) ? T('rike.' + fac(p)) : (E.FAC[fac(p)]            ).name || '';
 const lugn = matchMedia('(prefers-reduced-motion:reduce)'), stilla = () => !!opt.stilla || lugn.matches;
 const mitt = (i      )        => { const r = i / MW | 0; return [DX * (i % MW + .5 * (r & 1)) * Q, DY * r * Q * K]; };
 
 const rot = document.createElement('div'); rot.className = 'slutvy ' + (seger ? 'sl-seger' : 'sl-forlust') + (hist && slutTur > 1 ? '' : ' sl-utan'); rot.setAttribute('role', 'dialog'); rot.setAttribute('aria-modal', 'true'); rot.setAttribute('aria-labelledby', 'sl-rubrik'); rot.setAttribute('aria-describedby', 'sl-hur'); rot.innerHTML = HTML;
-const $ = (k        ) => rot.querySelector('.sl-' + k), el                       = {}; for (const k of ['scen', 'liv', 'fram', 'skyltar', 'ord', 'rubrik', 'hur', 'ruta', 'furstar', 'turrub', 'turtext', 'band', 'tur', 'nytt', 'hem', 'karta', 'ater', 'duk', 'vanta']) el[k] = $(k);
-let vy      = null, B                          = {}, L     , tur = slutTur, kartlage = false, kx      = null, slut = false, dold = false, klar = false, spelar = 0, fore      = null; const ner                 = [], av = (m             , h        , f                  , o                                    ) => { m.addEventListener(h, f, o); ner.push(() => m.removeEventListener(h, f, o)); };
+const $ = (k        ) => rot.querySelector('.sl-' + k), el = {}             ; for (const k of ['scen', 'liv', 'fram', 'skyltar', 'ord', 'rubrik', 'hur', 'ruta', 'furstar', 'turrub', 'turtext', 'band', 'tur', 'nytt', 'hem', 'karta', 'ater', 'duk', 'vanta']) (el                            )[k] = $(k);
+let vy                   = null, B                                              = {}, L                  , tur = slutTur, kartlage = false, kx                = null, slut = false, dold = false, klar = false, spelar = 0, fore                     = null; const ner                 = [], av =                  (m             , h        , f                , o                                    ) => { m.addEventListener(h, f                 , o); ner.push(() => m.removeEventListener(h, f                 , o)); };
 
 // ---------- landet: vem som håller vad, målat på marken under husen
-const rike = (() => { const D = Array(N).fill(1e9), V = Array(N).fill(-1), k        = []; S.cities.forEach((c, j        ) => { D[c.i] = 0; V[c.i] = j; k.push(c.i); }); while (k.length) { k.sort((a, b) => D[a] - D[b]); const i = k.shift(); for (const j of E.NB[i]) { const p = {g:2, f:2.6, h:3, m:6, w:7}[S.map[j]       ] || 2.5; if (D[i] + p < D[j]) { D[j] = D[i] + p; V[j] = V[i]; k.push(j); } } } return V; })();
+const rike = (() => { const D = Array(N).fill(1e9), V = Array(N).fill(-1), k         = []; S.cities.forEach((c, j        ) => { D[c.i] = 0; V[c.i] = j; k.push(c.i); }); while (k.length) { k.sort((a, b) => D[a] - D[b]); const i = k.shift() ; for (const j of E.NB[i]) { const p = {g:2, f:2.6, h:3, m:6, w:7}[S.map[j]       ] || 2.5; if (D[i] + p < D[j]) { D[j] = D[i] + p; V[j] = V[i]; k.push(j); } } } return V; })();
 const horn = (i      , k        )        => { const [x, y] = mitt(i), a = Math.PI / 3 * k - Math.PI / 6, X = x + R * Q * Math.cos(a), Y = y + R * Q * K * Math.sin(a), m = Math.round(X / 9) * 31 + Math.round(Y / 9) * 17; return [X + (hs(m, 1) - .5) * 38, Y + (hs(m, 2) - .5) * 28]; };
 function under(g      ) {
   const A = S.cities.map((c) => c.owner), o = (i        ) => A[rike[i]];
@@ -127,17 +157,17 @@ function under(g      ) {
 // ---------- uppställning
 function stall() {
   const W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 2), o = el.ord.getBoundingClientRect(), r = el.ruta.getBoundingClientRect(), st = W <= H, A = st ? W : r.left, y0 = st ? o.bottom + 6 : 0, y1 = st ? r.top + 8 : H, h = y1 - y0, yh = kartlage ? H * .25 : st ? o.bottom + h * .12 : H * .315;
-  L = {W, H, d, st, A, y0, y1, h, yh, ord:o}; const LH = H - yh, m = kartlage ? 1.25 : 2.05, mb = DX * MW * Q, top = kartlage ? -60 : -150, bot = DY * (MH - 1) * Q * K + 60;
+  L = {W, H, d, st, A, y0, y1, h, yh, ord:o}                    ; const LH = H - yh, m = kartlage ? 1.25 : 2.05, mb = DX * MW * Q, top = kartlage ? -60 : -150, bot = DY * (MH - 1) * Q * K + 60;
   let sf = kartlage ? W / mb / 1.08 : Math.max(W / 3250, (st ? h : LH) / 1500 * .68); L.s = (y        ) => sf * (1 + (m - 1) * kl((y - yh) / LH) ** 1.05); L.c = kartlage ? 1 : .78;
   if (seger) {
     const M = FIGUR[VK], syns = .82, fh = h * .955 / syns, fw = fh * M.b / M.h, ty = y1 - fh * syns, hx = M.hand [0], l = Math.min(.50 * h, st ? W * .42 : 1e9), vx = st ? Math.min(-fw * .10, W - 12 - l - fw * hx) : Math.max(-fw * .14, (A - fw - l) * .42), px = vx + fw * hx;
-    L.fig = {x:vx, y:ty, w:fw, h:fh}; L.flagga = {x:px, y:y0 + h * .075, l:Math.min(l, A - px - (st ? 8 : 26)), dir:1, bas:y1};
+    L.fig = {x:vx, y:ty, w:fw, h:fh}             ; L.flagga = {x:px, y:y0 + h * .075, l:Math.min(l, A - px - (st ? 8 : 26)), dir:1, bas:y1}                              ;
   } else {
     // u är måttet för förgrunden: följer höjden, men aldrig så stort att fursten och vinnaren inte får plats bredvid varandra
     const u = L.u = Math.min(h, A / 1.12), M = FIGUR[MK], V = FIGUR[VK], F = FIGUR[BK], kp = u * .272, vp = u * .226, fx = Math.max(A * .345, u * .43), fy = y1 - u * .075;
     L.kna = {x:fx - M.fot[0] * M.b * kp, y:fy - M.fot[1] * M.h * kp, w:M.b * kp, h:M.h * kp, fx, fy}; const bx = fx - (tid ? .62 : .55) * kp, by = fy - u * .012; L.baner = {x:bx - (1 - F.fot[0]) * F.b * kp, y:by - F.fot[1] * F.h * kp, w:F.b * kp, h:F.h * kp, fx:bx, fy:by};
     const wy = y1 - u * .155, wx = A - V.fot[0] * V.b * vp - (st ? 4 : u * .015), v = L.fig = {x:wx - (1 - V.fot[0]) * V.b * vp, y:wy - V.fot[1] * V.h * vp, w:V.b * vp, h:V.h * vp, fx:wx, fy:wy}, px = v.x + (1 - V.hand [0]) * v.w, l = Math.min(.40 * u, px - 10);
-    L.flagga = {x:px, y:y0 + h * (st ? .06 : .075), l, dir:-1, bas:wy}; const cw = u * .66; L.borg = {w:cw, x:Math.max(-cw * .02, fx - u * .62 - A * .02), y1:y1 - u * .12};
+    L.flagga = {x:px, y:y0 + h * (st ? .06 : .075), l, dir:-1, bas:wy}                              ; const cw = u * .66; L.borg = {w:cw, x:Math.max(-cw * .02, fx - u * .62 - A * .02), y1:y1 - u * .12}                            ;
   }
   L.flagga.h = L.flagga.l * .60;
   // kameran: rader från horisonten och nedåt, varje rad har samma skala i sidled och höjdled. Räcker landet inte ned till kanten förstoras det
@@ -150,17 +180,17 @@ function stall() {
 function proj(X        , Y        )        { const a = L.acc, v = Y - L.top; let lo = 0, hi = a.length - 1; if (v < 0) return [L.W / 2 + (X - (L.cx || 0)) * L.s(L.yh), L.yh + v * L.s(L.yh)]; while (hi - lo > 1) { const m = lo + hi >> 1; if (a[m] <= v) lo = m; else hi = m; } const y = L.yh + lo + (v - a[lo]) / (a[hi] - a[lo] || 1); return [L.W / 2 + (X - (L.cx || 0)) * L.s(y), y]; }
 
 // ---------- bakgrunden: himmel, land, ljus. Ritas om när turen ändras
-let mk      = null;
+let mk                           = null;
 // ligger punkten bakom en figur, borgen eller ställningen? Då ritas inget halvt kryss där
-const skymd = (x        , y        , r        ) => { const i = (o     ) => o && x > o.x - r && x < o.x + o.w + r && y > (o.y ?? 0) - r && y < (o.y ?? 0) + (o.h ?? L.H) + r; return i(L.fig) || i(L.kna) || i(L.baner) || !!L.borg && x < L.borg.x + L.borg.w * .7 && y > L.borg.y1 - L.borg.w || !L.st && x > L.A - r || L.st && y > L.y1 - r; };
+const skymd = (x        , y        , r        ) => { const i = (o                                                              ) => o && x > o.x - r && x < o.x + o.w + r && y > (o.y ?? 0) - r && y < (o.y ?? 0) + (o.h ?? L.H) + r; return i(L.fig) || i(L.kna) || i(L.baner) || !!L.borg && x < L.borg.x + L.borg.w * .7 && y > L.borg.y1 - L.borg.w || !L.st && x > L.A - r || L.st && y > L.y1 - r; };
 const ton = seger ? 0 : tid ? 2 : 1; // 0 gryning, 1 natt efter nederlag, 2 stilla skymning när tiden gått ut
 function scen() {
-  const {W, H, d, yh} = L, g = el.scen.getContext('2d'), h = B.himmel, LH = H - yh; g.setTransform(d, 0, 0, d, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  const {W, H, d, yh} = L, g = el.scen.getContext('2d') , h = B.himmel, LH = H - yh; g.setTransform(d, 0, 0, d, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   if (h) { const sk = Math.max(W / h.width, (yh + 38) / 655), hw = h.width * sk, hx = L.st ? .52 : ton === 1 ? .34 : .56, ox = kl(W * .5 - hw * hx, W - hw, 0); g.imageSmoothingQuality = 'high'; g.drawImage(h, ox, yh + 34 - 660 * sk, hw, h.height * sk); }
   else { const q = g.createLinearGradient(0, 0, 0, yh + 40); q.addColorStop(0, ton === 1 ? '#15131f' : '#27455e'); q.addColorStop(1, ton === 1 ? '#6d2f26' : '#d8a860'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
   if (ton === 2) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#6f7ca6'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
-  if (!mk || mk.width !== Math.ceil(W * d) || mk.height !== Math.ceil(H * d)) mk = duk(W * d, H * d); const m = mk.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, mk.width, mk.height); m.imageSmoothingQuality = 'medium';
-  const F = (a        , b     , s     ) => { const q = m.createLinearGradient(0, a, 0, b); s.forEach(([p, c]                  ) => q.addColorStop(p, c)); return q; };
+  if (!mk || mk.width !== Math.ceil(W * d) || mk.height !== Math.ceil(H * d)) mk = duk(W * d, H * d); const m = mk.getContext('2d') ; m.globalCompositeOperation = 'source-over'; m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, mk.width, mk.height); m.imageSmoothingQuality = 'medium';
+  const F = (a        , b        , s                                ) => { const q = m.createLinearGradient(0, a, 0, b); s.forEach(([p, c]) => q.addColorStop(p, c)); return q; };
   if (vy) { const k = el.duk, z = vy.kamera.z * k.width / k.offsetWidth, X0 = vy.kamera.x - k.width / 2 / z, Y0 = vy.kamera.y - k.height / 2 / z, rader = L.acc.length - 1, stg = 1 / d;
     // utanför kartans kant speglas landet, så att världen inte tar slut i bild
     const kant = [20, DX * (MW - .5) * Q - 150]; for (const sida of kartlage ? [2] : [0, 1, 2]) for (let y = 0; y < rader; y += stg) { const i = y | 0, u = y - i, sy = L.top + L.acc[i] + (L.acc[i + 1] - L.acc[i]) * u, s = L.s(yh + y), dh = stg / (s * L.c), sx = L.cx - W / 2 / s; if (sida < 2) { const e = (kant[sida] - L.cx) * s + W / 2; if (sida ? e >= W : e <= 0) continue; m.setTransform(-1, 0, 0, 1, 2 * e * d, 0); } else m.setTransform(1, 0, 0, 1, 0, 0); let a = 0, b = W; if (!kartlage && sida === 2) { a = kl((kant[0] - L.cx) * s + W / 2, 0, W); b = kl((kant[1] - L.cx) * s + W / 2, a, W); } if (b - a < 1) continue; m.drawImage(k, (sx + a / s - X0) * z, (sy - Y0) * z, (b - a) / s * z, Math.max(1, dh * z), a * d, (yh + y) * d, (b - a) * d, 1.6); } }
@@ -177,7 +207,7 @@ function scen() {
   else if (kartlage || !skymd(rx, ry, 30 * s)) { g.save(); g.translate(rx, ry); g.scale(1, .6); for (const [c, b] of [[BLACK, 15], [seger ? '#ffe08a' : '#e9c26a', 7]]                      ) { g.strokeStyle = c; g.lineWidth = b * s; g.beginPath(); g.moveTo(-26 * s, -26 * s); g.lineTo(26 * s, 26 * s); g.moveTo(26 * s, -26 * s); g.lineTo(-26 * s, 26 * s); g.stroke(); } g.restore(); }
   // ljuset: sol snett från höger, eller branden vid borgen
   if (seger) { const q = g.createRadialGradient(W * .62, yh, 0, W * .62, yh, Math.max(W, H) * .8); q.addColorStop(0, 'rgba(255,214,130,.34)'); q.addColorStop(.4, 'rgba(255,190,100,.10)'); q.addColorStop(1, 'rgba(255,190,100,0)'); g.globalCompositeOperation = 'soft-light'; g.fillStyle = q; g.fillRect(0, 0, W, H); g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
-  else if (brand && !kartlage) { const bx = L.borg.x + L.borg.w * .32, by = L.borg.y1 - L.borg.w * .25, q = g.createRadialGradient(bx, by, 0, bx, by, L.borg.w * .95); q.addColorStop(0, 'rgba(255,130,40,.62)'); q.addColorStop(.45, 'rgba(230,84,30,.24)'); q.addColorStop(1, 'rgba(200,60,20,0)'); g.globalCompositeOperation = 'screen'; g.globalAlpha = tid ? .28 : .6; g.fillStyle = q; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  else if (brand && !kartlage) { const bx = L.borg .x + L.borg .w * .32, by = L.borg .y1 - L.borg .w * .25, q = g.createRadialGradient(bx, by, 0, bx, by, L.borg .w * .95); q.addColorStop(0, 'rgba(255,130,40,.62)'); q.addColorStop(.45, 'rgba(230,84,30,.24)'); q.addColorStop(1, 'rgba(200,60,20,0)'); g.globalCompositeOperation = 'screen'; g.globalAlpha = tid ? .28 : .6; g.fillStyle = q; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   const v = g.createLinearGradient(0, H * .66, 0, H); v.addColorStop(0, 'rgba(8,6,8,0)'); v.addColorStop(1, seger ? 'rgba(10,7,6,.55)' : 'rgba(6,4,8,.55)'); g.fillStyle = v; g.fillRect(0, 0, W, H); if (kartlage) return;
   // mörk kvällston bakom orden, så att ljus text går att läsa mot solnedgången
   if (!L.st) { const o = L.ord, ax = o.width * .95, ay = o.height * 1.25 + 60, a = [.62, .45, .60][ton]; g.save(); g.translate(o.left + o.width * .52, o.top + o.height * .5); g.scale(1, ay / ax); const q = g.createRadialGradient(0, 0, 0, 0, 0, ax); q.addColorStop(0, `rgba(20,14,22,${a})`); q.addColorStop(.58, `rgba(20,14,22,${a * .9})`); q.addColorStop(1, 'rgba(20,14,22,0)'); g.fillStyle = q; g.fillRect(-ax, -ax, ax * 2, ax * 2); g.restore(); const v2 = g.createLinearGradient(L.A - 160, 0, W, 0); v2.addColorStop(0, 'rgba(10,8,10,0)'); v2.addColorStop(1, 'rgba(10,8,10,.62)'); g.fillStyle = v2; g.fillRect(0, 0, W, H); }
@@ -185,45 +215,45 @@ function scen() {
 }
 
 // ---------- förgrunden: står stilla och ritas en gång per fönsterstorlek
-let bc      = null, rc      = null;
+let bc                           = null, rc                           = null;
 // en tecknad figur tonad efter kvällsljuset. spegel vänder den, ned är hur mörk den blir vid foten
-function figur(g      , b     , o     , spegel     , natt     , ned        , syns = 1) {
+function figur(g      , b                         , o           , spegel         , natt        , ned        , syns = 1) {
   if (!b) return; const {d} = L, c = duk(o.w * d, o.h * d), q = c.getContext('2d'); q .scale(d, d); q .imageSmoothingQuality = 'high'; q .save(); if (spegel) { q .translate(o.w, 0); q .scale(-1, 1); } q .drawImage(b, 0, 0, o.w, o.h); q .restore(); q .globalCompositeOperation = 'source-atop';
   if (natt) { q .fillStyle = natt; q .fillRect(0, 0, o.w, o.h); } const v = q .createLinearGradient(0, o.h * syns * .55, 0, o.h * syns); v.addColorStop(0, 'rgba(12,7,14,0)'); v.addColorStop(1, `rgba(12,7,14,${ned})`); q .fillStyle = v; q .fillRect(0, 0, o.w, o.h); g.drawImage(c, o.x, o.y, o.w, o.h);
 }
 const skugga = (g      , x        , y        , b        , a        ) => { g.save(); g.translate(x, y); g.scale(1, .17); const q = g.createRadialGradient(0, 0, 0, 0, 0, b); q.addColorStop(0, `rgba(8,5,12,${a})`); q.addColorStop(.6, `rgba(8,5,12,${a * .6})`); q.addColorStop(1, 'rgba(8,5,12,0)'); g.fillStyle = q; g.fillRect(-b, -b, b * 2, b * 2); g.restore(); };
 function mark(spegel         , x        , y        , w        ) { // gräsryggen, tonad mot natten. Den bakre tonar ut åt båda håll
-  const {d} = L, b = B.mark, h = w * b.height / b.width, c = duk(w * d, h * d), q = c.getContext('2d'); q .scale(d, d); q .imageSmoothingQuality = 'high'; q .save(); if (spegel) { q .translate(w, 0); q .scale(-1, 1); } q .drawImage(b, 0, 0, w, h); q .restore(); q .globalCompositeOperation = 'source-atop'; q .fillStyle = tid ? 'rgba(22,26,48,.30)' : 'rgba(20,12,28,.30)'; q .fillRect(0, 0, w, h);
-  if (brand && !spegel) { const v = q .createRadialGradient(L.borg.x + L.borg.w * .3 - x, 0, 0, L.borg.x + L.borg.w * .3 - x, 0, w * .36); v.addColorStop(0, `rgba(255,120,40,${tid ? .16 : .34})`); v.addColorStop(1, 'rgba(255,90,30,0)'); q .fillStyle = v; q .fillRect(0, 0, w, h); }
+  const {d} = L, b = B.mark , h = w * b.height / b.width, c = duk(w * d, h * d), q = c.getContext('2d'); q .scale(d, d); q .imageSmoothingQuality = 'high'; q .save(); if (spegel) { q .translate(w, 0); q .scale(-1, 1); } q .drawImage(b, 0, 0, w, h); q .restore(); q .globalCompositeOperation = 'source-atop'; q .fillStyle = tid ? 'rgba(22,26,48,.30)' : 'rgba(20,12,28,.30)'; q .fillRect(0, 0, w, h);
+  if (brand && !spegel) { const v = q .createRadialGradient(L.borg .x + L.borg .w * .3 - x, 0, 0, L.borg .x + L.borg .w * .3 - x, 0, w * .36); v.addColorStop(0, `rgba(255,120,40,${tid ? .16 : .34})`); v.addColorStop(1, 'rgba(255,90,30,0)'); q .fillStyle = v; q .fillRect(0, 0, w, h); }
   const v = q .createLinearGradient(0, h * .1, 0, h * .75); v.addColorStop(0, 'rgba(8,5,10,0)'); v.addColorStop(1, 'rgba(8,5,10,.50)'); q .fillStyle = v; q .fillRect(0, 0, w, h);
   if (spegel) { q .globalCompositeOperation = 'destination-in'; const k = q .createLinearGradient(0, 0, w, 0); k.addColorStop(0, 'rgba(0,0,0,0)'); k.addColorStop(.18, '#000'); k.addColorStop(.88, '#000'); k.addColorStop(1, L.st ? '#000' : 'rgba(0,0,0,0)'); q .fillStyle = k; q .fillRect(0, 0, w, h); }
   L.gfram.drawImage(c, x, y, w, h);
 }
 function forgrund() {
-  const {d, W, H} = L, g = L.gfram = el.fram.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); if (kartlage) return; g.save(); if (L.st) { g.beginPath(); g.rect(0, 0, W, L.y1 + 30); g.clip(); }
+  const {d, W, H} = L, g = L.gfram = el.fram.getContext('2d') ; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); if (kartlage) return; g.save(); if (L.st) { g.beginPath(); g.rect(0, 0, W, L.y1 + 30); g.clip(); }
   if (seger) figur(g, B.vinnare, L.fig, false, '', .58, .82);
   else {
-    const {u, A, y1} = L, v = L.fig, k = L.kna, b = L.baner; if (B.mark) { const w2 = Math.max(A * .62, u * .8, L.st ? (A - v.fx) / .2 + 4 : 0); mark(true, v.fx - w2 * .80, v.fy - w2 * .034, w2); } skugga(g, v.fx, v.fy, u * .19, .7); figur(g, B.vinnare, v, true, tid ? 'rgba(20,24,52,.16)' : 'rgba(18,12,38,.12)', .40);
+    const {u, A, y1} = L                              , v = L.fig, k = L.kna , b = L.baner ; if (B.mark) { const w2 = Math.max(A * .62, u * .8, L.st ? (A - v.fx) / .2 + 4 : 0); mark(true, v.fx - w2 * .80, v.fy - w2 * .034, w2); } skugga(g, v.fx, v.fy, u * .19, .7); figur(g, B.vinnare, v, true, tid ? 'rgba(20,24,52,.16)' : 'rgba(18,12,38,.12)', .40);
     if (B.mark) mark(false, -A * .04, y1 - u * .155, Math.max(A * 1.16, u * 1.3)); skugga(g, b.fx - b.w * .2, b.fy, u * .24, .55); figur(g, B.baner, b, true, 'rgba(18,12,38,.20)', .25); skugga(g, k.fx + u * .03, k.fy, u * .34, .8); figur(g, B.kna, k, false, tid ? 'rgba(20,24,52,.14)' : 'rgba(18,12,38,.08)', .34);
     // borgen: mörk och hel om den står kvar, brandljus om den har fallit
-    const o = L.borg, a = B.borg; if (a) { o.h = o.w * a.height / a.width; o.y = o.y1 - o.h; bc = duk(o.w * d, o.h * d); const q = bc.getContext('2d'); q .scale(d, d); q .imageSmoothingQuality = 'high'; q .drawImage(a, 0, 0, o.w, o.h); q .globalCompositeOperation = 'source-atop'; q .fillStyle = brand ? 'rgba(20,16,36,.46)' : tid ? 'rgba(22,26,54,.50)' : 'rgba(16,12,34,.56)'; q .fillRect(0, 0, o.w, o.h);
+    const o = L.borg , a = B.borg; if (a) { o.h = o.w * a.height / a.width; o.y = o.y1 - o.h; bc = duk(o.w * d, o.h * d); const q = bc.getContext('2d'); q .scale(d, d); q .imageSmoothingQuality = 'high'; q .drawImage(a, 0, 0, o.w, o.h); q .globalCompositeOperation = 'source-atop'; q .fillStyle = brand ? 'rgba(20,16,36,.46)' : tid ? 'rgba(22,26,54,.50)' : 'rgba(16,12,34,.56)'; q .fillRect(0, 0, o.w, o.h);
       if (brand) { q .globalCompositeOperation = 'overlay'; for (const [x, y, s] of ELD[minR]) { const e = q .createRadialGradient(x * o.w, y * o.h, 0, x * o.w, y * o.h, o.w * s * 2.1); e.addColorStop(0, `rgba(255,140,40,${tid ? .5 : .95})`); e.addColorStop(1, 'rgba(255,90,20,0)'); q .fillStyle = e; q .fillRect(0, 0, o.w, o.h); } } q .globalCompositeOperation = 'destination-in'; q .drawImage(a, 0, 0, o.w, o.h); }
   }
   g.restore();
 }
 // det som rör sig: rök, fanor, eld, gnistor
 function liv(t        ) {
-  const g = el.liv.getContext('2d'), {W, H, d} = L; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); if (kartlage) return; const p = L.flagga, natt = [0, .20, .16][ton], b = Math.max(3, (seger ? L.h * .0085 : L.u * .0062)), o = L.borg, E_ = ELD[minR];
+  const g = el.liv.getContext('2d') , {W, H, d} = L; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); if (kartlage) return; const p = L.flagga, natt = [0, .20, .16][ton], b = Math.max(3, (seger ? L.h * .0085 : L.u  * .0062)), o = L.borg, E_ = ELD[minR];
   g.save(); if (L.st) { g.beginPath(); g.rect(0, 0, W, L.y1 + 30); g.clip(); }
   if (o && bc) {
     // röken ritas först och tonar bort uppåt, pelare för pelare. Har tiden gått ut pyr det bara
-    if (brand) { const rw = Math.min(W, o.x + o.w * 1.1); if (!rc || rc.width !== Math.ceil(rw * d) || rc.height !== H * d) rc = duk(rw * d, H * d); const q = rc.getContext('2d'); q.setTransform(d, 0, 0, d, 0, 0); E_.forEach(([x, y, s], k) => { if (k === 3 || tid && k > 1) return; const X = o.x + x * o.w, Y = o.y + (y - .03) * o.h, r = o.w * (k ? s * .72 : .085); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); rok(q, X, Y, r, t, k ? k + 2 : 0); const z = q.createLinearGradient(0, Y - r * 7.6, 0, Y); z.addColorStop(0, 'rgba(0,0,0,0)'); z.addColorStop(.45, 'rgba(0,0,0,.42)'); z.addColorStop(1, '#000'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = z; q.fillRect(0, 0, W, H); g.drawImage(rc, 0, 0, rw, H); }); }
-    g.drawImage(bc, o.x, o.y, o.w, o.h); const k = o.w / BORG[minR].w, v = BORG[minR].f, x = o.x + v.x * k, y = o.y + v.y * k, l = Math.max(18, v.s * k * 1.9), y2 = y - (brand ? l * .3 : l * .45); g.lineCap = 'round'; for (const [bb, c] of [[k * 11, BLACK], [k * 5, '#6a4a2c']]) { g.lineWidth = bb; g.strokeStyle = c; g.beginPath(); g.moveTo(x, y + v.l * k); g.lineTo(x, y2); g.stroke(); } fana(g, minR, x, y2, l, l * .62, t * (brand ? 1.2 : .7), 1, .34, brand, 1.6);
+    if (brand) { const rw = Math.min(W, o.x + o.w * 1.1); if (!rc || rc.width !== Math.ceil(rw * d) || rc.height !== H * d) rc = duk(rw * d, H * d); const q = rc.getContext('2d') ; q.setTransform(d, 0, 0, d, 0, 0); E_.forEach(([x, y, s], k) => { if (k === 3 || tid && k > 1) return; const X = o.x + x * o.w, Y = o.y + (y - .03) * o.h, r = o.w * (k ? s * .72 : .085); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); rok(q, X, Y, r, t, k ? k + 2 : 0); const z = q.createLinearGradient(0, Y - r * 7.6, 0, Y); z.addColorStop(0, 'rgba(0,0,0,0)'); z.addColorStop(.45, 'rgba(0,0,0,.42)'); z.addColorStop(1, '#000'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = z; q.fillRect(0, 0, W, H); g.drawImage(rc , 0, 0, rw, H); }); }
+    g.drawImage(bc, o.x, o.y, o.w, o.h); const k = o.w / BORG[minR].w, v = BORG[minR].f, x = o.x + v.x * k, y = o.y + v.y * k, l = Math.max(18, v.s * k * 1.9), y2 = y - (brand ? l * .3 : l * .45); g.lineCap = 'round'; for (const [bb, c] of [[k * 11, BLACK], [k * 5, '#6a4a2c']]                      ) { g.lineWidth = bb; g.strokeStyle = c; g.beginPath(); g.moveTo(x, y + v.l * k); g.lineTo(x, y2); g.stroke(); } fana(g, minR, x, y2, l, l * .62, t * (brand ? 1.2 : .7), 1, .34, brand, 1.6);
     if (brand) E_.forEach(([x, y, s], q) => { if (tid && q > 1) return; eld(g, o.x + x * o.w, o.y + y * o.h, o.w * s * (tid ? .30 : .62), t, q * 1.7); });
   }
-  stang(g, p.x, p.y - b, p.bas, b, natt); fana(g, vinR, p.x + p.dir * b * .6, p.y, p.l, p.h, t, p.dir, natt, false, Math.max(1.6, (seger ? L.h : L.u) * .0040)); g.restore();
+  stang(g, p.x, p.y - b, p.bas, b, natt); fana(g, vinR, p.x + p.dir * b * .6, p.y, p.l, p.h, t, p.dir, natt, false, Math.max(1.6, (seger ? L.h : L.u ) * .0040)); g.restore();
   // gnistor: glöd ur branden, eller guldstoft i motljuset
-  const antal = seger ? 26 : brand ? (tid ? 10 : 40) : 0; for (let i = 0; i < antal; i++) { const u = (hs(i, 1) + t * (seger ? .018 : .07) * (.5 + hs(i, 2))) % 1, x = seger ? W * ((hs(i, 3) + t * .006) % 1) : o.x + o.w * (.05 + .5 * hs(i, 3)) + u * u * W * .10 * (hs(i, 4) - .4) + Math.sin(t * 2 + i) * 6, y = seger ? H * (.95 - .75 * u) : o.y + o.h * (.8 - 1.25 * u), r = (seger ? 1.5 : 2) * (.5 + hs(i, 6)) * Math.max(1, L.h / 900); g.globalAlpha = Math.sin(u * 3.14) * (seger ? .55 : .9); g.fillStyle = seger ? '#ffe2a0' : hs(i, 7) > .4 ? '#ff9a3a' : '#ffd45e'; g.fillRect(x, y, r, r); } g.globalAlpha = 1;
+  const antal = seger ? 26 : brand ? (tid ? 10 : 40) : 0; for (let i = 0; i < antal; i++) { const u = (hs(i, 1) + t * (seger ? .018 : .07) * (.5 + hs(i, 2))) % 1, x = seger ? W * ((hs(i, 3) + t * .006) % 1) : o .x + o .w * (.05 + .5 * hs(i, 3)) + u * u * W * .10 * (hs(i, 4) - .4) + Math.sin(t * 2 + i) * 6, y = seger ? H * (.95 - .75 * u) : o .y + o .h * (.8 - 1.25 * u), r = (seger ? 1.5 : 2) * (.5 + hs(i, 6)) * Math.max(1, L.h / 900); g.globalAlpha = Math.sin(u * 3.14) * (seger ? .55 : .9); g.fillStyle = seger ? '#ffe2a0' : hs(i, 7) > .4 ? '#ff9a3a' : '#ffd45e'; g.fillRect(x, y, r, r); } g.globalAlpha = 1;
 }
 
 // ---------- ord, ställning, skyltar
@@ -232,27 +262,28 @@ function orden() {
   const nara = S.cities.reduce((a, c) => E.dist(c.i, relik) < E.dist(a.i, relik) ? c : a), d = {vem:namn(vinnare), stad:nara.name, tur:slutTur, n:antalet(slutAgare, vinnare), alla:S.cities.length};
   const poang = (p        ) => antalet(slutAgare, p) + (S.players[p].pieces || []).length, delad = tid && platser.some((p        ) => p !== vinnare && poang(p) >= poang(vinnare));
   el.rubrik.textContent = T(seger ? 'slutvy.vinst' : tid ? 'slutvy.tid' : 'slutvy.forlust'); el.hur.textContent = T(`slutvy.${satt}.${seger ? 'jag' : 'annan'}${delad ? '.lika' : ''}`, d) + (!seger && minBorg >= 0 && !fallen ? ' ' + T('slutvy.borgkvar') : '');
-  el.nytt.textContent = opt.nyttText || T('slutvy.nytt'); el.hem.textContent = T('slutvy.hem'); el.hem.hidden = !opt.hem; el.hem.parentNode.classList.toggle('sl-tre', !!opt.hem); el.karta.textContent = T('slutvy.karta'); el.ater.textContent = T('slutvy.ater'); el.ater.setAttribute('aria-description', T('slutvy.kartan')); el.turrub.textContent = T('slutvy.forlopp'); el.ruta.setAttribute('aria-label', T('slutvy.stallning')); if (!klar) el.vanta.textContent = T('slutvy.vanta');
+  el.nytt.textContent = opt.nyttText || T('slutvy.nytt'); el.hem.textContent = T('slutvy.hem'); el.hem.hidden = !opt.hem; (el.hem.parentNode               ).classList.toggle('sl-tre', !!opt.hem); el.karta.textContent = T('slutvy.karta'); el.ater.textContent = T('slutvy.ater'); el.ater.setAttribute('aria-description', T('slutvy.kartan')); el.turrub.textContent = T('slutvy.forlopp'); el.ruta.setAttribute('aria-label', T('slutvy.stallning')); if (!klar) el.vanta.textContent = T('slutvy.vanta');
 }
 function listan(A          ) {
+  // as any: sant räknas som 1, så att vinnaren kommer först
   const rad = platser.map((p        ) => ({p, n:antalet(A, p), b:(S.players[p].pieces || []).length})).sort((a, b) => ((b.p === vinnare)       ) - ((a.p === vinnare)       ) || b.n + b.b - a.n - a.b); el.furstar.textContent = '';
   for (const {p, n:st, b} of rad) { const f = fac(p), li = document.createElement('li'); if (p === vinnare) li.className = 'vann'; li.innerHTML = `<svg viewBox="0 0 24 34" aria-hidden="true"><path d="M2 1h20v31l-10-7-10 7z" fill="${FARG[f]}" stroke="#130d0c" stroke-width="2"/><path d="M5 4h14v4H5z" fill="${DUK[f][1]}"/></svg><span><b></b><small class="rike"></small></span><span class="tal">${st} <small></small></span><span class="tal">${b} <small></small></span>`; const [a, r, x, y] = [li.querySelector('b'), ...li.querySelectorAll('small')]; a .textContent = p === tittare ? T('slutvy.du', {vem:namn(p)}) : namn(p); r.textContent = p === vinnare ? T('slutvy.vann', {rike:rikenamn(p)}) : rikenamn(p); x.textContent = T('slutvy.stader', {n:st}); y.textContent = T('slutvy.bitar', {n:b}); el.furstar.append(li); }
 }
-function bandet() { const c = el.band, r = c.getBoundingClientRect(), d = L.d; if (!hist || !r.width) return; c.width = r.width * d; c.height = r.height * d; const g = c.getContext('2d'), o = [vinnare, ...platser.filter((p        ) => p !== vinnare)], b = c.width / slutTur; g.fillStyle = '#4b4336'; g.fillRect(0, 0, c.width, c.height); for (let t = 1; t <= slutTur; t++) { const A = agareVid(t); let y = c.height; for (const p of o) { const h = antalet(A, p) / S.cities.length * c.height; g.fillStyle = FARG[fac(p)]; g.fillRect(Math.round((t - 1) * b), y - h, Math.ceil(b) + 1, h); y -= h; } } }
+function bandet() { const c = el.band, r = c.getBoundingClientRect(), d = L.d; if (!hist || !r.width) return; c.width = r.width * d; c.height = r.height * d; const g = c.getContext('2d') , o = [vinnare, ...platser.filter((p        ) => p !== vinnare)], b = c.width / slutTur; g.fillStyle = '#4b4336'; g.fillRect(0, 0, c.width, c.height); for (let t = 1; t <= slutTur; t++) { const A = agareVid(t); let y = c.height; for (const p of o) { const h = antalet(A, p) / S.cities.length * c.height; g.fillStyle = FARG[fac(p)]; g.fillRect(Math.round((t - 1) * b), y - h, Math.ceil(b) + 1, h); y -= h; } } }
 function skyltar() {
-  const ut        = [], stad = (k        ) => mitt(S.cities[k].i), lagg = (X        , Y        , rub        , liten        , f     , kl_ = '') => { const [x, y] = proj(X, Y); ut.push({x, y:y + 16 + 18 * L.s(y), over:y - 10 - 24 * L.s(y), rub, liten, f, kl_}); };
+  const ut              = [], stad = (k        ) => mitt(S.cities[k].i), lagg = (X        , Y        , rub        , liten        , f        , kl_ = '') => { const [x, y] = proj(X, Y); ut.push({x, y:y + 16 + 18 * L.s(y), over:y - 10 - 24 * L.s(y), rub, liten, f, kl_}); };
   if (kartlage) { S.cities.forEach((c, k        ) => lagg(...stad(k), c.name, '', c.owner < 0 ? '#b8ad9c' : FARG[fac(c.owner)])); lagg(...mitt(relik), T('slutvy.relik'), '', '#ffe08a', 'relik'); }
   else if (tur >= slutTur) {
     const [rx, ry] = proj(...mitt(relik)); if (satt === 'relic' || !skymd(rx, ry, 30 * L.s(ry))) lagg(...mitt(relik), T('slutvy.relik.lag'), satt === 'relic' ? T('slutvy.relik.uppe', {tur:slutTur}) : T('slutvy.relik.kvar'), '#ffe08a', 'relik'); if (vinBorg >= 0) lagg(...stad(vinBorg), S.cities[vinBorg].name, T('slutvy.borg.vinnaren'), FARG[vinR]);
     const egna = (hist || []).filter((x) => x[3] === vinnare && slutAgare[x[1]] === vinnare); if (satt === 'cities' && egna.length) { const x = egna[egna.length - 1]; lagg(...stad(x[1]), S.cities[x[1]].name, T('slutvy.avgjorde', {tur:x[0]}), FARG[vinR]); } if (egna.length > 1) lagg(...stad(egna[0][1]), S.cities[egna[0][1]].name, T(seger ? 'slutvy.forsta.jag' : 'slutvy.forsta.annan', {tur:egna[0][0]}), FARG[vinR]);
   }
   if (!kartlage && L.borg && minBorg >= 0) { const f = (hist || []).filter((x) => x[1] === minBorg && x[2] === tittare).pop(); ut.unshift({x:L.borg.x + L.borg.w * .34, y:L.borg.y - 46, rub:S.cities[minBorg].name, liten:!fallen ? T('slutvy.borg.kvar') : f ? T('slutvy.borg.foll', {tur:f[0]}) : T('slutvy.borg.forlorad'), f:FARG[minR], kl_:'fast'}); }
-  const e_ = el.skyltar, tagna        = [], bit = (o     ) => [o.x, o.y, o.x + o.w, o.y + o.h]; e_.textContent = '';
-  if (!kartlage) { const f = L.fig, F = L.flagga; tagna.push(seger ? [f.x, f.y, f.x + f.w * .84, L.H] : bit(f), [Math.min(F.x, F.x + F.dir * F.l), 0, Math.max(F.x, F.x + F.dir * F.l), F.y + F.h * 1.15]); if (!seger) { const o = L.borg, k = L.kna; tagna.push([0, f.fy - 6, L.W, L.H], [k.x + k.w * .1, k.y, k.x + k.w * .74, L.H], [k.x, k.y + k.h * .66, k.x + k.w, L.H], [o.x, o.y, o.x + o.w * .60, L.H]); } tagna.push(...(L.st ? [[0, L.y1 - 10, L.W, L.H], [0, 0, L.W, L.ord.bottom]] : [[L.A - 6, 0, L.W, L.H]])); }
+  const e_ = el.skyltar, tagna             = [], bit = (o           ) => [o.x, o.y, o.x + o.w, o.y + o.h]; e_.textContent = '';
+  if (!kartlage) { const f = L.fig, F = L.flagga; tagna.push(seger ? [f.x, f.y, f.x + f.w * .84, L.H] : bit(f), [Math.min(F.x, F.x + F.dir * F.l), 0, Math.max(F.x, F.x + F.dir * F.l), F.y + F.h * 1.15]); if (!seger) { const o = L.borg , k = L.kna ; tagna.push([0, f.fy - 6, L.W, L.H], [k.x + k.w * .1, k.y, k.x + k.w * .74, L.H], [k.x, k.y + k.h * .66, k.x + k.w, L.H], [o.x, o.y, o.x + o.w * .60, L.H]); } tagna.push(...(L.st ? [[0, L.y1 - 10, L.W, L.H], [0, 0, L.W, L.ord.bottom]] : [[L.A - 6, 0, L.W, L.H]])); }
   /* på kartan får ingen skylt hamna under knappen Tillbaka: den flyttas åt sidan, eller ovanför staden */
   let knapp = null; if (kartlage && !el.ater.hidden) { const r = el.ater.getBoundingClientRect(), o = rot.getBoundingClientRect(); if (r.width) tagna.push(knapp = [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]); }
-  const narknapp = (u     , w        , h     ) => knapp && u.x + w / 2 > knapp[0] - 4 && u.x - w / 2 < knapp[2] + 4 && u.y + h > knapp[1] - 4 && u.y < knapp[3] + 4;
-  let m = 0; const max = L.st && L.W < 560 || L.H < 520 ? 2 : 5; for (const u of ut) { if (!kartlage && m >= max) break; const e = document.createElement('i'); e.className = u.kl_; e.style.setProperty('--f', u.f); e.textContent = u.rub; if (u.liten) { const s = document.createElement('small'); s.textContent = u.liten; e.append(s); } e_.append(e); const w = e.offsetWidth, h = e.offsetHeight; let x     , r     ; const krock = () => u.kl_ !== 'fast' && (Math.abs(x - u.x) > w / 2 || r[1] < L.yh || r[3] > L.H - 8 || tagna.some(q => r[0] < q[2] + 4 && r[2] > q[0] - 4 && r[1] < q[3] + 4 && r[3] > q[1] - 4)); let plats = false; const y0 = u.y; for (const [dx, y] of [[0, y0], [-.22, y0], [.22, y0], [-.44, y0], [.44, y0], ...(u.over && (!kartlage || narknapp(u, w, h)) ? [[0, u.over - h], [-.3, u.over - h], [.3, u.over - h]] : [])]) { u.y = y; x = kl(u.x + dx * w, w / 2 + 8, L.W - w / 2 - 8); r = [x - w / 2, y, x + w / 2, y + h]; if (!krock()) { plats = true; break; } } if (!plats) { e.remove(); continue; } e.style.left = x + 'px'; e.style.top = u.y + 'px'; tagna.push(r); m++; }
+  const narknapp = (u           , w        , h        ) => knapp && u.x + w / 2 > knapp[0] - 4 && u.x - w / 2 < knapp[2] + 4 && u.y + h > knapp[1] - 4 && u.y < knapp[3] + 4;
+  let m = 0; const max = L.st && L.W < 560 || L.H < 520 ? 2 : 5; for (const u of ut) { if (!kartlage && m >= max) break; const e = document.createElement('i'); e.className = u.kl_; e.style.setProperty('--f', u.f); e.textContent = u.rub; if (u.liten) { const s = document.createElement('small'); s.textContent = u.liten; e.append(s); } e_.append(e); const w = e.offsetWidth, h = e.offsetHeight; let x         , r           ; const krock = () => u.kl_ !== 'fast' && (Math.abs(x - u.x) > w / 2 || r[1] < L.yh || r[3] > L.H - 8 || tagna.some(q => r[0] < q[2] + 4 && r[2] > q[0] - 4 && r[1] < q[3] + 4 && r[3] > q[1] - 4)); let plats = false; const y0 = u.y; for (const [dx, y] of [[0, y0], [-.22, y0], [.22, y0], [-.44, y0], [.44, y0], ...(u.over && (!kartlage || narknapp(u, w, h)) ? [[0, u.over - h], [-.3, u.over - h], [.3, u.over - h]] : [])]) { u.y = y; x = kl(u.x + dx * w, w / 2 + 8, L.W - w / 2 - 8); r = [x - w / 2, y, x + w / 2, y + h]; if (!krock()) { plats = true; break; } } if (!plats) { e.remove(); continue; } e.style.left = x + 'px'; e.style.top = u.y + 'px'; tagna.push(r); m++; }
 }
 function tillTur(t        ) { tur = t; const A = agareVid(t); S.cities.forEach((c, k        ) => c.owner = A[k]); if (vy) { vy.agare(); vy.rita(1e9); } scen(); listan(A); el.tur.value = t; el.turtext.textContent = T(t >= slutTur ? 'slutvy.tur.sist' : 'slutvy.tur', {tur:t}); el.tur.setAttribute('aria-valuetext', T('slutvy.tur', {tur:t}) + ': ' + platser.map((p        ) => T('slutvy.tur.lage', {vem:namn(p), n:antalet(A, p)})).join(', ')); skyltar(); }
 
@@ -260,32 +291,32 @@ function tillTur(t        ) { tur = t; const A = agareVid(t); S.cities.forEach((
 async function kartan() { // en gång per parti: samma karta som i spelet, utan hexlinjer och namn. Högst 16 miljoner bildpunkter (9 på pekskärm), annars tar minnet slut på iPad
   const w = DX * MW * Q + 240, h = DY * MH * Q * K + 190, tak = matchMedia('(pointer:coarse)').matches ? 9e6 : 16e6, z = Math.min(kl(L.s(L.H) * .92, .5, 1.25), Math.sqrt(tak / (w * h)) / L.d), cv = el.duk; cv.style.width = w * z + 'px'; cv.style.height = h * z + 'px';
   try {
-    if ((opt       ).enkel) throw Error('reservkartan vald'); if (!(root       ).Kartvy) await skript(opt.kartvy ?? 'kartvy.js'); if (!(root       ).Kartvy.delar) await (root       ).Kartvy.ladda(delar); if (slut) return; if ((root       ).Kartvy.miljobilder) await (root       ).Kartvy.miljobilder(S, MW, MH); if (slut) return; // hela landet syns nu, även miljöer som spelaren aldrig såg
-    vy = (root       ).Kartvy.ny(cv, S, {motor:E, linjer:false, namn:false, vaj:false, fana:2.5, under, minz:z, maxz:z, skarpa:L.d}); vy.kamera.z = z; vy.storlek(); await vy.forbered((f     ) => { el.vanta.textContent = `${T('slutvy.vanta')}, ${Math.round(f * 100)} %`; });
-  } catch (e     ) { console.warn('Slutskärmen använder reservkartan.', e.message); if (vy && vy.slut) try { vy.slut(); } catch (e2) {} if (slut) return; const c = document.createElement('canvas'); c.className = cv.className; c.style.cssText = cv.style.cssText; cv.replaceWith(c); el.duk = c; vy = enkelKarta(c, S, {W:MW, H:MH, mitt, under, z, skarpa:L.d}); vy.rita(); }
+    if (opt.enkel) throw Error('reservkartan vald'); if (!root.Kartvy) await skript(opt.kartvy ?? 'kartvy.js'); if (!root.Kartvy.delar) await root.Kartvy.ladda(delar); if (slut) return; if (root.Kartvy.miljobilder) await root.Kartvy.miljobilder(S, MW, MH); if (slut) return; // hela landet syns nu, även miljöer som spelaren aldrig såg
+    vy = root.Kartvy.ny(cv, S, {motor:E, linjer:false, namn:false, vaj:false, fana:2.5, under, minz:z, maxz:z, skarpa:L.d}); vy .kamera.z = z; vy .storlek (); await vy .forbered (f => { el.vanta.textContent = `${T('slutvy.vanta')}, ${Math.round(f * 100)} %`; });
+  } catch (e) { console.warn('Slutskärmen använder reservkartan.', (e         ).message); if (vy && vy.slut) try { vy.slut(); } catch (e2) {} if (slut) return; const c = document.createElement('canvas'); c.className = cv.className; c.style.cssText = cv.style.cssText; cv.replaceWith(c); el.duk = c; vy = enkelKarta(c, S, {W:MW, H:MH, mitt, under, z, skarpa:L.d}); vy.rita(); }
 }
 const bilder = () => { const d = L.d, s = (p        ) => p * d > 540 ? 'stor/' : 'liten/', h = (k        ) => bild(mapp + k + '.webp').catch(e => (console.warn(e.message), null)), v = L.fig.w / FIGUR[VK].b, k = L.kna ? L.kna.w / FIGUR[MK].b : 0; return Promise.all([h(ton === 1 ? 'himmel-forlust' : 'himmel-seger'), h(s(v) + VK), ...(seger ? [] : [h('borg-' + minR), h(s(k) + MK), h(s(k) + BK), h((L.W * d > 2100 ? 'stor/' : 'liten/') + 'mark')])]).then(([himmel, vinnare_, borg, kna, baner, mark_]) => { B = {himmel, vinnare:vinnare_, borg, kna, baner, mark:mark_}; }); };
 let bildtid = 0, nu = 1.3; const rora = () => { if (slut || dold || stilla()) { bildtid = 0; return; } bildtid = requestAnimationFrame(rora); const t = performance.now(); if (kartlage || t - sist < 45) return; nu += Math.min(.1, (t - sist) / 1000); sist = t; liv(nu); }; let sist = 0; const igang = () => { if (!bildtid) { sist = performance.now(); rora(); } };
 const allt = () => { stall(); forgrund(); bandet(); tillTur(tur); liv(nu); };
 async function start() {
-  fore = document.activeElement; for (const e of document.body.children                            ) if (!e.inert && !/^(SCRIPT|STYLE|LINK)$/.test(e.tagName)) { e.inert = true; ner.push(() => { e.inert = false; }); }
+  fore = document.activeElement                      ; for (const e of document.body.children                            ) if (!e.inert && !/^(SCRIPT|STYLE|LINK)$/.test(e.tagName)) { e.inert = true; ner.push(() => { e.inert = false; }); }
   document.body.append(rot); orden(); listan(slutAgare); el.tur.max = el.tur.value = slutTur; el.rubrik.focus({preventScroll:true}); if (document.fonts) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); if (slut) return; stall(); await Promise.all([bilder(), kartan()]); if (slut) { if (vy) vy.slut(); return; }
-  klar = true; allt(); el.vanta.classList.add('klar'); igang(); if (hist && slutTur > 1 && !stilla() && (opt       ).spela !== false) uppspelning();
+  klar = true; allt(); el.vanta.classList.add('klar'); igang(); if (hist && slutTur > 1 && !stilla() && opt.spela !== false) uppspelning();
 }
 async function uppspelning() { const nr = ++spelar, vila = (ms        ) => new Promise(r => setTimeout(r, ms)); await vila(1400); for (let t = 1; t <= slutTur && spelar === nr && !slut && !dold; t++) { tillTur(t); await vila(Math.min(260, 5200 / slutTur)); } }
 const kartvaxla = (v         ) => { kartlage = v; kx = null; spelar++; rot.classList.toggle('sl-kartlage', v); el.ater.hidden = !v; tur = slutTur; allt(); (v ? el.ater : el.karta).focus({preventScroll:true}); };
 const flytta = (dx        ) => { if (!kartlage || !L.dra) return; const f = L.cx; kx = f + dx; stall(); if (L.cx !== f) { scen(); skyltar(); } };
 const api = {rot, stang() { if (slut) return; slut = true; spelar++; cancelAnimationFrame(bildtid); ner.forEach(f => f()); rot.remove(); if (vy && klar) vy.slut(); vy = null; if (oppen === api) oppen = null; if (fore && fore.isConnected) fore.focus({preventScroll:true}); },
-  ater() { if (slut || !dold) return; dold = false; rot.hidden = false; for (const e of gomda) e.inert = true; gomda = []; if (klar) allt(); igang(); el.karta.focus({preventScroll:true}); }, sprak() { orden(); listan(agareVid(tur)); if (klar) allt(); }, get klar() { return klar; }, tillTur(t        ) { spelar++; if (klar && hist) tillTur(kl(t, 1, slutTur)); }, start}; let gomda        = [];
+  ater() { if (slut || !dold) return; dold = false; rot.hidden = false; for (const e of gomda) e.inert = true; gomda = []; if (klar) allt(); igang(); el.karta.focus({preventScroll:true}); }, sprak() { orden(); listan(agareVid(tur)); if (klar) allt(); }, get klar() { return klar; }, tillTur(t        ) { spelar++; if (klar && hist) tillTur(kl(t, 1, slutTur)); }, start}; let gomda                = [];
 av(el.nytt, 'click', () => { api.stang(); if (opt.nytt) opt.nytt(); });
 av(el.hem, 'click', () => { api.stang(); if (opt.hem) opt.hem(); });
 av(el.karta, 'click', () => { if (!opt.karta) { if (klar) kartvaxla(true); return; } spelar++; dold = true; rot.hidden = true; gomda = ([...document.body.children]                 ).filter(e => e !== rot && e.inert); for (const e of gomda) e.inert = false; opt.karta(api); });
-av(el.ater, 'click', () => kartvaxla(false)); av(el.tur, 'input', e => { spelar++; if (klar) tillTur(+e.target.value); });
-av(document, 'keydown', e => { if (dold) return; if (e.key === 'Escape' && kartlage) { kartvaxla(false); e.preventDefault(); } else if (kartlage && /^Arrow(Left|Right)$/.test(e.key)) { flytta(e.key === 'ArrowLeft' ? -160 : 160); e.preventDefault(); } else if (e.key === 'Tab') { const f = [...rot.querySelectorAll             ('button,input')].filter(x => x.offsetWidth && getComputedStyle(x).visibility !== 'hidden'), i = f.indexOf(document.activeElement               ); if (!f.length) return; f[(i + (e.shiftKey ? (i < 0 ? 0 : -1) : 1) + f.length) % f.length].focus(); e.preventDefault(); } e.stopPropagation(); }, true);
-let drag      = null; av(rot, 'pointerdown', e => { if (kartlage && e.target !== el.ater) drag = e.clientX; }); av(window, 'pointermove', e => { if (drag !== null) { flytta((drag - e.clientX) / L.s(L.H * .7)); drag = e.clientX; } }); for (const h of ['pointerup', 'pointercancel']) av(window, h, () => { drag = null; });
+av(el.ater, 'click', () => kartvaxla(false)); av(el.tur, 'input', e => { spelar++; if (klar) tillTur(+(e.target                    ).value); });
+av(document, 'keydown', (e               ) => { if (dold) return; if (e.key === 'Escape' && kartlage) { kartvaxla(false); e.preventDefault(); } else if (kartlage && /^Arrow(Left|Right)$/.test(e.key)) { flytta(e.key === 'ArrowLeft' ? -160 : 160); e.preventDefault(); } else if (e.key === 'Tab') { const f = [...rot.querySelectorAll             ('button,input')].filter(x => x.offsetWidth && getComputedStyle(x).visibility !== 'hidden'), i = f.indexOf(document.activeElement               ); if (!f.length) return; f[(i + (e.shiftKey ? (i < 0 ? 0 : -1) : 1) + f.length) % f.length].focus(); e.preventDefault(); } e.stopPropagation(); }, true);
+let drag                = null; av(rot, 'pointerdown', (e              ) => { if (kartlage && e.target !== el.ater) drag = e.clientX; }); av(window, 'pointermove', (e              ) => { if (drag !== null) { flytta((drag - e.clientX) / L.s(L.H * .7)); drag = e.clientX; } }); for (const h of ['pointerup', 'pointercancel']) av(window, h, () => { drag = null; });
 let vt = 0; av(window, 'resize', () => { clearTimeout(vt); vt = setTimeout(() => { if (klar && !slut && !dold) allt(); }, 120); }); av(lugn, 'change', () => { spelar++; igang(); });
 return api;
 }
-let oppen      = null;
+let oppen                               = null;
 root.Slutvy = {get oppen() { return oppen; }, async visa(opt         ) { if (oppen) oppen.stang(); const v = oppen = ny(opt); try { await v.start(); } catch (e) { v.stang(); throw e; } return v; }};
 })(globalThis);
