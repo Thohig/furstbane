@@ -21,7 +21,7 @@ export type Nej = { fel: 'strid' | 'okand' | 'vag' | 'guld' | 'plats' | 'stad' }
 export const LYCKA = {
   start:[16, 8, 6], guld:200, sikt:4,
   /** guld från och till vid faran 1. Varje steg farligare ger tva tredjedelar till */
-  kista:[30, 60], ruin:[60, 110], lager:[40, 80], gravplats:[80, 130], unik:[250, 400], fara:.67,
+  kista:[14, 27], ruin:[27, 50], lager:[18, 36], gravplats:[36, 58], unik:[112, 180], fara:.67,
   /** chansen till ett föremål, och till folk som följer med från ett läger, i ledarskap vid faran 1 */
   sak:{kista:.3, ruin:.5, lager:.2, gravplats:.6, unik:1}, ovanlig:.12, folk:10, nederlagDagar:3,
 };

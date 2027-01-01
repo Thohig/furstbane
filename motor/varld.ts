@@ -28,7 +28,7 @@ const TRAKT: Record<Traktnamn, Traktdata> = {
 const NAMN = Object.keys(TRAKT) as Traktnamn[], HEM = NAMN.slice(0, 4);
 const B = 90, HOJD = 60, TB = 30, TH = 20;
 /** städer och platser per trakt, och vakternas styrka i ledarskap för faran 1 till 5 */
-const ANTAL = {stad:4, ruin:3, lager:2, gravplats:1, kista:6}, STYRKA = [14, 30, 55, 85, 120];
+const ANTAL = {stad:4, ruin:3, lager:2, gravplats:1, kista:6}, STYRKA = [16, 45, 95, 160, 230];
 // öken och snö ligger aldrig intill varandra, och högst två hemtrakter gränsar till varandra
 const KROCK = [['oknen', 'snolandet'], ['oknen', 'trasket']];
 
