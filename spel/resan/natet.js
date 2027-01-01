@@ -1,4 +1,6 @@
 // Förbindelsen till resans server. Ett svar per order, och order skickas en i taget. Bryts förbindelsen ansluter den igen med nyckeln och hämtar läget.
+/** så länge väntar en order på svar. Sedan bryts förbindelsen, och läget hämtas på nytt */
+const SVAR = 10000;
 export function anslut({adress, ver, v, ordet, nyckel, sparaNyckel, pa}) {
   let ws = null, provat = false, stangt = false, nr = 0, vantar = null, forsok = 0;
   const svara = m => { const f = vantar; vantar = null; f?.(m); };
@@ -16,5 +18,5 @@ export function anslut({adress, ver, v, ordet, nyckel, sparaNyckel, pa}) {
     ws.onclose = () => { svara({t:'resa-nej', kod:'nat'}); if (stangt) return; pa.nat(false); setTimeout(oppna, Math.min(8000, 400 * 2 ** forsok++)); };
   }
   oppna();
-  return {las:o => { provat = true; if (ws.readyState === 1) ws.send(JSON.stringify({t:'resa-las', ord:o})); }, sag:m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, order:o => new Promise(r => { if (ws.readyState !== 1 || vantar) return r({t:'resa-nej', kod:'nat'}); vantar = r; ws.send(JSON.stringify({t:'resa-o', nr:++nr, ...o})); }), bryt:() => ws.close()};
+  return {las:o => { provat = true; if (ws.readyState === 1) ws.send(JSON.stringify({t:'resa-las', ord:o})); }, sag:m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, order:o => new Promise(r => { if (ws.readyState !== 1 || vantar) return r({t:'resa-nej', kod:'nat'}); const min = ws, t = setTimeout(() => min.close(), SVAR); vantar = m => { clearTimeout(t); r(m); }; ws.send(JSON.stringify({t:'resa-o', nr:++nr, ...o})); }), bryt:() => ws.close()};
 }

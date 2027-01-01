@@ -43,5 +43,5 @@ export function nyttSamtal(k) {
 /** uppdragsboken: det hjälten har hört, lovat och gjort */
 export function bokHtml(b) {
   const rad = q => { return `<div class="rad"><span><b>${u(q.id, 'namn')}</b><small>${q.steg === 3 ? txt('bok.klart', {dag:q.dag, val:u(q.id, `val.${q.val}.namn`)}) : q.steg === 1 ? txt('bok.spar', {n:q.n, av:q.av}) : txt('bok.kand')}</small></span>${q.mal.length ? `<button data-dit="${q.mal[0]}">${txt('bok.visa')}</button>` : ''}</div>`; }, l = b.uppdrag;
-  return `<div class="bokstod">${Object.entries(b.stod).map(([t, n]) => `<p><b>${txt('trakt.' + t)}</b> ${txt('stod.' + n)}</p>`).join('')}</div>${l.length ? '' : `<p>${txt('bok.tom')}</p>`}${l.filter(u => u.steg < 3).map(rad).join('')}${l.some(u => u.steg === 3) ? `<h2 class="gjort">${txt('bok.gjort')}</h2>` + l.filter(u => u.steg === 3).map(rad).join('') : ''}`;
+  return `<button data-tinget="1" class="bokting">${txt('ting.knapp')}</button><div class="bokstod">${Object.entries(b.stod).map(([t, n]) => `<p><b>${txt('trakt.' + t)}</b> ${txt('stod.' + n)}</p>`).join('')}</div>${l.length ? '' : `<p>${txt('bok.tom')}</p>`}${l.filter(u => u.steg < 3).map(rad).join('')}${l.some(u => u.steg === 3) ? `<h2 class="gjort">${txt('bok.gjort')}</h2>` + l.filter(u => u.steg === 3).map(rad).join('') : ''}`;
 }

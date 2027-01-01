@@ -19,8 +19,8 @@ import type { Hinder, Kroppsplats } from '../delat/utrustning.ts';
 import { avtryck, RESFORMAT } from './reselager.ts';
 import type { Reselager } from './reselager.ts';
 
-/** Köpfursten kan vinna, och det ska spelaren få veta i tid. Sätts till false när sidan visar rykten, banér och tinget */
-const RIVALEN_VILAR = true;
+/** true stänger av Köpfursten i alla resor */
+const RIVALEN_VILAR = false;
 
 export type { Resorder };
 export type Resfel = Hinder | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig';

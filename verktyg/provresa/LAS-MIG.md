@@ -9,4 +9,4 @@ Startar spelets server och sidan `spel/aventyr.html` lokalt. Ingår aldrig i det
 
 Läget är öppet här. `PROVLAS=<fil>` slår på låset med koden i filen, som på servern.
 
-Sidan ligger i `spel/aventyr.html` och `spel/resan/`. Reglerna i `spel/resan/delat/` byggs ur `delat/` av `bygg.mjs` och ändras aldrig där. Texterna står i `spel/resan/texter-sv.js` och `texter-en.js`. Köpfursten vilar (`RIVALEN_VILAR` i `server/resrum.ts`) tills sidan visar varningarna och tinget.
+Sidan ligger i `spel/aventyr.html` och `spel/resan/`. Reglerna i `spel/resan/delat/` byggs ur `delat/` av `bygg.mjs` och ändras aldrig där. Texterna står i `spel/resan/texter-sv.js` och `texter-en.js`.
