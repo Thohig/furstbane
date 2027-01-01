@@ -13,4 +13,4 @@ canvas[data-sy]{width:36px;height:36px;border-radius:6px;background:linear-gradi
 #hjP .las p{flex-wrap:wrap;column-gap:6px}#hjP .las i{white-space:nowrap;width:auto;height:auto}
 @media(max-height:480px) and (min-width:840px){#kVald.harval{max-height:66vh;margin:-104px 0 0 166px;width:380px}#kVald.harval .tva{grid-template-columns:1fr 1fr}}
 @media(max-width:680px){#kVald.harval{max-height:46vh}#hjP{max-height:calc(100vh - 240px)}}
-@media(min-width:681px) and (max-height:599px){#hjP .klass{grid-column:auto}#hjP .fynden{grid-template-columns:repeat(3,minmax(0,1fr));padding-top:6px}#hjP .fynd{grid-template-columns:28px minmax(0,1fr)}#hjP .fynd canvas{width:28px;height:28px}#hjP .fynd small{font-size:12.5px}#hjP .fynd b{font-size:13px}}
+@media(min-width:681px) and (max-height:599px){#hjP .klass{grid-column:auto}#hjP .fynden{grid-template-columns:repeat(3,minmax(0,1fr));padding-top:6px}#hjP .fynd{grid-template-columns:28px minmax(0,1fr)}#hjP .fynd canvas{width:28px;height:28px}#hjP .fynd small{font-size:14px}#hjP .fynd b{font-size:14px}}
