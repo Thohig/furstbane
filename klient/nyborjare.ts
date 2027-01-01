@@ -223,7 +223,7 @@ const bland = (E: Motor, b: any, z: number) => b.bl ? !!b.bl[z] : E.blandad(b.st
 const FKT: { [namn: string]: (l: Tipslage, e: HTMLElement) => Forklaring | null | undefined | false | '' | 0 } = {
   tur:l => l.S.turn <= l.E.FRED ? {k:l.S.brott[l.jag] ? 'fk.tur.brott' : 'fk.tur.fred', d:{n:l.E.FRED, av:l.E.MAXT}} : {k:'fk.tur', d:{av:l.E.MAXT}},
   guld(l) {
-    const {S, E, jag} = l, C = S.cities.filter(c => c.owner === jag), n = E.income(S, jag), bas = C.reduce((a, c) => a + c.inc, 0), bar = S.armies.filter(a => a.owner === jag && a.hero).reduce((a, x) => a + ((E.synligBonus(S, jag, E.hero(S, x.hero)!) || {}).guld || 0), 0), rike = S.players[jag].fac === 0 ? n - bar - Math.floor(bas) : 0, L = delar([['rike', rike], ['foremal', bar]]);
+    const {S, E, jag} = l, C = S.cities.filter(c => c.owner === jag && !S.upp.some(q => q.typ === 'by' && !q.slut && q.mal === c.i)), n = E.income(S, jag), bas = C.reduce((a, c) => a + c.inc, 0), bar = S.armies.filter(a => a.owner === jag && a.hero).reduce((a, x) => a + ((E.synligBonus(S, jag, E.hero(S, x.hero)!) || {}).guld || 0), 0), rike = S.players[jag].fac === 0 ? n - bar - Math.floor(bas) : 0, L = delar([['rike', rike], ['foremal', bar]]);
     return L.length ? {k:'fk.guld.extra', d:{n, k:C.length, lista:L}} : {k:'fk.guld', d:{n, k:C.length}};
   },
   stad:l => ({k:'fk.stad', d:{n:l.E.goal(l.S), alla:l.S.cities.length}}),
