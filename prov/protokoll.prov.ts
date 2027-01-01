@@ -16,7 +16,7 @@ const EX = { in: las('in'), ut: las('ut') }, KOLLA = { in: kollaIn, ut: kollaUt 
 
 // Fält som får saknas, skrivet för hand så att provet inte bara frågar kontrollen vad den själv tycker.
 // [] är en lista. Uppslag med fria nycklar (stock, ord, uppval, bon och uppgifterna i en text) står i FRIA.
-const HJALTE = ['by', 'klass', 'fm', 'upp'], UPPDRAG = ['mal', 'eget', 'kvar', 'spar'];
+const HJALTE = ['by', 'klass', 'fm', 'upp'], UPPDRAG = ['mal', 'eget', 'kvar', 'spar', 'rutor', 'fara'];
 const STRID = ['broke', 'vill', 'klass', 'bon', ...['bless', 'curse', 'stone', 'hold', 'root', 'guard'].map(f => `st[].${f}`)];
 const under = (vag: string, l: string[]) => l.map(f => `${vag}.${f}`);
 const SEGER = ['vy', 'slut'].flatMap(t => [`${t}.seger.beloning.odjur`, `${t}.seger.rader[].i`, `${t}.seger.trupper[][].ater`, ...['verkan', 'fran', 'odjur', 'till'].map(f => `${t}.seger.foremal[].${f}`)]);

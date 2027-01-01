@@ -145,7 +145,7 @@ test('normal väljer som datorn före rättningen, när båda bara får veta det
     for (const p of l.S.players.keys()) {
       if (l.bas.players[p].pieces.length >= E.DIG) continue; // skattkartan räknas ur hela läget, inte ur kopian
       const S = kopia(l.bas); delete S.players[p].stod; // och regeln om hjältar som håller kvar varandra är ny
-      S.upp = S.upp.filter(q => q.typ !== 'prov' && q.typ !== 'by'); // den gamla datorn känner inte till de här två
+      S.upp = S.upp.filter(q => q.typ !== 'prov' && q.typ !== 'by' && q.typ !== 'spejare'); // den gamla datorn känner inte till de här tre
       const K = E.kannedom(S, p); G.aiPlan(K, p); const utanVag = (L: Loggorder[]) => text(L.map(o => (o.o === 'marsch' ? { ...o, vag: 0 } : o))); // två lika snabba vägar kan gå över olika rutor
       const a = forslag(S, p); assert.equal(utanVag(a), utanVag(K.logg!), `tur ${l.S.turn} plats ${p}`); planer++; order += a.length; for (const o of a) slag[o.o] = (slag[o.o] ?? 0) + 1;
     }

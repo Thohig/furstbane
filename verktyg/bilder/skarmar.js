@@ -82,6 +82,8 @@ module.exports = [
   {id:'uppdrag-skurk', namn:'Uppdrag: skurkens erbjudande', lage:'skurk', steg:async s => { await hjalte(s); if (!await s.finns('.uppv')) s.saknas('inget uppdrag i läget'); }},
   {id:'uppdrag-prov', namn:'Uppdrag: Skyttarnas prov', lage:'prov', steg:async s => { await hjalte(s); if (!await s.finns('.uppv')) s.saknas('inget uppdrag i läget'); }},
   {id:'uppdrag-by', namn:'Uppdrag: Den förbannade byn', lage:'by', steg:async s => { await s.hex(require('./lagen/by.json').S.upp.find(q => q.typ === 'by').i); }},
+  {id:'uppdrag-spejare', namn:'Uppdrag: De försvunna spejarna', lage:'spejare', steg:async s => { await s.hex(require('./lagen/spejare.json').S.upp.find(q => q.typ === 'spejare').rutor[1]); }},
+  {id:'uppdrag-spejare-malad', namn:'De försvunna spejarna på den målade kartan', lage:'spejare', malad:true, sprak:['sv'], bara:w => w.id === '1440x900'},
   {id:'uppdrag-prov-malad', namn:'Skyttarnas prov på den målade kartan', lage:'prov', malad:true, sprak:['sv'], bara:w => w.id === '1440x900'},
   {id:'uppdrag-by-malad', namn:'Den förbannade byn på den målade kartan', lage:'by', malad:true, sprak:['sv'], bara:w => w.id === '1440x900'},
   {id:'kista', namn:'En kista: guld eller ledarskap', lage:'kista', steg:async s => { await klarmed(s); await s.vanta(() => !document.querySelector('#dlg').hidden || spel.F || spel.phase === 'plan', 'kistan'); if (!await s.finns('#dlg:not([hidden]) [data-v=l]')) s.saknas('läget ger ingen kista i den här versionen'); }},

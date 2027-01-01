@@ -98,7 +98,7 @@ Filerna hamnar i `ut/felsok/partier/`, som git inte tar med. Fortsättningen st�
 
 ## Vad som läggs ut
 
-Server, sida och motor hör ihop: **protokoll 8, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
+Server, sida och motor hör ihop: **protokoll 9, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.
 
 Paketet är vanlig JavaScript, och `version` räknas på de filer som faktiskt körs.
 

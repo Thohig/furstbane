@@ -121,7 +121,7 @@ export function stall(l: Partilage, r: Tarning, p: Plats, vad: 'uppdrag' | 'pack
     const b = hj.find(x => x !== a); if (b) { b.i = a.i; b.path = []; }
   }
   E.look(S);
-  const v = E.vis(S, p); for (const q of S.upp) if (v[q.i] && !(q.typ === 'karavan' && q.p >= 0)) q.kand[p] = q.i;
+  const v = E.vis(S, p); for (const q of S.upp) if (q.typ === 'spejare') { const w = q.rutor.filter(i => (v[i] ? q.kvar.includes(i) : q.vet[p]?.includes(i))); q.vet[p] = w.length ? w : null; q.kand[p] = w[0] ?? null; } else if (v[q.i] && !(q.typ === 'karavan' && q.p >= 0)) q.kand[p] = q.i;
   borjaTur(l); return true;
 }
 /** Svarar på frågorna, en i taget. Svaren beror på frågan och inte på vem som svarar först */

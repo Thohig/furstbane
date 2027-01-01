@@ -30,6 +30,12 @@ function andraUppdrag(r: Tarning, S: Parti, bas: Parti, p: Plats, v: number[], o
   const kand = (k: Ruta | null) => S.players.map((_, j) => (j === p ? k : r.ta([null, r.hel(0, E.N - 1)])));
   S.upp = r.blanda(S.upp.flatMap((q): Uppdrag[] => {
     if ((q.typ === 'karavan' || q.typ === 'prov') && q.p === p) return [{ ...q, kand: kand(q.kand[p]) }];
+    if (q.typ === 'spejare') { // vilken ruta som är rätt, vilka andra som har sökt och vad de vet är dolt. Bakhållet syns bara för den som har en spanare nära
+      const dolda = q.rutor.filter(i => osynliga.includes(i)), vag = [...egna, ...S.armies.filter(a => a.owner === p).flatMap(a => a.path)], nara = q.rutor.some(i => vag.some(j => E.dist(i, j) <= E.REGEL.spejNara));
+      if (!q.vet[p] && dolda.length === q.rutor.length && !nara && r() < .3) return [];
+      const [ratt, bakhall] = nara ? [q.ratt, q.bakhall] : r.blanda(q.rutor);
+      return [{ ...q, ratt, bakhall, kvar: nara ? q.kvar : q.rutor.filter(i => (dolda.includes(i) ? r() < .5 : q.kvar.includes(i))), kand: kand(q.kand[p]), vet: q.vet.map((x, k) => (k === p ? x : r.ta([null, [q.rutor[0]]]))) }];
+    }
     const spar = q.typ === 'odjur' ? q.spar.filter(i => v[i]) : [], kant = q.kand[p] !== null || spar.length > 0, vid = [q.i, ...E.NB[q.i]].some(i => egna.has(i));
     if (!kant && !vid) return r() < .4 ? [] : [{ ...q, i: karta(q.i), kand: kand(null) }];
     const x: Uppdrag = { ...q, kand: kand(q.kand[p]) };
