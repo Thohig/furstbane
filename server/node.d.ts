@@ -93,6 +93,7 @@ declare module 'node:crypto' {
 }
 declare module 'node:fs' {
   export function readFileSync(fil: string | URL, kodning: 'utf8'): string;
+  export function readFileSync(fil: string | URL): Buffer;
   export function readdirSync(mapp: string | URL): string[];
   export function realpathSync(fil: string): string;
   export function existsSync(vag: string): boolean;
@@ -100,7 +101,7 @@ declare module 'node:fs' {
   export function appendFileSync(fil: string, text: string, val?: { mode: number }): void;
   export function writeSync(fil: number, text: string): number;
   export function chmodSync(vag: string, mode: number): void;
-  export function writeFileSync(fil: string, text: string, val?: { mode: number }): void;
+  export function writeFileSync(fil: string, text: string | Uint8Array, val?: { mode: number }): void;
   export function mkdirSync(vag: string, val: { recursive: boolean; mode: number }): void;
   export function renameSync(fran: string, till: string): void;
   export function statSync(vag: string): { mtimeMs: number; mode: number; size: number };
@@ -112,7 +113,7 @@ declare module 'node:fs' {
 declare module 'node:fs/promises' {
   export function open(fil: string, flaggor: string | number, mode: number): Promise<{ appendFile(text: string): Promise<void>; close(): Promise<void> }>;
 }
-declare module 'node:zlib' { export function deflateRawSync(v: string): Buffer; export function inflateRawSync(v: Uint8Array): Buffer }
+declare module 'node:zlib' { export function deflateRawSync(v: string): Buffer; export function inflateRawSync(v: Uint8Array): Buffer; export function gzipSync(v: string | Uint8Array): Buffer; export function gunzipSync(v: Uint8Array, val?: { maxOutputLength: number }): Buffer }
 declare module 'node:os' { export function tmpdir(): string }
 declare module 'node:child_process' {
   import type { EventEmitter } from 'node:events';
