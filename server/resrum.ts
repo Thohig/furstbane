@@ -6,7 +6,9 @@ import type { Parti, Truppslag } from '../delat/motor.ts';
 import { stridsorder } from '../delat/order.ts';
 import { resvyFor } from '../delat/resvy.ts';
 import type { Resvy } from '../delat/resvy.ts';
-import type { In, Stridshandelse } from '../delat/protokoll.ts';
+import type { Stridshandelse } from '../delat/protokoll.ts';
+import { KODORD } from '../delat/resprotokoll.ts';
+import type { Resorder } from '../delat/resprotokoll.ts';
 import { rundvy } from '../delat/vy.ts';
 import * as R from '../motor/resa.ts';
 import type { Handelse, Resparti } from '../motor/resa.ts';
@@ -16,17 +18,11 @@ import type { Hinder, Kroppsplats } from '../motor/utrustning.ts';
 import { avtryck, RESFORMAT } from './reselager.ts';
 import type { Reselager } from './reselager.ts';
 
-export type Resorder =
-  | { o: 'ga'; i: number } | { o: 'dag' } | { o: 'stanna' } | { o: 'segla'; stad: number }
-  | { o: 'kop' | 'lamna' | 'hamta'; slag: string; n: number }
-  | { o: 'pa' | 'slang' | 'vara' | 'salj'; id: number } | { o: 'av'; plats: string } | { o: 'las'; id: number; pa: boolean }
-  | { o: 'runda'; ord: In<'strid'>['ord'] | null; magi?: In<'strid'>['magi'] } | { o: 'avgor' };
+export type { Resorder };
 export type Resfel = Hinder | 'vag' | 'hamn' | 'stad' | 'ogiltig';
 /** h: det som hände, i ordning. runda: stridsrundan som spelades. klar: striden är slut, och h säger hur det gick */
 export type Ressvar = { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[]; vy: Resvy };
-/** Koden är fyra tal under KODORD. Klienten visar dem som ord ur spelarens egen språktabell, så servern har inga ord */
-export const KODORD = 256;
-export interface Nyresa { nyckel: string; kod: string; id: string; vy: Resvy }
+export interface Nyresa { rum: Resrum; nyckel: string; kod: string; id: string; vy: Resvy }
 
 const helt = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
 const slaget = (t: unknown): t is Truppslag => typeof t === 'string' && Object.hasOwn(Engine.U, t);
@@ -76,7 +72,7 @@ export class Resrum {
 }
 
 const TECKEN = 'abcdefghijklmnopqrstuvwxyz0123456789', dra = (n: number): string => Array.from({ length: n }, () => TECKEN[randomInt(TECKEN.length)]).join('');
-const nyNyckel = (): string => randomBytes(24).toString('hex'), nyKod = (): string => Array.from({ length: 4 }, () => randomInt(KODORD)).join('-');
+const nyNyckel = (): string => randomBytes(16).toString('hex'), nyKod = (): string => Array.from({ length: 4 }, () => randomInt(KODORD)).join('-');
 /** bilden räknas ur id:t, så att kartan ser likadan ut varje gång utan att säga något om världens frö */
 const bildFor = (id: string): number => Number.parseInt(avtryck(`bild ${id}`).slice(0, 7), 16);
 
@@ -90,7 +86,7 @@ export class Resor {
     let id = dra(6); while (this.lager.finns(id)) id = dra(6);
     let kod = nyKod(); while (this.lager.hitta('kod', kod)) kod = nyKod();
     const nyckel = nyNyckel(), s = R.nyResa(Engine, () => randomInt(2 ** 32) / 2 ** 32, rike, namn); R.boden(Engine.motorFor(s as Parti), s);
-    const rum = this.rum(id, s, this.datum(), avtryck(nyckel), avtryck(kod)); this.skriv(id, s, this.datum(), avtryck(nyckel), avtryck(kod)); this.oppna.set(id, rum); return { nyckel, kod, id, vy: rum.vy() };
+    const rum = this.rum(id, s, this.datum(), avtryck(nyckel), avtryck(kod)); this.skriv(id, s, this.datum(), avtryck(nyckel), avtryck(kod)); this.oppna.set(id, rum); return { rum, nyckel, kod, id, vy: rum.vy() };
   }
   /** Fortsätter på samma enhet. gammal: resan är från en annan version av reglerna */
   medNyckel(nyckel: string): Resrum | 'borta' | 'gammal' { const x = this.lager.hitta('nyckel', nyckel); return !x ? 'borta' : x.gammal ? 'gammal' : this.las(x.id); }

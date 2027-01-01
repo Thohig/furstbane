@@ -23,6 +23,8 @@ node "$HAR/till-js.mjs" server "$P/server"
 VAG=$(sed -n "s/^export { Engine } from '\([^']*\)';\$/\1/p" delat/motor.ts)
 [ -n "$VAG" ] && [ -f "delat/$VAG" ] || { echo "fel: hittar inte motorn som delat/motor.ts pekar på" >&2; exit 1; }
 cp "delat/$VAG" "$P/motor/engine.mjs"
+# reglerna för resan i Den tomma tronen. De ligger bredvid motorn och följer med som de är, utan typer
+RES=$(mktemp -d) && cp motor/resa.ts motor/varld.ts motor/utrustning.ts "$RES/" && node "$HAR/till-js.mjs" "$RES" "$P/motor" && rm -r "$RES"
 grep -Eq "^(import|export) .*from '" "$P/motor/engine.mjs" && { echo "fel: motorn hämtar andra filer, och de följer inte med" >&2; exit 1; }
 sed "s#from '$VAG'#from '../motor/engine.mjs'#" "$P/delat/motor.js" > "$P/motor.ny"
 mv "$P/motor.ny" "$P/delat/motor.js"

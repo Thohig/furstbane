@@ -32,8 +32,9 @@ function jamfor(k, s) {
   if (k.ver !== s.ver) slut(`sidans motor har VER ${k.ver} och serverns ${s.ver}`);
   if (k.karna !== s.karna) slut('sidan och servern har olika motorer, fast VER är densamma');
 }
+const resan = summa(['resa', 'utrustning', 'varld'].map(n => las(join(HAR, `motor/${n}.ts`))).join('\n'));
 const text = (k, s) => `// Vilken klient servern hör ihop med. Skriven av deploy/par.mjs, ändra inte för hand. Stämmer det inte startar servern inte (server/index.ts).
-export const PAR: { protokoll: number; ver: number; motor: string; sidans: string } = { protokoll: ${s.protokoll}, ver: ${s.ver}, motor: '${s.motor}', sidans: '${k.sidans}' };
+export const PAR: { protokoll: number; ver: number; motor: string; sidans: string; /** reglerna för resan i Den tomma tronen, så att en ändring i dem ger servern en ny version */ resan: string } = { protokoll: ${s.protokoll}, ver: ${s.ver}, motor: '${s.motor}', sidans: '${k.sidans}', resan: '${resan}' };
 `;
 const k = klientens(sida);
 if (vad === 'skriv') { const s = serverns(HAR, '.ts'); jamfor(k, s); writeFileSync(join(HAR, 'delat/par.ts'), text(k, s)); console.log(`paret är skrivet: protokoll ${s.protokoll}, VER ${s.ver}, motor ${s.motor}`); }

@@ -28,6 +28,9 @@ import type { Fabriksval } from './parti.ts';
 import { felText, Hall, Takt } from './rum.ts';
 import type { Klient, Partifabrik } from './rum.ts';
 import { nyKlocka } from './klocka.ts';
+import { arResIn, RESPROTOKOLL } from '../delat/resprotokoll.ts';
+import { Resnat } from './resnat.ts';
+import type { Resklient, RESGRANSER } from './resnat.ts';
 
 const VAG = '/furstbane';
 /** .ts i repot och .js i paketet, där typerna är borttagna (deploy/till-js.mjs) */
@@ -46,6 +49,9 @@ export interface Val {
   tider?: Partial<Tider>;
   granser?: Partial<Granser>;
   logg?: (text: string) => void;
+  /** mappen för resorna i Den tomma tronen. Utan den går läget inte att spela */
+  resor?: string;
+  resgranser?: Partial<typeof RESGRANSER>;
 }
 export interface Server { port: number; hall: Hall; stang(): Promise<void> }
 
@@ -76,6 +82,7 @@ export function starta(val: Val): Promise<Server> {
   const hall = new Hall({ fabrik: val.fabrik, klocka, tider, granser, logg });
   val.fabrik.aterta?.(hall);
   const ver = val.fabrik.ver, kodversion = version();
+  const resnat = val.resor ? new Resnat({ mapp: val.resor, ver, klocka, logg, granser: val.resgranser }) : null;
   /** alla öppna förbindelser, även de som inte har sagt hej, med sin adress */
   const oppna = new Map<Forbindelse, string>();
   const nya = new Takt(granser.nyaPerMinut, 60_000, klocka.nu), http = new Takt(granser.httpPerMinut, 60_000, klocka.nu);
@@ -102,7 +109,7 @@ export function starta(val: Val): Promise<Server> {
     if (!http.ta(adress(req))) return klart(429, '{"fel":"manga"}');
     if (req.method !== 'GET') return klart(405, '{"fel":"bara GET"}');
     const vag = (req.url ?? '').split('?')[0];
-    if (vag === `${VAG}/halsa`) return klart(200, JSON.stringify({ spelare: hall.antalKlienter, ...hall.rakna(), version: kodversion, ver }));
+    if (vag === `${VAG}/halsa`) return klart(200, JSON.stringify({ spelare: hall.antalKlienter + (resnat?.antal ?? 0), ...hall.rakna(), version: kodversion, ver }));
     if (vag === `${VAG}/lista`) {
       if (klocka.nu() - lista.nar >= 1000) lista = { nar: klocka.nu(), text: JSON.stringify(hall.lista()) };
       return klart(200, lista.text);
@@ -131,7 +138,8 @@ export function starta(val: Val): Promise<Server> {
       ip, namn: [0, 0],
       send: m => { f.send(JSON.stringify(m)); if (m.t === 'hejda') f.close(1000, m.kod); },
     };
-    let hej = false, felForm = 0, svep = granser.meddelandenSvep, senast = klocka.nu(), slappta = 0;
+    const resklient: Resklient = { ip, send: m => f.send(JSON.stringify(m)), stang: varfor => f.close(1000, varfor) };
+    let reser = false, hej = false, felForm = 0, svep = granser.meddelandenSvep, senast = klocka.nu(), slappta = 0;
     const nej = (kod: Kod, nr?: number) => klient.send({ t: 'nej', kod, nr });
     const avbrytHej = klocka.om(tider.hej, () => f.close(1008, 'inget hej'));
     const fel = (m?: unknown) => {
@@ -148,6 +156,13 @@ export function starta(val: Val): Promise<Server> {
       try { m = JSON.parse(text); } catch { return fel(); }
       // versionen läses före resten: en gammal klient har kanske andra fält i hej
       const v = m as { t?: unknown; v?: unknown; ver?: unknown } | null;
+      if (!hej && v?.t === 'resa-hej' || reser) {
+        if (!hej && Number.isInteger(v?.v) && Number.isInteger(v?.ver) && (v?.v !== RESPROTOKOLL || v?.ver !== ver)) { resklient.send({ t: 'ladda-om', v: RESPROTOKOLL, ver }); return f.close(1000, 'ladda om'); }
+        if (!arResIn(m)) { resklient.send({ t: 'resa-nej', kod: 'form' }); if (++felForm >= granser.felForm) f.close(1008, 'fel form'); return; }
+        if (!resnat) { resklient.send({ t: 'resa-nej', kod: 'stangt' }); return f.close(1000, 'stängt'); }
+        if (hej) return resnat.ta(resklient, m);
+        hej = reser = true; avbrytHej(); return resnat.hej(resklient);
+      }
       if (!hej && v?.t === 'hej' && Number.isInteger(v.v) && Number.isInteger(v.ver) && (v.v !== PROTOKOLL || v.ver !== ver)) {
         klient.send({ t: 'ladda-om', v: PROTOKOLL, ver });
         f.close(1000, 'ladda om');
@@ -167,7 +182,7 @@ export function starta(val: Val): Promise<Server> {
     });
     f.on('close', () => {
       avbrytHej(); oppna.delete(f);
-      try { hall.bort(klient); } catch (e) { logg(`En bruten förbindelse gav fel: ${felText(e)}`); }
+      try { if (reser) resnat!.bort(resklient); else hall.bort(klient); } catch (e) { logg(`En bruten förbindelse gav fel: ${felText(e)}`); }
     });
   }
 
@@ -185,7 +200,7 @@ export function starta(val: Val): Promise<Server> {
         // två SIGTERM i rad väntar på samma stängning, annars avbryter den andra sparandet
         stang: () => stangd ??= (async () => {
           clearInterval(puls);
-          await hall.stang();
+          await hall.stang(); resnat?.stang();
           for (const f of [...oppna.keys()]) f.close(1012, 'omstart');
           await new Promise<void>(ut => { server.close(ut); setTimeout(() => server.closeAllConnections(), 200); });
         })(),
@@ -205,7 +220,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const server = await starta({
     fabrik, port: Number(env.FURSTBANE_PORT ?? 8804), host: env.FURSTBANE_HOST ?? '127.0.0.1',
     origins: (env.FURSTBANE_ORIGINS ?? 'https://thohig.github.io').split(',').map(x => x.trim()).filter(Boolean),
-    lokalt: env.FURSTBANE_LOKALT === '1',
+    lokalt: env.FURSTBANE_LOKALT === '1', resor: env.FURSTBANE_DATA && `${env.FURSTBANE_DATA}/resor`,
   });
   skrivLogg(`Furstbane lyssnar på port ${server.port}`);
   const slut = () => { void server.stang().then(() => process.exit(0)); };

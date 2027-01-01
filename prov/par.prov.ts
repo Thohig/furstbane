@@ -13,6 +13,7 @@ const ROT = fileURLToPath(new URL('..', import.meta.url).href), VAG = /^export \
 /** en kopia av servern som i paketet, med en ändrad fil */
 function kopia(fil?: string, byt?: (t: string) => string): string {
   const m = mkdtempSync(`${tmpdir()}/furstbane-parprov-`); for (const d of ['delat', 'server', 'motor', 'data']) mkdirSync(`${m}/${d}`, { recursive: true, mode: 0o700 });
+  for (const f of ['resa', 'utrustning', 'varld']) writeFileSync(`${m}/motor/${f}.ts`, readFileSync(new URL(`../motor/${f}.ts`, import.meta.url), 'utf8'));
   const kop = (fran: string, till: string): void => writeFileSync(`${m}/${till}`, readFileSync(`${ROT}/${fran}`, 'utf8')); for (const d of ['delat', 'server']) for (const f of readdirSync(new URL(`../${d}/`, import.meta.url)).filter(f => f.endsWith('.ts'))) kop(`${d}/${f}`, `${d}/${f}`);
   kop('package.json', 'package.json'); kop(`delat/${VAG}`, 'motor/engine.mjs'); writeFileSync(`${m}/delat/motor.ts`, readFileSync(`${m}/delat/motor.ts`, 'utf8').replace(`'${VAG}'`, "'../motor/engine.mjs'"));
   if (fil && byt) { const f = readFileSync(`${m}/${fil}`, 'utf8'), n = byt(f); assert(f !== n, 'provet ändrade inget'); writeFileSync(`${m}/${fil}`, n); }
