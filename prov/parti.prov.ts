@@ -10,8 +10,10 @@ import type { Bordval } from './bord.ts';
 const FRO = Number(process.env.FRO ?? 1);
 
 test('hela partier med 2, 3 och 4 furstar: samma slut oavsett vem som svarar först', () => {
-  const antal: { [k: string]: number } = {}; let turer = 0, n = 0;
-  for (const [i, uppst] of ['MM', 'MMM', 'AMMA', 'MMMM', 'MAM', 'MM', 'MMA'].entries()) {
+  const antal: { [k: string]: number } = {}, KRAV = ['runda', 'strid', 'flera strider', 'auto', 'fråga i marsch', 'frågor fynd', 'skydda', 'plundra', 'trupper']; let turer = 0, n = 0;
+  // de sju första spelas alltid, och sedan fler tills varje val har förekommit: vilka uppdrag som finns på kartan lottas
+  for (const [i, uppst] of ['MM', 'MMM', 'AMMA', 'MMMM', 'MAM', 'MM', 'MMA', ...Array.from({ length: 33 }, (_, j) => ['MMMM', 'MMM', 'MMA'][j % 3])].entries()) {
+    if (i >= 7 && KRAV.every(s => antal[s])) break;
     const k = FRO * 100 + i, val: Bordval = { k, robotar: { slumpade: 2 } };
     const a = new Bord(uppst, val), b = new Bord(uppst, val);
     a.in(...a.manniskor()); b.in(...b.manniskor().reverse());
@@ -25,7 +27,7 @@ test('hela partier med 2, 3 och 4 furstar: samma slut oavsett vem som svarar fö
     }
     turer += a.S.turn;
   }
-  for (const s of ['runda', 'strid', 'flera strider', 'auto', 'fråga i marsch', 'frågor fynd', 'skydda', 'plundra', 'trupper']) assert(antal[s], `inget prov av ${s}`);
+  for (const s of KRAV) assert(antal[s], `inget prov av ${s}`);
   console.log(`  ${turer} turer och ${n} meddelanden, två gånger. ${text(antal)}`);
 });
 
