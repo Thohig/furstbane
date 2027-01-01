@@ -15,14 +15,18 @@ const bra = (r: Ressvar) => { if ('fel' in r) throw new Error(`nekad: ${r.fel}`)
 const rummet = (r: Resrum | 'borta' | 'gammal') => { if (!(r instanceof Resrum)) throw new Error(r); return r; };
 
 test('en resa går att spela genom order, och varje order är sparad', () => med(({ oppna }) => {
-  const R = oppna(), n = R.ny(0)!, rum = rummet(R.medNyckel(n.nyckel)); let strider = 0, r = 1, y = n.vy; const slump = () => (r = r * 16807 % 2147483647) / 2147483647;
+  // världen är ny varje gång, och i några finns det få vakter nära. Därför spelas flera världar tills tre strider är avgjorda
+  let strider = 0; for (let v = 0; v < 8 && strider < 3; v++) {
+  const R = oppna(), n = R.ny(0)!, rum = rummet(R.medNyckel(n.nyckel)); let r = 1, y = n.vy; const slump = () => (r = r * 16807 % 2147483647) / 2147483647;
   for (let k = 0; k < 250; k++) {
     if (y.strid) { strider++; const x = bra(rum.order(strider % 2 ? { o: 'avgor' } : { o: 'runda', ord: {} })); y = x.vy; continue; }
     const mal = y.vakter.length && k % 9 === 0 ? y.vakter[Math.floor(slump() * y.vakter.length)].i : (() => { const l = [...y.map].flatMap((t, i) => (t !== '?' && t !== 'w' && t !== 'm' ? [i] : [])); return l[Math.floor(slump() * l.length)]; })();
     const x = rum.order({ o: 'ga', i: mal }); y = 'fel' in x ? y : x.vy; if (!y.strid && (k % 2 || y.resa.kvar < 2)) y = bra(rum.order({ o: 'dag' })).vy;
     if (k % 50 === 0) assert.deepEqual(rummet(oppna().medNyckel(n.nyckel)).vy(), rum.vy());
   }
-  sant(strider > 2, `${strider} strider`); sant(y.turn > 50);
+  sant(y.turn > 50);
+  }
+  sant(strider > 2, `${strider} strider`);
 }));
 test('samma order efter en omläsning ger samma tärningar', () => med(({ oppna }) => {
   const R = oppna(), n = R.ny(2)!; let rum = rummet(R.medNyckel(n.nyckel)), y = n.vy; const ord: Resorder[] = [{ o: 'dag' }, ...y.vakter.slice(0, 3).map(v => ({ o: 'ga' as const, i: v.i })), { o: 'dag' }, { o: 'avgor' }];

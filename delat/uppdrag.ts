@@ -3,6 +3,8 @@
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 import type { Arme, Foremalsnamn, Ruta, Trupp, Truppslag } from '../motor/typer.ts';
 import type { Resparti } from './resa.ts';
+import { nyRival, raknaOm, tingvy } from './ting.ts';
+import type { Rival, Tinghandelse, Tingvy } from './ting.ts';
 import { hitta } from './utrustning.ts';
 import type { Traktnamn } from './varld.ts';
 
@@ -37,9 +39,9 @@ const NAMN = Object.keys(UPPDRAG) as Uppdragsnamn[], MED: readonly Traktnamn[] =
 
 /** Ett uppdrag i världen. steg: 0 är okänt för spelaren, 1 letar spår, 2 kan välja, 3 är klart */
 export interface Bokpost { id: Uppdragsnamn; steg: 0 | 1 | 2 | 3; start: Ruta; spar: Ruta[]; sett: Ruta[]; mal: Ruta; extra?: Ruta; val?: string; dag?: number }
-export interface Bok { uppdrag: Bokpost[]; stod: { [t in Traktnamn]?: number }; flaggor: string[]; /** rutor som ser annorlunda ut efter ett val */ marken: { i: Ruta; m: string }[]; dagguld: number; /** striden som pågår hör till det här valet */ strid: { id: Uppdragsnamn; val: string } | null }
+export interface Bok { uppdrag: Bokpost[]; stod: { [t in Traktnamn]?: number }; flaggor: string[]; /** rutor som ser annorlunda ut efter ett val */ marken: { i: Ruta; m: string }[]; dagguld: number; /** striden som pågår hör till det här valet */ strid: { id: Uppdragsnamn; val: string } | null; rival: Rival }
 export type Uppdragsparti = Resparti & { bok: Bok };
-export type Bokhandelse =
+export type Bokhandelse = Tinghandelse
   | { typ: 'uppdrag'; id: Uppdragsnamn; steg: 'nytt' | 'spar' | 'framme'; n?: number; av?: number } | { typ: 'upptackt'; id: Uppdragsnamn; i: Ruta }
   | { typ: 'valt'; id: Uppdragsnamn; val: string; stod: { [t in Traktnamn]?: number }; guld?: number; sak?: Foremalsnamn; folk?: [Truppslag, number]; fullt?: 1 } | { typ: 'miste'; id: Uppdragsnamn; val: string; guld: number }
   | { typ: 'stod'; trakt: Traktnamn; ord: number };
@@ -60,12 +62,12 @@ export function laggUppdrag(E: any, s: Resparti, slump: () => number): void { //
       return fri(u.trakt, v === 'vatten', fran);
     };
     const start = fran = plats(u.start), spar = u.spar.map(v => fran = plats(v)), mal = u.mal ? plats(u.mal) : start; return { id, steg:0, start, spar, sett:[], mal, ...(u.extra ? { extra:plats(u.extra[0]) } : null) };
-  }), stod:{}, flaggor:[], marken:[], dagguld:0, strid:null };
+  }), stod:{}, flaggor:[], marken:[], dagguld:0, strid:null, rival:nyRival() };
 }
 
 export const stodOrd = (n = 0): number => ROST.trappa.filter(x => n >= x).length;
 function ge(s: Uppdragsparti, t: Traktnamn, n: number): Bokhandelse[] {
-  const fore = stodOrd(s.bok.stod[t]); s.bok.stod[t] = (s.bok.stod[t] || 0) + n; const nu = stodOrd(s.bok.stod[t]); return nu === fore ? [] : [{ typ:'stod', trakt:t, ord:nu }];
+  const fore = stodOrd(s.bok.stod[t]); s.bok.stod[t] = (s.bok.stod[t] || 0) + n; const nu = stodOrd(s.bok.stod[t]); return nu === fore ? [] : [{ typ:'stod', trakt:t, ord:nu }, ...raknaOm(s)];
 }
 /** Hjälten är på rutan: något nytt i boken? Anropas för varje ruta hjälten går över */
 export function vidRutan(s: Uppdragsparti, i: Ruta): Bokhandelse[] {
@@ -114,8 +116,8 @@ export function slogVakt(s: Uppdragsparti, i: Ruta): Bokhandelse[] {
   const t = s.varld.trakter[s.varld.ruta[i]].namn, unik = s.sites.some(x => x.i === i && (x as { slag?: string }).slag === 'unik'); return MED.includes(t) && (unik || s.varld.vagvakt.includes(i)) ? ge(s, t, unik ? ROST.unik : ROST.vagvakt) : [];
 }
 /** Det spelaren får se av boken. Okända uppdrag, flaggorna och platser som inte är sagda följer inte med */
-export interface Bokvy { uppdrag: { id: Uppdragsnamn; steg: 1 | 2 | 3; mal: Ruta[]; n: number; av: number; val?: string; dag?: number }[]; /** orden 0 till 3 */ stod: { [t in Traktnamn]?: number }; marken: { i: Ruta; m: string }[]; dagguld: number; val: Valbart[] }
+export interface Bokvy { uppdrag: { id: Uppdragsnamn; steg: 1 | 2 | 3; mal: Ruta[]; n: number; av: number; val?: string; dag?: number }[]; /** orden 0 till 3 */ stod: { [t in Traktnamn]?: number }; marken: { i: Ruta; m: string }[]; dagguld: number; val: Valbart[]; ting: Tingvy }
 export const bokvy = (s: Uppdragsparti, a: Arme): Bokvy => ({
   uppdrag:s.bok.uppdrag.filter(p => p.steg > 0).map(p => ({ id:p.id, steg:p.steg as 1, mal:p.steg === 1 ? p.spar.filter(i => !p.sett.includes(i)) : p.steg === 2 ? [p.mal] : [], n:p.sett.length, av:p.spar.length, ...(p.steg === 3 ? { val:p.val, dag:p.dag } : null) })),
-  stod:Object.fromEntries(MED.map(t => [t, stodOrd(s.bok.stod[t])])), marken:s.bok.marken, dagguld:s.bok.dagguld, val:s.resa.strid ? [] : valbara(s, a),
+  stod:Object.fromEntries(MED.map(t => [t, stodOrd(s.bok.stod[t])])), marken:s.bok.marken, dagguld:s.bok.dagguld, val:s.resa.strid ? [] : valbara(s, a), ting:tingvy(s),
 });

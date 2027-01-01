@@ -7,11 +7,13 @@ import { borjaUtrustning, hitta, SITTER, namngiven, oppnaBod } from './utrustnin
 import type { Bod, Utrustat } from './utrustning.ts';
 import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan } from './uppdrag.ts';
 import type { Bok, Bokhandelse, Uppdragsparti } from './uppdrag.ts';
+import { rivalensDag } from './ting.ts';
+import type { Slut } from './ting.ts';
 import { nyVarld } from './varld.ts';
 import type { Varldsparti, Varldsplats } from './varld.ts';
 
 /** kvar: marschen som är kvar i dag. mal: dit hjälten är på väg. hem: den senaste staden, dit en slagen hjälte kommer. strid: pågår, och då går inget annat. besokt: städernas nummer */
-export interface Resa { kvar: number; mal: Ruta | null; hem: Ruta; strid: Strid | null; fore: Trupp[] | null; besokt: number[]; /** trupper som väntar i städerna, efter stadens nummer */ kvarter: { [stad: number]: Trupp[] }; segrar: number; nederlag: number }
+export interface Resa { kvar: number; mal: Ruta | null; hem: Ruta; strid: Strid | null; fore: Trupp[] | null; besokt: number[]; /** trupper som väntar i städerna, efter stadens nummer */ kvarter: { [stad: number]: Trupp[] }; segrar: number; nederlag: number; /** tinget är avgjort. Vann du går det att spela vidare */ slut: Slut | null }
 export type Resparti = Varldsparti & Utrustat & { resa: Resa; bok: Bok };
 /** Det som hände, som data. Klienten gör texten */
 export type Handelse = Bokhandelse
@@ -53,7 +55,7 @@ export function nyResa(Motor: M, slump: () => number, rike: Rike = 0, namn?: str
   const h = {id:s.nid++, name:val.namn, klass:val.klass, fm:[], upp:null, lvl:1, xp:0, bonus:0, back:0} as unknown as Hjalte; s.players[0].heroes.push(h);
   const units: Trupp[] = LYCKA.start.map((l, k) => { const t = E.FAC[rike].units[k] as Truppslag; return {t, n:Math.max(1, Math.round(l / E.U[t].lead))}; });
   s.armies.push({id:s.nid++, owner:0, i:hem, units, hero:h.id, path:[]} as unknown as Arme); borjaUtrustning(s);
-  s.resa = {kvar:0, mal:null, hem, strid:null, fore:null, besokt:[s.cities.findIndex(c => c.i === hem)], kvarter:{}, segrar:0, nederlag:0}; s.resa.kvar = marschen(E, s); laggUppdrag(E, s, slump); vidRutan(s, hem); E.look(s); return s;
+  s.resa = {kvar:0, mal:null, hem, strid:null, fore:null, besokt:[s.cities.findIndex(c => c.i === hem)], kvarter:{}, segrar:0, nederlag:0, slut:null}; s.resa.kvar = marschen(E, s); laggUppdrag(E, s, slump); vidRutan(s, hem); E.look(s); return s;
 }
 
 /** Vägen dit, genom det som hjälten har sett. En vakt som syns spärrar vägen, om den inte står på målet. null: dit går det inte att komma */
@@ -109,7 +111,7 @@ export function efterStrid(E: M, s: Resparti): Handelse[] | Nej {
   const a = armen(s), fran = a.i, fore = s.resa.fore!, h = hjalten(s, a), i = b.i as Ruta, uppdrag = !!s.bok.strid, minns = b.done === 'A' ? slogVakt(s, i) : []; E.finishBattle(s, b); s.log = []; s.resa.strid = null; s.resa.fore = null;
   if (b.done === 'D' || !s.armies.includes(a)) { // slagen: halva den armé som gick in i striden kommer hem efter tre dagar
     h.back = 0; h.by = null; a.units = fore.map(u => ({...u, n:Math.floor(u.n / 2)})).filter(u => u.n); if (!a.units.length) a.units = [{...fore[0], n:1}];
-    a.i = s.resa.hem; a.path = []; if (!s.armies.includes(a)) s.armies.push(a); s.resa.nederlag++; efterUppdragsstrid(E, s, a, i, false); for (let k = 0; k < LYCKA.nederlagDagar; k++) dagen(E, s); return [{typ:'nederlag', i, hem:a.i, dagar:LYCKA.nederlagDagar}, {typ:'dag', dag:s.turn}];
+    a.i = s.resa.hem; a.path = []; if (!s.armies.includes(a)) s.armies.push(a); s.resa.nederlag++; efterUppdragsstrid(E, s, a, i, false); const nytt: Handelse[] = []; for (let k = 0; k < LYCKA.nederlagDagar; k++) nytt.push(...dagen(E, s)); return [{typ:'nederlag', i, hem:a.i, dagar:LYCKA.nederlagDagar}, {typ:'dag', dag:s.turn}, ...nytt];
   }
   if (b.done !== 'A') { a.i = fran; efterUppdragsstrid(E, s, a, i, false); E.look(s); return [{typ:'avvarjt', i}]; }
   s.resa.segrar++; if (uppdrag) { a.i = fran; E.look(s); return [{typ:'seger', i}, ...efterUppdragsstrid(E, s, a, i, true)]; } // hjälten står kvar där valet gjordes
@@ -121,13 +123,13 @@ export function valj(E: M, s: Resparti, id: string, val: string): Handelse[] | N
   a.path = [r.borjar]; s.resa.mal = null; s.resa.fore = a.units.map(u => ({...u})); s.resa.strid = E.resolveMoves(s).battles[0]; s.log = []; return [{typ:'strid', i:r.borjar}];
 }
 
-function dagen(E: M, s: Resparti): void {
+function dagen(E: M, s: Resparti): Handelse[] {
   s.turn++; s.players[0].gold += s.bok.dagguld; for (const c of s.cities) for (const t of c.can) c.stock[t] = Math.min(Math.max(c.stock[t]!, 1, c.prod * 3 / E.U[t].lead), c.stock[t]! + c.prod * .5 / E.U[t].lead);
-  s.resa.kvar = marschen(E, s); E.look(s);
+  s.resa.kvar = marschen(E, s); E.look(s); return rivalensDag(s);
 }
 /** Vilar till nästa morgon och fortsätter mot målet om det finns ett */
 export function nyDag(E: M, s: Resparti): Handelse[] | Nej {
-  if (s.resa.strid) return {fel:'strid'}; dagen(E, s); const ut: Handelse[] = [{typ:'dag', dag:s.turn}], mal = s.resa.mal;
+  if (s.resa.strid) return {fel:'strid'}; const nytt = dagen(E, s), ut: Handelse[] = [{typ:'dag', dag:s.turn}, ...nytt], mal = s.resa.mal;
   if (mal !== null) { const r = ga(E, s, mal); if (Array.isArray(r)) ut.push(...r); else s.resa.mal = null; } return ut;
 }
 export const stanna = (s: Resparti): void => { s.resa.mal = null; };
@@ -141,7 +143,7 @@ export function batar(E: M, s: Resparti): Batresa[] {
 /** Seglar. Dagarna går, och hjälten stiger i land med en ny dags marsch */
 export function segla(E: M, s: Resparti, stad: number): Handelse[] | Nej {
   if (s.resa.strid) return {fel:'strid'}; const r = batar(E, s).find(x => x.stad === stad); if (!r) return {fel:'hamn'}; if (s.players[0].gold < r.pris) return {fel:'guld'};
-  s.players[0].gold -= r.pris; s.resa.mal = null; armen(s).i = s.cities[stad].i; for (let d = 0; d < r.dagar; d++) dagen(E, s); E.look(s); return [{typ:'seglade', ...r}, ...stadHar(s), ...vidRutan(s, armen(s).i)];
+  s.players[0].gold -= r.pris; s.resa.mal = null; armen(s).i = s.cities[stad].i; const nytt: Handelse[] = []; for (let d = 0; d < r.dagar; d++) nytt.push(...dagen(E, s)); E.look(s); return [{typ:'seglade', ...r}, ...nytt, ...stadHar(s), ...vidRutan(s, armen(s).i)];
 }
 
 // ---- staden: öppen för alla

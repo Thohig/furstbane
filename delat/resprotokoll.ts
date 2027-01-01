@@ -21,6 +21,8 @@ const ORDER = {
   avgor: {},
   /** ett val i ett uppdrag, där hjälten står */
   valj: { id: slag, val: slag },
+  /** kallar till ting i en stad, och lägger fram bevisen mot rivalen */
+  ting: {}, avsloja: {},
 } as const;
 type FaltTyp<F> = Typ<ReturnType<typeof objekt<F extends { readonly [n: string]: Kontroll<any> } ? F : never>>>;
 export type Resorder = { [K in keyof typeof ORDER]: { o: K } & FaltTyp<(typeof ORDER)[K]> }[keyof typeof ORDER];
@@ -41,7 +43,7 @@ const IN = {
 type Alla<M> = { [T in keyof M]: { t: T } & Typ<M[T]> }[keyof M];
 export type ResIn = Alla<typeof IN>;
 /** borta: ingen resa med den nyckeln eller koden. gammal: från en annan version. tagen: en annan enhet har tagit över. stangt: servern sparar inga resor */
-export type Reskod = Hinder | 'vag' | 'hamn' | 'stad' | 'ogiltig' | 'borta' | 'gammal' | 'kod' | 'tagen' | 'manga' | 'fullt' | 'stangt' | 'fas' | 'form' | 'fel';
+export type Reskod = Hinder | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig' | 'borta' | 'gammal' | 'kod' | 'tagen' | 'manga' | 'fullt' | 'stangt' | 'fas' | 'form' | 'fel';
 export type ResUt =
   | { t: 'resa-valkommen' } | { t: 'ladda-om'; v: number; ver: number }
   /** nyckel kommer när den är ny, och ersätter den i webbläsaren. kod kommer bara när resan skapas, servern minns den inte i klartext */
