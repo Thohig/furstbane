@@ -301,7 +301,7 @@ function panel() {
   if (plan && S.turn === 1 && !sel && !flik && q.heroes.length && id && !Nyborjare.pa) toast(txt('rapport.peka'));
   const A = $('app'); FV.mala(A); A.querySelectorAll<HTMLCanvasElement>('canvas[data-s]').forEach((c) => pic(c, c.dataset.s!, col(jag))); if ($('chart')) chart();
   const on = (k: string, f: (d: DOMStringMap, b: HTMLElement) => void) => A.querySelectorAll<HTMLElement>(`[data-${k}]`).forEach(b => b.onclick = () => f(b.dataset, b)), done = () => { const f = document.activeElement, n = f && ['b', 'g', 'n'].map(k => (f as HTMLElement).dataset[k]).join(); save(); panel(); redraw(); if (n && n !== ',,') { const [b, g, m] = n.split(','), y = [...A.querySelectorAll<HTMLButtonElement>(b ? `[data-b="${b}"]` : `[data-g="${g}"]`)], z = y[m === '1' ? 0 : 1]; if (z) (z.disabled ? y.find(q => !q.disabled) || $('bEnd') : z).focus({preventScroll:true}); } };
-  if (sel) $('toast').hidden = $('toast').hidden || $('toast').textContent === txt('rapport.peka');
+  if (sel || flik) $('toast').hidden = $('toast').hidden || $('toast').textContent === txt('rapport.peka');
   on('b', async (d) => { if ((await K.order({o:'kop', a:a!.id, slag:d.b!, n:+d.n!})).ok) Nyborjare.kopt(); done(); }); on('g', async (d) => { const x = E.partner(S, a!); if (x) await K.order({o:'ge', a:a!.id, till:x.id, slag:d.g!, n:+d.n!}); done(); });
   on('h', (d) => { const x = S.armies.find(z => z.id === +d.h!); select(x!.i, x!.id); karta.till(x!.i); const b = $('kHj').querySelector<HTMLElement>(`[data-h="${d.h}"]`); if (b) b.focus({preventScroll:true}); });
   on('r', async (d) => { if ((await K.order({o:'losen', h:+d.r!})).ok) { toast(txt('losen.betald')); done(); } });
