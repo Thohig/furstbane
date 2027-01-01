@@ -116,6 +116,7 @@ export const PROV = [
   ...server,
   { namn: 'server-program', grupp: 'server', sek: 2, snabb: true, kor: ['bash', 'prov/kor.sh', 'program'], kvitto: /ALLT OK/ },
 
+  { namn: 'ut-laggkod', grupp: 'utlaggning', sek: 2, snabb: true, kor: [...TEST, 'prov/verktyg/laggkod.prov.mjs'] },
   { namn: 'ut-halsa', grupp: 'utlaggning', sek: 2, snabb: true, kor: [...TEST, 'prov/verktyg/halsa.prov.mjs'] },
   { namn: 'ut-sidflode', grupp: 'utlaggning', sek: 15, snabb: true, kor: ['sh', 'deploy/testa-sida.sh'], kvitto: /ALLT OK/ },
   { namn: 'ut-installation', grupp: 'utlaggning', sek: 120, kor: ['sh', 'deploy/testa.sh'], kvitto: /ALLT OK/ },

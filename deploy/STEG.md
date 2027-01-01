@@ -102,11 +102,17 @@ Filerna hamnar i `ut/felsok/partier/`, som git inte tar med. Fortsättningen st�
 
 ## Koden till Den tomma tronen
 
-Läget är under utveckling och låst. Servern läser koden ur filen `aventyr-kod` i mappen `FURSTBANE_DATA`, varje gång någon skriver en kod. Den får vara ord, siffror, blanksteg och bindestreck, högst 40 tecken, och stora och små bokstäver spelar ingen roll.
+Läget är under utveckling och låst. Koden ligger i hemligheten `FURSTBANE_AVENTYRSKOD` i miljön `furstbane-server` på GitHub, och ägaren skriver in den själv:
 
-- **Saknas filen eller är den tom är läget stängt.** Det är så det är efter en utläggning tills filen har skapats.
-- **Byt kod** genom att ändra filen. Servern behöver inte startas om. Den som redan är inne märker inget förrän sidan laddas om.
-- Filen ska gå att läsa för tjänstens användare men inte för andra. Koden får aldrig stå i repot, på sidan eller i loggen.
+    gh secret set FURSTBANE_AVENTYRSKOD --env furstbane-server
+
+Kommandot frågar efter koden. Den ska vara 6 till 40 tecken: bokstäver, siffror, blanksteg och bindestreck. Stora och små bokstäver spelar ingen roll.
+
+- **Saknas hemligheten är läget stängt.**
+- **Byt kod** genom att ändra hemligheten och lägga ut servern igen. Servern startas då om. Den som redan är inne märker inget förrän sidan laddas om.
+- `deploy/lagg-kod.mjs` lägger ett salt och en summa i paketet precis innan det skickas, aldrig koden. Paketet som går att hämta på GitHub har ingetdera.
+- En fil `aventyr-kod` i serverns `FURSTBANE_DATA` går före hemligheten, och läses varje gång någon skriver en kod. Den behövs inte i vardagen.
+- Koden får aldrig stå i repot, på sidan eller i loggen.
 - 20 felaktiga koder i timmen från samma adress spärrar den adressen den timmen, tillsammans med resekoderna.
 
 Resorna ligger i `FURSTBANE_DATA/resor` och rör aldrig partierna.

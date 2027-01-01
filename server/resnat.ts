@@ -9,10 +9,13 @@ import type { Resrum } from './resrum.ts';
 import { felText, Takt } from './rum.ts';
 import type { Klocka } from './rum.ts';
 
-const summa = (t: string): string => createHash('sha256').update(t.normalize('NFC').toLowerCase().replace(/[\s-]+/g, ' ').trim()).digest('hex');
+/** en kod som följde med utläggningen: bara saltet och summan, se deploy/lagg-kod.mjs */
+export interface Inbyggd { salt: string; summa: string }
+/** samma sak står i deploy/lagg-kod.mjs, och prov/verktyg/laggkod.prov.mjs jämför dem */
+export const summa = (t: string, salt = ''): string => createHash('sha256').update(salt + t.normalize('NFC').toLowerCase().replace(/[\s-]+/g, ' ').trim()).digest('hex');
 const MIN = 60_000, DYGN = 24 * 60 * MIN;
 export const RESGRANSER = { nyaPerTimme: 10, felKoderPerTimme: 20, oppnaPerAdress: 6, oppna: 80, /** utan resa på förbindelsen */ utanResa: 5 * MIN };
-export interface Resval { mapp: string; ver: number; klocka: Klocka; logg(text: string): void; datum?: () => number; granser?: Partial<typeof RESGRANSER>; /** filen med koden till läget. Saknas filen är läget stängt. Utan las är det öppet, bara för prov och den egna datorn */ las?: string }
+export interface Resval { mapp: string; ver: number; klocka: Klocka; logg(text: string): void; datum?: () => number; granser?: Partial<typeof RESGRANSER>; /** filen med koden till läget. Saknas filen är läget stängt. Utan las är det öppet, bara för prov och den egna datorn */ las?: string; /** gäller när filen saknas */ lasInbyggd?: Inbyggd | null }
 export interface Resklient { ip: string; send(m: ResUt): void; stang(varfor: string): void }
 interface Har { rum: Resrum | null; /** har rätt kod till läget */ inne: boolean; slutaVanta: () => void }
 
@@ -32,7 +35,10 @@ export class Resnat {
     this.sluta = this.val.klocka.om(DYGN, () => { try { for (const x of this.klienter.values()) if (x.rum) this.lager.besok(x.rum.id); const n = this.lager.stada(); if (n) this.val.logg(`${n} resor hade inte besökts på länge och är borttagna`); } catch (e) { this.val.logg(`Städningen av resor gav fel: ${felText(e)}`); } this.stada(); });
   }
   /** Koden läses varje gång, så att den går att byta utan att starta om servern. Den får aldrig stå i loggen */
-  private koden(): string | null { try { return readFileSync(this.val.las!, 'utf8').trim() || null; } catch { return null; } }
+  private koden(): ((ord: string) => boolean) | null {
+    let t = ''; try { t = readFileSync(this.val.las!, 'utf8').trim(); } catch { /* ingen fil */ }
+    const i = this.val.lasInbyggd; return t ? ord => summa(ord) === summa(t) : i ? ord => summa(ord, i.salt) === i.summa : null;
+  }
   hej(k: Resklient): void {
     const last = this.val.las !== undefined; if (last && !this.koden()) { k.send({ t: 'resa-nej', kod: 'stangt' }); return k.stang('stängt'); }
     const har: Har = { rum: null, inne: !last, slutaVanta: () => {} }; this.klienter.set(k, har); this.vanta(k, har); k.send({ t: 'resa-valkommen', last });
@@ -57,7 +63,7 @@ export class Resnat {
     switch (m.t) {
       case 'resa-las': {
         if (x.inne) return k.send({ t: 'resa-valkommen', last: false }); if (this.felKoder.full(k.ip)) return nej('manga');
-        const ratt = this.koden(); if (!ratt || summa(m.ord) !== summa(ratt)) { this.felKoder.ta(k.ip); return nej('last'); }
+        const ratt = this.koden(); if (!ratt?.(m.ord)) { this.felKoder.ta(k.ip); return nej('last'); }
         x.inne = true; return k.send({ t: 'resa-valkommen', last: false });
       }
       case 'resa-hej': return nej('fas');

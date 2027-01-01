@@ -30,6 +30,7 @@ import type { Klient, Partifabrik } from './rum.ts';
 import { nyKlocka } from './klocka.ts';
 import { arResIn, RESPROTOKOLL } from '../delat/resprotokoll.ts';
 import { Resnat } from './resnat.ts';
+import type { Inbyggd } from './resnat.ts';
 import type { Resklient, RESGRANSER } from './resnat.ts';
 
 const VAG = '/furstbane';
@@ -54,6 +55,8 @@ export interface Val {
   resgranser?: Partial<typeof RESGRANSER>;
   /** filen med koden till Den tomma tronen, se server/resnat.ts */
   reslas?: string;
+  /** koden som följde med utläggningen, se deploy/lagg-kod.mjs. Filen går före */
+  resinbyggd?: Inbyggd | null;
 }
 export interface Server { port: number; hall: Hall; stang(): Promise<void> }
 
@@ -67,6 +70,11 @@ function version(): string {
   const delat = new URL('../delat/', import.meta.url), motor = /^export \{ Engine \} from '([^']+)';$/m.exec(readFileSync(new URL(`motor${SLUT}`, delat), 'utf8'))?.[1];
   if (motor) summa.update(readFileSync(new URL(motor, delat), 'utf8'));
   return summa.digest('hex').slice(0, 10);
+}
+
+/** koden till Den tomma tronen ur paketets package.json. Utan den, eller i repot, är den null */
+function inbyggd(): Inbyggd | null {
+  try { const a = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { aventyr?: Partial<Inbyggd> }).aventyr, hex = /^[0-9a-f]{64}$/; return a && hex.test(a.salt ?? '') && hex.test(a.summa ?? '') ? { salt: a.salt!, summa: a.summa! } : null; } catch { return null; }
 }
 
 /** servern och klienten är byggda ihop (delat/par.ts, deploy/par.mjs). Ger vad som inte stämmer, eller null */
@@ -84,7 +92,7 @@ export function starta(val: Val): Promise<Server> {
   const hall = new Hall({ fabrik: val.fabrik, klocka, tider, granser, logg });
   val.fabrik.aterta?.(hall);
   const ver = val.fabrik.ver, kodversion = version();
-  const resnat = val.resor ? new Resnat({ mapp: val.resor, ver, klocka, logg, granser: val.resgranser, las: val.reslas }) : null;
+  const resnat = val.resor ? new Resnat({ mapp: val.resor, ver, klocka, logg, granser: val.resgranser, las: val.reslas, lasInbyggd: val.resinbyggd }) : null;
   /** alla öppna förbindelser, även de som inte har sagt hej, med sin adress */
   const oppna = new Map<Forbindelse, string>();
   const nya = new Takt(granser.nyaPerMinut, 60_000, klocka.nu), http = new Takt(granser.httpPerMinut, 60_000, klocka.nu);
@@ -222,7 +230,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const server = await starta({
     fabrik, port: Number(env.FURSTBANE_PORT ?? 8804), host: env.FURSTBANE_HOST ?? '127.0.0.1',
     origins: (env.FURSTBANE_ORIGINS ?? 'https://thohig.github.io').split(',').map(x => x.trim()).filter(Boolean),
-    lokalt: env.FURSTBANE_LOKALT === '1', resor: env.FURSTBANE_DATA && `${env.FURSTBANE_DATA}/resor`, reslas: `${env.FURSTBANE_DATA}/aventyr-kod`,
+    lokalt: env.FURSTBANE_LOKALT === '1', resor: env.FURSTBANE_DATA && `${env.FURSTBANE_DATA}/resor`, reslas: `${env.FURSTBANE_DATA}/aventyr-kod`, resinbyggd: inbyggd(),
   });
   skrivLogg(`Furstbane lyssnar på port ${server.port}`);
   const slut = () => { void server.stang().then(() => process.exit(0)); };

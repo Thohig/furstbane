@@ -1,0 +1,12 @@
+// deploy/lagg-kod.mjs: koden följer med i paketet som salt och summa, servern godtar samma kod, och inget går att läsa ut
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { execFileSync, spawnSync } from 'node:child_process'; import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { fileURLToPath } from 'node:url';
+import { summa } from '../../server/resnat.ts';
+const ROT = fileURLToPath(new URL('../../', import.meta.url)), NYCKEL = 'x'.repeat(60);
+function paket(t) { const T = mkdtempSync(tmpdir() + '/laggkod-'); t.after(() => rmSync(T, { recursive: true, force: true })); for (const d of ['motor', 'delat', 'server']) { mkdirSync(`${T}/p/${d}`, { recursive: true }); writeFileSync(`${T}/p/${d}/a.js`, d); } writeFileSync(T + '/p/package.json', '{"type":"module"}'); execFileSync('tar', ['-czf', T + '/a.tgz', '-C', T + '/p', 'package.json', 'motor', 'delat', 'server']); return T + '/a.tgz'; }
+const kor = (f, kod, nyckel = NYCKEL) => spawnSync(process.execPath, [ROT + 'deploy/lagg-kod.mjs', f], { encoding: 'utf8', env: { PATH: process.env.PATH, FURSTBANE_AVENTYRSKOD: kod, SSH_KEY: nyckel } }), las = f => JSON.parse(execFileSync('tar', ['-xzOf', f, 'package.json'], { encoding: 'utf8' }));
+test('koden blir salt och summa som servern känner igen, och syns aldrig', t => {
+  const f = paket(t), r = kor(f, 'Hemlig-Provfräs\n'), p = las(f); assert.equal(r.status, 0, r.stderr); assert.equal(p.type, 'module'); assert.equal(summa(' hemlig PROVFRÄS ', p.aventyr.salt), p.aventyr.summa); assert.notEqual(summa('hemlig provfras', p.aventyr.salt), p.aventyr.summa);
+  assert.doesNotMatch(r.stdout + r.stderr + JSON.stringify(p), /hemlig-|provfr/i); assert.deepEqual(execFileSync('tar', ['-tzf', f], { encoding: 'utf8' }).split('\n').filter(x => x.endsWith('.js')), ['motor/a.js', 'delat/a.js', 'server/a.js']);
+});
+test('samma kod ger samma innehåll, och en annan nyckel ett annat salt', t => { const [a, b, c] = [paket(t), paket(t), paket(t)]; kor(a, 'provfras'); kor(b, 'Provfras'); kor(c, 'provfras', 'y'.repeat(60)); assert.deepEqual(las(a), las(b)); assert.notEqual(las(a).aventyr.salt, las(c).aventyr.salt); });
+test('utan kod ändras inget. En för kort kod eller ingen nyckel stoppar', t => { const f = paket(t), fore = readFileSync(f); assert.equal(kor(f, '').status, 0); assert.ok(fore.equals(readFileSync(f))); assert.equal(kor(f, 'kort').status, 1); assert.equal(kor(f, 'provfras', '').status, 1); assert.ok(fore.equals(readFileSync(f))); });

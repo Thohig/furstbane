@@ -13,6 +13,7 @@
 #   FURSTBANE_SSH_KEY           den privata nyckeln, som bara får köra furstbane-deploy
 #   FURSTBANE_SSH_KNOWN_HOSTS   raden med serverns egen nyckel
 #   FURSTBANE_SERVER            serverns namn på webben, utan https:// och utan väg
+#   FURSTBANE_AVENTYRSKOD       koden till Den tomma tronen. Får saknas, då är läget stängt
 name: Furstbanes server
 
 on:
@@ -76,6 +77,15 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: furstbane-server
+      - uses: actions/checkout@v7
+        with:
+          path: repo
+          persist-credentials: false
+      - name: Koden till Den tomma tronen
+        env:
+          FURSTBANE_AVENTYRSKOD: ${{ secrets.FURSTBANE_AVENTYRSKOD }}
+          SSH_KEY: ${{ secrets.FURSTBANE_SSH_KEY }}
+        run: node repo/deploy/lagg-kod.mjs furstbane.tgz
       - name: Skicka
         shell: bash # pipefail: ett fel i furstbane-deploy syns genom tee
         env:

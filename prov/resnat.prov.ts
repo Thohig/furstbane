@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { starta } from '../server/index.ts';
+import { summa } from '../server/resnat.ts';
 import { nyFabrik } from '../server/parti.ts';
 import { nyKlocka } from '../server/klocka.ts';
 import { GRANSER, TIDER } from '../delat/tal.ts';
@@ -48,6 +49,12 @@ test('resan och partierna hålls isär, och fel form stänger', () => med(async 
 test('utan mapp finns inga resor, och gränsen per adress gäller', () => med(async ({ oppna }) => {
   const s = await oppna({ resor: undefined }); assert.equal(som(await new Resa(s.port).fraga({ t: 'resa-hej', v: RESPROTOKOLL, ver: 5 }), 'resa-nej').kod, 'stangt');
   const t = await oppna({ resgranser: { oppnaPerAdress: 1 } }), a = await new Resa(t.port).hej(), b = await new Resa(t.port).hej(); som(await a.fraga({ t: 'resa-ny', rike: 0 }), 'resa'); assert.equal(som(await b.fraga({ t: 'resa-ny', rike: 0 }), 'resa-nej').kod, 'manga');
+}));
+test('koden från utläggningen gäller när filen saknas, och filen går före', () => med(async ({ oppna }) => {
+  const m = mkdtempSync(`${tmpdir()}/reslas-`), las = `${m}/kod`, salt = 'a'.repeat(64); try {
+    const s = await oppna({ reslas: las, resinbyggd: { salt, summa: summa('prov fras', salt) } }), a = await new Resa(s.port).hej(); assert.equal(som(await a.fraga({ t: 'resa-las', ord: 'nej' }), 'resa-nej').kod, 'last'); assert.equal(som(await a.fraga({ t: 'resa-las', ord: 'Prov-Fras' }), 'resa-valkommen').last, false);
+    writeFileSync(las, 'ur filen'); const b = await new Resa(s.port).hej(); assert.equal(som(await b.fraga({ t: 'resa-las', ord: 'prov fras' }), 'resa-nej').kod, 'last'); som(await b.fraga({ t: 'resa-las', ord: 'ur filen' }), 'resa-valkommen');
+  } finally { rmSync(m, { recursive: true, force: true }); }
 }));
 test('låset: inget släpps in utan kod, gissningar tar slut och koden går att byta utan omstart', () => med(async ({ oppna, logg }) => {
   const m = mkdtempSync(`${tmpdir()}/reslas-`), las = `${m}/kod`; try {

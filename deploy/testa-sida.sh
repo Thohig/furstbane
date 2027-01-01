@@ -21,8 +21,8 @@ pahittad" "pahittad"; do stoppar "fel form ($(printf '%s' "$f" | tr '\n' ' '))" 
 
 env FURSTBANE_SERVER="$NAMN" node deploy/sida.mjs "$T/sida" > "$T/svar" 2>&1 && ok "sidan byggs: $(head -1 "$T/svar")" || nej "sidan: $(cat "$T/svar")"
 grep -q pahittad "$T/svar" && nej "adressen står i utskriften" || ok "adressen står inte i utskriften"
-[ "$(grep -rl pahittad "$T/sida")" = "$T/sida/index.html" ] && ok "adressen står bara i index.html" || nej "adressen ligger på fel ställe"
-grep -qF "<meta name=\"furstbane-server\" content=\"wss://$NAMN/furstbane\">" "$T/sida/index.html" && ok "adressen är rätt" || nej "adressen är fel"
+[ "$(grep -rl pahittad "$T/sida" | sort | tr '\n' ' ')" = "$T/sida/aventyr.html $T/sida/index.html " ] && ok "adressen står bara i de två sidorna" || nej "adressen ligger på fel ställe"
+[ "$(grep -lF "<meta name=\"furstbane-server\" content=\"wss://$NAMN/furstbane\">" "$T/sida/index.html" "$T/sida/aventyr.html" | wc -l | tr -d ' ')" = 2 ] && ok "adressen är rätt" || nej "adressen är fel"
 if grep -rq pahittad spel verktyg; then nej "adressen skrevs i repot"; else ok "repots egna filer är orörda"; fi
 # felsökningsläget visar allt som är dolt för spelarna. Inget av det får följa med, inte ens avstängt. Se verktyg/felsok/LAS-MIG.md
 sh deploy/utan-felsok.sh "$T/sida" > "$T/svar" 2>&1 && ok "$(cat "$T/svar")" || nej "$(cat "$T/svar")"
