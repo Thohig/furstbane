@@ -42,7 +42,7 @@ const BAS         = {
   provTurer:5, provSkytt:7, provVakt:25, provDod:1, provSist:10, aiProv:80, // Skyttarnas prov: turer på sig, för en skytt, minsta vakt i ledarskap som räknas, så många av de egna trupperna får dö ut, sista turen då det går att ta (sedan är de flesta vakter slagna), datorns värdering
   byAvst:5, byMagiker:.8, aiBy:100, uppNytt:1, // den förbannade byn: högst så långt till ruinen, så stor del av vakten möter en magiker, datorns värdering utöver ruinens. uppNytt 0 stänger av båda uppdragen
   spejVakt:20, spejFolk:12, spejSikt:6, spejBit:.5, spejNara:3, aiSpej:60, uppSpej:1, // de försvunna spejarna: bakhållets styrka, trupper, så långt visas kartan, chans till en kartbit, så nära ser en spanare bakhållet, datorns värdering, 0 stänger av
-  vilaNara:4, vilaLangst:6, vilaTurer:5, vilaGuld:50, vilaBit:.5, aiVila:45, uppVila:1, // den sista vilan: kortast och längst till viloplatsen, turer på sig, guld för den som säljer benen, chans till en kartbit, datorns värdering, 0 stänger av
+  vilaNara:4, vilaLangst:6, vilaTurer:5, vilaGuld:50, vilaBit:1, aiVila:45, uppVila:1, // den sista vilan: kortast och längst till viloplatsen, turer på sig, guld för den som säljer benen, chans till en kartbit, datorns värdering, 0 stänger av
   // guldet. Ett pris som är 0 stänger av den delen
   vaktPris:5, vaktKop:70, vaktKopHuvud:110, vaktEn:1, vaktSort:2, // stärk stadsvakten: guld per ledarskap, så långt går det att köpa, i en huvudstad, bara en stad per tur, rikets så många enklaste slag
   kopByte:5, kopVaror:2, kopPris:150, kopPrisV:25,               // köpmannen: turer mellan byten, varor, pris = kopPris + kopPrisV x föremålets värde
@@ -1185,7 +1185,7 @@ function uppdragFor(s       , p       )               {
     const eget = !q.slut && (q.typ === 'karavan' || q.typ === 'prov' || q.typ === 'vila') && q.p === p ? q : null, spar = q.typ === 'odjur' && !q.slut ? q.spar.filter(i => v[i]) : [];
     const i = eget ? s.armies.find(a => a.hero === eget.h) .i : q.kand[p] ?? (spar.length ? spar[0] : null); if (i == null) continue;
     const rutor = q.typ === 'spejare' ? q.vet[p] : null, fara = q.typ === 'spejare' && rutor?.includes(q.bakhall) && heroes(s, p).some(a => H_(s, a.hero) .klass === 'spanare' && dist(a.i, q.bakhall) <= R.spejNara) ? q.bakhall : null;
-    const d = q.typ === 'karavan' ? {stad:cityAt(s, q.mal) .name, g:R.karGuld, n:R.karTurer, p:Math.round(R.karBit * 100)} : q.typ === 'odjur' ? {namn:{k:'odjur.' + q.namn}, g:R.odjurGuld} : q.typ === 'prov' ? {n:R.provTurer, m:R.provSkytt, l:R.provVakt} : q.typ === 'by' ? {stad:cityAt(s, q.mal) .name} : q.typ === 'spejare' ? {p:Math.round(R.spejBit * 100), l:R.spejVakt} : q.typ === 'vila' ? {g:R.vilaGuld, n:R.vilaTurer, p:Math.round(R.vilaBit * 100)} : {skurk:{k:'skurk.' + q.namn}};
+    const d = q.typ === 'karavan' ? {stad:cityAt(s, q.mal) .name, g:R.karGuld, n:R.karTurer, p:Math.round(R.karBit * 100)} : q.typ === 'odjur' ? {namn:{k:'odjur.' + q.namn}, g:R.odjurGuld} : q.typ === 'prov' ? {n:R.provTurer, m:R.provSkytt, l:R.provVakt} : q.typ === 'by' ? {stad:cityAt(s, q.mal) .name} : q.typ === 'spejare' ? {p:Math.round(R.spejBit * 100), l:R.spejVakt} : q.typ === 'vila' ? {g:R.vilaGuld, n:R.vilaTurer} : {skurk:{k:'skurk.' + q.namn}};
     ut.push({id:q.id, typ:q.typ, i, namn:{k:'uppdrag.' + q.typ}, text:{k:'uppdrag.' + q.typ + '.text', d}, ...(q.typ === 'karavan' || q.typ === 'by' || q.typ === 'vila' ? {mal:q.mal} : {}), ...(eget ? {eget:eget.h , kvar:eget.sista - s.turn + 1} : {}), ...(spar.length ? {spar} : {}), ...(rutor ? {rutor:[...rutor]} : {}), ...(fara != null ? {fara} : {})});
   }
   return ut;
@@ -1204,7 +1204,7 @@ function uppdragVal(s       , a      )                {
   for (const q of s.upp) if (!q.slut) {
     if (q.typ === 'karavan' && q.p < 0 && q.i === a.i) { lagg(q.id, 'skydda', {stad:cityAt(s, q.mal) .name, g:R.karGuld, n:R.karTurer, p:Math.round(R.karBit * 100)}); lagg(q.id, 'plundra', {g:R.karPlundra}); }
     if (q.typ === 'prov' && q.p < 0 && q.i === a.i) lagg(q.id, 'prov', {n:h.klass === 'skytt' ? R.provSkytt : R.provTurer, l:R.provVakt});
-    if (q.typ === 'vila' && q.p < 0 && q.i === a.i) { lagg(q.id, 'hedra', {m:dist(q.i, q.mal), n:R.vilaTurer, p:Math.round(R.vilaBit * 100)}); lagg(q.id, 'salj', {g:R.vilaGuld}); }
+    if (q.typ === 'vila' && q.p < 0 && q.i === a.i) { lagg(q.id, 'hedra', {m:dist(q.i, q.mal), n:R.vilaTurer}); lagg(q.id, 'salj', {g:R.vilaGuld}); }
     if (q.typ === 'skurk' && NB[a.i].includes(q.i)) { const u = skurkTrupp(s, q, a); if (u) lagg(q.id, 'trupper', {trupper:trupp(u.t, u.n)}); }
   }
   return ut;
