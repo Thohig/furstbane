@@ -72,3 +72,9 @@ interface Panellage {
 
 /** Finns när ett skript körs i Node, i proven */
 declare var module: { exports: unknown } | undefined;
+
+// ---- tillagt när de mindre filerna fick riktiga typer
+type Stridstrupp = import('../motor/typer.ts').Stridstrupp;
+/** Webbläsaren gör själv om tal och sant eller falskt till text, och koden räknar med det */
+interface Element { setAttribute(namn: string, varde: number | boolean): void }
+interface CanvasText { fillText(text: number, x: number, y: number): void }

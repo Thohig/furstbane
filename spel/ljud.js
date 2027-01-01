@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/ljud.ts. Ändra inte här. ec1aff14aa938ee8 */ // Musik och ljud. Egen Web Audio-uppspelning: spelet ropar på några få ställen med window.Ljud?.…, och resten läser modulen av sidan själv.
+/* Byggd av bygg.mjs från klient/ljud.ts. Ändra inte här. 1c1ff0c9784f8d8b */ // Musik och ljud. Egen Web Audio-uppspelning: spelet ropar på några få ställen med window.Ljud?.…, och resten läser modulen av sidan själv.
 //   Ljud.hor(namn)            ett ljud ur Ljudval.KARTA: 'valj', 'order', 'fel' …
 //   Ljud.tur(S, jag)          turen är klar. Sparar läget så att plan() kan höra vad som hände
 //   Ljud.marsch({S, jag, armeer, steg, strider, syns, lugn})   arméerna går, och striderna är kända: hämtar det de behöver
@@ -11,6 +11,14 @@
 // Rör inte motorn och använder aldrig dess slump.
 /** En fil i ljud/. anv är när den senast användes, fel när den inte gick att hämta */
 
+
+
+/** En figur i striden som hörs: truppslaget och var den står på brädet */
+
+/** Det som hördes. U är den som träffas, eller för de andra ljuden tiden då det syns i bilden. x är besvärjelsen (magi), tiden (gar), om det var den egna sidan (lakt) eller själva slaget (slar och traff) */
+
+
+/** Ljud från sidor med äldre webbläsare, och texterna när språktabellen saknas */
 
 
 
@@ -30,12 +38,12 @@
 
 (function (root                   ) {
 'use strict';
-const V = root.Ljudval, AC = root.AudioContext || (root       ).webkitAudioContext, $ = (id        ) => document.getElementById(id), NYCKEL = 'baner-ljud';
+const V = root.Ljudval, AC = root.AudioContext || root.webkitAudioContext , $ = (id        ) => document.getElementById(id), NYCKEL = 'baner-ljud';
 const SLUTBIT = ['vinst', 'forlust'], KARTBIT = ['karta-1-varv', 'karta-2-varv', 'karta-3-varv'], MARGINAL = .25, STRIDSKARV = .214, STRIDSLANGD = 76.8, MILJOLANGD = 15; // slingorna har 0,25 s extra i var ände. Striden går runt på det ställe i marginalen där kodarens fel är minst
 const spar = !!(navigator.connection && navigator.connection.saveData), telefon = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600, snal = spar || telefon;
 const val                                                   = {musik:80, effekter:90, av:false};
 try { const x = JSON.parse(localStorage.getItem(NYCKEL) ) || {}; for (const k of ['musik', 'effekter']         ) if (Number.isFinite(x[k])) val[k] = Math.max(0, Math.min(100, x[k])); val.av = x.av === true; } catch (e) {}
-const styrka = (p        ) => (p / 100) ** 2, db = (x        ) => 10 ** (x / 20), klaga = (e         ) => console.warn('Ljud:', e), trygg =                     (f                ) => (...a   )      => { try { const r      = f(...a); return r && r.catch ? r.catch(klaga) : r; } catch (e) { klaga(e); } };
+const styrka = (p        ) => (p / 100) ** 2, db = (x        ) => 10 ** (x / 20), klaga = (e         ) => console.warn('Ljud:', e), trygg =                         (f                ) => (...a   )                => { try { const r = f(...a)                                                           ; return r && r.catch ? r.catch(klaga) : r; } catch (e) { klaga(e); } };
 
 // ---- uppkopplingen: musik, effekter och bakgrund till en gemensam volym och en begränsare
 let ctx               = null , ut          , mBuss          , mSank          , eBuss          , bSank          ;
@@ -94,7 +102,7 @@ function folj() {
   const s = scenNu(); if (s !== scen) { scen = s; stang(); } if (!ctx) return; miljo(); if (!val.musik || val.av) return; if (bytt === scen) return; lamna(); bytt = scen;
   if (scen === 'start') spelaEnGang('start', 'start'); else if (scen === 'karta') { if (kart.vila > ctx.currentTime) { omgang++; tona(1.5); } else spelaKarta(); } else if (scen === 'strid') spelaStrid(); else if (scen === 'slut') spelaEnGang(over .vann ? 'vinst' : 'forlust', 'slut');
 }
-let vantar      = 0; const snart = () => { if (!vantar) vantar = setTimeout(trygg(() => { vantar = 0; folj(); }), 0); };
+let vantar = 0; const snart = () => { if (!vantar) vantar = setTimeout(trygg(() => { vantar = 0; folj(); }), 0); };
 const kistan = trygg(() => { if (fore && fore.S.ask && fore.S.ask.length && syns('dlg')) { fore.kista = true; hor('kista'); } });
 if ($('dlg')) new MutationObserver(kistan).observe($('dlg') , {attributes:true, attributeFilter:['hidden']});
 for (const id of ['start', 'btw', 'dlg']) if ($(id)) new MutationObserver(snart).observe($(id) , {attributes:true, attributeFilter:['hidden']});
@@ -115,12 +123,12 @@ const miljo = trygg(async () => {
 });
 
 // ---- effekterna. Vakten i ljudval.js väljer fil och håller nere antalet samtidiga ljud
-const begar = V && V.vakt({liten:telefon, langd:n => klar(n) .duration}), roster = new Set      (), ko = new Set     ();
+const begar = V && V.vakt({liten:telefon, langd:n => klar(n) .duration}), roster = new Set      (), ko = new Set        ();
 function spela(x                        , pan = 0, hoppa = 0) {
   if (!gar() || !val.effekter) return; const n = x.n.filter(klar);
   if (!n.length) { const t = nu(); Promise.all(x.n.map(f => hamta(efil(f)))).then(L => { if (L.some(Boolean) && nu() - t < .15) spela(x, pan, hoppa); }); return; } // hinner filen fram direkt hörs den, annars nästa gång
   const r              = begar({...x, n}, ctx.currentTime); if (!r) return; lager.get(efil(r.fil)) .anv = nu(); if (r.stopp && r.stopp.tysta) r.stopp.tysta();
-  const g = volym(db(r.db), eBuss), k = ctx.createBufferSource(); k.buffer = klar(r.fil) ; k.playbackRate.value = r.rate; let in_      = g; if (ctx.createStereoPanner) { in_ = ctx.createStereoPanner(); in_.pan.value = Math.max(-1, Math.min(1, pan)) * .4; in_.connect(g); } k.connect(in_);
+  const g = volym(db(r.db), eBuss), k = ctx.createBufferSource(); k.buffer = klar(r.fil) ; k.playbackRate.value = r.rate; let in_            = g; if (ctx.createStereoPanner) { in_ = ctx.createStereoPanner(); (in_                    ).pan.value = Math.max(-1, Math.min(1, pan)) * .4; in_.connect(g); } k.connect(in_);
   r.tysta = () => { r.slut = ctx.currentTime; mot(g.gain, 0, .05); try { k.stop(ctx.currentTime + .12); } catch (e) {} }; roster.add(r); k.onended = () => { roster.delete(r); g.disconnect(); }; k.start(0, Math.min(hoppa, k.buffer .duration * .8));
 }
 function om(sek        , f            ) { if (sek <= 0) return f(); const id = setTimeout(trygg(() => { ko.delete(id); f(); }), sek * 1000); ko.add(id); }
@@ -128,8 +136,8 @@ const lista = (L              , pan         , hoppa         ) => { for (const x 
 function tysta() { for (const id of ko) clearTimeout(id); ko.clear(); for (const r of roster) r.tysta (); }
 const hor = (namn        , dt = 0) => { const k = V && V.KARTA[namn]; if (k && ctx) om(dt, () => spela({n:k[0], g:k[1], db:k[2]})); };
 // alla knappar låter, utan att spelet behöver ropa. kS, bEnd och bRound har egna ljud
-document.addEventListener('click', trygg((e     ) => {
-  const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled || /^(kS|bEnd|bRound|bHop)$/.test(b.id)) return; hor(b.dataset.b || b.dataset.r || b.id === 'kH' ? 'varva' : b.dataset.h ? 'valj' : b.dataset.f === 'rapport' ? 'rapport' : 'klick');
+document.addEventListener('click', trygg((e            ) => {
+  const b = (e.target           ).closest && (e.target           ).closest                   ('button'); if (!b || b.disabled || /^(kS|bEnd|bRound|bHop)$/.test(b.id)) return; hor(b.dataset.b || b.dataset.r || b.id === 'kH' ? 'varva' : b.dataset.h ? 'valj' : b.dataset.f === 'rapport' ? 'rapport' : 'klick');
 }), true);
 
 // ---- det spelet ropar på
@@ -152,24 +160,25 @@ function marsch({S, E:M, jag, armeer, steg, strider, syns, lugn}                
   if (val.effekter) { const E = motor || root.Engine, magi = strider.flatMap(b => [b.ao, b.dp].flatMap((p, z) => p >= 0 && b.hero[z] > 0 ? E.spellsOf(S.players[p].fac) : [])); V.behov(new Set(strider.flatMap(b => b.st.map(q => q.t))), new Set(magi)).forEach(n => hamta(efil(n))); }
 }
 function rundan(nr        ) { runda = nr; if (!ctx) return; const s = nr ? db(-4) : 1; mot(mSank.gain, s, .6); mot(bSank.gain, s, .6); if (bit && bit.vad === 'strid' && bit.lager[1]) mot(bit.lager[1].gain, nr ? 1 : 0, nr ? 1 : 2); if (nr) lista(V.val.runda(nr)); }
-function slag(fart        , vad        , T      , x      , U      ) {
+function slag(fart        , vad        , T                   , x          , U                            ) {
   if (!gar()) return; const v = V.val, pan = T ? T.x / 6 : 0;
   // ljuden spelas aldrig snabbare. topp: när det viktiga hörs i filen. syn: när det syns i bilden vid fart 1. Börjar längre in, eller väntar, så att de möts
   const mot_ = (L              , topp        , syn        ) => { const d = syn / fart - topp; lista(d > 0 ? L.map(q => ({...q, dt:(q.dt || 0) + d})) : L, pan, Math.max(0, -d)); };
-  if (vad === 'magi') mot_(v.magi(x), V.TRAFF[x        ] || 0, U); else if (vad === 'gar') lista(v.gar(T.typ, x / fart), pan); else if (vad === 'lakt') mot_(v.lakt(x), x ? V.TRAFF.stold : V.TRAFF.ljus, U); else if (vad === 'moral') lista(v.moral());
-  else if (vad === 'slar') { if (x.shot) mot_(v.skjuter(T.typ), {cyklop:.19, prast:V.TRAFF.ljus, lich:V.TRAFF.stold}[T.typ          ] || 0, U); else if (/drake/.test(T.typ)) mot_(v.eld(T.typ), .42, U); }
-  else if (vad === 'traff') { const p = U ? U.x / 6 : pan; lista(v.traff(T.typ, x), p); if (x.kill && U) lista(v.fall(U.typ, x.left <= 0).map(q => ({...q, dt:q.dt / fart})), p); }
+  if (vad === 'magi') mot_(v.magi(x          ), V.TRAFF[x        ] || 0, U          ); else if (vad === 'gar') lista(v.gar(T .typ, x           / fart), pan); else if (vad === 'lakt') mot_(v.lakt(x           ), x ? V.TRAFF.stold : V.TRAFF.ljus, U          ); else if (vad === 'moral') lista(v.moral());
+  else if (vad === 'slar') { if ((x            ).shot) mot_(v.skjuter(T .typ), {cyklop:.19, prast:V.TRAFF.ljus, lich:V.TRAFF.stold}[T .typ          ] || 0, U          ); else if (/drake/.test(T .typ)) mot_(v.eld(T .typ), .42, U          ); }
+  else if (vad === 'traff') { const p = U ? (U             ).x / 6 : pan; lista(v.traff(T .typ, x            ), p); if ((x            ).kill && U) lista(v.fall((U             ).typ, (x            ).left  <= 0).map(q => ({...q, dt:q.dt / fart})), p); }
 }
 function slut(vann         ) { over = {vann}; fore = null; runda = 0; if (ctx) mot(mSank.gain, 1, .3); snart(); }
 
 // ---- reglagen: en knapp på startskärmen, bland kartans verktyg och i striden, och en liten panel
-const txt = (k        )         => { const S = root.Sprak; if (S && S.finns(k)) return S.t(k); const L = (root       ).LJUDTEXT; return L && L[k] || k; };
+const txt = (k        )         => { const S = root.Sprak; if (S && S.finns(k)) return S.t(k); const L = root.LJUDTEXT; return L && L[k] || k; };
 const knappar                = [], panel = document.createElement('section'); let oppnare                     = null;
 const BILD = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 9.500v5h4l5 4.500V5L7 9.500z" fill="currentColor"/><g class="pa"><path d="M15 9a4.500 4.500 0 0 1 0 6M17.700 6.300a8.300 8.300 0 0 1 0 11.400"/></g><g class="ur"><path d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></g></svg>';
 function visaVal() {
   for (const b of knappar) { b.classList.toggle('tyst', val.av); b.setAttribute('aria-label', txt(val.av ? 'ljud.tyst' : 'ljud.rubrik')); b.lastChild .textContent = txt('ljud.rubrik'); }
   panel.setAttribute('aria-label', txt('ljud.rubrik')); panel.querySelectorAll             ('[data-lj]').forEach(e => { e.textContent = txt(e.dataset.lj ); }); panel.querySelector('.ljx') .setAttribute('aria-label', txt('ljud.stang'));
-  panel.querySelector('.ljav') .setAttribute('aria-pressed', val.av       ); for (const i of panel.querySelectorAll('input')) { const p      = val[i.name           ]; i.value = p; i.setAttribute('aria-valuetext', p + ' %'); i.parentNode .querySelector('output') .textContent = p + ' %'; }
+  // as any: talet blir text i webbläsaren
+  panel.querySelector('.ljav') .setAttribute('aria-pressed', val.av); for (const i of panel.querySelectorAll('input')) { const p = val[i.name           ]; i.value = p       ; i.setAttribute('aria-valuetext', p + ' %'); i.parentNode .querySelector('output') .textContent = p + ' %'; }
 }
 function spara() { try { localStorage.setItem(NYCKEL, JSON.stringify(val)); } catch (e) {} visaVal(); }
 function andra() { // ett val är ändrat
@@ -183,8 +192,8 @@ function placera() {
   const W = innerWidth, H = innerHeight, r = oppnare && oppnare.getBoundingClientRect(), w = panel.offsetWidth, h = panel.offsetHeight, k = r && r.width ? r : {left:W - 60, right:W - 12, top:12, bottom:56};
   panel.style.left = Math.max(8, Math.min(W - w - 8, k.right - w)) + 'px'; panel.style.top = Math.max(8, Math.min(H - h - 8, k.top > H / 2 ? k.top - h - 8 : k.bottom + 8)) + 'px';
 }
-function stang(ater          ) { if (panel.hidden) return; panel.hidden = true; for (const b of knappar) b.setAttribute('aria-expanded', false       ); const b = oppnare; oppnare = null; if (ater && b) (b.offsetWidth ? b : $('bMer') || b).focus({preventScroll:true}); }
-function vaxla(b             ) { if (!panel.hidden) return stang(true); oppnare = b; panel.hidden = false; b.setAttribute('aria-expanded', true       ); visaVal(); placera(); requestAnimationFrame(trygg(placera)); panel.querySelector             ('.ljav') .focus({preventScroll:true}); }
+function stang(ater          ) { if (panel.hidden) return; panel.hidden = true; for (const b of knappar) b.setAttribute('aria-expanded', false); const b = oppnare; oppnare = null; if (ater && b) (b.offsetWidth ? b : $('bMer') || b).focus({preventScroll:true}); }
+function vaxla(b             ) { if (!panel.hidden) return stang(true); oppnare = b; panel.hidden = false; b.setAttribute('aria-expanded', true); visaVal(); placera(); requestAnimationFrame(trygg(placera)); panel.querySelector             ('.ljav') .focus({preventScroll:true}); }
 function bygg() {
   panel.id = 'ljudpanel'; panel.hidden = true; panel.setAttribute('role', 'dialog');
   panel.innerHTML = `<header><h2 data-lj="ljud.rubrik"></h2><button class="ljx">×</button></header><button class="ljav" data-lj="${'ljud.av'}"></button>${[['musik', 'ljud.musik'], ['effekter', 'ljud.effekter']].map(([k, t]) => `<label><span data-lj="${t}"></span><output></output><input type="range" name="${k}" min="0" max="100" step="5"></label>`).join('')}`; document.body.append(panel);
@@ -192,9 +201,9 @@ function bygg() {
   panel.querySelectorAll('input').forEach(i => { i.oninput = trygg(() => { val[i.name           ] = +i.value; andra(); }); i.onchange = () => { if (i.name === 'effekter') hor('valj'); }; });
   for (const h of ['keydown', 'keyup']         ) panel.addEventListener(h, e => { if (e.key !== 'Escape') e.stopPropagation(); }); // pilar och Enter ska inte styra striden bakom
   addEventListener('keydown', trygg((e               ) => { if (e.key === 'Escape' && !panel.hidden) { e.preventDefault(); e.stopImmediatePropagation(); stang(true); } }), true);
-  addEventListener('pointerdown', trygg((e     ) => { if (!panel.hidden && !panel.contains(e.target) && !knappar.some(b => b.contains(e.target))) stang(); }), true); addEventListener('resize', trygg(() => { if (!panel.hidden) placera(); }));
-  for (const [plats, forst] of [[document.querySelector('#start nav')], [$('kVerk')], [$('bknapp'), true]]                                ) { if (!plats) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'ljk'; b.innerHTML = BILD + '<span></span>'; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', false       ); b.onclick = trygg(() => vaxla(b)); forst ? plats.prepend(b) : plats.append(b); knappar.push(b); }
-  flyt = document.createElement('button'); flyt.type = 'button'; flyt.classList.add('ljk', 'ljf'); flyt.innerHTML = BILD + '<span class="dold"></span>'; flyt.setAttribute('aria-haspopup', 'dialog'); flyt.setAttribute('aria-expanded', false       ); flyt.onclick = trygg(() => vaxla(flyt )); knappar.push(flyt); visaFlyt();
+  addEventListener('pointerdown', trygg((e              ) => { if (!panel.hidden && !panel.contains(e.target        ) && !knappar.some(b => b.contains(e.target        ))) stang(); }), true); addEventListener('resize', trygg(() => { if (!panel.hidden) placera(); }));
+  for (const [plats, forst] of [[document.querySelector('#start nav')], [$('kVerk')], [$('bknapp'), true]]                                ) { if (!plats) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'ljk'; b.innerHTML = BILD + '<span></span>'; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', false); b.onclick = trygg(() => vaxla(b)); forst ? plats.prepend(b) : plats.append(b); knappar.push(b); }
+  flyt = document.createElement('button'); flyt.type = 'button'; flyt.classList.add('ljk', 'ljf'); flyt.innerHTML = BILD + '<span class="dold"></span>'; flyt.setAttribute('aria-haspopup', 'dialog'); flyt.setAttribute('aria-expanded', false); flyt.onclick = trygg(() => vaxla(flyt )); knappar.push(flyt); visaFlyt();
   const spana = new MutationObserver(trygg(visaFlyt)); for (const id of ['start', 'btw', 'kVerk']) if ($(id)) spana.observe($(id) , {attributes:true, attributeFilter:['hidden']}); spana.observe(document.body, {childList:true});
   visaVal(); new MutationObserver(trygg(visaVal)).observe(document.documentElement, {attributes:true, attributeFilter:['lang']}); // språket byts på sidan
 }

@@ -37,9 +37,14 @@ interface Marschsvar {
 }
 interface Rundsvar { strid?: Visadstrid; h?: Stridshandelse[]; borta?: boolean; styr?: boolean }
 interface Tursvar { rapport: Rapportrad[]; slut: Vinst | null }
-interface Rapportrad { k: string; d?: any; i?: Ruta; p?: number }
+interface Rapportrad { k: string; d?: Textdata; i?: Ruta; p?: number }
 
 /** Det som kartan, panelerna och striden använder, lika för båda sorterna */
+/** Det som kopplingen ropar när något har hänt, och vad som följer med */
+interface Kopplingsrop {
+  anslutning: [nat: Natlage]; forbi: []; fraga: []; fragan: [q: Fraga]; lage: [lage: Lage, fore: Lage | null]; mark: [rutor: Ruta[]];
+  nej: [kod: string, order?: Order | false]; ny: [nyTur: boolean]; rum: [rum: Serverkoppling['rum']]; runda: [i: Ruta]; strid: [i: Ruta];
+}
 interface Kopplingen {
   typ: 'lokal' | 'server';
   jag: number; S: Klientparti; E: Motor; V: number[]; rapport: Rapportrad[];
@@ -56,7 +61,7 @@ interface Kopplingen {
   svara(q: Fraga, val: string | null): Promise<Ordersvar>;
   tur(): Promise<Tursvar>;
   spar(): object; spara(): void; glom(): void;
-  pa(namn: string, f: (...a: any[]) => void): void;
+  pa<H extends keyof Kopplingsrop>(namn: H, f: (...a: Kopplingsrop[H]) => void): void;
   stang(): void;
 }
 interface Lokalkoppling extends Kopplingen { typ: 'lokal'; V: number[]; utgang?: unknown }
@@ -232,15 +237,15 @@ function partimotor(M: Motor, {players, karta}: Pick<Vy | Slutlage, 'players' | 
 const frageId = (q: { h: number; typ: string }) => `${q.h}|${q.typ}`; // en hjälte kan ha en fråga av varje sort samtidigt. nr säger vilken i ordningen
 
 function server({nyckel = (plats() || {} as Partial<Sparadplats>).nyckel, motor = flermotor, koppla = u => new WebSocket(u)}: Serverval = {}): Serverkoppling {
-  const nu_ = () => performance.now(), frist = (kvar: number | null | undefined) => kvar == null ? null : nu_() + kvar, rensa = root.Sprak.rensa, lyss: { [namn: string]: ((...a: any[]) => void)[] } = {}, S = {} as Klientparti;
-  const sand = (namn: string, ...a: unknown[]) => { for (const f of lyss[namn] || []) f(...a); };
-  let M: Motor = null!, ws: WebSocket | null = null, fragat: number | null = null, varv = 0, senast = 0, forsok = 0, brutenNar: number | null = null, timer: any = 0, stangd = false, slutat = false;
+  const nu_ = () => performance.now(), frist = (kvar: number | null | undefined) => kvar == null ? null : nu_() + kvar, rensa = root.Sprak.rensa, lyss: { [H in keyof Kopplingsrop]?: ((...a: Kopplingsrop[H]) => void)[] } = {}, S = {} as Klientparti;
+  const sand = <H extends keyof Kopplingsrop>(namn: H, ...a: Kopplingsrop[H]) => { for (const f of lyss[namn] || []) f(...a); };
+  let M: Motor = null!, ws: WebSocket | null = null, fragat: number | null = null, varv = 0, senast = 0, forsok = 0, brutenNar: number | null = null, timer = 0, stangd = false, slutat = false;
   // En post per tur. nu är den som klienten visar, sen den som servern är i. steg säger var klienten är: 'order' eller 'strid'
-  let nu: Post = null!, sen: Post = null!, steg: 'order' | 'strid' = 'order', vill = false, aktiv = false, missad = false, harTur = 0, harNar = 0, villHar = false, nr = 0, klarRedo: (K: Serverkoppling) => void, osaker: any = 0;
+  let nu: Post = null!, sen: Post = null!, steg: 'order' | 'strid' = 'order', vill = false, aktiv = false, missad = false, harTur = 0, harNar = 0, villHar = false, nr = 0, klarRedo: (K: Serverkoppling) => void, osaker = 0;
   const skickade = new Map<number, { o: Order; svar(x: Ordersvar): void; nekad?: boolean }>(), oppna = new Map<string, Fraga>(); // skickade: orderns nummer → {o, svar, nekad}. En nekad order följs av eget, och svaret väntar på det, så att skälet går att räkna ut ur en vy som stämmer
 
   // ---- vänta: varje löfte är en fråga som ställs om efter varje meddelande
-  let seger: Seger | null = null, vantare: { f(): any; r(x: any): void }[] = [];
+  let seger: Seger | null = null, vantare: { f(): unknown; r(x: unknown): void }[] = [];
   const vanta = <T>(f: () => T | undefined): Promise<T> => new Promise(r => { vantare.push({f, r}); prova(); });
   function prova() { if (stangd) return; for (const v of [...vantare]) { const x = v.f(); if (x !== undefined) { vantare = vantare.filter(y => y !== v); v.r(x); } } }
   const om = (ms: number) => setTimeout(prova, ms);
@@ -382,7 +387,7 @@ function server({nyckel = (plats() || {} as Partial<Sparadplats>).nyckel, motor 
     get missad() { return missad; },
     get gavUpp() { return !!nu && nu.auto; }, // spelaren lät själv datorn ta striden, och det går inte att ångra
     sag:m => skicka(m),
-    pa(namn, f) { (lyss[namn] ||= []).push(f); },
+    pa(namn, f) { ((lyss as { [namn: string]: (typeof f)[] })[namn] ||= []).push(f); },
     fynd:() => S.fynd as unknown as Fyndfraga[] || [], uppdrag:() => S.upp as unknown as Uppdragsvy[] || [], uppval:a => (S.uppval || {})[a.hero] || [],
     finns:q => oppna.get(frageId(q)) === q,
     far:() => steg === 'order' && !!K.lage && K.lage.fas === 'order' && !vill && !jagLage().taget,

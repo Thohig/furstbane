@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/pekskydd.ts. Ändra inte här. b0c0a893a5bc77ec */ // Pekskyddet: ett dubbelklick eller ett enda tryck får inte välja något som dök upp under pekaren medan man tryckte.
+/* Byggd av bygg.mjs från klient/pekskydd.ts. Ändra inte här. cf47aa7bf07412f6 */ // Pekskyddet: ett dubbelklick eller ett enda tryck får inte välja något som dök upp under pekaren medan man tryckte.
 // Vid varje tryck antecknas vilka knappar som går att nå och var. Ett klick strax efteråt på en knapp som inte fanns där då räknas inte.
 // Samma knapp flera gånger i rad går bra, och ett nytt försök efter ett tryck bredvid också. Tangentbordet berörs inte.
 /** vänster, överkant, höger, nederkant */
@@ -10,7 +10,7 @@
 const TID = 500, SYNS = 400, NARA = 24, TAK = 1200; // så länge efter att förra trycket började, så länge efter att det gav något på skärmen (ms), och så nära (bildpunkter). TAK: den som fortsätter att trycka på samma ställe kommer igenom efter så lång tid
 const VAD = 'button,label,[data-kop],canvas';   // figurerna på stadens gård har data-kop
 let nu               = null, spok                 = false, ruta = 0;
-const vad = (e     )                     => e && e.closest ? e.closest(VAD) : null, nara = (r     , x        , y        ) => x > r[0] - NARA && x < r[2] + NARA && y > r[1] - NARA && y < r[3] + NARA;
+const vad = (e                    )                     => e && (e               ).closest ? (e               ).closest(VAD) : null, nara = (r     , x        , y        ) => x > r[0] - NARA && x < r[2] + NARA && y > r[1] - NARA && y < r[3] + NARA;
 // panelerna ritas om vid varje köp, så en knapp känns igen på vad den gör. Antalet (data-n) ändras och räknas inte. Varje ny ruta i #dlg är en egen
 const namn = (e             ) => (e.closest('#dlg') ? ruta + '|' : '') + (e.id || Object.entries(e.dataset).filter(([k]) => k !== 'n').join(';') || e.className + '|' + e.textContent);
 function las(e              )        {

@@ -92,8 +92,8 @@ function starta(f: () => Panellage) {
   const ut = document.createElement('button'); ut.id = 'svUt'; ut.hidden = true; ut.onclick = stang; const lapp = () => { ut.textContent = txt('stadsvy.karta'); }; lapp(); $('#bEnd')!.before(ut); new MutationObserver(lapp).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
   // kartan ligger kvar under vyn: ingen plats på den syns, och tangenterna ska inte flytta den
   const l = f(), plats = l.karta.plats; l.karta.plats = i => ram.hidden ? plats(i) : [NaN, NaN];
-  addEventListener('keydown', (e: any) => { if (ram.hidden || !$('#dlg')!.hidden || !$('#start')!.hidden || e.target.closest && e.target.closest('#nyTips')) return; if (/^Arrow/.test(e.key)) e.stopImmediatePropagation(); if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (hamta().varv != null) $('#kX2')!.click(); else stang(); } }, true);
-  let t: any; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!ram.hidden) hamta().panel(); }, 120); });
+  addEventListener('keydown', e => { if (ram.hidden || !$('#dlg')!.hidden || !$('#start')!.hidden || (e.target as Element).closest && (e.target as Element).closest('#nyTips')) return; if (/^Arrow/.test(e.key)) e.stopImmediatePropagation(); if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (hamta().varv != null) $('#kX2')!.click(); else stang(); } }, true);
+  let t: number; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!ram.hidden) hamta().panel(); }, 120); });
 }
 // glom: hjälten eller staden väljs på nytt, och då kommer köplistan tillbaka
 root.Stadsvy = {starta, glom() { lamnad = null; }, oppna, panel, efter, get oppen() { return ram && !ram.hidden ? oppen : null; }};

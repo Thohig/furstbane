@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/segervy.ts. Ändra inte här. fd46447100ae5bd2 */ // Segervyn: utgången av spelarens egen strid. Motorn avgör allt, här läses bara vad som hände.
+/* Byggd av bygg.mjs från klient/segervy.ts. Ändra inte här. fa08eac9fd1aeb53 */ // Segervyn: utgången av spelarens egen strid. Motorn avgör allt, här läses bara vad som hände.
 //   egen(b, jag)                              är striden en som jag själv ledde med en hjälte?
 //   avsluta({S, E, strider, egna, jag})       kör E.finishBattle för alla strider, i samma ordning som förut, och ger en rapport för var och en av de egna
 //   visa(rapport, {pic})                      visar skärmen, löftet är klart när spelaren går vidare
@@ -73,8 +73,8 @@ function efter(r              , S             , E       , jag        , logg     
 }
 function avsluta({S, E, strider, egna, jag}           )                 {
   const ut                 = [];
-  for (const b of strider) { let r                      = null; try { r = egna.includes(b) && egen(b, jag) ? fore(S, E, b, jag) : null; } catch (e     ) { console.warn('Segervyn hoppas över.', e.message); }
-    const n = S.log.length; E.finishBattle(S, b); if (r) try { ut.push(efter(r, S, E, jag, S.log.slice(n).filter(l => l.p === jag))); } catch (e     ) { console.warn('Segervyn hoppas över.', e.message); } }
+  for (const b of strider) { let r                      = null; try { r = egna.includes(b) && egen(b, jag) ? fore(S, E, b, jag) : null; } catch (e) { console.warn('Segervyn hoppas över.', (e         ).message); }
+    const n = S.log.length; E.finishBattle(S, b); if (r) try { ut.push(efter(r, S, E, jag, S.log.slice(n).filter(l => l.p === jag))); } catch (e) { console.warn('Segervyn hoppas över.', (e         ).message); } }
   // tar partiet slut den här turen finns ingen mer planering: då nämns varken lösen eller återkomst
   const sista = S.turn >= E.MAXT || S.players.some((_, p) => S.cities.filter(c => c.owner === p).length >= E.goal(S)); for (const r of ut) r.sista = sista;
   return ut;
@@ -92,7 +92,7 @@ function urval(V                 , L              , max        , falt           
 }
 // miljöernas mark (arbete/segermiljo). Tonen läggs över marken: vid seger, vid nederlag och annars. Talet är hur mycket ljus himmel och dimma dämpas bakom rubriken. Ängens toner är de som gällde förut
 const TON                                                                                         = {bergspass:['#d6cab2', '#7e88a4', '#a2a4a8', .26], flodvad:['#d8ccb0', '#7e8aa2', '#a2a6a6', .24], hed:['#dccab4', '#8086a2', '#a49ea4', .30], brandby:['#d4c0b0', '#8286a0', '#a09a9c', .16], grotta:['#dcd0bc', '#8890a8', '#a8a8ae', .16], aska:['#d2c0b4', '#8288a2', '#a09a9e', .10], slagfalt:['#d8c4a8', '#8086a0', '#a29c9e', .20], ruinstad:['#d6cab0', '#7e88a2', '#a2a2a6', .30], kust:['#d8cab0', '#7e8aa4', '#a2a4a8', .20], '':['#d8bfa2', '#7c84a4', '#9c98a4'], oken:['#d8bfa2', '#8a88a2', '#a29a9e', .16], trask:['#e4d0ae', '#7c84a4', '#b6b4bc', .42], tat:['#dcc8a8', '#8a92aa', '#a8a4aa'], sno:['#dccfc8', '#868aa2', '#a6a2a6']};
-function miljon(r              ) { try { const n = root.Segervy.miljo && r.ruta >= 0 ? root.Segervy.miljo({i:r.ruta}) : ''; return n && TON[n] ? n : ''; } catch (e     ) { console.warn('Segervyns miljö hoppas över.', e.message); return ''; } }
+function miljon(r              ) { try { const n = root.Segervy.miljo && r.ruta >= 0 ? root.Segervy.miljo({i:r.ruta}) : ''; return n && TON[n] ? n : ''; } catch (e) { console.warn('Segervyns miljö hoppas över.', (e         ).message); return ''; } }
 function scen(c                   , r              , lugn         ) {
   let mil = miljon(r);
   const V = root.Stridsvy, HJ = root.Stridshjalte, g = c.getContext('2d') ; let H           = null , falt                          = null, bak                      = null , k = 1, x0 = 0, y0 = 0, u = 6, igang = true, ram = 0, sist = 0;
@@ -189,9 +189,10 @@ function visa(r              , {pic, yttre, lugn = matchMedia('(prefers-reduced-
     d.querySelectorAll                   ('[data-por]').forEach(c => { const id = root.Stridshjalte && Stridshjalte.finns(c.dataset.por, +c.dataset.rike ); if (id) portratt(c, id, +c.dataset.ruta ); });
     if (root.Foremalvy) Foremalvy.mala(d);
     d.querySelectorAll                   ('[data-tk]').forEach(tecken);
+    // as any: talen blir text i webbläsaren
     const mat = () => { const c = d.firstChild                     , H = d.querySelector('header') .getBoundingClientRect(), B = d.querySelector('.sv-b') .getBoundingClientRect(), hog = Math.min(...[...d.querySelectorAll('.sv-b>*')].map(e => e.getBoundingClientRect().top)), bred = B.left > d.clientWidth * .3, s = c.style; s.setProperty('--topp', bred ? H.bottom : H.bottom - 6       ); s.setProperty('--fot', bred ? d.clientHeight - 12 : hog + 2       ); s.setProperty('--vw', (bred ? B.left : d.clientWidth)       ); };
     const B = d.querySelector('.sv-b') , mer = () => d.classList.toggle('rull', [B, d].some(e => e.scrollHeight - e.clientHeight - e.scrollTop > 6)); for (const e of [B, d]) e.addEventListener('scroll', mer, {passive:true});
-    const obs = new ResizeObserver(() => { mat(); mer(); }); mat(); mer(); obs.observe(d); const rita = () => { try { stopp = scen(d.firstChild                     , r, lugn); } catch (e     ) { console.warn('Scenen gick inte att rita.', e.message); } }, slag = r.trupper.flat().map(q => q.t);
+    const obs = new ResizeObserver(() => { mat(); mer(); }); mat(); mer(); obs.observe(d); const rita = () => { try { stopp = scen(d.firstChild                     , r, lugn); } catch (e) { console.warn('Scenen gick inte att rita.', (e         ).message); } }, slag = r.trupper.flat().map(q => q.t);
     if (root.Stridsvy && Stridsvy.klar && (Stridsvy.figur           )) { if (Stridsvy.har(slag)) rita(); else Stridsvy.behov(slag).catch(() => {}).then(() => { if (!slut) rita(); }); } // striden kan ha avgjorts av datorn, och då är trupperna inte hämtade
     // spärren hindrar att trycket som avslutade striden också stänger den här skärmen
     const stang = (genast          ) => { if (slut || genast !== true && performance.now() - oppnad < 500) return; slut = true; removeEventListener('keydown', tangent, true); obs.disconnect(); if (stopp) stopp(); if (app) app.inert = false; d.remove(); klar(); };

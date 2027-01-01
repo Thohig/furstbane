@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/koppling.ts. Ändra inte här. a870bb59198c39b7 */ // Kopplingen mellan klienten och partiet (PLAN.md avsnitt 6). Klienten ändrar aldrig läget själv: den ger order och väntar på svar.
+/* Byggd av bygg.mjs från klient/koppling.ts. Ändra inte här. b65273ff54e4f0aa */ // Kopplingen mellan klienten och partiet (PLAN.md avsnitt 6). Klienten ändrar aldrig läget själv: den ger order och väntar på svar.
 //   K = Koppling.lokal({S, jag, rapport, E})   motorn körs i webbläsaren. Bara för partier som sparades i webbläsaren medan ensamspelet fanns, och som bakgrund till startskärmen. Inga nya partier startas så
 //   K = Koppling.server({nyckel})              motorn körs på servern, se längre ned
 // Fälten:  typ, jag, S (läget), V (rutor som syns nu), E (motorn för partiets kartstorlek), rapport, hem (rutan kartan visar när inget annat gäller)
@@ -40,6 +40,11 @@
 
 
 /** Det som kartan, panelerna och striden använder, lika för båda sorterna */
+/** Det som kopplingen ropar när något har hänt, och vad som följer med */
+
+
+
+
 
 
 
@@ -232,15 +237,15 @@ function partimotor(M       , {players, karta}                                  
 const frageId = (q                            ) => `${q.h}|${q.typ}`; // en hjälte kan ha en fråga av varje sort samtidigt. nr säger vilken i ordningen
 
 function server({nyckel = (plats() || {}                        ).nyckel, motor = flermotor, koppla = u => new WebSocket(u)}            = {})                 {
-  const nu_ = () => performance.now(), frist = (kvar                           ) => kvar == null ? null : nu_() + kvar, rensa = root.Sprak.rensa, lyss                                                = {}, S = {}               ;
-  const sand = (namn        , ...a           ) => { for (const f of lyss[namn] || []) f(...a); };
-  let M        = null , ws                   = null, fragat                = null, varv = 0, senast = 0, forsok = 0, brutenNar                = null, timer      = 0, stangd = false, slutat = false;
+  const nu_ = () => performance.now(), frist = (kvar                           ) => kvar == null ? null : nu_() + kvar, rensa = root.Sprak.rensa, lyss                                                                      = {}, S = {}               ;
+  const sand =                               (namn   , ...a                 ) => { for (const f of lyss[namn] || []) f(...a); };
+  let M        = null , ws                   = null, fragat                = null, varv = 0, senast = 0, forsok = 0, brutenNar                = null, timer = 0, stangd = false, slutat = false;
   // En post per tur. nu är den som klienten visar, sen den som servern är i. steg säger var klienten är: 'order' eller 'strid'
-  let nu       = null , sen       = null , steg                    = 'order', vill = false, aktiv = false, missad = false, harTur = 0, harNar = 0, villHar = false, nr = 0, klarRedo                             , osaker      = 0;
+  let nu       = null , sen       = null , steg                    = 'order', vill = false, aktiv = false, missad = false, harTur = 0, harNar = 0, villHar = false, nr = 0, klarRedo                             , osaker = 0;
   const skickade = new Map                                                                 (), oppna = new Map               (); // skickade: orderns nummer → {o, svar, nekad}. En nekad order följs av eget, och svaret väntar på det, så att skälet går att räkna ut ur en vy som stämmer
 
   // ---- vänta: varje löfte är en fråga som ställs om efter varje meddelande
-  let seger               = null, vantare                                  = [];
+  let seger               = null, vantare                                          = [];
   const vanta =    (f                     )             => new Promise(r => { vantare.push({f, r}); prova(); });
   function prova() { if (stangd) return; for (const v of [...vantare]) { const x = v.f(); if (x !== undefined) { vantare = vantare.filter(y => y !== v); v.r(x); } } }
   const om = (ms        ) => setTimeout(prova, ms);
@@ -382,7 +387,7 @@ function server({nyckel = (plats() || {}                        ).nyckel, motor 
     get missad() { return missad; },
     get gavUpp() { return !!nu && nu.auto; }, // spelaren lät själv datorn ta striden, och det går inte att ångra
     sag:m => skicka(m),
-    pa(namn, f) { (lyss[namn] ||= []).push(f); },
+    pa(namn, f) { ((lyss                                    )[namn] ||= []).push(f); },
     fynd:() => S.fynd                           || [], uppdrag:() => S.upp                            || [], uppval:a => (S.uppval || {})[a.hero] || [],
     finns:q => oppna.get(frageId(q)) === q,
     far:() => steg === 'order' && !!K.lage && K.lage.fas === 'order' && !vill && !jagLage().taget,

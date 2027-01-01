@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/sprak.ts. Ändra inte här. ccb5d24afe5c89bd */ // Språkstöd för Furstarnas bane. Inga beroenden och ingen DOM: samma fil kan köras i webbläsaren, på servern och i Node.
+/* Byggd av bygg.mjs från klient/sprak.ts. Ändra inte här. f7da33c041c6f241 */ // Språkstöd för Furstarnas bane. Inga beroenden och ingen DOM: samma fil kan köras i webbläsaren, på servern och i Node.
 // Motorn använder inte filen. Den lämnar händelser som nyckel plus data, {k:'h.seger', d:{...}}, och den som läser väljer språk här.
 //
 // Mall i tabellerna:  {fält}            värdet: tal skrivs med språkets talformat, text som den är, {k, d} översätts, listor får "och"
@@ -6,7 +6,8 @@
 //                     Språkets regel "mitt" ändrar namn som hamnar mitt i en mening: "The Bone King" blir "the Bone King"
 //                     {fält?ett|flera}  numerus: första ledet när talet är 1, annars det andra. # i ett led är talet självt
 
-/** Värdena till fälten i en mall: tal, text, en post {k, d} som översätts, eller en lista av sådana */
+/** Värdena till fälten i en mall: tal, text, en post {k, d} som översätts, eller en lista av sådana.
+    any och inte unknown, för annars går motorns namngivna typer för samma värden inte att skicka in */
 
 
 
@@ -38,9 +39,9 @@ const finns = (k        , s = sprak) => Object.prototype.hasOwnProperty.call(TEX
 const tal = (n        , s = sprak) => Number.isInteger(n) ? REGEL[s].tal(n) : String(n);
 const lista = (a           , s = sprak)         => REGEL[s].och(a.map(x => varde(x, null, s)));
 
-function varde(x     , form               , s          )         {
+function varde(x         , form               , s          )         {
   if (Array.isArray(x)) return lista(x, s);
-  if (x && typeof x === 'object') return t(x.k + (form ? '.' + form : ''), x.d, s);
+  if (x && typeof x === 'object') return t((x           ).k + (form ? '.' + form : ''), (x           ).d, s);
   if (form) return t('ort.' + form, {ort:x}, s);
   return typeof x === 'number' ? tal(x, s) : String(x);
 }
@@ -64,9 +65,9 @@ function valj(sprakLista                           , tvinga                )    
 const satt = (s        ) => sprak = Object.keys(TEXT).includes(s) ? s             : FORVAL;
 
 // Allt som läses in, från sparat parti eller server, går genom rensa. Namn och nycklar i det hamnar i sidans HTML, så tecken som kan bli taggar tas bort.
-function rensa(x     )      {
-  if (typeof x === 'string') return x.replace(/[<>&"'`]/g, '');
-  if (x && typeof x === 'object') for (const k of Object.keys(x)) x[k] = rensa(x[k]);
+function rensa   (x   )    {
+  if (typeof x === 'string') return x.replace(/[<>&"'`]/g, '')              ;
+  if (x && typeof x === 'object') for (const k of Object.keys(x)               ) x[k] = rensa(x[k]);
   return x;
 }
 
