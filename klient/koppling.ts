@@ -42,7 +42,7 @@ interface Rapportrad { k: string; d?: Textdata; i?: Ruta; p?: number }
 /** Det som kartan, panelerna och striden använder, lika för båda sorterna */
 /** Det som kopplingen ropar när något har hänt, och vad som följer med */
 interface Kopplingsrop {
-  anslutning: [nat: Natlage]; forbi: []; fraga: []; fragan: [q: Fraga]; lage: [lage: Lage, fore: Lage | null]; mark: [rutor: Ruta[]];
+  anslutning: [nat: Natlage]; forbi: []; fraga: []; fragan: [q: Fraga]; lage: [lage: NonNullable<Serverkoppling['lage']>, fore: Serverkoppling['lage']]; mark: [rutor: Ruta[]];
   nej: [kod: string, order?: Order | false]; ny: [nyTur: boolean]; rum: [rum: Serverkoppling['rum']]; runda: [i: Ruta]; strid: [i: Ruta];
 }
 interface Kopplingen {

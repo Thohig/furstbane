@@ -27,4 +27,6 @@ Här ligger källan till sidans skript. `node bygg.mjs` stryker typerna och skri
 4. Sök efter verktyg som läser skriptet som text (`verktyg/sida/pages.js`, `koncept/panelikoner.py`, `prov/webb/miljoer.py`). Där en typ har stått blir det mellanslag kvar, så mönster ska ha `\s*` före likhetstecknet. `node verktyg/sida/pages.js <tillfällig mapp>` ska ge samma `pages.txt` som före flytten.
 5. `node prova.mjs`.
 
-**Löst typat:** `sida.ts`, `kartvy.ts`, `stridsvy.ts`, `nyborjare.ts`, `varldskarta.ts` och `slutvy.ts` har `any` på många ställen, mest för stridens läge, höjdfältet och WebGL. Där fångar kompilatorn färre fel än i de andra filerna. Byt `any` mot riktiga typer när en del ändå ändras, eller i egna commits.
+**Nästan inget är löst typat.** Ordet `any` får stå där webbläsaren eller språket själv gör om ett värde, till exempel när sant räknas som 1, och då säger en kommentar varför. Lägg inte till nya. `klientlika.mjs` visar att en ändring bara rör typer.
+
+**Det här fångar inte kompilatorn:** det som står som `null!` är tomt tills det har startat, till exempel kopplingen `K` i `sida.ts`, kartans WebGL i `kartvy.ts` och `vy` i `varldskarta.ts`. Ett utropstecken betyder att den som skrev raden lovar att värdet finns. Funktionen `$` i `sida.ts` lovar att elementet finns på sidan.

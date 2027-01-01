@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/sida.ts. Ändra inte här. 28807c7ae3fd8d1e */ /** Finns inte i dag: marschen frågar efter den och tar annars svaret från kopplingen */
+/* Byggd av bygg.mjs från klient/sida.ts. Ändra inte här. f009a20593795d90 */ /** Finns inte i dag: marschen frågar efter den och tar annars svaret från kopplingen */
 
 /** Sidans egen felsökning och proven, se sist i filen */
 
@@ -120,7 +120,7 @@ let fyndgar                       = null; async function fyndval(k = K) {
   for (let x; kan() && (x = k.fynd()[0]);) {
     if (k.fler && (dlgUppe() || segerStang)) { await wait(200); continue; } // en ruta som spelaren själv har öppnat får ligga kvar
     const namn = E.hero(S, x.h) .name, p = fyndruta(namn, x, k.fler ? k.lage .frist : undefined); if (k.fler) visad = 'order'; const bort = await p; visad = null;
-    if (bort == null || !kan() || !(await k.order({o:'fynd', h:x.h, bort})).ok || k !== K) break; nagot = true; if (k.fler) egna.lamnat.push({namn, f:bort}); for (const L of [S.log, report]           ) { const i = L.findIndex(r => r.k === 'h.foremal.fullt' && (r.p ?? jag) === jag && r.d.namn === namn); if (i >= 0) L[i] = lamnad(L[i], bort); } /* raden i rapporten säger vad som lämnades */
+    if (bort == null || !kan() || !(await k.order({o:'fynd', h:x.h, bort})).ok || k !== K) break; nagot = true; if (k.fler) egna.lamnat.push({namn, f:bort}); for (const L of [S.log, report]           ) { const i = L.findIndex(r => r.k === 'h.foremal.fullt' && (r.p ?? jag) === jag && r.d .namn === namn); if (i >= 0) L[i] = lamnad(L[i], bort); } /* raden i rapporten säger vad som lämnades */
   }
   if (fyndgar === k) fyndgar = null; if (nagot && k === K && phase === 'plan') { save(); panel(); redraw(); }
 }
@@ -160,7 +160,7 @@ function drawArmy(a      , x        , y        , s        ) { const c = col(a.ow
   sprite(g, a.hero ? 'hero' + S.players[a.owner].fac : (a.units[0] || {t:'milis'}).t, x, y + s * .52, s * (a.hero ? 1.6 : 1.35), c, false); badge(g, x + s * .42, y + s * .55, E.lead(a.units), c[1], s); }
 let dirty = true; const redraw = () => { dirty = true; }; addEventListener('foremalbild', redraw);
 function draw() {
-  if (malad()) return MK.rita();
+  if (malad()) return MK .rita();
   const s = cam.s; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.translate(-cam.x, -cam.y); g.fillStyle = (dimma || dimbild()) ; g.fillRect(cam.x, cam.y, cw, ch);
   { const q = s / terr .s / terr .d, P = new Path2D(); for (let i = 0; i < N; i++) if (S.seen[jag][i] || V[i]) { for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30); P[k ? 'lineTo' : 'moveTo'](cx(i) + (s + .8) * Math.cos(a), cy(i) + (s + .8) * Math.sin(a)); } P.closePath(); } g.save(); g.clip(P); g.drawImage(terr , 0, 0, terr .width * q, terr .height * q); g.restore(); } /* bara utforskad mark ritas, resten är dimma */
   Varldskarta.enkelt(g, cam, cw, ch, W, H);
@@ -207,7 +207,7 @@ let glid = 0, gt; function visa(i      ) {
 const MK = window.Varldskarta && Varldskarta.kan() ? Varldskarta.ny({ruta:$('mapw'), motor:() => E, lugn:calm, pekare:matchMedia('(hover:hover)').matches, marg, friyta, hinder:() => [...$('app').querySelectorAll('.g, .hud button')].map(e => e.getBoundingClientRect()).filter(r => r.width > 2),
   lage:() => { const p = phase === 'plan'; return {S, V, jag, motor:E, upp, arme:p ? hero() : null, plan:p, val:p && sel ? sel.i : null, peka:p ? hov : -1, vag:p && sel && hov >= 0 && res && hero() ? E.pathTo(res, hov) : null, anim, handel:Handel.karta(S, E, jag), gravplatser:cands && S.players[jag].pieces.length >= E.DIG ? cands : null}; },
   reserv:(text, i) => { fit(); if (S) { cam.s = startS(); drawTerr(); center(i ?? K.hem); } toast(text); }}) : null, malad = () => !!MK && MK.lage !== 'reserv';
-const flat = {till:center, visa, zooma:zoom, ruta:(x        , y        ) => hexAt(x, y), storlek:() => {}, flytta:(dx        , dy        ) => { cam.x -= dx; cam.y -= dy; clampCam(); redraw(); }, stanna:() => { glid = 0; }, plats:(i      ) => [cx(i) - cam.x, cy(i) - cam.y]}, karta = {}          ; for (const k in flat) karta[k                ] = (...a           ) => { if (k === 'storlek') fit(); return (malad() ? MK : flat)[k](...a); };
+const flat = {till:center, visa, zooma:zoom, ruta:(x        , y        ) => hexAt(x, y), storlek:() => {}, flytta:(dx        , dy        ) => { cam.x -= dx; cam.y -= dy; clampCam(); redraw(); }, stanna:() => { glid = 0; }, plats:(i      ) => [cx(i) - cam.x, cy(i) - cam.y]}, karta = {}          ; for (const k in flat) (karta                                    )[k                ] = (...a           ) => { if (k === 'storlek') fit(); return ((malad() ? MK  : flat)[k                ]                                )(...a); };
 const startS = () => Math.max(minS(), Math.min(maxS(), Math.max(cw / (R3 * (cw < 600 ? 8 : cw < 1000 ? 13 : 22)), 24)));
 function hexAt(x        , y        ) { x += cam.x; y += cam.y; let b = -1, d = cam.s * cam.s; for (let i = 0; i < N; i++) { const q = (cx(i) - x) ** 2 + (cy(i) - y) ** 2; if (q < d) { d = q; b = i; } } return b; }
 
@@ -372,7 +372,7 @@ let sen = false; // har bilderna dröjt en gång väntar vi inte igen, men byter
 const stridsmiljo = (b             ) => { const n = window.Miljo && malad() && b.i >= 0 ? Miljo.pa(S, b.i, W, H) : ''; return n && Kartvy.visar && !Kartvy.visar(n) ? '' : n; };
 if (window.Segervy) Segervy.miljo = stridsmiljo; // segervyn visar samma miljö som slagfältet
 // i lugn och ro medan spelaren planerar: fälten för de miljöer som de egna hjältarna står i eller hinner till, så att en långsam uppkoppling hinner före striden
-function forhamta() { if (phase !== 'plan' || !VY || !VY.miljo) return; if (!VY.klar || malad() && MK.lage !== 'pa') return void setTimeout(forhamta, 3000); const M = new Set(), egna = S.armies.filter(a => a.hero && a.owner === jag); for (let i = 0; i < N; i++) if (egna.some(a => E.dist(a.i, i) <= 3)) M.add(stridsmiljo({i})); for (const n of M) VY.miljo(n          );
+function forhamta() { if (phase !== 'plan' || !VY || !VY.miljo) return; if (!VY.klar || malad() && MK .lage !== 'pa') return void setTimeout(forhamta, 3000); const M = new Set(), egna = S.armies.filter(a => a.hero && a.owner === jag); for (let i = 0; i < N; i++) if (egna.some(a => E.dist(a.i, i) <= 3)) M.add(stridsmiljo({i})); for (const n of M) VY.miljo(n          );
   const nara = S.armies.filter(a => V[a.i] && (a.owner === jag || egna.some(e => E.dist(e.i, a.i) <= 3))); VY.behov(nara.flatMap(a => a.units.map(u => u.t))).catch(() => {}); }
 async function hamtamiljoer(bs             ) { if (!VY || !VY.miljo) return; let klart = false; const m = Promise.all(bs.map((b) => VY.miljo(stridsmiljo(b)))).then(() => { klart = true; }), t = setTimeout(() => { if (!klart) toast(txt('strid.laddas')); }, 400); await Promise.race([m, wait(4000)]); clearTimeout(t); if ($('toast').textContent === txt('strid.laddas')) $('toast').hidden = true; }
 const slag = (bs              )           => bs.flatMap((b) => b.st.map((q) => q.t)), framme = (t          ) => VY.klar && VY.har(t), vyklar = (t          ) => !VY ? false : framme(t) || (VY.klar || !sen) && Promise.race([VY.behov(t).then(() => true, () => false), wait(8000).then(() => { sen = !VY.klar; return framme(t); })]), msg = (t        , tyst          ) => { $('bMsg').textContent = t; $('bMsg').classList.toggle('dold', !!tyst || !t); }; /* tyst: bara för skärmläsare, det står redan i korten nere till vänster */
@@ -613,7 +613,7 @@ async function segerskarm(k               ) {
 }
 function segerTid() { const f = document.querySelector('.sv footer'), n = phase === 'over' || K.nat .lage !== 'pa' ? Infinity : kvarTid(); if (!f) return; let e = f.querySelector('.sv-tid'); if (!e) { e = document.createElement('b'); e.className = 'sv-tid'; e.setAttribute('aria-hidden', 'true'); f.append(e); } e.textContent = tidText(n); }
 function folj(k                ) {
-  const pa = (namn        , f                        /* varje händelse har sina egna uppgifter */) => k.pa(namn, (...a           ) => { if (k === K) f(...a); }), rakna = (i      ) => { if (F && !F.busy && !F.auto && F.L[0].b.i === i && !F.L[0].b.done && K.finnsRunda (i)) bRun(true); };
+  const pa =                               (namn   , f                                 ) => k.pa(namn, (...a                 ) => { if (k === K) f(...a); }), rakna = (i      ) => { if (F && !F.busy && !F.auto && F.L[0].b.i === i && !F.L[0].b.done && K.finnsRunda (i)) bRun(true); };
   pa('ny', (nyTur         ) => { V = K.V; if (nyTur) { sagda = new Set(upp.map(q => q.id)); egna = {rader:uppRapport(new Set(E.heroes(S, jag).map(a => a.id))), lamnat:[]}; } report = serverrapport(K.rapport); if (nyTur) { stangSeger(); startPlan(); segerskarm(k); } else planlage(); fyndval(k); });
   pa('lage', (ny                                     , fore                        ) => {
     for (const p of fore ? ny.platser : []) { const q = fore .platser.find((x) => x.p === p.p); if (!q || p.p === jag || !p.namn) continue; const n = {namn:furste(p.p)}; if (p.taget !== q.taget) toast(txt(p.taget ? 'plats.taget' : 'plats.ater', n)); else if (!p.ansluten && q.ansluten) toast(txt('plats.borta', n)); }
@@ -622,7 +622,7 @@ function folj(k                ) {
   pa('fragan', (q       ) => { if (visad !== q) return; if (K.finns (q)) dlgFrist = q.frist; else stangDialog(); }); // tiden gick ut och nästa fråga är här, eller servern har avgjort den
   pa('forbi', () => { if (dlgFrist !== undefined) stangDialog(); if (F && !F.busy && F.L.some((x) => !x.b.done)) bRun(true); skynda(); natRita(); });
   pa('runda', rakna); pa('strid', (i      ) => { rakna(i); natRita(); }); pa('fraga', () => skynda()); pa('anslutning', () => { $('app').classList.toggle('utannat', K.nat .lage !== 'pa'); natRita(); });
-  pa('nej', (kod        , o        ) => { if (Handel.egen(o)) return; if (!/^nat/.test(kod)) return toast(txt('nej.order')); window.Ljud?.hor('fel'); natFel = {t:txt(kod === 'nat' ? 'nej.nat' : 'nej.natosaker'), till:performance.now() + 6000}; natRita(); });
+  pa('nej', (kod        , o                ) => { if (Handel.egen(o)) return; if (!/^nat/.test(kod)) return toast(txt('nej.order')); window.Ljud?.hor('fel'); natFel = {t:txt(kod === 'nat' ? 'nej.nat' : 'nej.natosaker'), till:performance.now() + 6000}; natRita(); });
   pa('mark', () => { if (!malad()) drawTerr(); redraw(); }); // den målade kartan ser själv vad som är nytt
 }
 function efterRunda() { const x = F .L[0]; if (x.b.done) return skynda(); if (F .tagen) { F .tagen = false; runAuto(); } else if (!F .auto && K.finnsRunda (x.b.i)) bRun(true); }
@@ -631,8 +631,8 @@ function skynda() { const f = F; if (!f || f.busy || f.snart || !K.bradskar || f
 // det klienten själv lägger till i serverns rapport: nya uppdrag, och vilket föremål som lämnades. Görs om varje gång samma rapport kommer
 let egna                                     = {rader:[], lamnat:[]}, lamnade           = [], natFel                                     = null, visad                         = null; const lamnad = (r            , f              )      => ({...r, k:'h.foremal.lamnat', d:{...r.d, foremal:E.foremalText(f).namn}});
 function serverrapport(L              ) {
-  const ut = L.map((r) => r.k === 'h.bit' ? {...r, d:{...r.d, av:Math.max(r.d.n, E.DIG)}} : r); // hur många bitar som behövs
-  for (const x of egna.lamnat) { const i = ut.findIndex((r) => r.k === 'h.foremal.fullt' && r.d.namn === x.namn); if (i >= 0) ut[i] = lamnad(ut[i], x.f); }
+  const ut = L.map((r) => r.k === 'h.bit' ? {...r, d:{...r.d, av:Math.max(r.d .n, E.DIG)}} : r); // hur många bitar som behövs
+  for (const x of egna.lamnat) { const i = ut.findIndex((r) => r.k === 'h.foremal.fullt' && r.d .namn === x.namn); if (i >= 0) ut[i] = lamnad(ut[i], x.f); }
   return [...egna.rader, ...ut];
 }
 // raden överst: det partiet väntar på, och hur förbindelsen mår. Medan spelaren själv ger order står tiden bredvid knappen i stället
@@ -735,7 +735,7 @@ function start(old         ) {
   $('s2').onclick = () => flerspel.nytt(); $('s3').onclick = () => { help(true); poster(); };
   return new Promise      (r => { $('s1').onclick = () => { $('start').hidden = true; r(); }; });
 }
-const open = (k               , mala          ) => { if (K) K.stang(); rivStrid(); stangDialog(); stangSeger(); Handel.nytt(); K = k; ({S, E, jag} = k); ({W, H, N} = E); report = k.rapport; anim = null; if (k.fler) folj(k); $('bClock').hidden = medandra(); (document.body.dataset                      ).fler = +medandra(); natRita(); fit(); cam.s = startS(); if (!malad()) drawTerr(); startPlan(); const h = E.heroes(S, jag)[0], i = h ? h.i : K.hem; karta.till(i, true); if (malad()) mala ? MK.oppna(S, jag, i) : efterStart(() => MK.hamta().catch(() => {})); slinga(k); return h; };
+const open = (k               , mala          ) => { if (K) K.stang(); rivStrid(); stangDialog(); stangSeger(); Handel.nytt(); K = k; ({S, E, jag} = k); ({W, H, N} = E); report = k.rapport; anim = null; if (k.fler) folj(k); $('bClock').hidden = medandra(); (document.body.dataset                      ).fler = +medandra(); natRita(); fit(); cam.s = startS(); if (!malad()) drawTerr(); startPlan(); const h = E.heroes(S, jag)[0], i = h ? h.i : K.hem; karta.till(i, true); if (malad()) mala ? MK .oppna(S, jag, i) : efterStart(() => MK .hamta().catch(() => {})); slinga(k); return h; };
 async function begin(d                    ) {
   if (d) open(Koppling.lokal({S:d.S, rapport:d.report || [], jag:d.jag || 0}), true);
   if (!S || K.fler) { open(Koppling.lokal({S:Engine.newGame((Date.now() % 2147483647) | 0)})); K.glom(); } // bara en bakgrund till startskärmen

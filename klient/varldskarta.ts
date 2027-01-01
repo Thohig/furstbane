@@ -17,34 +17,18 @@ interface Kartarme {
 type Platstagare = Pick<Kartarme, 'i' | 'hjalte' | 'agare'> & { id: number | string };
 /** Var arméerna står på sina rutor: id → [x, y, x per figurskala], i meter. n är platsens nummer */
 interface Kartplatser { [id: string]: number[] & { n?: number } }
-/** Det som kartritaren ska rita på marken. b och h är måtten i px, hex rutan som ett tryck träffar. De sista fälten har bara arméerna */
-interface Kartforemal {
-  x: number; y: number; b: number; h: number; rita(g: Rita): void; hex?: Ruta; fri?: 1; fast?: boolean; fana?: number[]; tal?: number; farg?: string; kf?: number; tona?: number;
-}
+/** Kartritarens föremål, se kartvy.ts, och de fält som bara arméerna har */
+interface Kartforemal { tal?: number; farg?: string; kf?: number; tona?: number }
 /** Kartans ryttare, gjorda av koncept/tecknahjaltar.py: spel/karta/figurer.js. flaggor är banerstångens topp i varje ruta */
 interface Ryttarmatt { w: number; h: number; C: number; ax: number; ay: number; ppu: number; skala: number; steg: number; flaggor: number[][] }
 declare var KARTFIGURER: { [namn: string]: Ryttarmatt } | undefined;
 /** En figur som är hämtad till kartan. b är null tills bilden är framme, och sedan finns måtten */
 interface Kartfigur { m: Arkmatt | Ryttarmatt; ryttare: boolean; b: HTMLCanvasElement | null; s: number; bredd: number; hojd: number }
-/** Ett träd, en sten eller ett annat löst föremål ur kartritarens bilder */
-interface Kartdel { x?: number; y?: number; w: number; h: number; ax: number; ay: number; b_: Bild }
-/** Det som den här filen använder av kartan från Kartvy.ny, se överst i kartvy.ts. Punkter på marken är [x, y] i meter */
-interface Kartvyn {
-  kamera: { x: number; y: number; z: number }; readonly cw: number; readonly ch: number; readonly dpr: number; Q: number; K: number; tid: { [del: string]: number };
-  sikt: { c: number; w: number; h: number; x0: number; y0: number; hex: ArrayLike<number>; tackt: ArrayLike<number>; visad: ArrayLike<number>; hexat(x: number, y: number, kant?: boolean): Ruta };
-  terrang: { hojd(x: number, y: number): number };
-  readonly planterat: { d: Kartdel; s: number; X: number; Y: number; gx: number; gy: number; dold?: unknown }[];
-  hus: { i: Ruta; fram: number; d: { b: number } }[]; readonly fore: Kartforemal[];
-  plats(i: Ruta): Punkt; vag(i: Ruta, j: Ruta): Punkt[]; punkt(x: number, y: number): Punkt; kant(i: Ruta): [x: number, y: number, syns: boolean][]; dra(g: Rita, kant: [x: number, y: number, syns: boolean][], syns: boolean): void;
-  klam(x: number, y: number, z: number, marg?: Kartkanter): Punkt; mitt(i: Ruta): { x: number; y: number }; ruta(x: number, y: number): Ruta;
-  be(): void; rita(tid?: number): void; agare(S?: Klientparti): void; storlek(): void; stanna(): void; slut(): void; nyaskyltar(): void; /** sant när dimman väntar på att marken räknas om */ nysikt(): unknown;
-  glid(x: number, y: number, ms: number): void; zooma(f: number, x: number, y: number): void; satt(val: object): unknown; forbered(steg?: (andel: number) => void): Promise<void>;
-}
 /** Den målade kartan. Den enkla kartan i index.html har samma metoder */
 interface Maladkarta {
   hamta(): Promise<void>; readonly lage: string; readonly vy: Kartvyn | null; TEXT: { readonly [text: string]: string }; oppna(S: Klientparti, jag: number, i: Ruta): Promise<boolean>; rita(): void;
   till(i: Ruta, direkt?: unknown): void; visa(i: Ruta): void; zooma(f: number, x: number, y: number): void; flytta(dx: number, dy: number): void; stanna(): void;
-  ruta(x: number, y: number): Ruta; plats(i: Ruta): number[]; storlek(): void; /** hur lång tid det tog att måla, i ms */ tid?: { [del: string]: number };
+  ruta(x: number, y: number): Ruta; plats(i: Ruta): number[]; storlek(): void; /** hur lång tid det tog att måla, i ms */ tid?: Kartvyn['tid'] & { bilder: number; totalt: number };
 }
 /** Det spelaren får se av det som ritas ovanpå marken */
 interface Synligt { vagnar: Ruta[]; spar: Ruta[]; hogar: Ruta[]; tomda: Ruta[]; kistor: Ruta[]; armeer: Kartarme[] }
@@ -60,8 +44,7 @@ interface Kartval {
   hinder?(): DOMRect[]; reserv?(text: string, i?: Ruta): void;
 }
 declare var Varldskarta: {
-  /** en Maladkarta. Löst typad, för index.html slår upp metoderna efter namn och använder kartan utan att pröva om den är null */
-  ny(opt: Kartval): any; kan(): boolean; enkelt(g: Rita, kamera: { x: number; y: number; s: number }, b: number, h: number, W: number, H: number): void;
+  ny(opt: Kartval): Maladkarta; kan(): boolean; enkelt(g: Rita, kamera: { x: number; y: number; s: number }, b: number, h: number, W: number, H: number): void;
   synligt(l: Kartlage): Synligt; TEXT: { readonly [text: string]: string }; readonly skal: string;
 };
 ((root: typeof globalThis) => {
@@ -119,7 +102,7 @@ function molnbild() {
 }
 let moln: HTMLCanvasElement | null = null;
 function dimman(vy: Kartvyn, lugn: unknown, ram: number[]) {
-  const {c, w, h, x0, y0, hex, tackt} = vy.sikt, n = w * h, D = new Float32Array(n), brus = new Float32Array(n), nara = new Float32Array(n), hal = duk(w, h), dunkel = duk(w, h), hg = hal.getContext('2d'), dg = dunkel.getContext('2d'), hb = hg!.createImageData(w, h), db = dg!.createImageData(w, h);
+  const {c, w, h, x0, y0, hex, tackt} = vy.sikt!, n = w * h, D = new Float32Array(n), brus = new Float32Array(n), nara = new Float32Array(n), hal = duk(w, h), dunkel = duk(w, h), hg = hal.getContext('2d'), dg = dunkel.getContext('2d'), hb = hg!.createImageData(w, h), db = dg!.createImageData(w, h);
   for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) brus[o] = root.Kartvy.fbm(i * .085, j * .12) * 1.5 - .25;
   // intill kartans kant når dimman lite längre in över den sedda marken: där finns ingen rad utanför som kan dölja hur osedd mark färgar av sig. ram: kartans yta
   for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) { const x = x0 + (i + .5) * c, y = y0 + (j + .5) * c; nara[o] = 1 - steg(70, 170, Math.min(x - ram[0], y - ram[1], ram[2] - x, ram[3] - y)); }
@@ -226,12 +209,12 @@ function kartblad(W: number, H: number, k: number, d: number) {
   mala();
   // ---- träd och berg i kartans yttersta rader sticker upp över bladet: deras form tas ur remsorna, så att den målade marken under syns där.
   // Bara det som spelaren har sett och som dimman har släppt (fri) kommer med. Stenar och tuvor utanför kanten täcks av bladet
-  let tagna = new Map<string, number>(); const former = new Map<Kartdel, HTMLCanvasElement>(), fria = [vx + s_, vy + in_, hx - s_, hy - in_];
-  const form = (q: Kartdel) => { let c = former.get(q); if (!c) { c = duk(q.w, q.h); const g = c.getContext('2d', {willReadFrequently:true})!; g.drawImage(q.b_, q.x || 0, q.y || 0, q.w, q.h, 0, 0, q.w, q.h); const a = g.getImageData(0, 0, c.width, c.height); for (let i = 3; i < a.data.length; i += 4) a.data[i] = 255 * steg(.55, .9, a.data[i] / 255); g.putImageData(a, 0, 0); former.set(q, c); } return c; };
+  let tagna = new Map<string, number>(); const former = new Map<Delbild, HTMLCanvasElement>(), fria = [vx + s_, vy + in_, hx - s_, hy - in_];
+  const form = (q: Delbild) => { let c = former.get(q); if (!c) { c = duk(q.w, q.h); const g = c.getContext('2d', {willReadFrequently:true})!; g.drawImage(q.b_, q.x || 0, q.y || 0, q.w, q.h, 0, 0, q.w, q.h); const a = g.getImageData(0, 0, c.width, c.height); for (let i = 3; i < a.data.length; i += 4) a.data[i] = 255 * steg(.55, .9, a.data[i] / 255); g.putImageData(a, 0, 0); former.set(q, c); } return c; };
   // skuggan fortsätter mjukt ut på bladet i stället för att ta slut vid kartans kant. Själva bilden ritas utanför remsan, så att bara skuggan syns
   const skugga = (g: Rita, c: HTMLCanvasElement, x: number, y: number, w: number, h: number, a: number) => { const bort = 9000; g.save(); g.globalCompositeOperation = 'source-atop'; g.shadowColor = `rgba(16,11,12,${a})`; g.shadowBlur = 20 * d; g.shadowOffsetX = (bort + 13) * d; g.shadowOffsetY = 7 * d; g.drawImage(c, x - bort, y, w, h); g.restore(); };
   function oppna(vy_: Kartvyn, S: Klientparti, fri: (x: number, y: number) => number) {
-    const {sikt, terrang, Q, K} = vy_, ny = new Map<string, () => [bild: HTMLCanvasElement, x: number, y: number, w: number, h: number, skugga: number] | null>(), sett = (i: number) => i >= 0 && sikt.visad[i];
+    const {sikt, terrang, Q, K} = vy_ as Kartvyn & { sikt: Kartsikt }, ny = new Map<string, () => [bild: HTMLCanvasElement, x: number, y: number, w: number, h: number, skugga: number] | null>(), sett = (i: number) => i >= 0 && sikt.visad[i];
     for (const p of vy_.planterat) { if (p.dold) continue; const q = p.d, a = p.X - q.ax * p.s, b = p.Y - q.ay * p.s, w = q.w * p.s, h = q.h * p.s; if (a > fria[0] && b > fria[1] && a + w < fria[2] && b + h < fria[3]) continue; if (h < 46 && (p.X < van(p.Y) || p.X > hog(p.Y) || p.Y < upp(p.X) || p.Y > ned(p.X))) continue; if (fri(p.X, p.Y - 8) < .6 || fri(p.X, p.Y - q.ay * p.s * .7) < .6) continue; ny.set('t' + p.X.toFixed(1) + ',' + p.Y.toFixed(1), () => { const c = form(q); return [c, a, b, w, h, .30]; }); }
     for (let i = 0; i < W * H; i++) { const j = i / W | 0, l = i % W; if (j > 1 && l && j < H - 1 && l < W - 1 || !sett(i)) continue; const o = j & 1 ? 1 : -1, hojer = [i, l ? i - 1 : i, l < W - 1 ? i + 1 : i, i - W, i + W, i - W + o, i + W + o].filter(sett); if (!hojer.some(q => /[mh]/.test(S.map[q]))) continue; const X = HB * (l + .5 * (j & 1)), Y = 1.5 * HR * k * j, n = hojer.length;
       ny.set('b' + i + ',' + n, () => { const c = 3, x0 = X - HB / 2 - 66, y0 = Math.max(sikt.y0 + 3, Y - HR * k - 150), w = Math.ceil((HB + 132) / c), h = Math.ceil((Y + HR * k + 40 - y0) / c), m = duk(w, h), g = m.getContext('2d'), a = g!.createImageData(w, h); let nagon = false;

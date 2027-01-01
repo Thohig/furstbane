@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/handel.ts. Ändra inte här. 3d33ae72282033c6 */ // Guldet i klienten: stärk stadsvakten, köpmannens butik och legoknektarna. Panelerna, märkena på kartan och köpmannens bild.
+/* Byggd av bygg.mjs från klient/handel.ts. Ändra inte här. a3408795117b1027 */ // Guldet i klienten: stärk stadsvakten, köpmannens butik och legoknektarna. Panelerna, märkena på kartan och köpmannens bild.
 // Allt läses med motorns vaktFor, kopmanFor, legoStader och legoFor, som bara lämnar det spelaren får veta. Läs aldrig s.kop, q.lego, q.vakt eller andra furstars a.kop.
 // Ändringarna går genom kopplingen, l.K, som order: vara, angra-vara, hyra och vakt.
 // l är samma läge som stadsvyn får: {S, E, K, jag, sel, a, varv, flik, plan …}. a är den valda hjältens armé.
@@ -97,7 +97,7 @@ const ORDER                            = {
   hyra:{knapp:'[data-hl]', falt:(l, d) => ({a:l.a .id, i:+d.hl , n:+d.n }), nej(l, o) { const {S, E, a} = l, h = E.hyrHinder(S, a , o.i , o.n ), x = E.legoFor(S, a ).find(x => x.i === o.i); return h === 'plats' ? txt('handel.skicka') : !x ? null : h === 'vila' ? txt('handel.nej.vila', {n:x.klar}) : /^(slag|tak)$/.test(h ) ? txt('handel.nej.' + h, {namn:hjalte(l, a )}) : h === 'lager' ? txt('handel.nej.fler', {n:x.n}) : h === 'guld' ? fattas(l, x.pris, o.n ) : null; }},
   vakt:{knapp:'[data-vk]', falt:(l, d) => ({i:l.sel .i, slag:d.vk, n:+d.n }), nej({S, E, jag}, o) { const h = E.forstarkHinder(S, jag, o.i , o.slag             , o.n ), v = E.vaktFor(S, jag, o.i ), r = v && v.rader.find(r => r.t === o.slag); return !r ? null : h === 'kopt' ? txt('handel.vakt.upptagen', {stad:v .upptagen}) : h === 'tak' ? txt('handel.vakt.trangt') : h === 'lager' ? r.lager < 1 ? txt('handel.nej.lager') : txt('handel.nej.fler', {n:r.lager}) : h === 'guld' ? fattas({S, jag}, r.pris, o.n ) : null; }},
 };
-const egen = (o                       ) => !!o && Object.hasOwn(ORDER, o.o); // nekas de här säger rutan själv varför
+const egen = (o                               ) => !!o && Object.hasOwn(ORDER, o.o); // nekas de här säger rutan själv varför
 const skal = (l           , o        , kod        ) => { if (/^(fas|tur)$/.test(kod)) return txt('handel.nej.fas'); const a = l.S.armies.find(x => x.id === o.a && x.owner === l.jag && x.hero); return (o.a == null || a) && ORDER[o.o].nej({...l, a}, o) || txt('nej.order'); };
 
 // ---- när panel() har satt sina knappar. gjort sparar, ritar om panelen och kartan

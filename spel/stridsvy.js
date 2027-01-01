@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/stridsvy.ts. Ändra inte här. 690d2c997a766e9a */ // Stridsvyn i stil C: tuschade figurer på målad mark. Ritar en strid från engine.js och spelar upp rundans händelser.
+/* Byggd av bygg.mjs från klient/stridsvy.ts. Ändra inte här. 5d5d77664229e57b */ // Stridsvyn i stil C: tuschade figurer på målad mark. Ritar en strid från engine.js och spelar upp rundans händelser.
 // Allt räknas i 1600x900 och i meter på marken. Reglerna bor i motorn, här finns bara bild och rörelse.
 /** Striden som den ritas. Proven skickar ibland en strid utan plats på kartan */
 
@@ -423,7 +423,7 @@ function ny(canvas                   , b            , opt              = {})    
   const RUSAR = (t           ) => (E().U[t] || {}).charge, steg = (t           ) => t === 'bendrake' || t === 'drake' ? .19 : fly({typ:t}) ? .22 : RUSAR(t) ? .2 : t === 'varg' ? .19 : (E().U[t] || {}).spd > 2 ? .25 : .34;
 
   // ---- rundan läggs ut i tid: varje trupp väntar bara på dem den har med att göra
-  const hor = (t        , ...a                                                          ) => { if (!litet && window.Ljud) om(t, () => Ljud .slag(fart, ...a)); }; // ljudet till en händelse, bara i den stora vyn
+  const hor = (t        , ...a                                                                              ) => { if (!litet && window.Ljud) om(t, () => Ljud .slag(fart, ...a)); }; // ljudet till en händelse, bara i den stora vyn
   function planera(ev                  ) {
     const fri          = {}, sen          = {}, still          = {}, led          = {}, ruta          = {}, n          = {}, q = (o         , i        ) => o[i] || 0, akt = new Set                (); for (const x in v.T) { ruta[x] = v.T[x].pos; n[x] = v.T[x].n; } if (HJ && ev.length) for (const y of [0, 1]) HJ.visa(y, 'hoj'); let last = 0, akto                = null, imp = 0, dod = 0, z                    ; { let a                = null; for (const e of ev) { if (e.k === 'move' || (e.k === 'hit' && !e.ret && !e.sub && a !== e.id)) akt.add(e); a = (e        ).id; } } const D_ = lugn ? .22 : kl(4.6 / Math.max(1, akt.size), .2, .46);
     const vid = (t        , f            ) => { dod = Math.max(dod, t); om(t, f); };

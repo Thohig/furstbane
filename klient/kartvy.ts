@@ -55,7 +55,7 @@ interface Kartmarg { l: number; r: number; t: number; b: number }
 interface Kartvalen {
   motor?: Motor; foremal?: Kartforemal[] | ((vy: Kartvyn) => Kartforemal[]); under?(g: Rita, vy: Kartvyn): void; over?(g: Rita, vy: Kartvyn): void;
   sedd?(i: Ruta): unknown; synlig?(i: Ruta): unknown; agare?(stad: number): number; marg?(): Kartmarg; fel?(fel: any): void; lyft?(): void;
-  botten?: number; skarpa?: number; minz?: number; maxz?: number; minne?: number; namn?: boolean; linjer?: boolean; vaj?: boolean; bergdelar?: boolean;
+  botten?: number; skarpa?: number; minz?: number; maxz?: number; minne?: number; namn?: boolean; linjer?: boolean; vaj?: boolean; bergdelar?: boolean; /** läses inte, men slutskärmen skickar den */ fana?: number;
 }
 /** Ett hus på kartan. krona: Skogsrikets borg, med träd omkring. stad är stadens nummer + 1. X till topp räknas ut i husplats, i kartans enhet */
 interface Karthus {

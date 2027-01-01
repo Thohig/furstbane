@@ -423,7 +423,7 @@ function ny(canvas: HTMLCanvasElement, b: Stridsbild, opt: Stridsvyval = {}): St
   const RUSAR = (t: Truppslag) => (E().U[t] || {}).charge, steg = (t: Truppslag) => t === 'bendrake' || t === 'drake' ? .19 : fly({typ:t}) ? .22 : RUSAR(t) ? .2 : t === 'varg' ? .19 : (E().U[t] || {}).spd > 2 ? .25 : .34;
 
   // ---- rundan läggs ut i tid: varje trupp väntar bara på dem den har med att göra
-  const hor = (t: number, ...a: [vad: string, T?: Stridsgrupp, x?: unknown, U?: unknown]) => { if (!litet && window.Ljud) om(t, () => Ljud!.slag(fart, ...a)); }; // ljudet till en händelse, bara i den stora vyn
+  const hor = (t: number, ...a: [vad: string, T?: Stridsgrupp, x?: Ljudsak, U?: Stridsgrupp | number | null]) => { if (!litet && window.Ljud) om(t, () => Ljud!.slag(fart, ...a)); }; // ljudet till en händelse, bara i den stora vyn
   function planera(ev: Stridshandelse[]) {
     const fri: Talbord = {}, sen: Talbord = {}, still: Talbord = {}, led: Talbord = {}, ruta: Talbord = {}, n: Talbord = {}, q = (o: Talbord, i: number) => o[i] || 0, akt = new Set<Stridshandelse>(); for (const x in v.T) { ruta[x] = v.T[x].pos; n[x] = v.T[x].n; } if (HJ && ev.length) for (const y of [0, 1]) HJ.visa(y, 'hoj'); let last = 0, akto: number | null = null, imp = 0, dod = 0, z: number | undefined; { let a: number | null = null; for (const e of ev) { if (e.k === 'move' || (e.k === 'hit' && !e.ret && !e.sub && a !== e.id)) akt.add(e); a = (e as Drag).id; } } const D_ = lugn ? .22 : kl(4.6 / Math.max(1, akt.size), .2, .46);
     const vid = (t: number, f: () => void) => { dod = Math.max(dod, t); om(t, f); };

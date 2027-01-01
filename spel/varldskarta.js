@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. bf839079350b5113 */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
+/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. 96291d6e78b0a141 */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
 // Reglerna och klicken ligger kvar i index.html. Den här filen frågar efter läget (opt.lage) varje gång något ska ritas och ändrar det aldrig.
 //   lage() => {S, V, jag, plan, val, peka, vag, anim, gravplatser}
 //     anim: {armies, cities, steps, t, clash, efter?}. Ett steg med to null går ur sikte (tonas ut), och ett med from lika med to kommer in i sikte (tonas in). efter: arméerna när marschen är klar, om S inte har dem än
@@ -17,28 +17,12 @@
 
 /** Var arméerna står på sina rutor: id → [x, y, x per figurskala], i meter. n är platsens nummer */
 
-/** Det som kartritaren ska rita på marken. b och h är måtten i px, hex rutan som ett tryck träffar. De sista fälten har bara arméerna */
-
-
+/** Kartritarens föremål, se kartvy.ts, och de fält som bara arméerna har */
 
 /** Kartans ryttare, gjorda av koncept/tecknahjaltar.py: spel/karta/figurer.js. flaggor är banerstångens topp i varje ruta */
 
 
 /** En figur som är hämtad till kartan. b är null tills bilden är framme, och sedan finns måtten */
-
-/** Ett träd, en sten eller ett annat löst föremål ur kartritarens bilder */
-
-/** Det som den här filen använder av kartan från Kartvy.ny, se överst i kartvy.ts. Punkter på marken är [x, y] i meter */
-
-
-
-
-
-
-
-
-
-
 
 /** Den målade kartan. Den enkla kartan i index.html har samma metoder */
 
@@ -60,7 +44,6 @@
 
 
 ;
-
 
 
 
@@ -119,7 +102,7 @@ function molnbild() {
 }
 let moln                           = null;
 function dimman(vy         , lugn         , ram          ) {
-  const {c, w, h, x0, y0, hex, tackt} = vy.sikt, n = w * h, D = new Float32Array(n), brus = new Float32Array(n), nara = new Float32Array(n), hal = duk(w, h), dunkel = duk(w, h), hg = hal.getContext('2d'), dg = dunkel.getContext('2d'), hb = hg .createImageData(w, h), db = dg .createImageData(w, h);
+  const {c, w, h, x0, y0, hex, tackt} = vy.sikt , n = w * h, D = new Float32Array(n), brus = new Float32Array(n), nara = new Float32Array(n), hal = duk(w, h), dunkel = duk(w, h), hg = hal.getContext('2d'), dg = dunkel.getContext('2d'), hb = hg .createImageData(w, h), db = dg .createImageData(w, h);
   for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) brus[o] = root.Kartvy.fbm(i * .085, j * .12) * 1.5 - .25;
   // intill kartans kant når dimman lite längre in över den sedda marken: där finns ingen rad utanför som kan dölja hur osedd mark färgar av sig. ram: kartans yta
   for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) { const x = x0 + (i + .5) * c, y = y0 + (j + .5) * c; nara[o] = 1 - steg(70, 170, Math.min(x - ram[0], y - ram[1], ram[2] - x, ram[3] - y)); }
@@ -231,7 +214,7 @@ function kartblad(W        , H        , k        , d        ) {
   // skuggan fortsätter mjukt ut på bladet i stället för att ta slut vid kartans kant. Själva bilden ritas utanför remsan, så att bara skuggan syns
   const skugga = (g      , c                   , x        , y        , w        , h        , a        ) => { const bort = 9000; g.save(); g.globalCompositeOperation = 'source-atop'; g.shadowColor = `rgba(16,11,12,${a})`; g.shadowBlur = 20 * d; g.shadowOffsetX = (bort + 13) * d; g.shadowOffsetY = 7 * d; g.drawImage(c, x - bort, y, w, h); g.restore(); };
   function oppna(vy_         , S             , fri                                  ) {
-    const {sikt, terrang, Q, K} = vy_, ny = new Map                                                                                                            (), sett = (i        ) => i >= 0 && sikt.visad[i];
+    const {sikt, terrang, Q, K} = vy_                                , ny = new Map                                                                                                            (), sett = (i        ) => i >= 0 && sikt.visad[i];
     for (const p of vy_.planterat) { if (p.dold) continue; const q = p.d, a = p.X - q.ax * p.s, b = p.Y - q.ay * p.s, w = q.w * p.s, h = q.h * p.s; if (a > fria[0] && b > fria[1] && a + w < fria[2] && b + h < fria[3]) continue; if (h < 46 && (p.X < van(p.Y) || p.X > hog(p.Y) || p.Y < upp(p.X) || p.Y > ned(p.X))) continue; if (fri(p.X, p.Y - 8) < .6 || fri(p.X, p.Y - q.ay * p.s * .7) < .6) continue; ny.set('t' + p.X.toFixed(1) + ',' + p.Y.toFixed(1), () => { const c = form(q); return [c, a, b, w, h, .30]; }); }
     for (let i = 0; i < W * H; i++) { const j = i / W | 0, l = i % W; if (j > 1 && l && j < H - 1 && l < W - 1 || !sett(i)) continue; const o = j & 1 ? 1 : -1, hojer = [i, l ? i - 1 : i, l < W - 1 ? i + 1 : i, i - W, i + W, i - W + o, i + W + o].filter(sett); if (!hojer.some(q => /[mh]/.test(S.map[q]))) continue; const X = HB * (l + .5 * (j & 1)), Y = 1.5 * HR * k * j, n = hojer.length;
       ny.set('b' + i + ',' + n, () => { const c = 3, x0 = X - HB / 2 - 66, y0 = Math.max(sikt.y0 + 3, Y - HR * k - 150), w = Math.ceil((HB + 132) / c), h = Math.ceil((Y + HR * k + 40 - y0) / c), m = duk(w, h), g = m.getContext('2d'), a = g .createImageData(w, h); let nagon = false;
