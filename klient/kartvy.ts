@@ -43,7 +43,7 @@ type Husbild = Omit<Husfil, 'fil' | 'flaggor'> & { fil?: string; flaggor: Fanfas
 interface Kartdelar {
   q: number; mark: { [namn: string]: Markbild[] }; delar: { [sort: string]: Delbild[] };
   /** stadb är den andra husplanen för samma tema. Den får saknas */
-  hus: { borg: Husbild[]; stad: Husbild[]; ruin: Husbild[]; stadb?: (Husbild | null)[] };
+  hus: { borg: Husbild[]; stad: Husbild[]; ruin: Husbild[]; stadb?: (Husbild | null)[]; /** Den tomma tronens unika platser, en per trakt. Saknas i de vanliga partierna */ unik?: Husbild[] };
   prov: string[]; miljodata?: { bas: string; mark: { [namn: string]: Markfil }; delar: Delfil[] };
 }
 /** Det som kartan läser i partiet. I flerspel är map '?' där spelaren inte har varit */
@@ -124,7 +124,7 @@ declare var Kartvy: Kartritare;
 type Arbete<T> = Generator<void, T, void>;
 /** Det som filen använder av window, eller av self när den körs i tråden */
 interface Kartrot {
-  Engine: Motor; Miljo?: MiljoApi; Kartvy?: Kartritare; KARTDELAR?: Kartdata; devicePixelRatio?: number;
+  Engine: Motor; Miljo?: MiljoApi; Kartvy?: Kartritare; KARTDELAR?: Kartdata; UNIKA?: Husfil[]; devicePixelRatio?: number;
   onmessage: ((e: MessageEvent) => unknown) | null;
 }
 /** Ett stycke av marken, i meter och i fältens punkter */
@@ -166,14 +166,14 @@ const bild = (u: string) => new Promise<HTMLImageElement>((ok, fel) => { const b
 async function ladda(bas = 'delar/', steg_: (andel: number) => void = () => {}) {
   delete root.KARTDELAR;
   await new Promise<void>(ok => { const s = document.createElement('script'); s.src = `${bas}data.js`; s.onload = s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
-  const d: Kartdata = root.KARTDELAR || {}; lista = {d, bas}; if (forhand) miljoforhand(...forhand);
+  const d: Kartdata = root.KARTDELAR || {}; if (root.UNIKA && d.hus) d.hus.unik = root.UNIKA; lista = {d, bas}; if (forhand) miljoforhand(...forhand);
   const cache: { [fil: string]: Promise<HTMLImageElement | null> } = {}, hamta = (f: string) => cache[f] = cache[f] || bild(`${bas}${f}`).catch(e => (console.warn(e.message), null));
   let n = 0, klart = 0; const kvar = <T>(p: Promise<T>) => { n++; return p.then(v => (steg_(++klart / n), v)); };
   const ut: Kartdelar = {q:d.q || Q, mark:{}, delar:{}, hus:{} as Kartdelar['hus'], prov:[]};
   await Promise.all([
     ...Object.entries(d.mark || {}).filter(([k]) => !MARKER.includes(k)).map(async ([k, v]) => { ut.mark[k] = (await Promise.all(varv(v).map(async m => ({...m, b_:await kvar(hamta(m.fil))})))).filter(m => m.b_) as Markbild[]; }),
     ...Object.entries(d.delar || {}).filter(([k]) => k !== 'berg' && k !== 'miljo').map(async ([k, v]) => { ut.delar[k] = (await Promise.all(varv(v).map(async m => ({x:0, y:0, ...m, b_:await kvar(hamta(m.fil))})))).filter(m => m.b_) as Delbild[]; }),
-    ...(['borg', 'stad', 'stadb', 'ruin'] as const).map(async k => { if (k === 'stadb') { ut.hus[k] = await Promise.all(varv((d.hus || {})[k]).map(async m => { const b = await kvar(hamta(m.fil)); return b && {flaggor:[], ...m, b_:b}; })); return; } ut.hus[k] = await Promise.all((varv((d.hus || {})[k]).length ? varv(d.hus![k]) : [0, 1, 2, 3].slice(k === 'ruin' ? 2 : 0)).map(async (m: Husfil | number, i: number) => { const b = (m as Husfil).fil && await kvar(hamta((m as Husfil).fil)); if (!b) ut.prov.push(k + i); return b ? {flaggor:[], ...(m as Husfil), b_:b} : provHus(k, i); })); })]);
+    ...(['borg', 'stad', 'stadb', 'ruin', ...((d.hus || {}).unik ? ['unik' as const] : [])] as const).map(async k => { if (k === 'stadb') { ut.hus[k] = await Promise.all(varv((d.hus || {})[k]).map(async m => { const b = await kvar(hamta(m.fil)); return b && {flaggor:[], ...m, b_:b}; })); return; } ut.hus[k] = await Promise.all((varv((d.hus || {})[k]).length ? varv(d.hus![k]) : [0, 1, 2, 3].slice(k === 'ruin' ? 2 : 0)).map(async (m: Husfil | number, i: number) => { const b = (m as Husfil).fil && await kvar(hamta((m as Husfil).fil)); if (!b) ut.prov.push(k + i); return b ? {flaggor:[], ...(m as Husfil), b_:b} : provHus(k, i); })); })]);
   // samma höstton på alla delar: dämpat orange i löven, varmt grå stenar
   const tona = (l: Delbild[] | undefined, f: (p: Uint8ClampedArray) => void) => (l || []).forEach(d => { const c = duk(d.w, d.h), g = c.getContext('2d', {willReadFrequently:true}); g!.drawImage(d.b_, d.x, d.y, d.w, d.h, 0, 0, d.w, d.h); const a = g!.getImageData(0, 0, d.w, d.h); f(a.data); g!.putImageData(a, 0, 0); const b = duk(d.w, d.h); b.getContext('2d')!.drawImage(c, 0, 0); d.b_ = b; d.x = d.y = 0; });
   tona(ut.delar.tuva, p => { for (let i = 0; i < p.length; i += 4) { const m = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 88; for (let k = 0; k < 3; k++) p[i + k] = p[i + k] * .25 + [112, 98, 46][k] * (.25 + .75 * m) * .75; } });
@@ -770,7 +770,8 @@ function husen(S: Kartparti, W: number) {
   const plan: { [stad: number]: number } = {}; if (S.seen) S.cities.forEach((c, k) => plan[k] = hash(S.seed, c.i, 77) > .5 && (H_.stadb || [])[c.theme % H_.stad.length] ? 1 : 0); else H_.stad.forEach((_, t) => { const l = S.cities.map((c, k): [number, number, number, Stad] => { const r = c.i / W | 0; return [DX * (c.i % W + .5 * (r & 1)), DY * r, k, c]; }).filter(q => !q[3].cap && q[3].theme % H_.stad.length === t); if (!(H_.stadb || [])[t] || l.length < 2) return; const n = Math.min(l.length, 12); let bast = 9e9;
     for (let v = 0; v < 1 << n - 1; v++) { let p = 0; for (let a = 1; a < n; a++) for (let b = 0; b < a; b++) if ((v >> a & 1) === (v >> b & 1)) p += 1 / ((l[a][0] - l[b][0]) ** 2 + (l[a][1] - l[b][1]) ** 2) ** 1.5; if (p < bast) { bast = p; l.forEach((q, a) => plan[q[2]] = a < 12 ? v >> a & 1 : a & 1); } } });
   S.cities.forEach((c, k) => { const t = c.theme % H_.stad.length; ny_(c.i, c.cap ? H_.borg[(S.players[k]?.fac ?? c.theme) % H_.borg.length] : plan[k] ? H_.stadb![t]! : H_.stad[t], {stad:k + 1, cap:c.cap}); });
-  const ru: number[][] = []; (S.sites || []).filter(q => q.kind === 'ruin' && !q.grav).map(q => q.i).sort((a, b) => a - b).forEach(i => { const r = i / W | 0, x = DX * (i % W + .5 * (r & 1)), y = DY * r;
+  const unik = (q: Kartparti['sites'][number]) => { const u = q as { slag?: string; unik?: number }; return u.slag === 'unik' && H_.unik ? H_.unik[u.unik!] : undefined; }; for (const q of S.sites || []) { const d = unik(q); if (d) ny_(q.i, d, {ruin:true}); }
+  const ru: number[][] = []; (S.sites || []).filter(q => q.kind === 'ruin' && !q.grav && !unik(q)).map(q => q.i).sort((a, b) => a - b).forEach(i => { const r = i / W | 0, x = DX * (i % W + .5 * (r & 1)), y = DY * r;
     // den sort som står längst bort och har använts minst, så att två likadana aldrig hamnar intill varandra
     const v = S.seen ? hash(S.seed, i, 78) * H_.ruin.length | 0 : H_.ruin.map((_, k) => [ru.reduce((m, q) => q[2] === k ? m + 1 / (.5 + Math.hypot(q[0] - x, q[1] - y)) ** 2 + .04 : m, 0) + hash(S.seed, i, k) * .01, k]).sort((a, b) => a[0] - b[0])[0][1]; ru.push([x, y, v]); ny_(i, H_.ruin[v], {ruin:true}); });
   return L.sort((a, b) => a.y - b.y || a.x - b.x);

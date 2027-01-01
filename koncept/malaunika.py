@@ -9,3 +9,4 @@ A=sys.argv[1]; MA=json.load(open(A+'/r/hus.json')); N=sorted(MA)
 with ThreadPoolExecutor(3) as ex: UT=dict(ex.map(lambda n:H.hus_(n,MA[n]),N))
 for n in N: print(n,UT[n]['w'],UT[n]['h'],os.path.getsize(f"{H.UT}/{UT[n]['fil']}")//1024,'kB')
 json.dump([UT[n] for n in N],open(H.UT+'/unika.json','w'),separators=(',',':'))
+open(H.UT+'/data.js','w',encoding='utf-8').write('// Skapad av koncept/malaunika.py. Den tomma tronens nio unika platser, i trakternas ordning. Läses före kartan, och bara av det läget.\nwindow.UNIKA='+json.dumps([{**UT[n],'fil':'../unika/'+UT[n]['fil']} for n in N],separators=(',',':'))+';\n')   # allt detta ligger i spel/karta/unika

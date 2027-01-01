@@ -9,7 +9,7 @@ type Traktnamn = 'kungariket' | 'bergariket' | 'dodsriket' | 'skogsriket' | 'okn
 /** w, m, h, f: andel vatten, berg, kullar och skog. miljo: tecknen i delat/miljo.ts, det första är traktens egen och resten fläckar i den. lya: vilka som vaktar */
 interface Traktdata { rike?: Rike; w: number; m: number; h: number; f: number; miljo: string; lya: Truppslag[][] }
 export type Platsslag = 'ruin' | 'lager' | 'gravplats' | 'kista' | 'unik';
-export interface Varldsplats extends Fynd { slag: Platsslag; trakt: number }
+export interface Varldsplats extends Fynd { slag: Platsslag; trakt: number; /** bara unika platser: vilken av de nio byggnaderna, i samma ordning som TRAKT */ unik?: number }
 /** ruta: traktens nummer för varje ruta. fara: 1 är lugnt och 5 farligast. hamn: städer vid en stor sjö */
 export interface Varld { ruta: number[]; trakter: { namn: Traktnamn; fara: number; kol: number; rad: number }[]; miljo: string; hamn: number[]; vagvakt: Ruta[] }
 export type Varldsparti = Parti & { varld: Varld };
@@ -93,7 +93,7 @@ export function nyVarld(Motor: any, slump: () => number, rike: Rike = 0): Varlds
     const u: Trupp[] = []; L = Math.max(5, Math.round(L * (.8 + slump() * .45))); for (const t of slag) if (E.U[t].lead <= L * .8 || !u.length && t === slag[slag.length - 1]) { const n = Math.max(1, Math.round(L / slag.length / E.U[t].lead)); u.push({t, n} as Trupp); } s.armies.push({id:s.nid++, owner:-1, i, units:u, hero:0, path:[]} as Arme);
   };
   trakter.forEach((t, k) => {
-    const d = TRAKT[t.namn], bra = iTrakt[k].filter(i => fri(i) && !s.road[i] && inne(i)), lagg = (slag: Platsslag, avst: number) => { const i = glest(bra, allt, avst, 40); if (i === null) return null; allt.push(i); const q = {i, kind:slag === 'kista' ? 'chest' : 'ruin', done:false, deep:t.fara > 2, slag, trakt:k} as Varldsplats; s.sites.push(q); return q; };
+    const d = TRAKT[t.namn], bra = iTrakt[k].filter(i => fri(i) && !s.road[i] && inne(i)), lagg = (slag: Platsslag, avst: number) => { const i = glest(bra, allt, avst, 40); if (i === null) return null; allt.push(i); const q = {i, kind:slag === 'kista' ? 'chest' : 'ruin', done:false, deep:t.fara > 2, slag, trakt:k, ...(slag === 'unik' ? {unik:NAMN.indexOf(t.namn)} : null)} as Varldsplats; s.sites.push(q); return q; };
     const u = lagg('unik', 4); if (u) vakt(u.i, STYRKA[t.fara - 1] * 1.6, valj(d.lya));
     for (const slag of ['ruin', 'lager', 'gravplats'] as const) for (let n = 0; n < ANTAL[slag]; n++) { const q = lagg(slag, 3); if (q) vakt(q.i, STYRKA[t.fara - 1], slag === 'gravplats' ? ['skelett', 'gast'] : valj(d.lya)); }
     for (let n = 0; n < ANTAL.kista; n++) lagg('kista', 2);
