@@ -86,6 +86,7 @@ function foremalOchUppdrag(h: Hemligt, E: Motor, bas: Parti, S: Parti, p: Plats)
     upp: iOrdning(E.uppdragFor(bas, p).filter(x => !x.eget || [E.hero(S, x.eget)?.upp, E.hero(S, x.eget)?.prov].includes(x.id)).map(x => ({
       id: h.alias(p, x.id), typ: x.typ, i: x.i, namn: x.namn, text: x.text,
       ...(x.mal !== undefined ? { mal: x.mal } : null), ...(x.eget ? { eget: h.alias(p, x.eget), kvar: x.kvar } : null), ...(x.spar ? { spar: [...x.spar] } : null),
+      ...(x.rutor ? { rutor: [...x.rutor] } : null), ...(x.fara !== undefined ? { fara: x.fara } : null),
     }))),
     uppval: Object.fromEntries(paAlias(val.filter(x => x.val.length)).map(x => [x.id, x.val])),
   };

@@ -9,7 +9,7 @@ import { ORD } from './namn.ts';
 import type { Namn } from './namn.ts';
 
 /** 2: föremål, klasser och uppdrag. 3: kort parti, miljöer och segerskärmen. 4: köpen och uppdragens högre belöningar. 5: partier mot datorn. 8: Skyttarnas prov och Den förbannade byn */
-export const PROTOKOLL = 8;
+export const PROTOKOLL = 9;
 
 // ---- grunder
 const plats = heltal(0, 3);
@@ -150,8 +150,8 @@ const bitar = lista(ellerNull(heltal(0, 99)), 99);
 const spelare = objekt({ fac: rike, typ: spelartyp, gold: guld, pieces: bitar, heroes: lista(nagon(egenHjalte, annanHjalte), 9) });
 const fynd = lista(objekt({ h: alias, f: nyckelord, val: lista(nyckelord, 10) }), 99);
 const uppdrag = lista(objekt({
-  id: alias, typ: en('karavan', 'odjur', 'skurk', 'prov', 'by'), i: ruta, namn: textnyckel, text: textnyckel,
-  mal: valfri(ruta), eget: valfri(alias), kvar: valfri(heltal(0, 99)), spar: valfri(lista(ruta, 99)),
+  id: alias, typ: en('karavan', 'odjur', 'skurk', 'prov', 'by', 'spejare'), i: ruta, namn: textnyckel, text: textnyckel,
+  mal: valfri(ruta), eget: valfri(alias), kvar: valfri(heltal(0, 99)), spar: valfri(lista(ruta, 99)), rutor: valfri(lista(ruta, 3)), fara: valfri(ruta),
 }), 99);
 /** egna hjältar som har något att välja: alias → valen */
 const uppval = uppslag(/^[1-9]\d{0,14}$/, lista(objekt({ id: alias, val: en('skydda', 'plundra', 'trupper', 'prov'), text: textnyckel, verkan: textnyckel }), 9));
@@ -216,6 +216,7 @@ export const HANDELSER = {
   'h.odjur': objekt({ ...foremalstext, odjur: textnyckel, g: guld }),
   'h.karavan.plundrad': objekt({ namn: egennamn, g: guld }), 'h.karavan.forlorad': objekt(hjalte), 'h.karavan.sen': objekt(hjalte),
   'h.prov.klarat': objekt(foremalstext), 'h.prov.forlorat': objekt(hjalte), 'h.prov.sent': objekt(hjalte), 'h.by.tack': objekt({ stad: egennamn }), 'h.by.fri': objekt({ stad: egennamn }),
+  'h.spejare.bakhall': objekt(hjalte), 'h.spejare.tomt': objekt(hjalte), 'h.spejare.funna': objekt({ namn: egennamn, trupper: textnyckel }), 'h.spejare.funna.folk': objekt({ namn: egennamn, trupper: textnyckel }),
   'h.karavan.tagen': objekt({ namn: egennamn, g: guld }),
   'h.karavan.framme': objekt({ namn: egennamn, stad: egennamn, g: guld, trupper: textnyckel }),
   'h.karavan.framme.folk': objekt({ namn: egennamn, stad: egennamn, g: guld, trupper: textnyckel }),

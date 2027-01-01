@@ -27,7 +27,7 @@ export type Regler = Record<
   'vaktStad' | 'vaktHuvud' | 'vaktNy' | 'vaktVaxt' | 'spana' | 'aiStad' | 'aiHuvud' | 'aiMal' | 'aiFalt' | 'aiGrav' | 'aiKar' | 'aiSkydda' | 'aiOdjur' | 'aiSkurk' |
   'fKista' | 'fRuin' | 'fRuinDjup' | 'fHog' | 'fSkurk' | 'uppOppna' | 'uppSist' | 'uppVar' | 'karGuld' | 'karFolk' | 'karBit' | 'karPlundra' | 'karTurer' | 'karTakt' | 'karTaktFalt' |
   'odjurVakt' | 'odjurGuld' | 'odjurKrigare' | 'skurkFolk' |
-  'provTurer' | 'provSkytt' | 'provVakt' | 'provDod' | 'provSist' | 'aiProv' | 'byAvst' | 'byMagiker' | 'aiBy' | 'uppNytt' |
+  'provTurer' | 'provSkytt' | 'provVakt' | 'provDod' | 'provSist' | 'aiProv' | 'byAvst' | 'byMagiker' | 'aiBy' | 'uppNytt' | 'spejVakt' | 'spejFolk' | 'spejSikt' | 'spejBit' | 'spejNara' | 'aiSpej' | 'uppSpej' |
   'vaktPris' | 'vaktKop' | 'vaktKopHuvud' | 'vaktEn' | 'vaktSort' | 'kopByte' | 'kopVaror' | 'kopPris' | 'kopPrisV' | 'legoPris' | 'legoFolk' | 'legoVila' | 'legoMoral' | 'legoMoralDod' | 'legoMod' | 'aiKop' | 'aiKopKassa' | 'aiLego' | 'aiVaktKassa', number>;
 
 declare global {
@@ -133,11 +133,18 @@ export interface Skurkuppdrag extends Uppdragsgrund { typ: 'skurk'; namn: string
 export interface Provuppdrag extends Uppdragsgrund { typ: 'prov'; p: Plats; h: number | null; sista: number }
 /** Den förbannade byn: i är ruinen som är orsaken, mal stadens ruta */
 export interface Byuppdrag extends Uppdragsgrund { typ: 'by'; mal: Ruta }
-export type Uppdrag = Karavan | Odjursuppdrag | Skurkuppdrag | Provuppdrag | Byuppdrag;
+/**
+ * De försvunna spejarna: tre rutor att söka igenom. kvar är de som ingen har sökt i, ratt den där spejarna är och bakhall den med fienden.
+ * vet[p] är rutorna som spelaren p tror är kvar. kvar, ratt och bakhall får aldrig skickas till någon
+ */
+export interface Spejaruppdrag extends Uppdragsgrund { typ: 'spejare'; rutor: Ruta[]; kvar: Ruta[]; ratt: Ruta; bakhall: Ruta; vet: (Ruta[] | null)[] }
+export type Uppdrag = Karavan | Odjursuppdrag | Skurkuppdrag | Provuppdrag | Byuppdrag | Spejaruppdrag;
 /** Ett uppdrag så som spelaren känner till det. eget är hjälten som utför det, kvar turerna som är kvar */
 export interface Uppdragsvy {
   id: number; typ: Uppdrag['typ']; i: Ruta; namn: Textnyckel; text: Textnyckel;
   mal?: Ruta; eget?: number; kvar?: number; spar?: Ruta[];
+  /** spejarna: rutorna som är kvar att söka, och bakhållet om en egen spanare är nära nog att se det */
+  rutor?: Ruta[]; fara?: Ruta;
 }
 export interface Uppdragsval { id: number; val: 'skydda' | 'plundra' | 'trupper' | 'prov'; text: Textnyckel; verkan: Textnyckel }
 
@@ -323,6 +330,10 @@ export interface Handelsedata {
   'h.prov.sent': { namn: string };
   'h.by.tack': { stad: string };
   'h.by.fri': { stad: string };
+  'h.spejare.bakhall': { namn: string };
+  'h.spejare.tomt': { namn: string };
+  'h.spejare.funna': { namn: string; trupper: Textnyckel };
+  'h.spejare.funna.folk': { namn: string; trupper: Textnyckel };
   'h.karavan.framme': Framme;
   'h.karavan.framme.folk': Framme;
   'h.skurk.bytte': { skurk: Textnyckel; trupper: Textnyckel; namn: string };

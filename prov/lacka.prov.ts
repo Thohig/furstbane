@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { Engine } from '../delat/motor.ts';
-import type { Arme, Fynd, Hjalte, Karavan, Kistval, Motorstridshandelse, Odjursuppdrag, Parti, Plats, Platsval, Provuppdrag, Byuppdrag, Skurkuppdrag, Stad, Strid, Stridsfalt, Vantande } from '../delat/motor.ts';
+import type { Arme, Fynd, Hjalte, Karavan, Kistval, Motorstridshandelse, Odjursuppdrag, Parti, Plats, Platsval, Provuppdrag, Byuppdrag, Spejaruppdrag, Skurkuppdrag, Stad, Strid, Stridsfalt, Vantande } from '../delat/motor.ts';
 import { svaraOrder } from '../delat/order.ts';
 import { HANDELSER, kollaUt } from '../delat/protokoll.ts';
 import type { FranServer, Lage, Order } from '../delat/protokoll.ts';
@@ -49,6 +49,8 @@ const UPPDRAG = {
   skurk: { id: 'O', typ: 'S', i: 'O', slut: 'D', kand: 'O', namn: 'S' } satisfies Tabell<Skurkuppdrag>,
   prov: { id: 'O', typ: 'S', i: 'O', slut: 'D', kand: 'O', p: 'O', h: 'O', sista: 'O' } satisfies Tabell<Provuppdrag>,
   by: { id: 'O', typ: 'S', i: 'O', slut: 'D', kand: 'O', mal: 'S' } satisfies Tabell<Byuppdrag>,
+  /** rutor och kvar visas bara som vet, och bakhållet bara som fara för den som har en spanare intill */
+  spejare: { id: 'O', typ: 'S', i: 'O', slut: 'D', kand: 'O', rutor: 'O', kvar: 'D', ratt: 'D', bakhall: 'D', vet: 'O' } satisfies Tabell<Spejaruppdrag>,
 };
 const STRID = {
   W: 'S', H: 'S', obs: 'O', round: 'S', done: 'S', broke: 'S', city: 'S', terr: 'S', where: 'S', i: 'S', ao: 'S', dp: 'S', vill: 'S', fac: 'S', hn: 'S', hero: 'S',
