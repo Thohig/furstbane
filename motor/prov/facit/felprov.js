@@ -91,7 +91,7 @@ const LISTA = [
   ['segraren tar det sämsta', 'varde(v, x) > varde(v, a) ? x : a', 'varde(v, x) < varde(v, a) ? x : a'],
   ['karavan får ligga närmare målet', 'D[c.i] >= 9 && D[c.i] <= 17', 'D[c.i] >= 8 && D[c.i] <= 17'],
   ['nya uppdrag även den sjätte sista turen', 's.turn > MAXT - R.uppSist', 's.turn > MAXT - R.uppSist + 1'],
-  ['uppdrag syns för alla', "if (!q.slut && !(q.typ === 'karavan' && q.p >= 0) && v[i]) q.kand[p] = i;", "if (!q.slut && !(q.typ === 'karavan' && q.p >= 0)) q.kand[p] = i;"],
+  ['uppdrag syns för alla', "if (!q.slut && !((q.typ === 'karavan' || q.typ === 'prov') && q.p >= 0) && v[i]) q.kand[p] = i;", "if (!q.slut && !((q.typ === 'karavan' || q.typ === 'prov') && q.p >= 0)) q.kand[p] = i;"],
   ['ett försvunnet uppdrag glöms aldrig', 'k != null && v[k]', 'false'],
   ['spår syns utan att rutan syns', 'q.spar.filter(i => v[i])', 'q.spar.filter(i => true)'],
   ['skurken: svagaste hären får honom', 'lead(y.units) - lead(x.units) || lott.get(x.id)', 'lead(x.units) - lead(y.units) || lott.get(x.id)'],

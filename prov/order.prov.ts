@@ -115,6 +115,16 @@ test('köp, värvning och byte: vyn, det egna och motorn är överens', () => {
   assert.equal(ge(1, { o: 'marsch', a: al(1, hj(1, 2)), till: l.S.cities[0].i }), 'ok'); // en tom hjälte får gå mot en stad där ingen försvarare syns
 });
 
+test('en egen förbannad stad: inkomsten i vyn är den som betalas ut, före och efter att den har hävts', () => {
+  for (const p of [0, 1] as const) {
+    const { l, E, P, h } = lage(11, [M, M], S => { const i = S.sites.find(x => x.kind === 'ruin')!.i; S.upp.push({ id: S.nid++, typ: 'by', i, slut: 0, kand: [null, null], mal: S.cities.find(c => c.owner === p)!.i }); });
+    const stad = l.S.cities.find(c => c.owner === p)!, utan = E.income(l.S, p); assert(stad.inc > 0);
+    assert.equal(E.income(P(p), p), utan); assert.equal(vyFor(h, l, p).cities.find(c => c.i === stad.i)!.inc, 0); assert.equal(egetFor(h, l, p).cities.find(c => c.i === stad.i)!.inc, 0);
+    for (const S of [l.S, l.bas]) for (const q of S.upp) if (q.typ === 'by') q.slut = 1;
+    assert(E.income(l.S, p) > utan); assert.equal(E.income(P(p), p), E.income(l.S, p));
+  }
+});
+
 test('lösen dras genast men når fångvaktaren först när orderfasen är slut', () => {
   const { h, l, E, ge } = lage(10, [M, M], S => { S.players[0].gold = 400; const x = S.players[0].heroes[0]; S.armies = S.armies.filter(a => a.hero !== x.id); x.back = 6; x.by = 1; });
   const x = l.S.players[0].heroes[0], pris = E.ransom(x), guld = l.S.players[1].gold, vy = text(vyFor(h, l, 1)), o: Order = { o: 'losen', h: h.alias(0, x.id) };

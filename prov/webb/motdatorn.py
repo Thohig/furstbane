@@ -220,7 +220,7 @@ def glapp(w):  # servern först, sidan en stund senare
     v.spel = SPEL; [x.reload() for x in (a, b)]; [x.wait_for_function("window.spel && spel.flerspel && spel.S && " + hem) for x in (a, b)]; [fortsatt(x) for x in (a, b)]; ok(a.evaluate(LAGET) == g, 'en omladdning när sidan är ute, och partiet fortsätter i samma läge'); ok(turen([a, b]), 'och går vidare')
 def backa(w):  # tillbaka till den utlagda versionen
     G = utpackat(os.environ.get('FORE') or '452ed24'); v = Varld(); a, b, d = [v.oppna(w, spar=AV) for _ in range(3)]; ihop(a, b); nytt(d, 0); ok(turen([a, b]) and tur(d) != 'slut', 'ett parti med andra och ett mot datorn i tur 2'); g, gd = a.evaluate(LAGET), d.evaluate(LAGET)
-    v.stoppa(); print(v.filer()); v.spel = G + '/spel'; v.kod = (G, 'server/index.ts'); v.starta(); time.sleep(8); L = (a, b, d); [x.reload() for x in L]; [x.wait_for_function("window.spel && spel.S && " + hem) for x in L]
+    v.stoppa(); print(v.filer(), subprocess.run(['node', ROT + '/deploy/rensa-nytt.mjs', v.data], capture_output=True, text=True, check=True).stdout.strip()); v.spel = G + '/spel'; v.kod = (G, 'server/index.ts'); v.starta(); time.sleep(8); L = (a, b, d); [x.reload() for x in L]; [x.wait_for_function("window.spel && spel.S && " + hem) for x in L]
     [fortsatt(x) for x in L]; ok(a.evaluate(LAGET) == g, 'partiet med andra fortsätter i samma läge'); ok(turen([a, b]), 'och går vidare'); ok(d.evaluate(LAGET) == gd, 'partiet mot datorn finns kvar i samma läge'); ok(turen([d]), 'och går vidare'); ok(d.evaluate('spel.K.lage.frist === null'), 'fortfarande utan klocka')
 
 def karta(w):
