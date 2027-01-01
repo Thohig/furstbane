@@ -1,10 +1,10 @@
 // node rensa-nytt.mjs <mappen med partier>
-// Körs när servern ska tillbaka till en version före Skyttarnas prov och Den förbannade byn (protokoll 7 och äldre), medan servern är stoppad.
+// Körs när servern ska tillbaka till en version före Skyttarnas prov, Den förbannade byn och De försvunna spejarna (protokoll 7 och äldre), medan servern är stoppad.
 // Den gamla servern godtar inte ett parti där en människa ser något av det nya, utan lägger undan det. Här tas det nya bort, så att partiet fortsätter utan det.
 import { readdirSync, readFileSync, renameSync, statSync, chownSync, chmodSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const TYPER = new Set(['prov', 'by']), HANDELSE = /^h\.(prov|by)\./;
+const TYPER = new Set(['prov', 'by', 'spejare']), HANDELSE = /^h\.(prov|by|spejare)\./;
 const nytt = x => x && typeof x === 'object' && (TYPER.has(x.typ) && 'i' in x || typeof x.k === 'string' && HANDELSE.test(x.k) || x.val === 'prov' && 'verkan' in x);
 /** Tar bort det nya ur ett sparat parti, på plats */
 export function rensa(v) {
