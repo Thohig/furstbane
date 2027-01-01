@@ -19,7 +19,7 @@ function spela(f, sort) {
     if (s.resa.strid) { E.autoBattle(s, s.resa.strid); ta(R.efterStrid(E, s)); continue; }
     const q = s.players[0], h = a(), stad = s.cities.find(c => c.i === h.i);
     if (sort) { if (T.kanAvsloja(s) && s.bok.rival.roster.length) ta(T.avsloja(s)); if (stad && T.dina(s).length >= 2) { ta(T.kallaTing(s)); continue; }
-      const v = U.valbara(s, h).find(x => !(inte.get(x.id) > s.turn)); if (v) { const L = E.lead(h.units), b = v.val.filter(x => x.rad && !(x.strid && x.strid * 1.3 > L)).map(x => [Object.values(x.minns).reduce((p, y) => p + y, 0), x]).sort((x, y) => y[0] - x[0])[0]; if (b && b[0] > 0) { ta(R.valj(E, s, v.id, b[1].id)); inte.set(v.id, s.turn + 3); continue; } inte.set(v.id, s.turn + 12); } }
+      const v = U.valbara(s, h).find(x => !(inte.get(x.id) > s.turn)); if (v) { const L = E.lead(h.units), b = v.val.filter(x => x.rad && !(x.strid && x.strid * 1.3 > L)).map(x => [Object.values(x.minns).reduce((p, y) => p + y, 0), x]).sort((x, y) => y[0] - x[0])[0]; if (b && (b[0] > 0 || b[0] === 0 && Object.values(b[1].minns).some(y => y > 0))) { ta(R.valj(E, s, v.id, b[1].id)); inte.set(v.id, s.turn + 3); continue; } inte.set(v.id, s.turn + 12); } }
     if (stad) inte.set('stad' + s.cities.indexOf(stad), s.turn + 15); if (stad) for (const t of [...stad.can].reverse()) { const k = R.kopMax(E, s, t); if (k > 0) R.kopTrupp(E, s, t, k); }
     if (s.resa.mal !== null || s.resa.kvar < 3) { ta(R.nyDag(E, s)); continue; }
     const H = {}; for (let i = 0; i < E.N; i++) if (!s.seen[0][i]) H[i] = 1; for (const x of s.armies) if (x.owner) H[x.i] = 1; const D = E.costs(s, h.i, H, 0).D, L = E.lead(h.units), mal = [], na = i => s.seen[0][i] && D[i] < 1e9 && i !== h.i;
