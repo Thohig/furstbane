@@ -10,7 +10,7 @@ button{background:#8f1d22;border-color:#d0a04a;font-weight:700;cursor:pointer}bu
 </style></head><body>
 <canvas id="c"></canvas>
 <form id="f"><label>Anfallare<select id="ra"></select></label><label>Försvarare<select id="rd"></select></label><label>Frö<input id="fro" type="number" min="1"></label><label>Mark<select id="terr"><option value="g">Slätt</option><option value="f">Skog</option><option value="h">Kullar</option></select></label><label>Stad<input id="stad" type="checkbox"></label><button type="submit">Ny strid</button><button type="button" id="kor">Kör rundan</button><button type="button" id="hop">Hoppa över</button></form><p id="msg"></p>
-<script src="sprak.js"></script><script src="texter-sv.js"></script><script src="texter-en.js"></script><script src="engine.js"></script><script src="sprites.js"></script><script src="strid/data.js"></script><script src="stridsvy.js"></script>
+<script src="efterstart.js"></script><script src="sprak.js"></script><script src="texter-sv.js"></script><script src="texter-en.js"></script><script src="engine.js"></script><script src="sprites.js"></script><script src="strid/data.js"></script><script src="stridsvy.js"></script>
 <script>
 // Fristående prov. Adressen styr: ?a=svard:12,bage:20&d=skelett:40&seed=3&ah=3&dh=2&terr=f&city=1&lugn=1&liten=1&man=1 (man: ingen slinga, för test med vy.steg)
 const $ = i => document.getElementById(i), E = Engine, Q = new URLSearchParams(location.search), COL = [['#e0423a','#8f1d22'],['#3a8bf0','#1f4f98'],['#a066e6','#5a2f93'],['#19b39c','#0c6358'],['#b8ad9c','#665d52']];
