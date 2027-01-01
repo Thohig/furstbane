@@ -85,5 +85,7 @@ export function skorda(h: Slump, l: Partilage, svar: readonly Svar[]): void {
   const ordnade = [...svar].sort((a, b) => a.p - b.p || a.h - b.h);
   for (const x of ordnade) if (x.typ === 'kista' && !E.svara(S, x.p, x.h, x.val)) throw new Error('svaret hör inte till någon fråga');
   S.players.forEach((_, p) => svaraFynd(S, p, ordnade));
-  h.steg(S, etikett, () => E.harvest(S));
+  const sedd = S.seen.map(x => [...x]); h.steg(S, etikett, () => E.harvest(S));
+  // det som spejarna berättar om: rutor som blev kända utan att synas under marschen
+  l.minneEfter = (l.minneEfter ?? l.minne).map((m, p) => (l.manniskor.includes(p) ? rattaMinne(m, S, i => !sedd[p][i] && !!S.seen[p][i]) : []));
 }

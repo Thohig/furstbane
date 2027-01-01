@@ -526,9 +526,9 @@ function tidy(s       )       { // bara garnisoner slås ihop, hjältar behålle
 // ---- förflyttning: alla samtidigt, i tidsordning
 function resolveMoves(s       )               {
   kollaKarta(s);
+  const minns = s.players.map((_, p) => snabbsyn(s, p)); // före köpen, som på servern: ett köpt föremål med bättre sikt får inte ge datorn ett bättre minne än en människa
   uppVal(s); kopVal(s); // valen och köpen gäller innan någon går
   const steps         = [], battles         = [], T0                         = {}, busy = new Map              ();
-  const minns = s.players.map((_, p) => snabbsyn(s, p));
   const mpa                         = {}; for (const a of s.armies) if (a.hero) { if (a.dig) a.path = []; /* den som gräver står still */ mpa[a.id] = mpFor(s, a); } // marschen räknas ut när turen börjar
   // Kommer två furstars arméer fram exakt samtidigt avgör en lottad ordning, ny varje tur. Annars skulle lägst spelarnummer alltid gå först.
   const tur = shuffle(s, s.players.map((_, p) => p)), rang = (p       ) => p < 0 ? 99 : tur.indexOf(p);
@@ -1129,7 +1129,8 @@ function uppSpejare(s       , q               )       {
     if (i === q.bakhall) continue; const a = s.armies.find(a => a.i === i && a.hero && a.owner >= 0); if (!a) continue; const h = H_(s, a.hero) , p = a.owner;
     q.kvar = q.kvar.filter(x => x !== i); if (i !== q.ratt) { say(s, p, 'h.spejare.tomt', {namn:h.name}, i); continue; }
     q.slut = 1; q.kvar = []; const t = FAC[facOf(s, p)].units[0], n = Math.max(0, Math.min(Math.round(R.spejFolk / U[t].lead), canAdd(s, a, t))); if (n) addU(a.units, t, n);
-    for (let j = 0; j < N; j++) if (dist(i, j) <= R.spejSikt) s.seen[p][j] = 1;
+    // bara det som spelaren aldrig har sett. Det som redan är tömt där får inte se ut att vara kvar. Servern gör samma sak åt människor (skorda i server/lage.ts)
+    const nya = new Set      (); for (let j = 0; j < N; j++) if (dist(i, j) <= R.spejSikt && !s.seen[p][j]) { nya.add(j); s.seen[p][j] = 1; } minnsTomt(s, p, j => nya.has(j));
     say(s, p, n ? 'h.spejare.funna.folk' : 'h.spejare.funna', {namn:h.name, trupper:trupp(t, n)}, i); if (rnd(s) < R.spejBit) piece(s, p); return;
   }
 }
