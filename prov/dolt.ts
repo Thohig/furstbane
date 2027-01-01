@@ -93,7 +93,8 @@ function andraLaget(r: Tarning, S: Parti, bas: Parti, p: Plats, kanda: Set<Ruta>
     else { c.inc = r.hel(0, 99); c.can = SLAG.filter(() => r() < .2); c.stock = Object.fromEntries(c.can.map(t => [t, r() * 30])); }
   }
   for (const x of S.sites) { if (x.gold) x.gold = r.hel(1, 999); if (!v[x.i]) { if (r() < .4) x.done = !x.done; if (!x.grav && r() < .3) x.kind = r.ta(['ruin', 'chest']); } }
-  if (r() < .5) S.sites.push({ i: r.ta(osynliga), kind: 'chest', done: false, deep: true });
+  const tomma = osynliga.filter(i => !S.sites.some(x => x.i === i)); // aldrig två platser på samma ruta, det kan inte hända i spelet
+  if (r() < .5) S.sites.push({ i: r.ta(tomma), kind: 'chest', done: false, deep: true });
   r.blanda(S.sites);
   mark.forEach(([t, vag], i) => { S.map[i] = t; S.road[i] = vag; });
   // reliken: bitarna spelaren har ligger fast, resten lottas om

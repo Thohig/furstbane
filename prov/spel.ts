@@ -49,6 +49,7 @@ export function slumporder(r: Tarning, vy: Vy, riktigt: number): Order {
     case 'fynd': return vy.fynd.length && r() < .8 ? (x => ({ o: 'fynd' as const, h: x.h, bort: r() < .85 ? r.ta(x.val) : 'constructor' }))(r.ta(vy.fynd)) : { o: 'fynd', h: ovrigt(), bort: r.ta(Object.keys(E.FOREMAL)) };
     case 'uppdrag': {
       const kan = hj.find(x => Object.hasOwn(vy.uppval, x.hero));
+      if (kan && vy.uppval[kan.hero].some(x => x.val === 'skydda') && r() < .6) return { o: 'uppdrag', a: kan.id, val: 'skydda' }; // en eskort är ovanlig, och utan den provas inget som hör till den
       return kan && r() < .8 ? { o: 'uppdrag', a: kan.id, val: r.ta([null, ...vy.uppval[kan.hero].map(x => x.val), ...vy.uppval[kan.hero].map(x => x.val)]) } : { o: 'uppdrag', a: id, val: r.ta([null, 'skydda', 'plundra', 'trupper']) };
     }
     case 'vakt': {
