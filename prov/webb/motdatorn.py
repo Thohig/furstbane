@@ -1,6 +1,7 @@
 """python3 motdatorn.py <prov> [1440x900] [sv|en]      Partier mot datorn genom sidan, mot den riktiga servern på den egna datorn, med riktiga klick.
 helt     ett helt parti med köp, värvning, stadsvakt, handel och uppdrag, omstart, paus, omladdad sida och en server som dödas. DATORER=1-3, KORT=1
 nytt     nytt parti mitt i ett parti och från startskärmen, avbrutet val, och byte till ett spel med andra
+geupp    ge upp mot datorn tar bort partiet, och med en annan människa spelar datorn vidare. Ångra och Escape ändrar inget
 seger    segerskärmen är tillbaka efter en omladdad sida, och visas inte igen när den är stängd
 slutmeny knapparna på slutskärmen i sju storlekar, och vägen därifrån till startskärmen
 slutet   resultatet av ett parti som är slut går att se igen, och nästa parti ersätter det
@@ -125,6 +126,17 @@ def nytt_parti(w):  # nytt parti mitt i ett parti, och från startskärmen
     lamna(q); klick(q, '#s4'); klick(q, '[data-f=skapa]'); klick(q, '[data-f=skapa-ja]'); klick(q, '[data-f=byter-ja]'); q.locator('#fler[data-vy=rum]').wait_for(); q.wait_for_timeout(500); ok(v.filer() == [] and v.halsa()['rum'] == 1, 'ett spel med andra ersätter partiet mot datorn')
     klick(q, '[data-f=lamna]'); klick(q, '[data-f=stang]'); klick(q, '#s2'); q.locator('.facs').wait_for(); ok(True, 'och tillbaka till Mot datorn')
 
+def geupp(w):  # ge upp är för gott
+    fri = "() => { const d = document.getElementById('dlg').getBoundingClientRect(); return [...document.querySelectorAll('#dlg .row button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= d.left && r.right <= d.right && r.height >= 40 && b.scrollWidth <= b.clientWidth + 1; }); }"
+    def fraga(q): meny(q); q.locator('#dlg [data-v=geupp]').scroll_into_view_if_needed(); q.wait_for_timeout(300); ok(q.evaluate(fri), 'knapparna får plats'); bild(q, 'geupp-meny'); klick(q, '#dlg [data-v=geupp]'); q.locator('#lamnaRub').wait_for()
+    borta = "!document.querySelector('[data-f=s-fortsatt]') && !localStorage.getItem('furstbane-plats') && " + hem
+    v = Varld(); q = v.oppna(w, spar=AV); nytt(q, 0, 1); a = v.filer(); ok(len(a) == 1, 'partiet finns'); fraga(q); bild(q, 'geupp-fraga'); klick(q, '#dlg [data-v="0"]'); ok(q.evaluate(PLAN) and v.filer() == a, 'Fortsätt spela ändrar inget')
+    fraga(q); q.keyboard.press('Escape'); q.wait_for_timeout(300); ok(q.evaluate(PLAN) and q.locator('#dlg').is_hidden() and v.filer() == a, 'Escape ändrar inget'); ok(tur(q) == 'klar', 'och partiet går vidare')
+    fraga(q); klick(q, '#dlg [data-v="1"]'); q.wait_for_function(hem); q.wait_for_timeout(1500); ok(v.filer() == [] and q.evaluate(borta), 'partiet är borta från servern och startskärmen'); bild(q, 'geupp-start')
+    q.reload(); q.wait_for_function('window.spel && spel.S && ' + hem); q.wait_for_timeout(1000); ok(q.evaluate(borta), 'även efter en omladdning'); nytt(q, 2, 1); ok(tur(q) == 'klar' and len(v.filer()) == 1, 'ett nytt parti går att spela direkt')
+    b, c = [v.oppna(w, spar=AV) for _ in range(2)]; ihop(b, c); n = len(v.filer()); fraga(b); klick(b, '#dlg [data-v="1"]'); b.wait_for_function(hem); b.wait_for_timeout(1000); ok(b.evaluate(borta), 'den som ger upp bland andra har ingen plats kvar'); ok(len(v.filer()) == n, 'men partiet finns kvar')
+    ok(c.evaluate('spel.K.lage.platser.filter(p => p.p !== spel.jag && p.namn)[0].taget'), 'och den andra ser att datorn spelar'); ok(tur(c) == 'klar', 'som kan spela vidare')
+
 def seger(w):  # segerskärmen efter en omladdad sida, och slutskärmen
     v = Varld(); q = v.oppna(w, spar=AV); nytt(q, 1); q.evaluate(DRIV); sett = 0
     def sv(): return q.locator('.sv button.go').count() > 0
@@ -229,7 +241,7 @@ def karta(w):
     a, b = [v.oppna(w, spar=AV, malad=True) for _ in range(2)]; ihop(a, b); [x.wait_for_function(klar, timeout=90000) for x in (a, b)]; a.wait_for_timeout(1500); ok(not info(a)['ensam'], 'och med en annan människa'); bild(a, 'karta-fler')
 
 with sync_playwright() as p:
-    w = webbl.starta(p, WL); print(WL, w.version, PROV, STL, SPR, flush=True); FALL = {f.__name__:f for f in (helt, nytt_parti, seger, slutet, slutmeny, tyst, stilla, fullt, nere, gammalt, karta, byte, glapp, backa)}; FALL['nytt'] = FALL.pop('nytt_parti')
+    w = webbl.starta(p, WL); print(WL, w.version, PROV, STL, SPR, flush=True); FALL = {f.__name__:f for f in (helt, nytt_parti, geupp, seger, slutet, slutmeny, tyst, stilla, fullt, nere, gammalt, karta, byte, glapp, backa)}; FALL['nytt'] = FALL.pop('nytt_parti')
     try: FALL[PROV](w)
     except Exception as e: ok(False, 'avbrutet: ' + str(e)[:900])
     for v in VARLDAR: v.stang()
