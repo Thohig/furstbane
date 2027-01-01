@@ -90,6 +90,7 @@ export async function laggUt(argv, m) {
   const halsa = async () => { if (!adress) return null; const r = await hamta(`${m.halsobas ?? `https://${adress}`}/furstbane/halsa`, 10_000); if (r.kod !== 200) return null; try { const h = JSON.parse(r.data.toString()); return Number.isInteger(h?.spelare) && h.spelare >= 0 ? h : null; } catch { return null; } };
   // ett namn med bara tillåtna tecken, så att det går att byta ut säkert i allt som skrivs
   const lagg = n => { if (!n || !/^[a-z0-9][a-z0-9.-]{3,252}$/i.test(n) || n === PAHITTAD) return false; if (!hemligt.includes(n)) hemligt = [...hemligt, n].sort((a, b) => b.length - a.length); return true; };
+  const MED_ADRESS = ['index.html', 'aventyr.html']; // sidorna som deploy/sida.mjs sätter in serverns adress i
   const ADRESS = /(<meta name="furstbane-server" content="wss:\/\/)([^"\/]+)(\/furstbane">)/;
 
   try {
@@ -122,7 +123,7 @@ export async function laggUt(argv, m) {
     const utanAdress = d => Buffer.from(d.toString().replace(ADRESS, '$1$3'));
     /** filerna på nätet som inte är som de byggda. L är de som ska kollas */
     const jamfor = async L => {
-      const fel = [], ko = [...L]; await Promise.all(Array.from({ length: 8 }, async () => { for (let f; (f = ko.shift()) && !avbruten();) { const r = await hamta(`${m.sida}${f.split('/').map(encodeURIComponent).join('/')}?${kort(commit)}-${Date.now()}`, 60_000), har = readFileSync(join(byggd, f)); if (r.kod !== 200 || !(f === 'index.html' ? ADRESS.test(r.data.toString()) && utanAdress(r.data).equals(utanAdress(har)) : r.data.equals(har))) fel.push(f); } }));
+      const fel = [], ko = [...L]; await Promise.all(Array.from({ length: 8 }, async () => { for (let f; (f = ko.shift()) && !avbruten();) { const r = await hamta(`${m.sida}${f.split('/').map(encodeURIComponent).join('/')}?${kort(commit)}-${Date.now()}`, 60_000), har = readFileSync(join(byggd, f)); if (r.kod !== 200 || !(MED_ADRESS.includes(f) ? ADRESS.test(r.data.toString()) && utanAdress(r.data).equals(utanAdress(har)) : r.data.equals(har))) fel.push(f); } }));
       kolla(); return fel.sort();
     };
     const svarar = async () => { const r = await kor(process.execPath, ['deploy/svarar.mjs', paket], { miljo: { FURSTBANE_SERVER: adress ?? '', ...(m.halsobas ? { FURSTBANE_BAS: m.halsobas } : {}) } }); kolla(); return { ja: r.kod === 0, text: `${r.ut}${r.fel}`.trim().replace(/^STOPP: /, '') }; };
