@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/nyborjare.ts. Ändra inte här. 094ec12ea052b944 */ // Nybörjarhjälpen: tips i rätt ögonblick, första målen och flikarna i reglerna. Följer koncept/nyborjarhjalp.md.
+/* Byggd av bygg.mjs från klient/nyborjare.ts. Ändra inte här. 9bcc8694469bf5be */ // Nybörjarhjälpen: tips i rätt ögonblick, första målen och flikarna i reglerna. Följer koncept/nyborjarhjalp.md.
 // Allt tipsen vet kommer ur syn(), som bara läser det spelaren på plats jag själv ser. Inget här ändrar partiet eller drar slumptal.
 // Tipsen avstängda: ingen klocka går, inget läggs i sidan och inget räknas ut. Förklaringen vid pekning finns ändå, men gör inget förrän någon pekar.
 /** Det som tipsen läser ur en strid på slagfältet: b är striden, ctl om spelaren styr den, set rutorna som spelaren har ändrat och pick den valda truppen */
@@ -256,7 +256,7 @@ const FKT                                                                       
   },
   klass:l => ({k:l.F ? 'fk.klass.strid' : 'fk.klass', d:{}}),
   blandad:l => l.S.players[l.jag].fac === 2 ? {k:'fk.moral.blandad.dod', d:{p:procent(1 - l.E.REGEL.legoMoralDod)}} : {k:'fk.moral.blandad', d:{p:procent(1 - l.E.REGEL.legoMoral), q:procent(1 - gransen(l.E, false, false) )}},
-  vara(l, e) { const b = e.closest('.buy,.hdv'), t = (b && b.querySelector             ('[data-s],[data-fig]') || {dataset:{}                }).dataset, s = t.s || t.fig, u = l.E.U[s             ], g = u && b .closest('.hdg') ? l.E.REGEL.vaktPris : u && b .closest('.hdl') ? l.E.REGEL.legoPris : u ? l.E.price(s             ) / u.lead : 0; return u && {k:b .closest('.hdl') ? 'fk.lego' : b .closest('.hdg') ? 'fk.vaktvara' : 'fk.vara', d:{g, l:u.lead, n:g * u.lead}}; },
+  vara(l, e) { const b = e.closest('.buy,.hdv'), t = (b && b.querySelector             ('[data-s],[data-fig]') || {dataset:{}                }).dataset, s = t.s || t.fig, u = l.E.U[s             ], g = u && b .closest('.hdg') ? l.E.REGEL.vaktPris : u && b .closest('.hdl') ? l.E.legoPris(l.S, s             ) / u.lead : u ? l.E.price(s             ) / u.lead : 0; return u && {k:b .closest('.hdl') ? 'fk.lego' : b .closest('.hdg') ? 'fk.vaktvara' : 'fk.vara', d:{g, l:u.lead, n:g * u.lead}}; },
   inkomst(l) { const c = l.sel && l.S.cities.find(c => c.i === l.sel .i); if (!c) return null; const extra = l.S.players[l.jag].fac === 0 ? Math.floor(c.inc * 1.2) - Math.floor(c.inc) : 0; return extra ? {k:'fk.inkomst.rike', d:{stad:c.name, n:extra}} : {k:'fk.inkomst', d:{stad:c.name}}; },
   vakt(l) { const c = l.sel && l.S.cities.find(c => c.i === l.sel .i); return c && {k:'fk.vakt', d:{n:l.E.REGEL.vaktVaxt, av:c.cap ? l.E.REGEL.vaktHuvud : l.E.REGEL.vaktStad}}; },
   varva(l) { const n = l.S.players[l.jag].heroes.length; return n ? {k:'fk.varva', d:{g:l.E.hireCost(l.S, l.jag) / n, n, av:l.E.MAXH}} : null; },

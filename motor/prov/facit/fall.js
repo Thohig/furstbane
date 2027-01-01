@@ -358,6 +358,32 @@ fall.vilan = (E, bok, om) => {
     for (let t = 0; t < 6 && !s.win; t++) { s = om(s); s.ask = null; E.harvest(s); bok.tur(s); visar(E, s, bok); s.log = []; }
   });
 };
+// Ödets kort: varje kort för sig, från turen det sägs tills det är över, med datorn som spelar. Och partier där korten kommer av sig själva
+fall.odetsKort = (E, bok, om) => {
+  for (let v = 0; v < 28; v++) {
+    const typ = ['storm', 'skord', 'pest', 'stjarna', 'dimma', 'marknad', 'uppror'][v % 7]; let s = lage(E, 900 + v, v % 4, 1); s.turn = 8 + (v >> 2); s.odda = [typ];
+    const o = s.odet = {typ, fran:s.turn + 1, till:s.turn + (v % 7 === 0 || typ === 'dimma' || typ === 'marknad' ? 2 : 1)}, neutrala = s.cities.filter(c => c.owner < 0 && !c.cap);
+    if (typ === 'pest') o.stader = neutrala.slice(v >> 2, (v >> 2) + 3).map(c => c.i); if (typ === 'stjarna') o.i = plats(E, s, 1, j => E.dist(j, hj(E, s, 0).i) === 2 + (v >> 3)).i;
+    if (typ === 'uppror') { const c = neutrala[v >> 3], p = v >> 2 & 3; s.armies = s.armies.filter(a => a.i !== c.i); c.owner = p; o.stader = [c.i]; o.p = p; if (v % 2) hj(E, s, p).i = c.i; else if (v % 4) s.armies.push({id:s.nid++, owner:p, i:c.i, units:[{t:'svard', n:4}], hero:0, path:[]}); }
+    for (const i of [...o.stader || [], ...o.i != null ? [o.i] : []]) s.seen.forEach(x => { x[i] = 1; });
+    for (let t = 0; t < 4 && !s.win; t++) {
+      s = om(s); for (let p = 0; p < 4; p++) { const a = hj(E, s, p); bok.not('svar', `plats ${p}`, [E.income(s, p), E.vis(s, p), a && [E.mpFor(s, a), E.mpFor(s, a, 1)], E.legoPris(s, 'troll')]); E.aiPlan(s, p); }
+      if (typ === 'uppror' && v % 2 && t < 2 && hj(E, s, o.p)) { const a = hj(E, s, o.p); a.i = o.stader[0]; a.path = []; } // hjälten står kvar och stoppar upproret
+      slag(E, s, bok, E.resolveMoves(s), typ); s.ask = null; E.harvest(s); bok.tur(s); s.log = [];
+    }
+  }
+  for (let v = 0; v < 6; v++) { const L = lott(v + 950); let s = E.newGame(9100 + v, v % 4); s.odda = []; for (let t = 0; !s.win && t < 40; t++) { s = tur(E, s, {slump:v % 3 ? [] : [v % 4]}, L, bok, om !== lika); bok.tur(s); s.log = []; } }
+};
+// jokern: alla hinder, att ångra och byta, vapenvila åt båda håll, ilmarsch och hur ett falskt rykte ser ut och när det tar slut
+fall.jokern = (E, bok, om) => {
+  for (let v = 0; v < 18; v++) {
+    let s = lage(E, 1000 + v, v % 4, 1); s.turn = v % 9 === 8 ? E.MAXT - 2 : E.FRED + 2; const sv = (e, x) => bok.not('svar', e, x), K = ['ilmarsch', 'vapenvila', 'rykte'], a = () => hj(E, s, 0), b = () => hj(E, s, 1), syn = () => s.armies.filter(x => x.hero).map(x => E.synliga(s, x));
+    sv('utan kort', K.map(k => [E.jokerHinder(s, 0, k, a()), E.spelaJoker(s, 0, k, a())])); s.odda = []; sv('hinder', K.flatMap(k => [a(), b(), null].map(x => E.jokerHinder(s, 0, k, x)))); const U = a().units; a().units = []; sv('utan trupper', K.map(k => E.jokerHinder(s, 0, k, a()))); a().units = U;
+    sv('ångrar och byter', [E.spelaJoker(s, 0, null), ...K.map(k => E.spelaJoker(s, 0, k, a())), E.spelaJoker(s, 0, null), E.spelaJoker(s, 0, null)]); const p = v % 2, q = () => hj(E, s, p); sv('spelar', E.spelaJoker(s, p, K[v % 3], q())); sv('marsch', [E.mpFor(s, q()), E.mpFor(s, q(), 1)]); sv('ser ut som', syn()); bok.tur(s); s = om(s);
+    const {i, runt} = plats(E, s, 2); a().i = runt[0]; b().i = i; E.march(s, a(), [i]); slag(E, s, bok, E.resolveMoves(s), 'mot den andra'); bok.tur(s);
+    for (let t = 0; t < 3 && !s.win; t++) { s = om(s); s.ask = null; E.harvest(s); sv('senare', [syn(), K.map(k => hj(E, s, p) ? E.jokerHinder(s, p, k, hj(E, s, p)) : 0), E.vapenvila(s, p)]); bok.tur(s); s.log = []; }
+  }
+};
 // skurken byter sida: olika lägen i lägret, plats i hären, två och tre som vill ha samma, lika stora härar, och marsch som tar tillbaka ordern
 fall.skurken = (E, bok, om) => {
   medUppdrag(E, 'skurk', 36).forEach(([s, id], v) => {

@@ -70,6 +70,8 @@ interface Panellage {
   skills(t: Truppslag): string; list(units: Trupp[]): string; truppnamn(t: Truppslag): string; trupper(n: number, t: Truppslag): string;
 }
 
+type Odestyp = import('../motor/typer.ts').Odestyp;
+type Jokerkort = import('../motor/typer.ts').Jokerkort;
 /** Finns när ett skript körs i Node, i proven */
 declare var module: { exports: unknown } | undefined;
 

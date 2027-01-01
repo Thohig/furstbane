@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. 96291d6e78b0a141 */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
+/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. 3295ff1efdc71771 */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
 // Reglerna och klicken ligger kvar i index.html. Den här filen frågar efter läget (opt.lage) varje gång något ska ritas och ändrar det aldrig.
 //   lage() => {S, V, jag, plan, val, peka, vag, anim, gravplatser}
 //     anim: {armies, cities, steps, t, clash, efter?}. Ett steg med to null går ur sikte (tonas ut), och ett med from lika med to kommer in i sikte (tonas in). efter: arméerna när marschen är klar, om S inte har dem än
@@ -376,6 +376,8 @@ function ny(opt         )             {
     for (const o of vy.fore) if (o.tal !== undefined) { const [x, y] = vy.punkt(o.x, o.y); g.globalAlpha = o.tona ; bricka(g, x + 27 * o.kf , y + 5 * o.kf , String(o.tal), o.farg , u); g.globalAlpha = 1; }
     // uppdragens märken, och ett vid staden dit den egna karavanen ska
     if (L.plan) for (const q of L.upp || []) { if (q.typ === 'prov' && q.eget != null) continue; for (const i of q.rutor || [q.eget != null ? q.mal  : q.i]) { const [x, y] = vy.punkt(...plats(i)), m = L.S.armies.some((a) => a.i === i && L.V[i]) ? 1 : 0, d = q.typ === 'karavan' ? q.eget != null ? [-62, -40] : [-125 * m * (mitten(q.mal )[0] < mitten(i)[0] ? -1 : 1), -20 * m - 80 * kl(.72 / z, 1, 1.45) - 24 * u] : q.typ === 'odjur' && !L.V[i] ? [0, -46] : [-46, -70]; if (q.eget != null) ring(g, i, '#c49a4c', 2.200, .9); g.save(); g.translate(x + d[0], y + d[1]); root.Foremalvy.marke(g, q.typ, u * 1.150); g.restore(); } }
+    // Ödets kort: städerna och rutan som det gäller
+    if (L.plan) for (const [i, typ] of root.Odesvy.rutor(L.S)) { const [x, y] = vy.punkt(...plats(i)); ring(g, i, '#d9952c', 2.200, .9); g.save(); g.translate(x, y - 104 - 14 * u); root.Odesvy.marke(g, typ, u * 1.200); g.restore(); }
     // köpmannens och legoknektarnas märken
     if (L.plan && L.handel) { const M = root.Handel.marke; if (kopPlats) { const [x, y] = vy.punkt(kopPlats[0], kopPlats[1]); g.save(); g.translate(x, y - root.Handel.HOJD * kopPlats[2] - 20 * u); M(g, 'kopman', u * 1.05, L.handel.kop .kopt); g.restore(); } for (const q of L.handel.lego) { const [x, y] = vy.punkt(...plats(q.i)), v = kopPlats && L.handel.kop .i === q.i && kopPlats[0] > mitten(q.i)[0] ? -1 : 1; g.save(); g.translate(x + 66 * v, y - 58); M(g, 'lego', u * 1.05, q.vilar); g.restore(); } }
     if (L.anim && L.anim.t > .97) for (const i of L.anim.clash) { const [x, y] = vy.punkt(...plats(i)); svard(g, x, y - 46, u * 1.2); }

@@ -112,6 +112,17 @@ const LISTA = [
   ['datorn ger aldrig bort föremål', 'if (b) for (const f of [...H_(s, a.hero) .fm])', 'if (false) for (const f of [...H_(s, a.hero) .fm])'],
   ['datorn skyddar karavanen även när det tar tre turer', 'Math.ceil(res.D[j] / tak) <= 2', 'Math.ceil(res.D[j] / tak) <= 3'],
   ['datorn tar emot skurken även när den är stark', "if (L < 80 * 1.25) { valjUppdrag(s, a, 'trupper')", "if (L < 80 * 9) { valjUppdrag(s, a, 'trupper')"],
+  // Ödets kort och jokern
+  ['snöstormen stoppar bara en fjärdedel', 'stormMp:.5', 'stormMp:.75'],
+  ['skördefesten ger 40 %', 'skordGuld:1.5', 'skordGuld:1.4'],
+  ['pesten tar lite mindre', 'pestKvar:.5', 'pestKvar:.6'],
+  ['dimman är tunnare', 'dimSikt:2', 'dimSikt:1'],
+  ['legoknektarna är dyrare på marknaden', 'marknadPris:.5', 'marknadPris:.6'],
+  ['en hjälte stoppar inte upproret', "if (h) { say(s, p, 'h.uppror.stopp'", "if (false) { say(s, p, 'h.uppror.stopp'"],
+  ['vapenvila går att spela på slutet', 'jokerSist:3', 'jokerSist:2'],
+  ['ryktet håller en tur mindre', 'ryktTurer:2', 'ryktTurer:1'],
+  ['jokern går att spela två gånger', "if (j && j.t !== s.turn) return 'anvand'", "if (false) return 'anvand'"],
+  ['korten kommer oftare', 'odeVar:3', 'odeVar:2'],
   // det som datorn på normal inte får veta, och regeln om hjältar som håller kvar varandra
   ['datorn ser tömda fynd utom synhåll', '!(x.done && (v[x.i] || tomt.includes(x.i)))', '!x.done'],
   ['datorn glömmer tömda fynd', '!(x.done && (v[x.i] || tomt.includes(x.i)))', '!(x.done && v[x.i])'],

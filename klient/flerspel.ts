@@ -2,7 +2,7 @@
 //   const vy = Flerspel.bygg({rot:$('start'), app:$('app'), oppna:(k, nytt) => …, nytt:() => …, farger:[[ljus, mörk], …]})   saknar sidan serverns adress kontaktas ingen, och startskärmen säger att servern inte svarar
 //   vy.visa(text)             öppnar listan, med ett meddelande om det behövs
 //   vy.nytt()                 knappen Mot datorn. Frågar om ett parti redan finns, och ropar sedan på nytt (valet av rike)
-//   vy.motDatorn(m)           börjar partiet m = {t:'mot-datorn', antal, langd, niva, rike}. Det gamla kastas när det nya är i gång
+//   vy.motDatorn(m)           börjar partiet m = {t:'mot-datorn', antal, langd, niva, odet, rike}. Det gamla kastas när det nya är i gång
 //   Flerspel.namn([a, b])     spelarens slumpade namn på sidans språk
 // Adressen är en inställning i sidan: <meta name="furstbane-server" content="wss://…/furstbane">.
 // Listan hämtas med vanlig HTTP var tionde sekund medan startskärmen syns. En WebSocket öppnas först när spelaren går in i ett spel, skapar ett eller fortsätter sitt parti.
@@ -11,7 +11,7 @@
 interface Oppetspel { id: string; vard: Namn; antal: number; inne: number; tomma: string; langd: string; niva?: string }
 type Rumsplats = Ut<'rum'>['platser'][number];
 /** Meddelandet som öppnar ett rum. Efter knappen Mot datorn finns först bara t, resten kommer från valet av rike */
-type Rumsstart = { t: 'skapa' | 'ga-in' | 'mot-datorn'; id?: string; antal?: number; tomma?: string; langd?: string; niva?: string; rike?: number | null };
+type Rumsstart = { t: 'skapa' | 'ga-in' | 'mot-datorn'; id?: string; antal?: number; tomma?: string; langd?: string; niva?: string; odet?: boolean; rike?: number | null };
 /** nu är det innehåll som senast sattes, så att samma sak inte ritas om */
 type Ritad = HTMLElement & { nu?: string | null };
 type Knapprad = [id: string, text: string, go?: boolean | null, av?: boolean];
@@ -46,7 +46,7 @@ function bygg({rot, app, oppna, nytt:valj, farger}: Flerspelsval): Flerspelsvyn 
   const inne: Ritad = q(ruta, '#fIn'), sag = q(ruta, '#fSag'), knp: Ritad = q(ruta, '#fKnp'), rad: Ritad = q(ruta, '#fLage');
 
   let vy: string | null = null, lista: Oppetspel[] | false | null = null, besked = '', K: Serverkoppling | null = null, forst: FranKlient | null = null, varRum = false, timer = 0, hamtar = 0, efter: Rumsstart | null = null, solo: { igen(): void } | null = null; // solo: {igen} medan ett parti mot datorn börjar eller fortsätts, då stannar beskeden i en egen ruta. lista: null innan den har hämtats, false när servern inte svarar
-  const val: { antal: number; tomma: string; langd: string; niva: string; rike: number | null } = {antal:4, tomma:'ai', langd:'normal', niva:'normal', rike:null}; let motor: Motor | null = null; // motorn ger talen i texten om partiets längd. Hämtas först när någon skapar ett spel eller står i ett väntrum
+  const val: { antal: number; tomma: string; langd: string; niva: string; odet: boolean; rike: number | null } = {antal:4, tomma:'ai', langd:'normal', niva:'normal', odet:true, rike:null}; let motor: Motor | null = null; // motorn ger talen i texten om partiets längd. Hämtas först när någon skapar ett spel eller står i ett väntrum
 
   // ---- listan
   const serStart = () => !rot.hidden && !document.hidden && (!vy || vy === 'lista' || vy === 'ansluter' && !K);
@@ -87,6 +87,7 @@ function bygg({rot, app, oppna, nytt:valj, farger}: Flerspelsval): Flerspelsvyn 
     const R = motor.motorForAntal(antal, l === 'kort' ? 'kort' : undefined); return txt(`langd.${l}.text`, {n:R.MAXT, bitar:R.DIG});
   }
   const langdVal = (l: string, antal: number) => falt('start.langd', 'fLangd', ['normal', 'kort'].map(x => radio('langd', x, x === l, `<b>${txt('langd.' + x)}</b><small>${langdRad(x, antal)}</small>`)).join(''));
+  const odetVal = (med: boolean) => falt('ode.val', 'fRad', [true, false].map(x => radio('odet', x ? 'med' : 'utan', x === med, txt(x ? 'ode.val.med' : 'ode.val.utan'))).join(''));
   const rikeVal = (vald: number | null, tagna: { [rike: number]: string }) => falt('rum.rike', 'fRiken', [0, 1, 2, 3].map(f => radio('rike', f, f === vald, `<b>${txt('rike.' + f)}</b><small>${tagna[f] ? tagna[f] : txt(`rike.${f}.drag`)}</small>`, !!tagna[f], `<img src="img/rike/${f}.webp" width="900" height="420" alt="">`)).join('') + radio('rike', 'x', vald == null, `<b>${txt('rum.rike.lottas')}</b>`, false));
 
   // ---- vyerna. Varje ger [innehåll, knappar, raden ovanför knapparna]
@@ -98,7 +99,7 @@ function bygg({rot, app, oppna, nytt:valj, farger}: Flerspelsval): Flerspelsvyn 
         : `<ul class="fSpel">${L.map(r => `<li><span><b>${namn(r.vard)}</b><small>${platsText(r)}. ${r.tomma === 'ai' ? txt('niva.fyller', {niva:nivaText(r.niva).toLowerCase()}) : tomText(r.tomma)}. <b class="fL ${r.langd}">${langdText(r.langd)}</b></small></span><button data-id="${r.id}" ${FAS}="in-${r.id}" aria-label="${txt('fler.gain')}: ${namn(r.vard)}">${txt('fler.gain')}</button></li>`).join('')}</ul>`),
       knappar([besked === 'nat.laddaom' && ['nyladd', 'nat.laddaom.knapp', true], lista && ['skapa', 'fler.skapa', !p], lista === false && ['hamta', 'nat.igen', true], ['stang', 'fler.tillbaka']])];
     },
-    skapa:() => [`<h2 id="fRub">${txt('fler.skapa')}</h2>${antalVal(val.antal, 2)}${tomVal(val.tomma)}${nivaVal(val.niva, val.tomma)}${langdVal(val.langd, val.antal)}${rikeVal(val.rike, {})}`, knappar([['skapa-ja', 'fler.skapa', true], ['lista', 'fler.tillbaka']])],
+    skapa:() => [`<h2 id="fRub">${txt('fler.skapa')}</h2>${antalVal(val.antal, 2)}${tomVal(val.tomma)}${nivaVal(val.niva, val.tomma)}${odetVal(val.odet)}${langdVal(val.langd, val.antal)}${rikeVal(val.rike, {})}`, knappar([['skapa-ja', 'fler.skapa', true], ['lista', 'fler.tillbaka']])],
     byter:() => [`<h2 id="fRub">${txt('fler.byter')}</h2><p>${txt('fler.byter.text')}</p>`, knappar([['fortsatt', 'fler.fortsatt', true], ['byter-ja', 'fler.byter.ja'], [efter && efter.t === 'mot-datorn' ? 'stang' : 'lista', 'fler.tillbaka']])],
     // varför ett parti mot datorn inte gick att börja eller fortsätta
     besked:() => [`<h2 id="fRub">${txt('start.motdatorn')}</h2>`, knappar([besked === 'nat.laddaom' ? ['nyladd', 'nat.laddaom.knapp', true] : !/^nat\.(gammalt|uppdaterad)$/.test(besked) && ['igen', 'nat.igen', true], ['stang', 'fler.tillbaka']])],
@@ -107,7 +108,7 @@ function bygg({rot, app, oppna, nytt:valj, farger}: Flerspelsval): Flerspelsvyn 
       const r = K!.rum!, L = r.platser, jag = L[r.jag], vard = r.vard === r.jag, med = L.filter(x => x.namn).length, tagna: { [rike: number]: string } = {}; for (const x of L) if (x !== jag && x.namn && x.rike != null) tagna[x.rike] = namn(x.namn);
       const sate = (x: Rumsplats, i: number) => x.namn ? `<li class="${i === r.jag ? 'jag' : ''}"><i ${x.rike == null ? 'class="lott"' : `style="background:${farger[x.rike][0]}"`}></i><span><b>${namn(x.namn)}${i === r.jag ? ` (${txt('rum.du')})` : ''}</b><small>${x.rike == null ? txt('rum.rike.lottas') : txt('rike.' + x.rike)}${i === r.vard ? ` · ${txt('rum.vard')}` : ''}${x.ansluten ? '' : ` · ${txt('rum.borta')}`}</small></span></li>` : `<li class="ledig"><i></i><span><b>${txt('rum.ledig')}</b><small>${txt(r.tomma === 'ai' ? 'rum.ledig.ai' : 'rum.ledig.tom')}</small></span></li>`;
       const lage = r.frist != null ? '<b id="fNed" role="timer"></b>' : med < 2 ? txt('rum.ensam') : vard ? '' : txt('rum.vantarvard', {namn:namn(L[r.vard].namn!)});
-      return [`<h2 id="fRub">${txt('rum.rubrik')}</h2><p>${txt('rum.dittnamn', {namn:`<b>${namn(jag.namn!)}</b>`})}</p>${vard ? '' : `<p class="fLangdrad"><b>${langdText(r.langd)}.</b> ${langdRad(r.langd, r.antal)}</p>${r.tomma === 'ai' ? `<p class="fNivarad">${txt('niva.rum', {niva:nivaText(r.niva)})}</p>` : ''}`}<ul class="fPlatser">${L.map(sate).join('')}</ul>${rikeVal(jag.rike, tagna)}${vard ? antalVal(r.antal, Math.max(2, med)) + tomVal(r.tomma) + nivaVal(r.niva, r.tomma) + langdVal(r.langd, r.antal) : ''}`,
+      return [`<h2 id="fRub">${txt('rum.rubrik')}</h2><p>${txt('rum.dittnamn', {namn:`<b>${namn(jag.namn!)}</b>`})}</p>${vard ? '' : `<p class="fLangdrad"><b>${langdText(r.langd)}.</b> ${langdRad(r.langd, r.antal)}</p>${r.tomma === 'ai' ? `<p class="fNivarad">${txt('niva.rum', {niva:nivaText(r.niva)})}</p>` : ''}<p class="fNivarad">${txt(r.odet ? 'ode.rum.med' : 'ode.rum.utan')}</p>`}<ul class="fPlatser">${L.map(sate).join('')}</ul>${rikeVal(jag.rike, tagna)}${vard ? antalVal(r.antal, Math.max(2, med)) + tomVal(r.tomma) + nivaVal(r.niva, r.tomma) + odetVal(r.odet) + langdVal(r.langd, r.antal) : ''}`,
         knappar([vard && ['starta', 'rum.starta', true, med < 2], ['lamna', 'rum.lamna']]), lage];
     },
   };
@@ -167,16 +168,16 @@ function bygg({rot, app, oppna, nytt:valj, farger}: Flerspelsval): Flerspelsvyn 
   const GOR: { [knapp: string]: () => void } = {
     igen:() => solo ? solo.igen() : visa(), hamta:() => { lista = null; rita(); hamta(); },
     stang:() => { slapp(); dolj(!rot.hidden); }, lista:() => visa(), avbryt:() => solo ? GOR.stang() : visa(), skapa:() => ga('skapa'), fortsatt,
-    'skapa-ja':() => ny({t:'skapa', antal:val.antal, tomma:val.tomma, langd:val.langd, niva:val.niva, rike:val.rike}),
+    'skapa-ja':() => ny({t:'skapa', antal:val.antal, tomma:val.tomma, langd:val.langd, niva:val.niva, odet:val.odet, rike:val.rike}),
     'byter-ja':async () => { const m = efter!; if (m.t === 'mot-datorn') { dolj(true); return valj(); } if (!Koppling.plats() || await lamnaGamla()) anslut(m, null); }, nyladd:() => location.reload(),
     starta:() => { besked = ''; K!.sag({t:'starta'}); },
     lamna:() => { K!.sag({t:'lamna'}); K!.glom(); visa(); },
   };
   ruta.addEventListener('click', e => { const b = (e.target as Element).closest('button'); if (!b || b.disabled) return; if (b.dataset.id) gaIn(b.dataset.id); else GOR[b.getAttribute(FAS)!](); });
   ruta.addEventListener('change', e => {
-    const [g, v] = (e.target as Element).getAttribute(FAS)!.split('-'), x = g === 'antal' ? +v : g === 'rike' ? v === 'x' ? null : +v : v;
+    const [g, v] = (e.target as Element).getAttribute(FAS)!.split('-'), x = g === 'antal' ? +v : g === 'rike' ? v === 'x' ? null : +v : g === 'odet' ? v === 'med' : v;
     if (vy === 'skapa') { (val as { [grupp: string]: unknown })[g] = x; return rita(); } if (vy !== 'rum') return; besked = '';
-    const {antal, tomma, langd, niva} = K!.rum!; if (!K!.sag((g === 'rike' ? {t:'rike', rike:x} : {t:'val', antal, tomma, langd, niva, [g]:x}) as FranKlient)) { inne.nu = null; rita(); } // utan förbindelse gäller det servern senast sade
+    const {antal, tomma, langd, niva, odet} = K!.rum!; if (!K!.sag((g === 'rike' ? {t:'rike', rike:x} : {t:'val', antal, tomma, langd, niva, odet, [g]:x}) as FranKlient)) { inne.nu = null; rita(); } // utan förbindelse gäller det servern senast sade
     else inne.nu = null; // valet syns redan. Säger servern nej ritas det gamla tillbaka
   });
   // Escape går ett steg tillbaka, men lämnar aldrig ett väntrum

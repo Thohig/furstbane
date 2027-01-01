@@ -28,7 +28,7 @@ const L = w.Ljudval, eff = new Set(Object.values(L.KARTA).flatMap(k => k[0])); L
 for (const l of [true, false]) L.val.lakt(l).forEach(x => x.n.forEach(f => eff.add(f)));
 const ljud = las('ljud.js'); for (const m of ljud.matchAll(/'(miljo-\w+)'/g)) eff.add(m[1]); for (const f of eff) med(`ljud/effekter/${f}.m4a`, 'ljudval.js och ljud.js');
 for (const f of ['start', 'strid-lugn', 'strid-full', ...[...ljud.matchAll(/(?:SLUTBIT|KARTBIT)\s*= \[(.*?)\]/g)].flatMap(m => m[1].match(/[\w-]+/g))]) for (const s of ['', '64/']) med(`ljud/musik/${s}${f}.m4a`, 'ljud.js');
-for (const d of ['foremal', 'segervy', 'img/stad']) for (const x of fs.readdirSync(SPEL + d)) if (x.endsWith('.webp')) med(`${d}/${x}`, 'foremalbild.js, segervy.js och stadsvy.js');
+for (const d of ['foremal', 'odet', 'segervy', 'img/stad']) for (const x of fs.readdirSync(SPEL + d)) if (x.endsWith('.webp')) med(`${d}/${x}`, 'foremalbild.js, odesvy.js, segervy.js och stadsvy.js');
 for (const m of require(SPEL + 'miljo.js').NAMN) for (const s of ['bred', 'hog', 'bred-liten', 'hog-liten']) med(`strid/falt-${m}-${s}.webp`, 'stridsvy.js sätter ihop namnet');
 for (const m of las('strid/miljoer.js').matchAll(/["'`]([\w-]+\.webp)["'`]/g)) med('strid/' + m[1], 'strid/miljoer.js');
 for (const f of ['img/regler-liten.webp', 'karta/delar/hus-gravhog-0.webp', 'karta/delar/hus-gravhog-1.webp']) med(f, 'index.html och varldskarta.js');
