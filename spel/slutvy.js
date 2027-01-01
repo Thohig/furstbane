@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/slutvy.ts. Ändra inte här. 2b1f803e0af9782f */ // Slutskärmen "Landet minns": partiets egen karta som landskap, vinnarens banér, och vid förlust den egna fursten på knä.
+/* Byggd av bygg.mjs från klient/slutvy.ts. Ändra inte här. eb09350bf1056211 */ // Slutskärmen "Landet minns": partiets egen karta som landskap, vinnarens banér, och vid förlust den egna fursten på knä.
 //   const vy = await Slutvy.visa({S, E, tittare, nytt, karta, ...})      öppnar skärmen ovanpå spelet
 //     S, E          partiet (S.win satt) och motorn. S ändras aldrig. Kartans storlek, antal spelare och namn läses härifrån
 //     tittare       platsen som tittar, 0 till antal spelare - 1. Måste anges
@@ -96,12 +96,12 @@ const skript = (u        ) => new Promise((ok, fel) => { const s = document.crea
 function ny(opt         ) {
 const {S:S0, E, tittare} = opt, mapp = opt.mapp ?? 'img/slut/', delar = opt.delar ?? 'karta/delar/', n = S0.players.length;
 if (!S0.win) throw Error('Slutvy: partiet är inte slut'); if (!(tittare >= 0 && tittare < n)) throw Error('Slutvy: tittare saknas');
-const MW = E.W, MH = E.H, N = E.N, S = {...S0, cities:S0.cities.map((c     ) => ({...c}))}, platser = S.players.map((_     , p        ) => p), fac = (p        ) => S.players[p].fac;
-const vinnare = S.win .p, satt = S.win .how, seger = tittare === vinnare, tid = satt === 'time', slutTur = S.turn, slutAgare = S0.cities.map((c     ) => c.owner), relik = S.relic;
+const MW = E.W, MH = E.H, N = E.N, S = {...S0, cities:S0.cities.map((c) => ({...c}))}, platser = S.players.map((_, p        ) => p), fac = (p        ) => S.players[p].fac;
+const vinnare = S.win .p, satt = S.win .how, seger = tittare === vinnare, tid = satt === 'time', slutTur = S.turn, slutAgare = S0.cities.map((c) => c.owner), relik = S.relic;
 // historiken: startläget fås genom att backa bytena. Saknas den (parti sparat före ändringen) visas bara slutläget
-const hist = Array.isArray(S0.hist) && S0.hist.every((h     ) => S.cities[h[1]]) ? S0.hist : null, startAgare = [...slutAgare]; if (hist) for (let k = hist.length - 1; k >= 0; k--) startAgare[hist[k][1]] = hist[k][2];
+const hist = Array.isArray(S0.hist) && S0.hist.every((h) => S.cities[h[1]]) ? S0.hist : null, startAgare = [...slutAgare]; if (hist) for (let k = hist.length - 1; k >= 0; k--) startAgare[hist[k][1]] = hist[k][2];
 const agareVid = (t        )           => { if (t >= slutTur) return slutAgare; const a = [...startAgare]; for (const [u, c, , till] of hist ) if (u <= t) a[c] = till; return a; };
-const huvudstad = (p        ) => { const k = hist ? S.cities.findIndex((c     , k        ) => c.cap && startAgare[k] === p) : -1; return k >= 0 ? k : S.cities[p] && S.cities[p].cap ? p : -1; };
+const huvudstad = (p        ) => { const k = hist ? S.cities.findIndex((c, k        ) => c.cap && startAgare[k] === p) : -1; return k >= 0 ? k : S.cities[p] && S.cities[p].cap ? p : -1; };
 const minR = fac(tittare), vinR = fac(vinnare), minBorg = huvudstad(tittare), vinBorg = huvudstad(vinnare), fallen = minBorg >= 0 && slutAgare[minBorg] !== tittare, brand = !seger && fallen;
 const kod = (f     ) => f === 0 && opt.kungariket === 'drottning' ? 4 : f, VK = 's' + kod(vinR), MK = 'k' + kod(minR), BK = (tid ? 'h' : 'b') + minR;
 const Sp = root.Sprak, namn = (p        ) => opt.namn ? opt.namn(p) : Sp && Sp.finns('furste.' + fac(p)) ? T('furste.' + fac(p)) : (E.FAC[fac(p)]       ).lord || (S.players[p]       ).name, rikenamn = (p        ) => Sp && Sp.finns('rike.' + fac(p)) ? T('rike.' + fac(p)) : (E.FAC[fac(p)]       ).name || '';
@@ -113,13 +113,13 @@ const $ = (k        ) => rot.querySelector('.sl-' + k), el                      
 let vy      = null, B                          = {}, L     , tur = slutTur, kartlage = false, kx      = null, slut = false, dold = false, klar = false, spelar = 0, fore      = null; const ner                 = [], av = (m             , h        , f                  , o                                    ) => { m.addEventListener(h, f, o); ner.push(() => m.removeEventListener(h, f, o)); };
 
 // ---------- landet: vem som håller vad, målat på marken under husen
-const rike = (() => { const D = Array(N).fill(1e9), V = Array(N).fill(-1), k        = []; S.cities.forEach((c     , j        ) => { D[c.i] = 0; V[c.i] = j; k.push(c.i); }); while (k.length) { k.sort((a, b) => D[a] - D[b]); const i = k.shift(); for (const j of E.NB[i]) { const p = {g:2, f:2.6, h:3, m:6, w:7}[S.map[j]       ] || 2.5; if (D[i] + p < D[j]) { D[j] = D[i] + p; V[j] = V[i]; k.push(j); } } } return V; })();
+const rike = (() => { const D = Array(N).fill(1e9), V = Array(N).fill(-1), k        = []; S.cities.forEach((c, j        ) => { D[c.i] = 0; V[c.i] = j; k.push(c.i); }); while (k.length) { k.sort((a, b) => D[a] - D[b]); const i = k.shift(); for (const j of E.NB[i]) { const p = {g:2, f:2.6, h:3, m:6, w:7}[S.map[j]       ] || 2.5; if (D[i] + p < D[j]) { D[j] = D[i] + p; V[j] = V[i]; k.push(j); } } } return V; })();
 const horn = (i      , k        )        => { const [x, y] = mitt(i), a = Math.PI / 3 * k - Math.PI / 6, X = x + R * Q * Math.cos(a), Y = y + R * Q * K * Math.sin(a), m = Math.round(X / 9) * 31 + Math.round(Y / 9) * 17; return [X + (hs(m, 1) - .5) * 38, Y + (hs(m, 2) - .5) * 28]; };
 function under(g      ) {
-  const A = S.cities.map((c     ) => c.owner), o = (i        ) => A[rike[i]];
+  const A = S.cities.map((c) => c.owner), o = (i        ) => A[rike[i]];
   for (const p of platser) {
     const hx = []; for (let i = 0; i < N; i++) if (o(i) === p) hx.push(i); if (!hx.length) continue; const P = new Path2D(), K_ = new Path2D(), f = PIG[fac(p)];
-    for (const i of hx) { for (let k = 0; k < 6; k++) { const a = horn(i, k); k ? P.lineTo(...a) : P.moveTo(...a); } P.closePath(); for (let k = 0; k < 6; k++) { const a = horn(i, k), b = horn(i, (k + 1) % 6), [x, y] = mitt(i), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, j = E.NB[i].find((q     ) => { const [u, v] = mitt(q); return Math.hypot(u - (2 * mx - x), (v - (2 * my - y)) * 1.4) < 60; }); if (j != null && o(j) === p) continue; K_.moveTo(...a); K_.quadraticCurveTo(mx + (hs(i, k) - .5) * 26, my + (hs(i, k + 9) - .5) * 20, ...b); } }
+    for (const i of hx) { for (let k = 0; k < 6; k++) { const a = horn(i, k); k ? P.lineTo(...a) : P.moveTo(...a); } P.closePath(); for (let k = 0; k < 6; k++) { const a = horn(i, k), b = horn(i, (k + 1) % 6), [x, y] = mitt(i), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, j = E.NB[i].find((q) => { const [u, v] = mitt(q); return Math.hypot(u - (2 * mx - x), (v - (2 * my - y)) * 1.4) < 60; }); if (j != null && o(j) === p) continue; K_.moveTo(...a); K_.quadraticCurveTo(mx + (hs(i, k) - .5) * 26, my + (hs(i, k + 9) - .5) * 20, ...b); } }
     g.save(); g.clip(P); g.globalCompositeOperation = 'color'; g.globalAlpha = .34; g.fillStyle = f; g.fill(P); g.globalCompositeOperation = 'multiply'; g.globalAlpha = seger ? .12 : .24; g.fill(P); g.globalCompositeOperation = 'source-over'; g.strokeStyle = f; g.lineCap = g.lineJoin = 'round'; for (const [b, a] of [[110, .13], [74, .17], [44, .24], [20, .42], [8, .55]]) { g.lineWidth = b; g.globalAlpha = a; g.stroke(K_); } g.restore();
   }
 }
@@ -229,7 +229,7 @@ function liv(t        ) {
 // ---------- ord, ställning, skyltar
 const antalet = (A          , p        ) => A.filter(o => o === p).length;
 function orden() {
-  const nara = S.cities.reduce((a     , c     ) => E.dist(c.i, relik) < E.dist(a.i, relik) ? c : a), d = {vem:namn(vinnare), stad:nara.name, tur:slutTur, n:antalet(slutAgare, vinnare), alla:S.cities.length};
+  const nara = S.cities.reduce((a, c) => E.dist(c.i, relik) < E.dist(a.i, relik) ? c : a), d = {vem:namn(vinnare), stad:nara.name, tur:slutTur, n:antalet(slutAgare, vinnare), alla:S.cities.length};
   const poang = (p        ) => antalet(slutAgare, p) + (S.players[p].pieces || []).length, delad = tid && platser.some((p        ) => p !== vinnare && poang(p) >= poang(vinnare));
   el.rubrik.textContent = T(seger ? 'slutvy.vinst' : tid ? 'slutvy.tid' : 'slutvy.forlust'); el.hur.textContent = T(`slutvy.${satt}.${seger ? 'jag' : 'annan'}${delad ? '.lika' : ''}`, d) + (!seger && minBorg >= 0 && !fallen ? ' ' + T('slutvy.borgkvar') : '');
   el.nytt.textContent = opt.nyttText || T('slutvy.nytt'); el.hem.textContent = T('slutvy.hem'); el.hem.hidden = !opt.hem; el.hem.parentNode.classList.toggle('sl-tre', !!opt.hem); el.karta.textContent = T('slutvy.karta'); el.ater.textContent = T('slutvy.ater'); el.ater.setAttribute('aria-description', T('slutvy.kartan')); el.turrub.textContent = T('slutvy.forlopp'); el.ruta.setAttribute('aria-label', T('slutvy.stallning')); if (!klar) el.vanta.textContent = T('slutvy.vanta');
@@ -241,12 +241,12 @@ function listan(A          ) {
 function bandet() { const c = el.band, r = c.getBoundingClientRect(), d = L.d; if (!hist || !r.width) return; c.width = r.width * d; c.height = r.height * d; const g = c.getContext('2d'), o = [vinnare, ...platser.filter((p        ) => p !== vinnare)], b = c.width / slutTur; g.fillStyle = '#4b4336'; g.fillRect(0, 0, c.width, c.height); for (let t = 1; t <= slutTur; t++) { const A = agareVid(t); let y = c.height; for (const p of o) { const h = antalet(A, p) / S.cities.length * c.height; g.fillStyle = FARG[fac(p)]; g.fillRect(Math.round((t - 1) * b), y - h, Math.ceil(b) + 1, h); y -= h; } } }
 function skyltar() {
   const ut        = [], stad = (k        ) => mitt(S.cities[k].i), lagg = (X        , Y        , rub        , liten        , f     , kl_ = '') => { const [x, y] = proj(X, Y); ut.push({x, y:y + 16 + 18 * L.s(y), over:y - 10 - 24 * L.s(y), rub, liten, f, kl_}); };
-  if (kartlage) { S.cities.forEach((c     , k        ) => lagg(...stad(k), c.name, '', c.owner < 0 ? '#b8ad9c' : FARG[fac(c.owner)])); lagg(...mitt(relik), T('slutvy.relik'), '', '#ffe08a', 'relik'); }
+  if (kartlage) { S.cities.forEach((c, k        ) => lagg(...stad(k), c.name, '', c.owner < 0 ? '#b8ad9c' : FARG[fac(c.owner)])); lagg(...mitt(relik), T('slutvy.relik'), '', '#ffe08a', 'relik'); }
   else if (tur >= slutTur) {
     const [rx, ry] = proj(...mitt(relik)); if (satt === 'relic' || !skymd(rx, ry, 30 * L.s(ry))) lagg(...mitt(relik), T('slutvy.relik.lag'), satt === 'relic' ? T('slutvy.relik.uppe', {tur:slutTur}) : T('slutvy.relik.kvar'), '#ffe08a', 'relik'); if (vinBorg >= 0) lagg(...stad(vinBorg), S.cities[vinBorg].name, T('slutvy.borg.vinnaren'), FARG[vinR]);
-    const egna = (hist || []).filter((x     ) => x[3] === vinnare && slutAgare[x[1]] === vinnare); if (satt === 'cities' && egna.length) { const x = egna[egna.length - 1]; lagg(...stad(x[1]), S.cities[x[1]].name, T('slutvy.avgjorde', {tur:x[0]}), FARG[vinR]); } if (egna.length > 1) lagg(...stad(egna[0][1]), S.cities[egna[0][1]].name, T(seger ? 'slutvy.forsta.jag' : 'slutvy.forsta.annan', {tur:egna[0][0]}), FARG[vinR]);
+    const egna = (hist || []).filter((x) => x[3] === vinnare && slutAgare[x[1]] === vinnare); if (satt === 'cities' && egna.length) { const x = egna[egna.length - 1]; lagg(...stad(x[1]), S.cities[x[1]].name, T('slutvy.avgjorde', {tur:x[0]}), FARG[vinR]); } if (egna.length > 1) lagg(...stad(egna[0][1]), S.cities[egna[0][1]].name, T(seger ? 'slutvy.forsta.jag' : 'slutvy.forsta.annan', {tur:egna[0][0]}), FARG[vinR]);
   }
-  if (!kartlage && L.borg && minBorg >= 0) { const f = (hist || []).filter((x     ) => x[1] === minBorg && x[2] === tittare).pop(); ut.unshift({x:L.borg.x + L.borg.w * .34, y:L.borg.y - 46, rub:S.cities[minBorg].name, liten:!fallen ? T('slutvy.borg.kvar') : f ? T('slutvy.borg.foll', {tur:f[0]}) : T('slutvy.borg.forlorad'), f:FARG[minR], kl_:'fast'}); }
+  if (!kartlage && L.borg && minBorg >= 0) { const f = (hist || []).filter((x) => x[1] === minBorg && x[2] === tittare).pop(); ut.unshift({x:L.borg.x + L.borg.w * .34, y:L.borg.y - 46, rub:S.cities[minBorg].name, liten:!fallen ? T('slutvy.borg.kvar') : f ? T('slutvy.borg.foll', {tur:f[0]}) : T('slutvy.borg.forlorad'), f:FARG[minR], kl_:'fast'}); }
   const e_ = el.skyltar, tagna        = [], bit = (o     ) => [o.x, o.y, o.x + o.w, o.y + o.h]; e_.textContent = '';
   if (!kartlage) { const f = L.fig, F = L.flagga; tagna.push(seger ? [f.x, f.y, f.x + f.w * .84, L.H] : bit(f), [Math.min(F.x, F.x + F.dir * F.l), 0, Math.max(F.x, F.x + F.dir * F.l), F.y + F.h * 1.15]); if (!seger) { const o = L.borg, k = L.kna; tagna.push([0, f.fy - 6, L.W, L.H], [k.x + k.w * .1, k.y, k.x + k.w * .74, L.H], [k.x, k.y + k.h * .66, k.x + k.w, L.H], [o.x, o.y, o.x + o.w * .60, L.H]); } tagna.push(...(L.st ? [[0, L.y1 - 10, L.W, L.H], [0, 0, L.W, L.ord.bottom]] : [[L.A - 6, 0, L.W, L.H]])); }
   /* på kartan får ingen skylt hamna under knappen Tillbaka: den flyttas åt sidan, eller ovanför staden */
@@ -254,7 +254,7 @@ function skyltar() {
   const narknapp = (u     , w        , h     ) => knapp && u.x + w / 2 > knapp[0] - 4 && u.x - w / 2 < knapp[2] + 4 && u.y + h > knapp[1] - 4 && u.y < knapp[3] + 4;
   let m = 0; const max = L.st && L.W < 560 || L.H < 520 ? 2 : 5; for (const u of ut) { if (!kartlage && m >= max) break; const e = document.createElement('i'); e.className = u.kl_; e.style.setProperty('--f', u.f); e.textContent = u.rub; if (u.liten) { const s = document.createElement('small'); s.textContent = u.liten; e.append(s); } e_.append(e); const w = e.offsetWidth, h = e.offsetHeight; let x     , r     ; const krock = () => u.kl_ !== 'fast' && (Math.abs(x - u.x) > w / 2 || r[1] < L.yh || r[3] > L.H - 8 || tagna.some(q => r[0] < q[2] + 4 && r[2] > q[0] - 4 && r[1] < q[3] + 4 && r[3] > q[1] - 4)); let plats = false; const y0 = u.y; for (const [dx, y] of [[0, y0], [-.22, y0], [.22, y0], [-.44, y0], [.44, y0], ...(u.over && (!kartlage || narknapp(u, w, h)) ? [[0, u.over - h], [-.3, u.over - h], [.3, u.over - h]] : [])]) { u.y = y; x = kl(u.x + dx * w, w / 2 + 8, L.W - w / 2 - 8); r = [x - w / 2, y, x + w / 2, y + h]; if (!krock()) { plats = true; break; } } if (!plats) { e.remove(); continue; } e.style.left = x + 'px'; e.style.top = u.y + 'px'; tagna.push(r); m++; }
 }
-function tillTur(t        ) { tur = t; const A = agareVid(t); S.cities.forEach((c     , k        ) => c.owner = A[k]); if (vy) { vy.agare(); vy.rita(1e9); } scen(); listan(A); el.tur.value = t; el.turtext.textContent = T(t >= slutTur ? 'slutvy.tur.sist' : 'slutvy.tur', {tur:t}); el.tur.setAttribute('aria-valuetext', T('slutvy.tur', {tur:t}) + ': ' + platser.map((p        ) => T('slutvy.tur.lage', {vem:namn(p), n:antalet(A, p)})).join(', ')); skyltar(); }
+function tillTur(t        ) { tur = t; const A = agareVid(t); S.cities.forEach((c, k        ) => c.owner = A[k]); if (vy) { vy.agare(); vy.rita(1e9); } scen(); listan(A); el.tur.value = t; el.turtext.textContent = T(t >= slutTur ? 'slutvy.tur.sist' : 'slutvy.tur', {tur:t}); el.tur.setAttribute('aria-valuetext', T('slutvy.tur', {tur:t}) + ': ' + platser.map((p        ) => T('slutvy.tur.lage', {vem:namn(p), n:antalet(A, p)})).join(', ')); skyltar(); }
 
 // ---------- igång
 async function kartan() { // en gång per parti: samma karta som i spelet, utan hexlinjer och namn. Högst 16 miljoner bildpunkter (9 på pekskärm), annars tar minnet slut på iPad
@@ -287,5 +287,5 @@ let vt = 0; av(window, 'resize', () => { clearTimeout(vt); vt = setTimeout(() =>
 return api;
 }
 let oppen      = null;
-root.Slutvy = {get oppen() { return oppen; }, async visa(opt         ) { if (oppen) oppen.stang(); const v = oppen = ny(opt); try { await v.start(); } catch (e     ) { v.stang(); throw e; } return v; }};
+root.Slutvy = {get oppen() { return oppen; }, async visa(opt         ) { if (oppen) oppen.stang(); const v = oppen = ny(opt); try { await v.start(); } catch (e) { v.stang(); throw e; } return v; }};
 })(globalThis);

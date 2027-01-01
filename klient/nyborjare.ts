@@ -33,7 +33,7 @@ interface NyborjareApi {
   readonly pa: boolean; readonly aktivt: string | null; readonly sedda: string[]; readonly forklarar: string | null;
 }
 declare var Nyborjare: NyborjareApi;
-(function (root: any) {
+(function (root) {
 'use strict';
 const NYCKEL = 'furstbane-tips', RISK = 50;     // RISK: under så många procents vinstchans varnar tipset
 const PER_TUR = 2, FORSTA_TUR = 3;              // högst så många nya tips på kartan samma tur. Varningen om risk räknas inte
@@ -96,12 +96,12 @@ let minne: Tipsminne = {av:0, sedda:[], mal:null, malAv:0};
 const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(minne)); } catch (e) {} };
 function las() { try { const m = JSON.parse(localStorage.getItem(NYCKEL)!); if (m && typeof m === 'object') minne = {av:m.av ? 1 : 0, sedda:Array.isArray(m.sedda) ? m.sedda.filter((x: any) => typeof x === 'string') : [], mal:m.mal && Array.isArray(m.mal.klart) ? m.mal : null, malAv:m.malAv ? 1 : 0}; } catch (e) {} }
 
-let sagt: any, o: (() => Tipslage) | null = null, klocka: any = 0, bild = 0, akt: Visattips = null!, senast = 0, antal: { tur: unknown; n: number; runda: number | null } = {tur:null, n:0, runda:null}, ruta: any, ring: any, streck: any, lista: any, chanser = new Map<string, number>();
+let sagt: any, o: (() => Tipslage) | null = null, klocka = 0, bild = 0, akt: Visattips = null!, senast = 0, antal: { tur: unknown; n: number; runda: number | null } = {tur:null, n:0, runda:null}, ruta: any, ring: any, streck: any, lista: any, chanser = new Map<string, number>();
 const txt = (k: string, d?: Textdata) => root.Sprak.t(k, d), $ = (s: string) => document.querySelector<HTMLElement>(s)!, nu = () => performance.now();
 
 // ---- första målen. klart sparas per parti, så att en stad som har gått förlorad ändå räknas
 function malen(S: Klientparti, jag: number) {
-  if (!minne.mal || minne.mal.fro !== S.seed) minne.mal = {fro:S.seed, klart:[], tur:0}; const m = minne.mal, q = S.players[jag], nya = [S.cities.filter((c: any) => c.owner === jag).length > 1 && 'stad', q.heroes.length > 1 && 'hjalte', q.pieces.length > 0 && 'bit'].filter(k => k && !m.klart.includes(k));
+  if (!minne.mal || minne.mal.fro !== S.seed) minne.mal = {fro:S.seed, klart:[], tur:0}; const m = minne.mal, q = S.players[jag], nya = [S.cities.filter((c) => c.owner === jag).length > 1 && 'stad', q.heroes.length > 1 && 'hjalte', q.pieces.length > 0 && 'bit'].filter(k => k && !m.klart.includes(k));
   if (nya.length) { m.klart.push(...nya as string[]); if (m.klart.length === MAL.length) m.tur = S.turn; spara(); } return m;
 }
 function ritaMalen(l: Tipslage) {
@@ -126,8 +126,8 @@ function element(m: any) {
 }
 function hex(l: Tipslage, m: any, H: any[]) {
   const W = l.E.W, i = m.hex, p = l.plats(i), a = l.plats(i % W ? i - 1 : i + 1), b = l.plats(i >= W ? i - W : i + W); if (![...p, ...a, ...b].every(Number.isFinite)) return null;
-  const w = Math.max(22, Math.abs(a[0] - p[0]) * .5), h = Math.max(16, Math.abs(b[1] - p[1]) * .667), r = [p[0] - w, p[1] - h, p[0] + w, p[1] + h]; if (r[0] < 0 || r[1] < 0 || r[2] > innerWidth || r[3] > innerHeight || H.some((x: any) => over(x.r, vidga(r, -4)) > yta(r) * .12)) return null;
-  if (m.upp) { const q = [r[0] - w * .35, Math.max(2, r[1] - h * 1.35), r[2] + w * .1, r[3]]; if (H.some((x: any) => over(x.r, q) > yta(q) * .3)) return null; return {r:q, skydd:[q[0] - 6, q[1] - 6, q[2] + 6, q[3] + 6]}; } /* uppdragets märke sitter ovanför rutan */
+  const w = Math.max(22, Math.abs(a[0] - p[0]) * .5), h = Math.max(16, Math.abs(b[1] - p[1]) * .667), r = [p[0] - w, p[1] - h, p[0] + w, p[1] + h]; if (r[0] < 0 || r[1] < 0 || r[2] > innerWidth || r[3] > innerHeight || H.some((x) => over(x.r, vidga(r, -4)) > yta(r) * .12)) return null;
+  if (m.upp) { const q = [r[0] - w * .35, Math.max(2, r[1] - h * 1.35), r[2] + w * .1, r[3]]; if (H.some((x) => over(x.r, q) > yta(q) * .3)) return null; return {r:q, skydd:[q[0] - 6, q[1] - 6, q[2] + 6, q[3] + 6]}; } /* uppdragets märke sitter ovanför rutan */
   return {r, rund:1, skydd:[r[0] - 6, r[1] - h, r[2] + 6, r[3] + 6 + h * .75]}; // skydd: även märket ovanför och namnskylten under
 }
 // en trupp på slagfältet: rutorna i ett glest rutnät som stridsvyn säger hör till den
@@ -215,7 +215,7 @@ const PER_NIVA = 8, XP = (n: any) => 50 * n * n, MANA = (n: any) => Math.min(8, 
 const procent = (x: any) => Math.round(x * 100), summa = (L: any) => L.reduce((a: any, x: any) => a + x[1], 0), delar = (L: any) => L.filter((x: any) => x[1]).map(([k, n]: [string, number]) => ({k:'fk.del.' + k, d:{n}})); // delar: talets delar som en uppräkning
 // tre delar eller fler: komma mellan, och "och" före den sista
 const rada = (d: any) => { if (!d.lista || d.lista.length < 3) return d; const L = d.lista.map((q: any) => root.Sprak.t(q.k, q.d)); return {...d, lista:root.Sprak.t('fk.uppr', {a:L.slice(0, -1).join(', '), b:L[L.length - 1]})}; };
-const minHar = (l: Tipslage, id: any) => { const a = l.S.armies.find((x: any) => x.id === id && x.owner === l.jag && x.hero); return a && {a, h:l.E.hero(l.S, a.hero)}; }, valdHar = (l: Tipslage) => l.sel && l.sel.a != null ? minHar(l, l.sel.a) : null;
+const minHar = (l: Tipslage, id: any) => { const a = l.S.armies.find((x) => x.id === id && x.owner === l.jag && x.hero); return a && {a, h:l.E.hero(l.S, a.hero)}; }, valdHar = (l: Tipslage) => l.sel && l.sel.a != null ? minHar(l, l.sel.a) : null;
 const nivan = (h: any) => ({k:'fk.niva', d:{p:PER_NIVA * h.lvl, nasta:h.lvl + 1, m:XP(h.lvl), namn:h.name, n:h.xp}});
 // när moralen brister: så stor del av hären måste vara borta. Null för den som aldrig ger upp
 const gransen = (E: Motor, dod: boolean, bl: boolean) => dod ? bl ? E.REGEL.legoMoralDod : null : bl ? E.REGEL.legoMoral : .25;
@@ -346,7 +346,7 @@ function orsaken(E: Motor, b: any, z: number, s: any) {
   const mina = lagret(E, b, z), deras = lagret(E, b, 1 - z); if (!mina || !deras) return null; const kvot = deras / mina, n = {a:Math.round(deras), b:Math.round(mina)}, antal = {k:b.hero && !b.hero[z] ? 'forlust.vakt' : 'forlust.antal', d:n};
   if (kvot >= JAMN) return antal; if (!b.hero) return null;
   if (!b.hero[z]) return b.hero[1 - z] > 1 ? {k:'forlust.utan', d:{p:PER_NIVA * b.hero[1 - z]}} : kvot >= FLER ? antal : null;
-  if (s && !s.kast && E.spellsOf(b.fac[z]).some((k: any) => E.canCast(b, z, k))) return {k:'forlust.egenmagi', d:{}};
+  if (s && !s.kast && E.spellsOf(b.fac[z]).some((k) => E.canCast(b, z, k))) return {k:'forlust.egenmagi', d:{}};
   if (s && s.tot && s.magi / s.tot >= MAGI) return {k:'forlust.magi', d:{p:procent(s.magi / s.tot)}};
   if (b.city && !z && (s || !b.hero[1 - z])) return {k:'forlust.murar', d:{p:25}};
   return kvot >= FLER ? antal : null;

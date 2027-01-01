@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/nyborjare.ts. Ändra inte här. 64bd765af2cfdbfd */ // Nybörjarhjälpen: tips i rätt ögonblick, första målen och flikarna i reglerna. Följer koncept/nyborjarhjalp.md.
+/* Byggd av bygg.mjs från klient/nyborjare.ts. Ändra inte här. c5bac697c2d64482 */ // Nybörjarhjälpen: tips i rätt ögonblick, första målen och flikarna i reglerna. Följer koncept/nyborjarhjalp.md.
 // Allt tipsen vet kommer ur syn(), som bara läser det spelaren på plats jag själv ser. Inget här ändrar partiet eller drar slumptal.
 // Tipsen avstängda: ingen klocka går, inget läggs i sidan och inget räknas ut. Förklaringen vid pekning finns ändå, men gör inget förrän någon pekar.
 /** Det som tipsen läser av index.html, en gång per varv. F är stridens läge där, null på kartan */
@@ -33,7 +33,7 @@
 
 
 ;
-(function (root     ) {
+(function (root) {
 'use strict';
 const NYCKEL = 'furstbane-tips', RISK = 50;     // RISK: under så många procents vinstchans varnar tipset
 const PER_TUR = 2, FORSTA_TUR = 3;              // högst så många nya tips på kartan samma tur. Varningen om risk räknas inte
@@ -96,12 +96,12 @@ let minne            = {av:0, sedda:[], mal:null, malAv:0};
 const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(minne)); } catch (e) {} };
 function las() { try { const m = JSON.parse(localStorage.getItem(NYCKEL) ); if (m && typeof m === 'object') minne = {av:m.av ? 1 : 0, sedda:Array.isArray(m.sedda) ? m.sedda.filter((x     ) => typeof x === 'string') : [], mal:m.mal && Array.isArray(m.mal.klart) ? m.mal : null, malAv:m.malAv ? 1 : 0}; } catch (e) {} }
 
-let sagt     , o                          = null, klocka      = 0, bild = 0, akt            = null , senast = 0, antal                                                    = {tur:null, n:0, runda:null}, ruta     , ring     , streck     , lista     , chanser = new Map                ();
+let sagt     , o                          = null, klocka = 0, bild = 0, akt            = null , senast = 0, antal                                                    = {tur:null, n:0, runda:null}, ruta     , ring     , streck     , lista     , chanser = new Map                ();
 const txt = (k        , d           ) => root.Sprak.t(k, d), $ = (s        ) => document.querySelector             (s) , nu = () => performance.now();
 
 // ---- första målen. klart sparas per parti, så att en stad som har gått förlorad ändå räknas
 function malen(S             , jag        ) {
-  if (!minne.mal || minne.mal.fro !== S.seed) minne.mal = {fro:S.seed, klart:[], tur:0}; const m = minne.mal, q = S.players[jag], nya = [S.cities.filter((c     ) => c.owner === jag).length > 1 && 'stad', q.heroes.length > 1 && 'hjalte', q.pieces.length > 0 && 'bit'].filter(k => k && !m.klart.includes(k));
+  if (!minne.mal || minne.mal.fro !== S.seed) minne.mal = {fro:S.seed, klart:[], tur:0}; const m = minne.mal, q = S.players[jag], nya = [S.cities.filter((c) => c.owner === jag).length > 1 && 'stad', q.heroes.length > 1 && 'hjalte', q.pieces.length > 0 && 'bit'].filter(k => k && !m.klart.includes(k));
   if (nya.length) { m.klart.push(...nya            ); if (m.klart.length === MAL.length) m.tur = S.turn; spara(); } return m;
 }
 function ritaMalen(l          ) {
@@ -126,8 +126,8 @@ function element(m     ) {
 }
 function hex(l          , m     , H       ) {
   const W = l.E.W, i = m.hex, p = l.plats(i), a = l.plats(i % W ? i - 1 : i + 1), b = l.plats(i >= W ? i - W : i + W); if (![...p, ...a, ...b].every(Number.isFinite)) return null;
-  const w = Math.max(22, Math.abs(a[0] - p[0]) * .5), h = Math.max(16, Math.abs(b[1] - p[1]) * .667), r = [p[0] - w, p[1] - h, p[0] + w, p[1] + h]; if (r[0] < 0 || r[1] < 0 || r[2] > innerWidth || r[3] > innerHeight || H.some((x     ) => over(x.r, vidga(r, -4)) > yta(r) * .12)) return null;
-  if (m.upp) { const q = [r[0] - w * .35, Math.max(2, r[1] - h * 1.35), r[2] + w * .1, r[3]]; if (H.some((x     ) => over(x.r, q) > yta(q) * .3)) return null; return {r:q, skydd:[q[0] - 6, q[1] - 6, q[2] + 6, q[3] + 6]}; } /* uppdragets märke sitter ovanför rutan */
+  const w = Math.max(22, Math.abs(a[0] - p[0]) * .5), h = Math.max(16, Math.abs(b[1] - p[1]) * .667), r = [p[0] - w, p[1] - h, p[0] + w, p[1] + h]; if (r[0] < 0 || r[1] < 0 || r[2] > innerWidth || r[3] > innerHeight || H.some((x) => over(x.r, vidga(r, -4)) > yta(r) * .12)) return null;
+  if (m.upp) { const q = [r[0] - w * .35, Math.max(2, r[1] - h * 1.35), r[2] + w * .1, r[3]]; if (H.some((x) => over(x.r, q) > yta(q) * .3)) return null; return {r:q, skydd:[q[0] - 6, q[1] - 6, q[2] + 6, q[3] + 6]}; } /* uppdragets märke sitter ovanför rutan */
   return {r, rund:1, skydd:[r[0] - 6, r[1] - h, r[2] + 6, r[3] + 6 + h * .75]}; // skydd: även märket ovanför och namnskylten under
 }
 // en trupp på slagfältet: rutorna i ett glest rutnät som stridsvyn säger hör till den
@@ -215,7 +215,7 @@ const PER_NIVA = 8, XP = (n     ) => 50 * n * n, MANA = (n     ) => Math.min(8, 
 const procent = (x     ) => Math.round(x * 100), summa = (L     ) => L.reduce((a     , x     ) => a + x[1], 0), delar = (L     ) => L.filter((x     ) => x[1]).map(([k, n]                  ) => ({k:'fk.del.' + k, d:{n}})); // delar: talets delar som en uppräkning
 // tre delar eller fler: komma mellan, och "och" före den sista
 const rada = (d     ) => { if (!d.lista || d.lista.length < 3) return d; const L = d.lista.map((q     ) => root.Sprak.t(q.k, q.d)); return {...d, lista:root.Sprak.t('fk.uppr', {a:L.slice(0, -1).join(', '), b:L[L.length - 1]})}; };
-const minHar = (l          , id     ) => { const a = l.S.armies.find((x     ) => x.id === id && x.owner === l.jag && x.hero); return a && {a, h:l.E.hero(l.S, a.hero)}; }, valdHar = (l          ) => l.sel && l.sel.a != null ? minHar(l, l.sel.a) : null;
+const minHar = (l          , id     ) => { const a = l.S.armies.find((x) => x.id === id && x.owner === l.jag && x.hero); return a && {a, h:l.E.hero(l.S, a.hero)}; }, valdHar = (l          ) => l.sel && l.sel.a != null ? minHar(l, l.sel.a) : null;
 const nivan = (h     ) => ({k:'fk.niva', d:{p:PER_NIVA * h.lvl, nasta:h.lvl + 1, m:XP(h.lvl), namn:h.name, n:h.xp}});
 // när moralen brister: så stor del av hären måste vara borta. Null för den som aldrig ger upp
 const gransen = (E       , dod         , bl         ) => dod ? bl ? E.REGEL.legoMoralDod : null : bl ? E.REGEL.legoMoral : .25;
@@ -346,7 +346,7 @@ function orsaken(E       , b     , z        , s     ) {
   const mina = lagret(E, b, z), deras = lagret(E, b, 1 - z); if (!mina || !deras) return null; const kvot = deras / mina, n = {a:Math.round(deras), b:Math.round(mina)}, antal = {k:b.hero && !b.hero[z] ? 'forlust.vakt' : 'forlust.antal', d:n};
   if (kvot >= JAMN) return antal; if (!b.hero) return null;
   if (!b.hero[z]) return b.hero[1 - z] > 1 ? {k:'forlust.utan', d:{p:PER_NIVA * b.hero[1 - z]}} : kvot >= FLER ? antal : null;
-  if (s && !s.kast && E.spellsOf(b.fac[z]).some((k     ) => E.canCast(b, z, k))) return {k:'forlust.egenmagi', d:{}};
+  if (s && !s.kast && E.spellsOf(b.fac[z]).some((k) => E.canCast(b, z, k))) return {k:'forlust.egenmagi', d:{}};
   if (s && s.tot && s.magi / s.tot >= MAGI) return {k:'forlust.magi', d:{p:procent(s.magi / s.tot)}};
   if (b.city && !z && (s || !b.hero[1 - z])) return {k:'forlust.murar', d:{p:25}};
   return kvot >= FLER ? antal : null;
