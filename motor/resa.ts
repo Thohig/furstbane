@@ -9,7 +9,7 @@ import { nyVarld } from './varld.ts';
 import type { Varldsparti, Varldsplats } from './varld.ts';
 
 /** kvar: marschen som är kvar i dag. mal: dit hjälten är på väg. hem: den senaste staden, dit en slagen hjälte kommer. strid: pågår, och då går inget annat. besokt: städernas nummer */
-export interface Resa { kvar: number; mal: Ruta | null; hem: Ruta; strid: Strid | null; fore: Trupp[] | null; besokt: number[]; segrar: number; nederlag: number }
+export interface Resa { kvar: number; mal: Ruta | null; hem: Ruta; strid: Strid | null; fore: Trupp[] | null; besokt: number[]; /** trupper som väntar i städerna, efter stadens nummer */ kvarter: { [stad: number]: Trupp[] }; segrar: number; nederlag: number }
 export type Resparti = Varldsparti & Utrustat & { resa: Resa };
 /** Det som hände, som data. Klienten gör texten */
 export type Handelse =
@@ -24,6 +24,8 @@ export const LYCKA = {
   kista:[14, 27], ruin:[27, 50], lager:[18, 36], gravplats:[36, 58], unik:[112, 180], fara:.67,
   /** chansen till ett föremål, och till folk som följer med från ett läger, i ledarskap vid faran 1 */
   sak:{kista:.3, ruin:.5, lager:.2, gravplats:.6, unik:1}, ovanlig:.12, folk:10, nederlagDagar:3,
+  /** hur marschen ändras när armén fyller högst den här delen av ledarskapet. Resten är full armé */
+  latt:.4, lattMarsch:1, full:.8, fullMarsch:-2,
 };
 const OVANLIGA: readonly Foremalsnamn[] = ['baner', 'klinga', 'brynja'];
 type M = any; // motorn för världens karta. Den byggs som vanligt skript och har ingen gemensam typ
@@ -34,7 +36,10 @@ const traktAv = (s: Resparti, i: Ruta) => s.varld.trakter[s.varld.ruta[i]];
 const heltal = (E: M, s: Resparti, a: number, b: number): number => a + Math.floor(E.rnd(s) * (b - a + 1));
 
 /** Dagens marsch. Det som i det vanliga spelet gäller i en egen stad gäller här i alla städer */
-const marschen = (E: M, s: Resparti): number => { const a = armen(s); return E.mpFor(s, a) + (s.cities.some(c => c.i === a.i) ? E.bonus(hjalten(s, a)).avmarsch || 0 : 0); };
+/** lätt, vanlig eller full armé. Det är andelen av ledarskapet som räknas, så en erfaren hjälte leder fler utan att bli långsammare */
+export const tyngd = (E: M, s: Resparti): 'latt' | 'vanlig' | 'full' => { const a = armen(s), d = E.lead(a.units) / E.cap(s, a); return d <= LYCKA.latt ? 'latt' : d <= LYCKA.full ? 'vanlig' : 'full'; };
+const tungt = (E: M, s: Resparti): number => ({latt:LYCKA.lattMarsch, vanlig:0, full:LYCKA.fullMarsch})[tyngd(E, s)];
+const marschen = (E: M, s: Resparti): number => { const a = armen(s); return E.mpFor(s, a) + tungt(E, s) + (s.cities.some(c => c.i === a.i) ? E.bonus(hjalten(s, a)).avmarsch || 0 : 0); };
 
 /** En ny värld med en hjälte vid sin hemstad */
 export function nyResa(Motor: M, slump: () => number, rike: Rike = 0, namn?: string): Resparti {
@@ -44,7 +49,7 @@ export function nyResa(Motor: M, slump: () => number, rike: Rike = 0, namn?: str
   const h = {id:s.nid++, name:val.namn, klass:val.klass, fm:[], upp:null, lvl:1, xp:0, bonus:0, back:0} as unknown as Hjalte; s.players[0].heroes.push(h);
   const units: Trupp[] = LYCKA.start.map((l, k) => { const t = E.FAC[rike].units[k] as Truppslag; return {t, n:Math.max(1, Math.round(l / E.U[t].lead))}; });
   s.armies.push({id:s.nid++, owner:0, i:hem, units, hero:h.id, path:[]} as unknown as Arme); borjaUtrustning(s);
-  s.resa = {kvar:0, mal:null, hem, strid:null, fore:null, besokt:[s.cities.findIndex(c => c.i === hem)], segrar:0, nederlag:0}; s.resa.kvar = marschen(E, s); E.look(s); return s;
+  s.resa = {kvar:0, mal:null, hem, strid:null, fore:null, besokt:[s.cities.findIndex(c => c.i === hem)], kvarter:{}, segrar:0, nederlag:0}; s.resa.kvar = marschen(E, s); E.look(s); return s;
 }
 
 /** Vägen dit, genom det som hjälten har sett. En vakt som syns spärrar vägen, om den inte står på målet. null: dit går det inte att komma */
@@ -55,7 +60,7 @@ export function vagTill(E: M, s: Resparti, till: Ruta): Ruta[] | null {
 }
 /** Dagen då varje ruta på vägen nås, 0 är i dag */
 export function dagarFor(E: M, s: Resparti, vag: Ruta[]): number[] {
-  const full = E.mpFor(s, armen(s), 1); let kvar = s.resa.kvar, d = 0; return vag.map(i => { const c = E.cost(s, i, 0); if (c > kvar) { d++; kvar = full; } kvar -= c; return d; });
+  const full = E.mpFor(s, armen(s), 1) + tungt(E, s); let kvar = s.resa.kvar, d = 0; return vag.map(i => { const c = E.cost(s, i, 0); if (c > kvar) { d++; kvar = full; } kvar -= c; return d; });
 }
 
 /** Går mot målet så långt dagen räcker, och kommer ihåg det till nästa dag */
@@ -125,5 +130,15 @@ export function kopMax(E: M, s: Resparti, t: Truppslag): number {
 export function kopTrupp(E: M, s: Resparti, t: Truppslag, n: number): null | Nej {
   if (s.resa.strid) return {fel:'strid'}; const a = armen(s), c = s.cities.find(x => x.i === a.i); if (!c) return {fel:'stad'}; if (!Number.isInteger(n) || n < 1 || n > kopMax(E, s, t)) return {fel:'guld'};
   s.players[0].gold -= n * E.price(t); c.stock[t]! -= n; laggTill(a, t, n); return null;
+}
+/** Lämnar trupper i staden, där de väntar så länge som helst. Minst en trupp följer alltid med hjälten */
+export function lamna(s: Resparti, t: Truppslag, n: number): null | Nej {
+  if (s.resa.strid) return {fel:'strid'}; const a = armen(s), k = s.cities.findIndex(c => c.i === a.i), u = a.units.find(x => x.t === t); if (k < 0) return {fel:'stad'};
+  if (!u || !Number.isInteger(n) || n < 1 || n > u.n || n === u.n && a.units.length === 1) return {fel:'okand'};
+  const q = s.resa.kvarter[k] ||= [], v = q.find(x => x.t === t); if (v) v.n += n; else q.push({t, n} as Trupp); u.n -= n; a.units = a.units.filter(x => x.n); return null;
+}
+export function hamta(E: M, s: Resparti, t: Truppslag, n: number): null | Nej {
+  if (s.resa.strid) return {fel:'strid'}; const a = armen(s), k = s.cities.findIndex(c => c.i === a.i), q = s.resa.kvarter[k], u = q?.find(x => x.t === t); if (!q || !u) return {fel:'stad'};
+  if (!Number.isInteger(n) || n < 1 || n > u.n || n > E.canAdd(s, a, t)) return {fel:'plats'}; u.n -= n; laggTill(a, t, n); const kvar = q.filter(x => x.n); if (kvar.length) s.resa.kvarter[k] = kvar; else delete s.resa.kvarter[k]; return null;
 }
 export const boden = (E: M, s: Resparti): Bod | null => oppnaBod(s, armen(s), traktAv(s, armen(s).i).namn, () => E.rnd(s));
