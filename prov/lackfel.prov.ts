@@ -67,7 +67,7 @@ const LACKOR: [string, Fil, string, string][] = [
   ['andras köp till vakten', V, 'handel: Engine.guldvy(eget, p),', 'handel: { ...Engine.guldvy(eget, p), vakt: eget.players.find(q => q.vakt?.[0] === eget.turn)?.vakt?.[1] ?? null },'],
   ['stadens legoknektar i temat', V, 'owner: c.owner, cap: c.cap, theme: c.theme });', "owner: c.owner, cap: c.cap, theme: c.wild === 'drake' ? 3 : c.theme });"],
   ['andras beställningar', V, 'path: [], dig: false', 'path: [], dig: false, ...(a.kop ? { kop: { f: a.kop.f, g: a.kop.g } } : null)'],
-  ['andras beställningar i marschen', V, 'armeer: iOrdning([...andras.map(a => armegrund(h, p, a))', 'armeer: iOrdning([...andras.map(a => ({ ...armegrund(h, p, a), dig: !!a.kop }))'],
+  ['andras beställningar i marschen', V, 'armeer: iOrdning([...andras.map(a => armegrund(h, p, a, S))', 'armeer: iOrdning([...andras.map(a => ({ ...armegrund(h, p, a, S), dig: !!a.kop }))'],
   ['avslag när varan är såld', O, 'ok = kolla(P, p, m)', "ok = kolla(P, p, m) && !(m.o === 'vara' && !l.S.kop!.varor.includes(m.f as Foremalsnamn))"],
   ['avslag när någon annan har beställt varan', O, 'ok = kolla(P, p, m)', "ok = kolla(P, p, m) && !(m.o === 'vara' && l.S.armies.some(a => a.owner !== p && a.kop))"],
   ['avslaget säger om en osedd vara finns', O, "return ok ? [eget] : [nej('order'), eget];", "return ok ? [eget] : [nej(m.o === 'vara' && !l.S.kop?.sett[p] && l.S.kop?.varor.includes(m.f as Foremalsnamn) ? 'borta' : 'order'), eget];"],
@@ -75,6 +75,10 @@ const LACKOR: [string, Fil, string, string][] = [
   ['orsaken till ett avslag', O, "return ok ? [eget] : [nej('order'), eget];", "return ok ? [eget] : [nej(m.o === 'vara' && l.S.kop?.varor.includes(m.f as Foremalsnamn) ? 'borta' : 'order'), eget];"],
   ['den nya vaktens id efter hur många som har skapats', O, 'if (ok && !fore) E.garrison(S, p, o.i)!.id = 10_000_000 + S.turn * 100 + p * 10 + 9;', 'void fore;'],
   ['turens hemliga ström, där lotten dras', V, 'seed: h.bild, karta', 'seed: (h as unknown as { tal(e: string): number }).tal(`marsch|${bas.turn}`), karta'],
+  // jokern
+  ['ett falskt rykte genomskådas', V, 'trupper(a.owner === p ? a.units : Engine.synliga(S, a))', 'trupper(a.units)'],
+  ['ett rykte syns på armén', V, 'path: [], dig: false', 'path: [], dig: !!a.rykte'],
+  ['någon annan har spelat sin joker', V, 'joker: jokervy(h, eget, p),', "joker: jokervy(h, eget, p) ?? (eget.players.some(q => q.joker) ? { k: 'vapenvila', t: 1 } : null),"],
   // segerrapporten
   ['andras rader i segerrapporten', G, 'logg.filter(x => x.p === p)', 'logg'],
   ['den andres erfarenhet', G, 'losen: E.ransom(h), turer: h.back - 1 });', 'losen: E.ransom(h) + h.xp, turer: h.back - 1 });'],

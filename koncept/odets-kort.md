@@ -38,4 +38,4 @@ Datorn spelar också sin joker, och luras av rykten som alla andra.
 | Bara jokern | 27,0 | 24,9 | 25,1 | 22,9 | 20,0 |
 | Korten och jokern | 27,1 | 26,4 | 23,3 | 23,3 | 20,3 |
 
-Felmarginalen är ±2,0 procentenheter. Är det bara en furste som har en joker vinner den 25,9 %, där 25 % är jämnt. Den som leder halvvägs vinner 54,5 % utan korten och 57,0 % med dem (±2,6). Inte mätt: partier med två och tre furstar, korta partier och partier mellan människor.
+Felmarginalen är ±2,0 procentenheter. Är det bara en furste som har en joker vinner den 25,9 %, där 25 % är jämnt. Den som ensam har flest städer och kartbitar i tur 10 vinner 54,5 % utan korten och 57,0 % med dem (±2,6). Inte mätt: partier med två och tre furstar, korta partier och partier mellan människor.
