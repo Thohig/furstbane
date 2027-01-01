@@ -80,5 +80,7 @@ function efter(l: Panellage, o: { oppna(flik: string): void; gjort(): void }) {
   if (!l.plan) { stang(); return; } const n = S.odet && S.turn < S.odet.fran ? S.odet.typ + S.odet.fran : ''; if (!n || n === visat) return;
   visat = n; val = nu; stang(); kort = document.createElement('section'); kort.id = 'odekort'; kort.className = 'g'; kort.setAttribute('role', 'status'); kort.innerHTML = kortet(l, 'h2') + `<button class="go">${txt('ode.forstar')}</button></div>`; A.append(kort); kort.querySelector('button')!.onclick = () => { stang(); document.getElementById('map')!.focus({preventScroll:true}); };
 }
+// en annan knapp, till exempel menyn på telefon, får inte hamna bakom kortet
+root.document?.addEventListener('click', e => { const b = e.target instanceof Element && e.target.closest('button'); if (kort && b && !kort.contains(b)) stang(); }, true);
 root.Odesvy = {nytt() { visat = ''; stang(); visaVader(null); }, rutor, marke, rad, knappar, panel, efter, stang};
 })(typeof window !== 'undefined' ? window : globalThis);

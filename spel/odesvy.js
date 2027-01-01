@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/odesvy.ts. Ändra inte här. 741fe0b5a7542f7b */ // Ödets kort och jokern på sidan: kortet som visas när det sägs, knapparna vid hjältarna, panelerna, märkena på kartan och vädret över den.
+/* Byggd av bygg.mjs från klient/odesvy.ts. Ändra inte här. 8f46c51d9e23b23b */ // Ödets kort och jokern på sidan: kortet som visas när det sägs, knapparna vid hjältarna, panelerna, märkena på kartan och vädret över den.
 // Allt läses ur vyn från servern (S.odda, S.odet, S.stjarna och den egna jokern). Andras joker finns inte i vyn.
 // Bilderna ligger i odet/ och görs av koncept/odeskort.py.
 
@@ -80,5 +80,7 @@ function efter(l           , o                                              ) {
   if (!l.plan) { stang(); return; } const n = S.odet && S.turn < S.odet.fran ? S.odet.typ + S.odet.fran : ''; if (!n || n === visat) return;
   visat = n; val = nu; stang(); kort = document.createElement('section'); kort.id = 'odekort'; kort.className = 'g'; kort.setAttribute('role', 'status'); kort.innerHTML = kortet(l, 'h2') + `<button class="go">${txt('ode.forstar')}</button></div>`; A.append(kort); kort.querySelector('button') .onclick = () => { stang(); document.getElementById('map') .focus({preventScroll:true}); };
 }
+// en annan knapp, till exempel menyn på telefon, får inte hamna bakom kortet
+root.document?.addEventListener('click', e => { const b = e.target instanceof Element && e.target.closest('button'); if (kort && b && !kort.contains(b)) stang(); }, true);
 root.Odesvy = {nytt() { visat = ''; stang(); visaVader(null); }, rutor, marke, rad, knappar, panel, efter, stang};
 })(typeof window !== 'undefined' ? window : globalThis);
