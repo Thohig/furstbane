@@ -39,7 +39,7 @@ const BAS         = {
   karGuld:100, karFolk:12, karBit:.5, karPlundra:50, karTurer:5, karTakt:5, karTaktFalt:7, // karavanen: lön, trupper, chans till en kartbit, byte vid plundring, turer på sig, marsch per tur, marsch med en fältherre
   odjurVakt:40, odjurGuld:70, odjurKrigare:.1, // odjuret: styrka i ledarskap, guld, krigarens extra skada mot det
   skurkFolk:45,                            // trupper från en skurk som byter sida. Han lämnar också sin kartbit
-  provTurer:5, provSkytt:7, provVakt:25, aiProv:30, // Skyttarnas prov: turer på sig, för en skytt, minsta vakt i ledarskap som räknas, datorns värdering
+  provTurer:5, provSkytt:7, provVakt:25, provDod:1, aiProv:30, // Skyttarnas prov: turer på sig, för en skytt, minsta vakt i ledarskap som räknas, så många av de egna trupperna får dö ut, datorns värdering
   byAvst:5, byMagiker:.8, aiBy:100, uppNytt:1, // den förbannade byn: högst så långt till ruinen, så stor del av vakten möter en magiker, datorns värdering utöver ruinens. uppNytt 0 stänger av båda uppdragen
   // guldet. Ett pris som är 0 stänger av den delen
   vaktPris:5, vaktKop:70, vaktKopHuvud:110, vaktEn:1, vaktSort:2, // stärk stadsvakten: guld per ledarskap, så långt går det att köpa, i en huvudstad, bara en stad per tur, rikets så många enklaste slag
@@ -1075,9 +1075,9 @@ function uppBy(s       , p       , i      )       {
     c.owner = p; restock(s, c); say(s, p, 'h.by.tack', {stad:c.name}, c.i);
   }
 }
-// Provet är klarat när hjälten vinner mot en tillräckligt stor neutral vakt utan att någon av trupperna i striden dör ut
+// Provet är klarat när hjälten vinner mot en tillräckligt stor neutral vakt utan att fler än provDod av trupperna i striden dör ut
 function uppProv(s       , b       , A        )       {
-  if (b.done !== 'A' || b.dp >= 0 || b.st.some(x => x.side === 0 && x.n0 > 0 && x.n <= 0) || b.st.reduce((a, x) => a + (x.side === 1 ? x.n0 * U[x.t].lead : 0), 0) < R.provVakt) return;
+  if (b.done !== 'A' || b.dp >= 0 || b.st.filter(x => x.side === 0 && x.n0 > 0 && x.n <= 0).length > R.provDod || b.st.reduce((a, x) => a + (x.side === 1 ? x.n0 * U[x.t].lead : 0), 0) < R.provVakt) return;
   for (const a of A) {
     const h = H_(s, a.hero), q = h && h.prov && uppId(s, h.prov); if (!h || !q) continue;
     q.slut = 1; h.prov = null; const k = s.gomda.map(f => FOREMAL[f].for === 'skytt').lastIndexOf(true), f = k >= 0 ? s.gomda.splice(k, 1)[0] : s.gomda.pop();
