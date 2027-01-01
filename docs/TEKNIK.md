@@ -1,6 +1,6 @@
 # Så hänger Furstarnas bane ihop
 
-Kontrollerad mot koden den 31 december 2026 (protokoll 7, motorns `VER` 5, partiformat 3). Den utlagda servern är `f72e8d6` och sidan `487eb8d`, protokoll 5. Felsökningsläget, händelseloggen, nybörjarhjälpens förklaringar och datorns nivåer kom efter dem och läggs ut nästa gång. Då försvinner också `spel/flermotor.js`, en kopia av motorn för sidor från före protokoll 5. Stämmer texten och koden inte överens gäller koden. All annan dokumentation finns i [innehållsförteckningen](README.md).
+Kontrollerad mot koden den 31 december 2026 (då protokoll 7, nu 8, motorns `VER` 5, partiformat 3). Den utlagda servern är `f72e8d6` och sidan `487eb8d`, protokoll 5. Felsökningsläget, händelseloggen, nybörjarhjälpens förklaringar och datorns nivåer kom efter dem och läggs ut nästa gång. Då försvinner också `spel/flermotor.js`, en kopia av motorn för sidor från före protokoll 5. Stämmer texten och koden inte överens gäller koden. All annan dokumentation finns i [innehållsförteckningen](README.md).
 
 ## Kort sagt
 
@@ -112,7 +112,7 @@ Den styrs med miljövariabler: `FURSTBANE_HOST`, `FURSTBANE_PORT`, `FURSTBANE_OR
 - **Ut:** `valkommen`, `ladda-om`, `nej`, `rum`, `vy`, `lage`, `eget`, `marsch`, `strid`, `runda`, `fraga`, `slut`, `puls`, `hejda`.
 - **Order:** `marsch`, `stopp`, `grav`, `kop`, `ge`, `varva`, `losen`, `foremal`, `fynd`, `uppdrag`, `lamna-uppdrag`, och guldets köp `vakt`, `vara`, `angra-vara` och `hyra`.
 
-Ändras något höjs `PROTOKOLL` där och i `spel/koppling.js`. 2 var föremål, klasser och uppdrag, 3 kort parti, miljöer och segerskärmen, 4 guldets köp, 5 partier mot datorn, 6 datorns nivåer, 7 de fem senaste miljöerna. En sida med fel nummer laddas om en gång och säger sedan att spelet har uppdaterats.
+Ändras något höjs `PROTOKOLL` där och i `spel/koppling.js`. 2 var föremål, klasser och uppdrag, 3 kort parti, miljöer och segerskärmen, 4 guldets köp, 5 partier mot datorn, 6 datorns nivåer, 7 de fem senaste miljöerna, 8 Skyttarnas prov och Den förbannade byn. En sida med fel nummer laddas om en gång och säger sedan att spelet har uppdaterats.
 
 Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan fortsätta.
 
