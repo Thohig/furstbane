@@ -49,7 +49,7 @@ Allmänt:
   --version <V>     en commit eller en mapp i stället för den här mappen
   --mot <V>         (kolla) en andra version, som skillnaden visas mot, värde för värde
   --fran <n>        (kolla) bortse från skillnader före det steget
-  --tak <s>         (kolla) så länge får ett steg ta innan det räknas som att det har hängt sig (förvalt 20)
+  --tak <s>         (kolla) så länge får ett steg ta innan det räknas som att det har hängt sig (förvalt 60, och minst 180 för starten)
   --ut <mapp>       banden (förvalt ut/felsok, som git inte tar med)
 
 Koder: 0 klart och lika, men hål i en logg står på raden med LIKA. 1 något skiljer sig, gav fel eller hängde sig. 2 kommandot eller filen var fel.`;
@@ -162,10 +162,11 @@ async function skarm(o) {
 
 /** Uppspelningen görs i en egen process, så att ett steg som aldrig blir klart går att avbryta och peka ut */
 async function kolla(o) {
+  const tak = o.tak ?? 60; // sekunder per steg. Starten får längre tid, eftersom en belastad dator kan behöva det innan första steget
   const b = bandet(o, await hamta(o.version), true), { logg } = b.huvud, sist = b.steg.findLast(s => !s.ofullstandigt && (!logg || s.kontroll))?.n ?? 0;
   if (o.fran > sist) throw new Fel(`--fran ${o.fran} är efter ${logg ? 'loggens sista steg med en kontrollsumma' : 'bandets sista hela steg'}, som är ${sist}. Då jämförs ingenting`);
   const barn = fork(fileURLToPath(import.meta.url), [], { env: { ...process.env, FELSOK_KOLLA: JSON.stringify(o) }, execArgv: ['--no-warnings'], stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
-  let n = -1, vakt; const vakna = () => { clearTimeout(vakt); vakt = setTimeout(() => { const s = b.steg[n]; sag(n < 0 ? 'Uppspelningen kom aldrig igång.' : `HÄNGER SIG: steg ${n} (${beskriv(s.e)}) blev inte klart på ${o.tak ?? 20} sekunder.`); barn.kill('SIGKILL'); }, (o.tak ?? 20) * 1000); };
+  let n = -1, vakt; const vakna = () => { clearTimeout(vakt); vakt = setTimeout(() => { const s = b.steg[n]; sag(n < 0 ? 'Uppspelningen kom aldrig igång.' : `HÄNGER SIG: steg ${n} (${beskriv(s.e)}) blev inte klart på ${tak} sekunder.`); barn.kill('SIGKILL'); }, (n < 0 ? Math.max(tak, 180) : tak) * 1000); };
   vakna(); barn.on('message', m => { n = m.n; vakna(); }); process.exitCode = await new Promise(r => barn.on('exit', kod => { clearTimeout(vakt); r(kod ?? 1); }));
 }
 async function kollaHar(o) {

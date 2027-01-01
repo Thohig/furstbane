@@ -47,6 +47,7 @@ def nere(w):
     fore = list(fel); s = Skarm(w, adress='ws://127.0.0.1:8899/furstbane'); s.p.wait_for_timeout(700); nere(s, 'ingen server'); kolla(s.ws == 0, 'ingen WebSocket öppnad')
     s.p.locator('#s2').click(); s.p.locator('[data-f=val-oppet]').click(); s.vy('lista'); s.p.wait_for_timeout(400); x = s.p.locator('#fler').inner_text(); kolla(x.count(s.t('fler.nere')) == 1, 'meddelandet kommer en gång, efter klicket'); s.titta('nere'); s.p.keyboard.press('Escape'); kolla(s.p.locator('#fler').is_hidden() and s.p.evaluate("() => document.activeElement.id") == 's2', 'Escape stänger och lämnar tillbaka fokus'); kolla(s.ws == 0, 'fortfarande ingen WebSocket')
     kolla(s.p.evaluate("() => !document.getElementById('start').hidden && !localStorage.getItem('baner-relik-5')"), 'inget parti har börjat')
+    s.p.wait_for_timeout(300); s.c.close() # raden om anropet kan komma sent. När fönstret är stängt har alla kommit
     fel[:] = [x for x in fel if 'ERR_CONNECTION_REFUSED' not in x and 'net::' not in x] # webbläsaren skriver själv om anropet som inte gick
 
 def lista(w):
