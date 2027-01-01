@@ -80,6 +80,10 @@ module.exports = [
   // ---- uppdrag och fynd
   {id:'uppdrag-karavan', namn:'Uppdrag: karavanen', lage:'karavan', steg:async s => { await hjalte(s); if (!await s.finns('.uppv')) s.saknas('inget uppdrag i läget'); }},
   {id:'uppdrag-skurk', namn:'Uppdrag: skurkens erbjudande', lage:'skurk', steg:async s => { await hjalte(s); if (!await s.finns('.uppv')) s.saknas('inget uppdrag i läget'); }},
+  {id:'uppdrag-prov', namn:'Uppdrag: Skyttarnas prov', lage:'prov', steg:async s => { await hjalte(s); if (!await s.finns('.uppv')) s.saknas('inget uppdrag i läget'); }},
+  {id:'uppdrag-by', namn:'Uppdrag: Den förbannade byn', lage:'by', steg:async s => { await s.hex(require('./lagen/by.json').S.upp.find(q => q.typ === 'by').i); }},
+  {id:'uppdrag-prov-malad', namn:'Skyttarnas prov på den målade kartan', lage:'prov', malad:true, sprak:['sv'], bara:w => w.id === '1440x900'},
+  {id:'uppdrag-by-malad', namn:'Den förbannade byn på den målade kartan', lage:'by', malad:true, sprak:['sv'], bara:w => w.id === '1440x900'},
   {id:'kista', namn:'En kista: guld eller ledarskap', lage:'kista', steg:async s => { await klarmed(s); await s.vanta(() => !document.querySelector('#dlg').hidden || spel.F || spel.phase === 'plan', 'kistan'); if (!await s.finns('#dlg:not([hidden]) [data-v=l]')) s.saknas('läget ger ingen kista i den här versionen'); }},
   // ---- strid
   {id:'stridsval', namn:'Val mellan flera strider', lage:'flera', steg:async s => { await klarmed(s); await s.vanta(() => document.querySelector('#dlg:not([hidden]) .stridsval') || spel.F || spel.phase === 'plan', 'valet'); if (!await s.finns('#dlg:not([hidden]) .stridsval')) s.saknas('versionen har inget val av strid här'); }},
