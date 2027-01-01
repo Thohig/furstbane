@@ -15,8 +15,8 @@ export type Resparti = Varldsparti & Utrustat & { resa: Resa };
 export type Handelse =
   | { typ: 'gick'; steg: Ruta[] } | { typ: 'hinder' | 'trott' | 'framme'; i: Ruta } | { typ: 'strid'; i: Ruta } | { typ: 'stad'; stad: number; ny: boolean }
   | { typ: 'guld'; i: Ruta; n: number; slag: string } | { typ: 'folk'; i: Ruta; t: Truppslag; n: number } | { typ: 'sak'; i: Ruta; f: Foremalsnamn } | { typ: 'fullt'; i: Ruta; f: Foremalsnamn }
-  | { typ: 'seger' | 'avvarjt'; i: Ruta } | { typ: 'nederlag'; i: Ruta; hem: Ruta; dagar: number } | { typ: 'dag'; dag: number };
-export type Nej = { fel: 'strid' | 'okand' | 'vag' | 'guld' | 'plats' | 'stad' };
+  | { typ: 'seger' | 'avvarjt'; i: Ruta } | { typ: 'nederlag'; i: Ruta; hem: Ruta; dagar: number } | { typ: 'dag'; dag: number } | { typ: 'seglade'; stad: number; dagar: number; pris: number };
+export type Nej = { fel: 'strid' | 'okand' | 'vag' | 'hamn' | 'guld' | 'plats' | 'stad' };
 
 export const LYCKA = {
   start:[16, 8, 6], guld:200, sikt:4,
@@ -25,6 +25,8 @@ export const LYCKA = {
   /** chansen till ett föremål, och till folk som följer med från ett läger, i ledarskap vid faran 1 */
   sak:{kista:.3, ruin:.5, lager:.2, gravplats:.6, unik:1}, ovanlig:.12, folk:10, nederlagDagar:3,
   /** hur marschen ändras när armén fyller högst den här delen av ledarskapet. Resten är full armé */
+  /** båten: rutor per dag, och priset som är fast plus guld per ruta */
+  batFart:14, batFast:10, batRuta:1,
   latt:.4, lattMarsch:1, full:.8, fullMarsch:-2,
 };
 const OVANLIGA: readonly Foremalsnamn[] = ['baner', 'klinga', 'brynja'];
@@ -121,6 +123,18 @@ export function nyDag(E: M, s: Resparti): Handelse[] | Nej {
   if (mal !== null) { const r = ga(E, s, mal); if (Array.isArray(r)) ut.push(...r); else s.resa.mal = null; } return ut;
 }
 export const stanna = (s: Resparti): void => { s.resa.mal = null; };
+
+// ---- båtarna: från en hamn till alla hamnar som hjälten redan har besökt. Skepparna följer sjöar och åar, så fågelvägen räknas
+export interface Batresa { stad: number; dagar: number; pris: number }
+export function batar(E: M, s: Resparti): Batresa[] {
+  const a = armen(s), har = s.cities.findIndex(c => c.i === a.i); if (!s.varld.hamn.includes(har)) return [];
+  return s.varld.hamn.filter(k => k !== har && s.resa.besokt.includes(k)).map(k => { const d = E.dist(a.i, s.cities[k].i); return {stad:k, dagar:Math.ceil(d / LYCKA.batFart), pris:LYCKA.batFast + LYCKA.batRuta * d}; }).sort((x, y) => x.pris - y.pris);
+}
+/** Seglar. Dagarna går, och hjälten stiger i land med en ny dags marsch */
+export function segla(E: M, s: Resparti, stad: number): Handelse[] | Nej {
+  if (s.resa.strid) return {fel:'strid'}; const r = batar(E, s).find(x => x.stad === stad); if (!r) return {fel:'hamn'}; if (s.players[0].gold < r.pris) return {fel:'guld'};
+  s.players[0].gold -= r.pris; s.resa.mal = null; armen(s).i = s.cities[stad].i; for (let d = 0; d < r.dagar; d++) dagen(E, s); E.look(s); return [{typ:'seglade', ...r}, ...stadHar(s)];
+}
 
 // ---- staden: öppen för alla
 /** Hur många hjälten kan köpa här just nu */
