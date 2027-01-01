@@ -101,6 +101,10 @@ export const PROV = [
   { namn: 'motor-kop', grupp: 'motor', sek: 60, kor: ['node', 'motor/prov/prov-kop.js'], kvitto: /Alla prov gick igenom/ },
   { namn: 'motor-platser', grupp: 'motor', sek: 90, kor: ['node', 'motor/prov/prov-platser.js'], kvitto: /Alla \d+ prov gick igenom/ },
   { namn: 'motor-granska', grupp: 'motor', sek: 60, kor: ['node', 'motor/prov/granska.js'], kvitto: /^Klart\./m },
+  { namn: 'motor-varld', grupp: 'motor', sek: 15, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/varldprov.mjs', '20'], kvitto: /^fel 0$/m },
+  { namn: 'motor-resa', grupp: 'motor', sek: 30, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/resaprov.mjs', '8', '60'], kvitto: /^fel 0$/m },
+  { namn: 'motor-resa-vaghals', grupp: 'motor', sek: 30, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/resaprov.mjs', '6', '60', '7', '.3'], kvitto: /^fel 0$/m },
+  { namn: 'motor-utrustning', grupp: 'motor', sek: 10, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/utrustningprov.mjs'], kvitto: /^# fail 0$/m },
   { namn: 'motor-facit', grupp: 'motor', sek: 110, karnor: 3, minne: 900, kor: ['node', 'motor/prov/facit/facit.js', 'jamfor', 'spel/engine.js', '--tradar', '3'], kvitto: /^Lika/m },
   // ändrar motorn på 107 ställen, ett i taget, och ser efter att facit fångar varje ändring
   { namn: 'motor-felprov', grupp: 'motor', sek: 540, karnor: 4, minne: 1200, miljo: { TRADAR: '4' }, kor: ['node', 'motor/prov/facit/felprov.js'], kvitto: /(\d+) av \1 ändringar fångades/ },

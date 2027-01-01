@@ -55,7 +55,7 @@ export function nyVarld(Motor: any, slump: () => number, rike: Rike = 0): Varlds
   const hojd = falt(8, 4, 2), skog = falt(7, 3.5, 2), map: Terrang[] = Array(N).fill('g');
   trakter.forEach(({namn}, k) => { const t = TRAKT[namn], l = iTrakt[k], h = [...l].sort((a, b) => hojd(a) - hojd(b)), n = l.length; h.forEach((i, o) => { const u = o / n; map[i] = u < t.w ? 'w' : u > 1 - t.m ? 'm' : u > 1 - t.m - t.h ? 'h' : 'g'; }); const g = l.filter(i => map[i] === 'g').sort((a, b) => skog(b) - skog(a)); g.slice(0, Math.round(n * t.f)).forEach(i => map[i] = 'f'); });
 
-  const s = {v:E.VER, seed:Math.floor(slump() * 2 ** 31), rng:null, turn:1, map, road:Array(N).fill(0), cities:[], sites:[], armies:[], nid:1, log:[], win:null, ask:null, hist:[], players:[], seen:[Array(N).fill(0)], brott:[0], karta:{W:B, H:HOJD, stad:ANTAL.stad, skurk:0, ruin:0, kista:0}} as unknown as Varldsparti;
+  const s = {v:E.VER, seed:Math.floor(slump() * 2 ** 31), rng:null, turn:1, map, road:Array(N).fill(0), cities:[], sites:[], armies:[], nid:1, log:[], win:null, ask:null, hist:[], players:[], seen:[Array(N).fill(0)], brott:[0], karta:{W:B, H:HOJD, stad:ANTAL.stad, skurk:0, ruin:0, kista:0, antal:1}} as unknown as Varldsparti;
   const riken = [rike, ...[0, 1, 2, 3].filter(r => r !== rike)] as Rike[]; s.players = riken.map(fac => ({fac, gold:150, pieces:[], heroes:[]}));
 
   // ---- städerna: huvudstaden nära mitten av sin trakt, resten så utspridda som det går
