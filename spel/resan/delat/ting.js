@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/ting.ts. Ändra inte här. 27bf82afb60a0452 */ // Tinget och Köpfursten i Den tomma tronen: tre röster i den här etappen, och två räcker. Planen: koncept/rivaler.md och koncept/uppdrag-etapp2.md i ägarens anteckningar. Talen är gissningar.
+/* Byggd av bygg.mjs från delat/ting.ts. Ändra inte här. e72399f27fa504e7 */ // Tinget och Köpfursten i Den tomma tronen: tre röster i den här etappen, och två räcker. Planen: koncept/rivaler.md och koncept/uppdrag-etapp2.md i ägarens anteckningar. Talen är gissningar.
 
 import { stodOrd } from './uppdrag.js';
 
@@ -6,7 +6,7 @@ import { stodOrd } from './uppdrag.js';
 export const TING = {
   trakter:['kungariket', 'skogsriket', 'kusten']                        , racker:2,
   /** dagar per röst, och dagen då rivalen börjar. Där trakten redan litar på dig tar det dubbelt så lång tid */
-  rost:60, borjar:20, varsel:30,
+  rost:90, borjar:20, varsel:30,
   /** det som tillsammans avslöjar Köpfursten */ bevis:['fyren', 'ragna', 'mynten']                     ,
 };
 

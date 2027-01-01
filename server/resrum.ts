@@ -19,8 +19,8 @@ import type { Hinder, Kroppsplats } from '../delat/utrustning.ts';
 import { avtryck, RESFORMAT } from './reselager.ts';
 import type { Reselager } from './reselager.ts';
 
-/** Köpfursten är avstängd tills ägaren har godkänt hans takt. Den egna datorn slår på honom med KOPFURSTEN=1 */
-const RIVALEN_VILAR = process.env.KOPFURSTEN !== '1';
+/** KOPFURSTEN=0 stänger av Köpfursten i alla resor */
+const RIVALEN_VILAR = process.env.KOPFURSTEN === '0';
 
 export type { Resorder };
 export type Resfel = Hinder | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig';

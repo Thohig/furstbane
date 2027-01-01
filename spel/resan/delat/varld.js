@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/varld.ts. Ändra inte här. 26014e4976fb634b */ // Världen i Den tomma tronen: 90 x 60 rutor i nio trakter, en människa och inga motståndare. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/varld.ts. Ändra inte här. 3b5432f2b41ecde2 */ // Världen i Den tomma tronen: 90 x 60 rutor i nio trakter, en människa och inga motståndare. Det vanliga spelet läser aldrig den här filen.
 // nyVarld(Motor, slump, rike) ger ett läge av samma slag som motorns newGame, så att kartan, sikten och striden fungerar som de är, och dessutom s.varld.
 // slump() ger tal från 0 upp till 1. Samma följd av tal ger samma värld. Planen: koncept/brutna-freden-plan.md. Talen är inte godkända av ägaren ännu.
 //
@@ -34,7 +34,7 @@ const ANTAL = {stad:4, ruin:3, lager:2, gravplats:1, kista:6}, STYRKA = [16, 45,
 // öken och snö ligger aldrig intill varandra, och högst två hemtrakter gränsar till varandra
 const KROCK = [['oknen', 'snolandet'], ['oknen', 'trasket']];
 
-export function nyVarld(Motor     , slump              , rike       = 0, nara                       = [])              { // nara: trakter som ska gränsa till hemtrakten // any: motorn byggs som vanligt skript och har ingen gemensam typ
+export function nyVarld(Motor     , slump              , rike       = 0, nara                       = [])              { // nara: trakter som ska gränsa till hemtrakten och vara högst oroliga (faran 2) // any: motorn byggs som vanligt skript och har ingen gemensam typ
   const E = Motor.skapaMotor({W:B, H:HOJD}), N         = E.N, NB           = E.NB, dist = E.dist                                ;
   const heltal = (a        , b        ) => a + Math.floor(slump() * (b - a + 1)), valj =    (l              )    => l[Math.floor(slump() * l.length)];
   const blanda =    (l              )      => { const o = [...l]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(slump() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
@@ -48,7 +48,7 @@ export function nyVarld(Motor     , slump              , rike       = 0, nara   
   const langt = (l             )          => { const h = l.findIndex(n => TRAKT[n].rike === rike); return nara.some(n => !granne(h, l.indexOf(n))); };
   let lage = blanda(NAMN); for (let k = 0; k < (nara.length ? 20000 : 400); k++) { const krock = lage.some((a, i) => lage.some((b, j) => i < j && granne(i, j) && KROCK.some(q => q.includes(a) && q.includes(b)))), hem = lage.reduce((n, a, i) => n + lage.filter((b, j) => i < j && granne(i, j) && HEM.includes(a) && HEM.includes(b)).length, 0); if (!krock && hem <= 2 && !langt(lage)) break; lage = blanda(NAMN); }
   const min = lage.findIndex(n => TRAKT[n].rike === rike), steg = (a        , b        ) => Math.abs(a % 3 - b % 3) + Math.abs((a / 3 | 0) - (b / 3 | 0));
-  const trakter = lage.map((namn, k) => ({namn, fara:Math.min(5, 1 + steg(k, min) + (TRAKT[namn].rike === undefined ? 1 : 0)), kol:k % 3, rad:k / 3 | 0}));
+  const trakter = lage.map((namn, k) => ({namn, fara:Math.min(nara.includes(namn) ? 2 : 5, 1 + steg(k, min) + (TRAKT[namn].rike === undefined ? 1 : 0)), kol:k % 3, rad:k / 3 | 0}));
   // gränserna slingrar sig, men mitten av varje trakt är alltid traktens egen
   const bx = brus(9), by = brus(9), fx = brus(3), fy = brus(3);
   const ruta = Array.from({length:N}, (_, i) => { const x = kol(i) + (bx(kol(i), rad(i)) - .5) * 15 + (fx(kol(i), rad(i)) - .5) * 4, y = rad(i) + (by(kol(i), rad(i)) - .5) * 11 + (fy(kol(i), rad(i)) - .5) * 3; return Math.max(0, Math.min(2, Math.floor(y / TH))) * 3 + Math.max(0, Math.min(2, Math.floor(x / TB))); });

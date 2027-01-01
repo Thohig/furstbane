@@ -12,6 +12,5 @@ http.createServer((q, r) => {
   r.writeHead(200, {'content-type':TYP[path.extname(f).slice(1)] || 'application/octet-stream', 'cache-control':'no-store'});
   r.end(f.endsWith('.html') ? fs.readFileSync(f, 'utf8').replace(META, `<meta name="furstbane-server" content="ws://127.0.0.1:${port + 1000}/furstbane">${FLYTTA}`) : fs.readFileSync(f));
 }).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}/`));
-process.env.KOPFURSTEN ??= '1';
 const {starta} = await import('../../server/index.ts'), {nyFabrik} = await import('../../server/parti.ts'), {nyKlocka} = await import('../../server/klocka.ts'), {GRANSER, TIDER} = await import('../../delat/tal.ts'), logg = t => console.log(t);
 await starta({fabrik:nyFabrik({klocka:nyKlocka(logg), tider:TIDER, granser:GRANSER, logg}), port:port + 1000, lokalt:true, logg, resor:process.env.PROVRESOR || path.join(ROT, 'ut/provresa'), resgranser:{nyaPerTimme:1000}, ...(process.env.PROVLAS ? {reslas:process.env.PROVLAS} : null)});

@@ -6,7 +6,7 @@ import type { Traktnamn } from './varld.ts';
 export const TING = {
   trakter:['kungariket', 'skogsriket', 'kusten'] as readonly Traktnamn[], racker:2,
   /** dagar per röst, och dagen då rivalen börjar. Där trakten redan litar på dig tar det dubbelt så lång tid */
-  rost:60, borjar:20, varsel:30,
+  rost:90, borjar:20, varsel:30,
   /** det som tillsammans avslöjar Köpfursten */ bevis:['fyren', 'ragna', 'mynten'] as readonly string[],
 };
 export interface Rival { /** trakten där rivalen arbetar, null när ingen är kvar att vinna */ i: Traktnamn | null; arbete: { [t in Traktnamn]?: number }; roster: Traktnamn[]; /** dagen för rivalens ting */ ting: number | null; avslojad: boolean; /** rivalen gör inget. Gäller tills sidan kan visa varningarna och tinget */ vilar?: boolean }
