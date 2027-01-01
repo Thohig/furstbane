@@ -1,15 +1,15 @@
-"""python3 foljeslagare.py <bredd>x<höjd> <sv|en>      Tyra som följeslagare genom servern: ansluter efter sitt uppdrag, tycker till före och efter ett val, väntar i staden och hämtas igen, även efter en omladdning. WL väljer webbläsare.
+"""python3 foljeslagare.py [strid] <bredd>x<höjd> <sv|en>      Tyra som följeslagare genom servern: ansluter efter sitt uppdrag, tycker till före och efter ett val, väntar i staden och hämtas igen, även efter en omladdning. Med strid: Tyra flyttar en trupp och Ragna skyddar en, en gång var. WL väljer webbläsare.
 Resan ställs av foljlage.ts. Startar själv verktyg/provresa/server.mjs på PORT (8900) och PORT + 1000."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 from playwright.sync_api import sync_playwright
 HAR = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HAR); import webbl
-STL, SPRAK = (sys.argv[1:] + ['1280x800', 'sv'][len(sys.argv) - 1:])[:2]; B, H = map(int, STL.split('x')); PORT = int(os.environ.get('PORT', 8900)); BAS = f'http://127.0.0.1:{PORT}/'; BILDER = os.environ.get('BILDER'); SV = SPRAK == 'sv'; fel = []
+ARG = [x for x in sys.argv[1:] if x != 'strid']; STL, SPRAK = (ARG + ['1280x800', 'sv'][len(ARG):])[:2]; B, H = map(int, STL.split('x')); PORT = int(os.environ.get('PORT', 8900)); BAS = f'http://127.0.0.1:{PORT}/'; BILDER = os.environ.get('BILDER'); SV = SPRAK == 'sv'; STRID = 'strid' in sys.argv; fel = []
 def kolla(ok, t):
     print(('  ok   ' if ok else '  FEL  ') + t, flush=True)
     if not ok: fel.append(t)
 mapp = tempfile.mkdtemp(prefix='folj-'); nyckel = os.urandom(16).hex(); srv = None
 try:
-    L = json.loads(subprocess.run(['node', '--no-warnings', '--experimental-strip-types', HAR + '/foljlage.ts', mapp, nyckel], check=True, capture_output=True, text=True).stdout)
+    L = json.loads(subprocess.run(['node', '--no-warnings', '--experimental-strip-types', HAR + '/foljlage.ts', mapp, nyckel] + ['strid'] * STRID, check=True, capture_output=True, text=True).stdout)
     srv = subprocess.Popen(['node', '--no-warnings', HAR + '/../../verktyg/provresa/server.mjs', str(PORT)], env={**os.environ, 'PROVRESOR':mapp}, stdout=subprocess.DEVNULL)
     for _ in range(100):
         try: urllib.request.urlopen(BAS, timeout=2).read(); break
@@ -29,7 +29,17 @@ try:
         def stang():
             while q.locator('#samtal:not([hidden])').count(): q.locator('#samtal button').last.click(); q.wait_for_timeout(200)
         def start(): q.wait_for_function('window.prov && prov.klar', timeout=60000); q.wait_for_timeout(400); stang()
-        q.goto(BAS); start(); kolla(q.evaluate('prov.arme().i') == L['hem'], 'den ställda resan öppnades'); kolla(not q.locator('#hjalt .foljer').count(), 'ingen är med från början')
+        q.goto(BAS); start(); kolla(q.evaluate('prov.arme().i') == L['hem'], 'den ställda resan öppnades'); kolla(q.locator('#hjalt .foljer').count() == 2 * STRID, 'rätt sällskap från början')
+        if STRID:
+            ga(L['spejarna']); sam.locator('[data-svar="sla"]').click(); falt = q.locator('#falt canvas').first; falt.wait_for(); tyra, ragna = q.locator('[data-hjalp=tyra]'), q.locator('[data-hjalp=ragna]'); tyra.wait_for(); q.wait_for_timeout(900); rent(q.locator('#falt .rad2'), 'striden'); bild('strid')
+            kolla(q.evaluate("[...document.querySelectorAll('#falt .rad2>*')].every(e => { const r = e.getBoundingClientRect(); return !r.width || r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight })"), 'knapparna får plats')
+            def peka(i): x = q.evaluate('i => fvy.skarm(i)', i); q.mouse.click(x[0], x[1]); q.wait_for_timeout(150)
+            lag = lambda: q.evaluate("prov.s.resa.strid.st.filter(x => x.side === 0 && x.n > 0).map(x => [x.id, x.pos])"); ledig = q.evaluate("(() => { const b = prov.s.resa.strid; for (let i = 2; i < b.W * b.H; i += b.W) if (!b.obs.includes(i) && !b.st.some(x => x.pos === i)) return i; })()")
+            tyra.click(); kolla(tyra.get_attribute('aria-pressed') == 'true', 'Tyra väntar på en trupp'); forst = lag()[0]; peka(forst[1]); peka(ledig); ro(); q.wait_for_timeout(500); kolla([forst[0], ledig] in lag(), f'truppen står på rutan {ledig}'); kolla(tyra.count() == 0 and ragna.count() == 1, 'Tyra hjälper bara en gång'); bild('flyttad')
+            ragna.click(); peka(ledig); q.wait_for_timeout(500); kolla(q.evaluate('id => prov.s.resa.strid.st.find(x => x.id === id).stone', forst[0]) == 2 and ragna.count() == 0, 'Ragna skyddar truppen i två rundor'); bild('skyddad')
+            q.reload(); start(); q.locator('#falt canvas').first.wait_for(); q.wait_for_timeout(900); kolla(q.locator('[data-hjalp]').count() == 0 and [forst[0], ledig] in lag(), 'efter en omladdning står truppen kvar och hjälpen är förbrukad')
+            q.locator('#fkor').click(); q.wait_for_function("!document.querySelector('#fkor').disabled", timeout=20000); q.locator('#fauto').click() if q.locator('#fauto').is_visible() else q.locator('#fkor').click(); q.locator('#falt').wait_for(state='hidden'); kolla(not q.evaluate('!!prov.s.resa.strid'), 'striden går att spela klart')
+            b.close(); print('ALLT RÄTT' if not fel else f'{len(fel)} FEL: ' + '; '.join(fel)); sys.exit(1 if fel else 0)
         ga(L['spejarna']); valj('spejarna', 'losen'); stang(); f = q.locator('#hjalt .foljer'); kolla(f.count() == 1 and 'Tyra' in f.inner_text(), 'Tyra följer med efter lösen'); ord1 = rent(f, 'sällskapet'); kolla(not q.locator('[data-folj]').count(), 'går inte att lämna ute i världen')
         ga(L['hjorten']); fore, efter = valj('hjorten', 'fall'); kolla(('Tyra ogillar' if SV else 'Tyra dislikes') in fore and ('Tyra gillar' if SV else 'Tyra likes') in fore, 'åsikten syns före valet'); kolla(sam.locator('.folj').count() == 1 and ('ensam' if SV else 'alone') in efter, 'hon säger ifrån'); stang(); kolla(q.evaluate('prov.s.sallskap[0].med && prov.s.sallskap[0].sagt'), 'och stannar den här gången')
         ga(L['hem']); stang(); knapp = q.locator('[data-folj=tyra]')

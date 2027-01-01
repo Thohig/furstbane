@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/resprotokoll.ts. Ändra inte här. 600e868b9a59682d */ // Avtalet om resan i Den tomma tronen. En förbindelse som börjar med resa-hej i stället för hej hör bara till resan: den syns aldrig i partiernas listor och rum.
+/* Byggd av bygg.mjs från delat/resprotokoll.ts. Ändra inte här. 0df2f561407b2eb3 */ // Avtalet om resan i Den tomma tronen. En förbindelse som börjar med resa-hej i stället för hej hör bara till resan: den syns aldrig i partiernas listor och rum.
 // Höjs något här eller i delat/resvy.ts höjs RESPROTOKOLL. Partiernas avtal står i protokoll.ts.
 import { ellerNull, en, heltal, nagon, objekt, sant, text, uppslag, valfri } from './kontroll.js';
 
@@ -18,6 +18,10 @@ const ORDER = {
   pa: { id }, av: { plats: en('vapen', 'rustning', 'stovlar', 'smycke', 'baner', 'balte') }, las: { id, pa: sant }, slang: { id }, vara: { id }, salj: { id },
   /** en stridsrunda. En trupp utan order får datorns förslag */
   runda: { ord: uppslag(/^[1-9]\d?$/, nagon(objekt({ target: truppId }), objekt({ to: heltal(0, 34) })), 99), magi: valfri(objekt({ s: slag, t: valfri(ellerNull(truppId)) })) },
+  /** Tyra flyttar en trupp innan den första rundan */
+  flytta: { trupp: truppId, till: heltal(0, 34) },
+  /** Ragna skyddar en trupp i två rundor */
+  skydda: { trupp: truppId },
   avgor: {},
   /** ett val i ett uppdrag, där hjälten står */
   valj: { id: slag, val: slag },

@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. 858e827006cc02df */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. e34f1b419f7e9c7a */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
 // Hjälten går direkt när ordern kommer, så långt dagens marsch räcker. nyDag ger ny marsch och fortsätter mot samma mål.
 // Städerna är öppna: hjälten köper trupper där men tar dem aldrig. Striden är motorns egen. Ett nederlag kostar tre dagar och halva armén, aldrig partiet.
 // All slump tas ur s.rng, så samma värld och samma order ger samma resa. Talen i LYCKA är gissningar och inte godkända av ägaren ännu. Planen: koncept/brutna-freden-plan.md.
@@ -116,7 +116,7 @@ const laggTill = (a      , t           , n        )       => { const u = a.units
 /** Räknar av striden när den är slut */
 export function efterStrid(E   , s          )                   {
   const b = s.resa.strid; if (!b || !b.done) return {fel:'strid'};
-  const a = armen(s), fran = a.i, fore = s.resa.fore , h = hjalten(s, a), i = b.i        , uppdrag = !!s.bok.strid, minns = b.done === 'A' ? slogVakt(s, i) : []; E.finishBattle(s, b); s.log = []; s.resa.strid = null; s.resa.fore = null;
+  const a = armen(s), fran = a.i, fore = s.resa.fore , h = hjalten(s, a), i = b.i        , uppdrag = !!s.bok.strid, minns = b.done === 'A' ? slogVakt(s, i) : []; E.finishBattle(s, b); s.log = []; s.resa.strid = null; s.resa.fore = null; delete s.resa.hjalpt;
   if (b.done === 'D' || !s.armies.includes(a)) { // slagen: halva den armé som gick in i striden kommer hem efter tre dagar
     h.back = 0; h.by = null; a.units = fore.map(u => ({...u, n:Math.floor(u.n / 2)})).filter(u => u.n); if (!a.units.length) a.units = [{...fore[0], n:1}];
     a.i = s.resa.hem; a.path = []; if (!s.armies.includes(a)) s.armies.push(a); s.resa.nederlag++; efterUppdragsstrid(E, s, a, i, false); const nytt             = []; for (let k = 0; k < LYCKA.nederlagDagar; k++) nytt.push(...dagen(E, s)); return [{typ:'nederlag', i, hem:a.i, dagar:LYCKA.nederlagDagar}, {typ:'dag', dag:s.turn}, ...nytt];

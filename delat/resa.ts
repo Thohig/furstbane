@@ -8,14 +8,14 @@ import type { Bod, Utrustat } from './utrustning.ts';
 import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan } from './uppdrag.ts';
 import type { Bok, Bokhandelse, Uppdragsparti } from './uppdrag.ts';
 import { FOLJ, folketsSvar, reserMed } from './foljeslagare.ts';
-import type { Foljen, Foljhandelse } from './foljeslagare.ts';
+import type { Foljen, Foljhandelse, Foljnamn } from './foljeslagare.ts';
 import { rivalensDag } from './ting.ts';
 import type { Slut } from './ting.ts';
 import { nyVarld } from './varld.ts';
 import type { Varldsparti, Varldsplats } from './varld.ts';
 
 /** kvar: marschen som är kvar i dag. mal: dit hjälten är på väg. hem: den senaste staden, dit en slagen hjälte kommer. strid: pågår, och då går inget annat. besokt: städernas nummer */
-export interface Resa { kvar: number; mal: Ruta | null; hem: Ruta; strid: Strid | null; fore: Trupp[] | null; besokt: number[]; /** trupper som väntar i städerna, efter stadens nummer */ kvarter: { [stad: number]: Trupp[] }; segrar: number; nederlag: number; /** tinget är avgjort. Vann du går det att spela vidare */ slut: Slut | null }
+export interface Resa { kvar: number; mal: Ruta | null; hem: Ruta; strid: Strid | null; fore: Trupp[] | null; besokt: number[]; /** följeslagarna som har hjälpt till i striden som pågår */ hjalpt?: Foljnamn[]; /** trupper som väntar i städerna, efter stadens nummer */ kvarter: { [stad: number]: Trupp[] }; segrar: number; nederlag: number; /** tinget är avgjort. Vann du går det att spela vidare */ slut: Slut | null }
 export type Resparti = Varldsparti & Utrustat & { resa: Resa; bok: Bok; /** saknas i resor från före följeslagarna */ folj?: Foljen };
 /** Det som hände, som data. Klienten gör texten */
 export type Handelse = Bokhandelse | Foljhandelse
@@ -116,7 +116,7 @@ const laggTill = (a: Arme, t: Truppslag, n: number): void => { const u = a.units
 /** Räknar av striden när den är slut */
 export function efterStrid(E: M, s: Resparti): Handelse[] | Nej {
   const b = s.resa.strid; if (!b || !b.done) return {fel:'strid'};
-  const a = armen(s), fran = a.i, fore = s.resa.fore!, h = hjalten(s, a), i = b.i as Ruta, uppdrag = !!s.bok.strid, minns = b.done === 'A' ? slogVakt(s, i) : []; E.finishBattle(s, b); s.log = []; s.resa.strid = null; s.resa.fore = null;
+  const a = armen(s), fran = a.i, fore = s.resa.fore!, h = hjalten(s, a), i = b.i as Ruta, uppdrag = !!s.bok.strid, minns = b.done === 'A' ? slogVakt(s, i) : []; E.finishBattle(s, b); s.log = []; s.resa.strid = null; s.resa.fore = null; delete s.resa.hjalpt;
   if (b.done === 'D' || !s.armies.includes(a)) { // slagen: halva den armé som gick in i striden kommer hem efter tre dagar
     h.back = 0; h.by = null; a.units = fore.map(u => ({...u, n:Math.floor(u.n / 2)})).filter(u => u.n); if (!a.units.length) a.units = [{...fore[0], n:1}];
     a.i = s.resa.hem; a.path = []; if (!s.armies.includes(a)) s.armies.push(a); s.resa.nederlag++; efterUppdragsstrid(E, s, a, i, false); const nytt: Handelse[] = []; for (let k = 0; k < LYCKA.nederlagDagar; k++) nytt.push(...dagen(E, s)); return [{typ:'nederlag', i, hem:a.i, dagar:LYCKA.nederlagDagar}, {typ:'dag', dag:s.turn}, ...nytt];

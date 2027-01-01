@@ -1,5 +1,6 @@
 // Följeslagarna i Den tomma tronen: vem som reser med, vad de tycker och när de går sin väg. Planen: koncept/foljeslagare.md i ägarens anteckningar.
-// Här finns inga texter. Talen är gissningar tills de är mätta och godkända. Handlingen i striden är inte byggd än.
+// Här finns inga texter. Talen är gissningar tills de är mätta och godkända.
+import type { Ruta, Strid } from '../motor/typer.ts';
 import type { Resparti } from './resa.ts';
 import type { Uppdragsnamn } from './uppdrag.ts';
 
@@ -11,7 +12,7 @@ export type Foljhandelse = { typ: 'folj'; vem: Foljnamn; hur: 'med' | 'sagt' | '
 
 export const FOLJ = {
   hogst:2, /** ord för tilliten: Tveksam, Följer dig, Litar på dig, Går genom eld för dig */ trappa:[1, 3, 6],
-  /** Ragna: så många fler följer med från ett läger */ lagerfolk:1.5,
+  /** Ragna: så många fler följer med från ett läger */ lagerfolk:1.5, /** och så många rundor skyddar hon en trupp */ skydd:2,
 };
 type Tycke = { [v: string]: number };
 /** start: flaggan som uppdraget ger när följeslagaren ansluter, och tilliten då. tycker: val i andra uppdrag, som uppdrag.val */
@@ -44,6 +45,21 @@ export function bytFolje(s: Resparti, f: string, med: boolean): Foljhandelse[] |
   if (s.resa.strid) return { fel:'strid' }; const q = NAMN.includes(f as Foljnamn) ? s.folj?.[f as Foljnamn] : undefined, a = s.armies.find(x => x.owner === 0 && x.hero)!, stad = s.cities.findIndex(c => c.i === a.i);
   if (!q || q.borta || q.med === med) return { fel:'okand' }; if (stad < 0 || med && q.stad !== stad) return { fel:'stad' };
   if (med && NAMN.filter(y => s.folj![y]?.med).length >= FOLJ.hogst) return { fel:'plats' }; q.med = med; if (med) delete q.stad; else q.stad = stad; return [];
+}
+/** Hjälpen i striden, en gång var per strid. Den som är med och inte redan har hjälpt till */
+const kanHjalpa = (s: Resparti, b: Strid, f: Foljnamn): boolean => !b.done && reserMed(s, f) && !s.resa.hjalpt?.includes(f);
+/** de tre första leden på hjältens sida */
+export const LED = 3;
+/** Tyra flyttar en trupp innan den första rundan */
+export function tyraFlyttar(s: Resparti, b: Strid, id: number, till: Ruta): null | { fel: 'okand' | 'plats' } {
+  const x = b.st.find(q => q.id === id && q.side === 0 && q.n > 0); if (!x || b.round || !kanHjalpa(s, b, 'tyra')) return { fel:'okand' };
+  if (!Number.isInteger(till) || till < 0 || till >= b.W * b.H || till % b.W >= LED || b.obs.includes(till) || b.st.some(q => q.n > 0 && q.pos === till)) return { fel:'plats' };
+  x.pos = till; (s.resa.hjalpt ||= []).push('tyra'); return null;
+}
+/** Ragna ställer sig främst i en trupp: den tar halv skada i två rundor. Att hindra modet från att brista vann inga strider alls i mätningen */
+export function ragnaSkyddar(s: Resparti, b: Strid, id: number): null | { fel: 'okand' } {
+  const x = b.st.find(q => q.id === id && q.side === 0 && q.n > 0); if (!x || !kanHjalpa(s, b, 'ragna')) return { fel:'okand' };
+  x.stone = Math.max(x.stone || 0, b.round + FOLJ.skydd); (s.resa.hjalpt ||= []).push('ragna'); return null;
 }
 /** Det spelaren får se: ord i stället för tal */
 export type Foljvy = { vem: Foljnamn; med: boolean; ord: number; sagt: boolean; stad?: number }[];

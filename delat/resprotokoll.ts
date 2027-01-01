@@ -18,6 +18,10 @@ const ORDER = {
   pa: { id }, av: { plats: en('vapen', 'rustning', 'stovlar', 'smycke', 'baner', 'balte') }, las: { id, pa: sant }, slang: { id }, vara: { id }, salj: { id },
   /** en stridsrunda. En trupp utan order får datorns förslag */
   runda: { ord: uppslag(/^[1-9]\d?$/, nagon(objekt({ target: truppId }), objekt({ to: heltal(0, 34) })), 99), magi: valfri(objekt({ s: slag, t: valfri(ellerNull(truppId)) })) },
+  /** Tyra flyttar en trupp innan den första rundan */
+  flytta: { trupp: truppId, till: heltal(0, 34) },
+  /** Ragna skyddar en trupp i två rundor */
+  skydda: { trupp: truppId },
   avgor: {},
   /** ett val i ett uppdrag, där hjälten står */
   valj: { id: slag, val: slag },

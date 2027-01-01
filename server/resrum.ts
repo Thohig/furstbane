@@ -14,7 +14,7 @@ import * as R from '../delat/resa.ts';
 import type { Handelse, Resparti } from '../delat/resa.ts';
 import type { Rike } from '../motor/typer.ts';
 import { avsloja, kallaTing, nyRival } from '../delat/ting.ts';
-import { bytFolje } from '../delat/foljeslagare.ts';
+import { bytFolje, ragnaSkyddar, tyraFlyttar } from '../delat/foljeslagare.ts';
 import * as U from '../delat/utrustning.ts';
 import type { Hinder, Kroppsplats } from '../delat/utrustning.ts';
 import { avtryck, RESFORMAT } from './reselager.ts';
@@ -49,8 +49,9 @@ export class Resrum {
   private utfor(s: Resparti, o: Resorder): { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[]; strid?: Stridsvy } {
     const E = Engine.motorFor(s as Parti), a = s.armies.find(x => x.owner === 0 && x.hero)!, b = s.resa.strid;
     const svar = (r: Handelse[] | { fel: Resfel } | Hinder | null): { fel: Resfel } | { h: Handelse[] } => (Array.isArray(r) ? { h: r } : r === null ? { h: [] } : typeof r === 'string' ? { fel: r } : r);
-    if (o.o === 'runda' || o.o === 'avgor') {
+    if (o.o === 'runda' || o.o === 'avgor' || o.o === 'flytta' || o.o === 'skydda') {
       if (!b) return { fel: 'ogiltig' };
+      if (o.o === 'flytta' || o.o === 'skydda') { const f = o.o === 'flytta' ? tyraFlyttar(s, b, o.trupp, o.till) : ragnaSkyddar(s, b, o.trupp); return f ?? { h: [], strid: rundvy(b, [], 0).strid }; }
       if (o.o === 'avgor') { E.autoBattle(s, b); return svar(R.efterStrid(E, s)); }
       const ev = E.battleRound(s, b, stridsorder(b, 0, o.ord, o.magi), E.aiBattle(b, 1)), { h: runda, strid } = rundvy(b, ev, 0);
       if (!b.done) return { h: [], runda, strid };
