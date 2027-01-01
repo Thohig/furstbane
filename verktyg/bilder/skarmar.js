@@ -82,6 +82,8 @@ module.exports = [
   {id:'uppdrag-skurk', namn:'Uppdrag: skurkens erbjudande', lage:'skurk', steg:async s => { await hjalte(s); if (!await s.finns('.uppv')) s.saknas('inget uppdrag i läget'); }},
   {id:'uppdrag-prov', namn:'Uppdrag: Skyttarnas prov', lage:'prov', steg:async s => { await hjalte(s); if (!await s.finns('.uppv')) s.saknas('inget uppdrag i läget'); }},
   {id:'uppdrag-by', namn:'Uppdrag: Den förbannade byn', lage:'by', steg:async s => { await s.hex(require('./lagen/by.json').S.upp.find(q => q.typ === 'by').i); }},
+  {id:'uppdrag-vila', namn:'Uppdrag: Den sista vilan', lage:'vila', steg:async s => { await s.hex(require('./lagen/vila.json').S.upp.find(q => q.typ === 'vila').i); }},
+  {id:'uppdrag-vila-malad', namn:'Den sista vilan på den målade kartan', lage:'vila', malad:true, sprak:['sv'], bara:w => w.id === '1440x900'},
   {id:'uppdrag-spejare', namn:'Uppdrag: De försvunna spejarna', lage:'spejare', steg:async s => { await s.hex(require('./lagen/spejare.json').S.upp.find(q => q.typ === 'spejare').rutor[1]); }},
   {id:'uppdrag-spejare-malad', namn:'De försvunna spejarna på den målade kartan', lage:'spejare', malad:true, sprak:['sv'], bara:w => w.id === '1440x900'},
   {id:'uppdrag-prov-malad', namn:'Skyttarnas prov på den målade kartan', lage:'prov', malad:true, sprak:['sv'], bara:w => w.id === '1440x900'},

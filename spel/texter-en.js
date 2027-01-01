@@ -635,7 +635,7 @@ Object.assign(S.TEXT.en, {
   'uppdrag.vila.ga': 'March towards the resting place',
   'uppdrag.vila.plats': 'the resting place',
   'uppdrag.val.hedra': 'Honour the dead',
-  'uppdrag.val.hedra.verkan': 'Carry the bones to the resting place within {n} turns without fighting: morale does not break in the next battle, and a {p}% chance of a map piece',
+  'uppdrag.val.hedra.verkan': 'Carry the bones to the resting place, {a} hexes away, within {n} turns without fighting: morale does not break in the next battle, and a {p}% chance of a map piece',
   'uppdrag.val.salj': 'Sell the bones',
   'uppdrag.val.salj.verkan': '{g} gold at once',
   'uppdrag.prov.eget': '{n} {n?turn|turns} left. Defeat a neutral guard of at least {l} leadership. At most one of your troops may be wiped out.',
