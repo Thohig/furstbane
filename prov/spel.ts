@@ -27,7 +27,7 @@ export function slumporder(r: Tarning, vy: Vy, riktigt: number): Order {
   const ruta = () => r.ta([r.hel(0, E.N - 1), r.hel(0, E.N - 1), r.ta(vy.V), r.ta(vy.cities).i, ...(vy.sites.length ? [r.ta(vy.sites).i] : []), ...(a ? [r.ta(E.NB[a.i])] : []), ...(vy.armies.length ? [r.ta(vy.armies).i] : []), ...(r() < .1 ? [-1, E.N, 3.5, NaN] : [])]);
   const slag = () => r.ta([...Object.keys(E.U).slice(0, 3), 'constructor', ...(a ? a.units.map(u => u.t) : []), ...vy.cities.flatMap(c => c.can)]);
   const n = () => r.ta([1, 1, 2, r.hel(1, 9), 0.5, 0, 500]);
-  switch (r.ta(['marsch', 'marsch', 'marsch', 'stopp', 'grav', 'kop', 'kop', 'kop', 'ge', 'ge', 'varva', 'losen', 'foremal', 'foremal', 'fynd', 'uppdrag', 'uppdrag', 'lamna-uppdrag', 'vakt', 'vakt', 'vara', 'vara', 'hyra', 'hyra', 'angra-vara', ...(vy.fynd.length ? ['fynd', 'fynd'] : []), ...(Object.keys(vy.uppval).length ? ['uppdrag', 'uppdrag'] : []), ...(jag.heroes.some(x => 'upp' in x && x.upp) ? ['lamna-uppdrag', 'lamna-uppdrag'] : []), ...(hj.some(x => x.kop) ? ['angra-vara'] : [])])) {
+  switch (r.ta(['marsch', 'marsch', 'marsch', 'stopp', 'grav', 'kop', 'kop', 'kop', 'ge', 'ge', 'varva', 'losen', 'foremal', 'foremal', 'fynd', 'uppdrag', 'uppdrag', 'lamna-uppdrag', 'vakt', 'vakt', 'vara', 'vara', 'hyra', 'hyra', 'angra-vara', ...(vy.odda ? ['joker'] : []), ...(vy.fynd.length ? ['fynd', 'fynd'] : []), ...(Object.keys(vy.uppval).length ? ['uppdrag', 'uppdrag'] : []), ...(jag.heroes.some(x => 'upp' in x && x.upp) ? ['lamna-uppdrag', 'lamna-uppdrag'] : []), ...(hj.some(x => x.kop) ? ['angra-vara'] : [])])) {
     case 'marsch': return { o: 'marsch', a: id, till: ruta() };
     case 'stopp': return { o: 'stopp', a: id };
     case 'grav': return { o: 'grav', a: id, pa: r() < .8 };
@@ -65,6 +65,7 @@ export function slumporder(r: Tarning, vy: Vy, riktigt: number): Order {
       const par = hj.flatMap(y => vy.handel.lego.filter(c => c.i === y.i || E.NB[c.i].includes(y.i)).map(c => ({ a: y.id, i: c.i })));
       return { o: 'hyra', ...(par.length && r() < .85 ? r.ta(par) : { a: id, i: r() < .6 ? r.ta(vy.cities).i : ruta() }), n: n() };
     }
+    case 'joker': { const k = r.ta(['ilmarsch', 'vapenvila', 'rykte', 'rykte', null] as const); return { o: 'joker', k, ...((k === 'ilmarsch' || k === 'rykte') === r() < .9 ? { a: id } : null) }; }
     default: { const foljer = hj.find(x => jag.heroes.some(y => y.id === x.hero && 'upp' in y && y.upp)); return { o: 'lamna-uppdrag', a: foljer && r() < .7 ? foljer.id : id }; }
   }
 }
@@ -90,6 +91,7 @@ function forslag(h: Hemligt, l: Partilage, p: Plats, ge: (o: Order) => void): vo
     case 'vara': ge({ o: 'vara', a: id(o.a), f: o.f }); break;
     case 'angra-vara': ge({ o: 'angra-vara', a: id(o.a) }); break;
     case 'hyra': ge({ o: 'hyra', a: id(o.a), i: o.i, n: o.n }); break;
+    case 'joker': ge({ o: 'joker', k: o.k, ...(o.a ? { a: id(o.a) } : null) }); break;
     case 'varva': { ge({ o: 'varva', i: o.i, namn: o.namn }); const ny = l.S.armies.at(-1)!; ids.set(o.ny, ny.id).set(o.hjalte, ny.hero); break; }
     default: throw new Error(`okänd order: ${(o satisfies never as Loggorder).o}`);
   }
@@ -159,10 +161,12 @@ export interface Val {
   /** slutar efter så många turer */
   turer?: number;
   langd?: Langd;
+  /** Ödets kort och jokern. Utan val har vartannat parti dem */
+  odet?: boolean;
 }
 export function spela(k: number, platser: readonly Platsval[], krokar: Krokar = {}, val: Val = {}): { h: Slump; S: Parti; l: Partilage; h2: string } {
   const n = nyckel(k), h = new Slump(n);
-  let l = nyttParti(h, platser, val.langd);
+  let l = nyttParti(h, platser, val.langd, val.odet ?? k % 2 === 0);
   const spara = () => { if (val.spara) l = kopia(l); };
   while (!l.S.win && l.S.turn <= (val.turer ?? 99)) {
     spara(); krokar.borjan?.(l);

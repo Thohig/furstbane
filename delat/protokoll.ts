@@ -9,7 +9,7 @@ import { ORD } from './namn.ts';
 import type { Namn } from './namn.ts';
 
 /** 2: föremål, klasser och uppdrag. 3: kort parti, miljöer och segerskärmen. 4: köpen och uppdragens högre belöningar. 5: partier mot datorn. 8: Skyttarnas prov och Den förbannade byn */
-export const PROTOKOLL = 10;
+export const PROTOKOLL = 11;
 
 // ---- grunder
 const plats = heltal(0, 3);
@@ -37,6 +37,10 @@ const antalFurstar = heltal(2, 4);
 const tomma = en('ai', 'tom');
 const langd = en('normal', 'kort');
 const niva = en('latt', 'normal', 'svar');
+/** Ödets kort och jokern. Saknas det spelas partiet utan */
+const medOdet = valfri(sant);
+const jokerkort = en('ilmarsch', 'vapenvila', 'rykte');
+const odestyp = en('storm', 'skord', 'pest', 'stjarna', 'dimma', 'marknad', 'uppror');
 export const NYCKEL = /^[0-9a-f]{32}$/;
 export const RUMSID = /^[a-z0-9]{6}$/;
 const nyckel = text(NYCKEL);
@@ -70,6 +74,8 @@ const ORDER = {
   vara: { a: alias, f: nyckelord },
   'angra-vara': { a: alias },
   hyra: { a: alias, i: ruta, n: antal },
+  /** jokern: ett kort per furste och parti. a: hjältens armé, inte för vapenvila. k null tar tillbaka den tills turen går */
+  joker: { k: en('ilmarsch', 'vapenvila', 'rykte', null), a: valfri(alias) },
 } as const;
 type Ordertyp = keyof typeof ORDER;
 type FaltTyp<F> = Typ<ReturnType<typeof objekt<F extends { readonly [n: string]: Kontroll<any> } ? F : never>>>;
@@ -88,12 +94,12 @@ const trupporder = nagon(objekt({ target: truppId }), objekt({ to: bradruta }));
 const IN = {
   hej: objekt({ v: heltal(0, 1_000_000), ver: heltal(0, 1_000_000), nyckel: valfri(nyckel) }),
   /** niva: hur svår datorn är. Gäller bara platser som datorn fyller */
-  skapa: objekt({ antal: antalFurstar, tomma, langd, niva, rike: rikeEllerNull }),
+  skapa: objekt({ antal: antalFurstar, tomma, langd, niva, rike: rikeEllerNull, odet: medOdet }),
   /** ett parti med en enda människa. Börjar direkt, utan väntrum, och syns inte för andra */
-  'mot-datorn': objekt({ antal: antalFurstar, langd, niva, rike: rikeEllerNull }),
+  'mot-datorn': objekt({ antal: antalFurstar, langd, niva, rike: rikeEllerNull, odet: medOdet }),
   'ga-in': objekt({ id: rumsid }),
   rike: objekt({ rike: rikeEllerNull }),
-  val: objekt({ antal: antalFurstar, tomma, langd, niva }),
+  val: objekt({ antal: antalFurstar, tomma, langd, niva, odet: medOdet }),
   starta: objekt({}),
   /** kasta: ett parti mot datorn glöms direkt i stället för att sparas. Gör inget i andra partier */
   lamna: objekt({ kasta: valfri(sant) }),
@@ -160,6 +166,11 @@ const nollEtt = text(/^[01]{1,2000}$/);
 /** miljön, ett tecken per ruta (TECKEN i delat/miljo.ts). '.' är vanligt land och '?' osedd mark */
 const miljo = text(/^[a-z.?]{1,2000}$/);
 
+/** jokern som spelaren själv har spelat: kortet, turen och hjälten */
+const joker = ellerNull(objekt({ k: jokerkort, t: tur, h: valfri(alias) }));
+/** Ödets kort som är sagt eller gäller, lika för alla: från och med turen fran till och med till */
+const odeskort = objekt({ typ: odestyp, fran: tur, till: tur, stader: valfri(lista(ruta, 3)), i: valfri(ruta), p: valfri(plats) });
+
 const vyform = objekt({
   v: heltal(0, 1_000_000), jag: plats, turn: tur, seed: heltal(-(2 ** 31), 2 ** 32), karta,
   /** ett tecken per ruta. '?' är osedd mark. road och sedd: '0' eller '1' */
@@ -169,6 +180,8 @@ const vyform = objekt({
   cities: lista(stad, 99), sites: lista(fyndplats, 999), armies: lista(arme, 999), players: lista(spelare, 4),
   /** rutnumren som syns nu, i ordning */
   V: lista(ruta), fynd, upp: uppdrag, uppval, skatt: ellerNull(skatt), handel,
+  /** odda: korten som har kommit, null i ett parti utan Ödets kort. stjarna: rutan där ett stjärnfall ligger */
+  odda: ellerNull(lista(odestyp, 9)), odet: ellerNull(odeskort), stjarna: ellerNull(ruta), joker,
 });
 /** Det som gäller mellan fälten: kartan är hel, och det som är andras har inget av det egna. */
 const vy = med(vyform, (v, vag) => {
@@ -187,7 +200,7 @@ const vy = med(vyform, (v, vag) => {
   for (const [k, x] of v.sites.entries()) if (v.sedd[x.i] !== '1') return `${vag}.sites[${k}]`;
   return null;
 });
-const eget = objekt({ gold: guld, heroes: lista(egenHjalte, 9), armies: lista(arme, 99), cities: lista(stad, 99), fynd, upp: uppdrag, uppval, handel });
+const eget = objekt({ gold: guld, heroes: lista(egenHjalte, 9), armies: lista(arme, 99), cities: lista(stad, 99), fynd, upp: uppdrag, uppval, handel, joker });
 
 // ---- ut: händelserna i rapporten (5.6). En händelse som inte står här får inte skickas.
 const slagtext = { plats: nagon(textnyckel, egennamn), mot: textnyckel };
@@ -216,6 +229,8 @@ export const HANDELSER = {
   'h.odjur': objekt({ ...foremalstext, odjur: textnyckel, g: guld }),
   'h.karavan.plundrad': objekt({ namn: egennamn, g: guld }), 'h.karavan.forlorad': objekt(hjalte), 'h.karavan.sen': objekt(hjalte),
   'h.prov.klarat': objekt(foremalstext), 'h.prov.forlorat': objekt(hjalte), 'h.prov.sent': objekt(hjalte), 'h.by.tack': objekt({ stad: egennamn }), 'h.by.fri': objekt({ stad: egennamn }),
+  'h.uppror': objekt({ stad: egennamn }), 'h.uppror.stopp': objekt({ stad: egennamn, namn: egennamn }),
+  'h.joker.stopp': objekt({ namn: egennamn, vem: textnyckel }), 'h.joker.egen': objekt(hjalte), 'h.joker.vila.jag': objekt({ vem: textnyckel }), 'h.joker.vila.annan': objekt({ vem: textnyckel }),
   'h.vila.framme': objekt(hjalte), 'h.vila.sald': objekt({ namn: egennamn, g: guld }), 'h.vila.bruten': objekt(hjalte), 'h.vila.sen': objekt(hjalte),
   'h.spejare.bakhall': objekt(hjalte), 'h.spejare.tomt': objekt(hjalte), 'h.spejare.funna': objekt({ namn: egennamn, trupper: textnyckel }), 'h.spejare.funna.folk': objekt({ namn: egennamn, trupper: textnyckel }),
   'h.karavan.tagen': objekt({ namn: egennamn, g: guld }),
@@ -302,7 +317,7 @@ const UT = {
   nej: objekt({ kod: en(...KODER), nr: valfri(heltal(0, Number.MAX_SAFE_INTEGER)) }),
   /** jag och vard är platser i väntrummet. kvar: tiden tills partiet startar av sig självt, null när ingen nedräkning pågår */
   rum: objekt({
-    id: rumsid, jag: plats, vard: plats, antal: antalFurstar, tomma, langd, niva, kvar,
+    id: rumsid, jag: plats, vard: plats, antal: antalFurstar, tomma, langd, niva, odet: sant, kvar,
     platser: lista(objekt({ namn: ellerNull(namn), rike: rikeEllerNull, ansluten: sant }), 4),
   }),
   vy: objekt({ vy, rapport, seger: ellerNull(seger), lage }),

@@ -63,6 +63,11 @@ export function kolla(P: Vyparti, p: Plats, o: Order): boolean {
     case 'vara': { const a = arme(o.a); return !!a && E.kopHinder(P, a, o.f as Foremalsnamn) === null; }
     case 'angra-vara': return !!arme(o.a)?.kop;
     case 'hyra': { const a = arme(o.a); return !!a && E.hyrHinder(P, a, o.i, o.n) === null; }
+    case 'joker': {
+      if (o.k === null) return o.a === undefined && jag.joker?.t === P.turn;
+      const a = o.a === undefined ? null : arme(o.a);
+      return (o.k === 'vapenvila' ? o.a === undefined : !!a) && E.jokerHinder(P, p, o.k, a) === null;
+    }
     default: return false;
   }
 }
@@ -137,6 +142,7 @@ function verkstall(l: Partilage, p: Plats, o: Loggorder, mal: Ruta | null = null
     case 'vara': ok = E.kopa(S, arme(o.a), o.f); break;
     case 'angra-vara': ok = E.kopAngra(S, arme(o.a)); break;
     case 'hyra': ok = E.hyra(S, arme(o.a), o.i, o.n); break;
+    case 'joker': ok = E.spelaJoker(S, p, o.k, o.a ? arme(o.a) : null); break;
     default: throw new Error(`okänd order: ${(o satisfies never as Loggorder).o}`);
   }
   if (!ok) throw new Error(`motorn avvisade en godkänd order: ${o.o}`); // aldrig innehållet, det kan hamna i journalen
@@ -167,6 +173,7 @@ export function utfor(h: Hemligt, l: Partilage, P: Parti, p: Plats, o: Order): v
     case 'vara': verkstall(l, p, { o: 'vara', a: arme(o.a).id, f: o.f as Foremalsnamn }); return;
     case 'angra-vara': verkstall(l, p, { o: 'angra-vara', a: arme(o.a).id }); return;
     case 'hyra': verkstall(l, p, { o: 'hyra', a: arme(o.a).id, i: o.i, n: o.n }); return;
+    case 'joker': verkstall(l, p, { o: 'joker', k: o.k, a: o.a === undefined ? 0 : arme(o.a).id }); return;
     default: throw new Error(`okänd order: ${(o satisfies never as Order).o}`);
   }
 }
@@ -196,6 +203,7 @@ export function planeraDator(l: Partilage, p: Plats): number {
     if (o.o === 'varva') { const ny = verkstall(l, p, o)!; ids.set(o.ny, ny.id).set(o.hjalte, ny.hero); }
     else if (o.o === 'ge' || o.o === 'foremal') verkstall(l, p, { ...o, a: id(o.a), till: id(o.till) });
     else if (o.o === 'vakt') verkstall(l, p, o); // gäller en stad, ingen armé
+    else if (o.o === 'joker') verkstall(l, p, { ...o, a: o.a && id(o.a) });
     else if (o.o === 'losen' || o.o === 'fynd') verkstall(l, p, { ...o, h: id(o.h) });
     // spelaren som datorn spelar åt får se målet, men aldrig en osedd ruta
     else if (o.o === 'marsch') verkstall(l, p, { ...o, a: id(o.a) }, tittar && l.bas.seen[p][o.till] ? o.till : null);

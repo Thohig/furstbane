@@ -40,7 +40,7 @@ export interface Sparat {
   format: number; ver: number; id: string; skapad: number; andrad: number;
   /** partinyckeln */
   nyckel: string;
-  installning: { antal: number; tomma: Tomma; langd: Langd; niva?: Niva };
+  installning: { antal: number; tomma: Tomma; langd: Langd; niva?: Niva; odet?: boolean };
   platser: Spelplats[];
   fas: 'order' | 'strid' | 'slut'; paus: boolean;
   /** S, bas, minne, mål och lösen */

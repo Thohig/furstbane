@@ -20,7 +20,7 @@ const HJALTE = ['by', 'klass', 'fm', 'upp'], UPPDRAG = ['mal', 'eget', 'kvar', '
 const STRID = ['broke', 'vill', 'klass', 'bon', ...['bless', 'curse', 'stone', 'hold', 'root', 'guard'].map(f => `st[].${f}`)];
 const under = (vag: string, l: string[]) => l.map(f => `${vag}.${f}`);
 const SEGER = ['vy', 'slut'].flatMap(t => [`${t}.seger.beloning.odjur`, `${t}.seger.rader[].i`, `${t}.seger.trupper[][].ater`, ...['verkan', 'fran', 'odjur', 'till'].map(f => `${t}.seger.foremal[].${f}`)]);
-const VALFRIA = new Set(['strid.strid.odjur', 'vy.vy.karta.langd', 'slut.S.karta.langd', 'vy.vy.karta.niva', 'slut.S.karta.niva', ...SEGER,
+const VALFRIA = new Set(['skapa.odet', 'val.odet', 'mot-datorn.odet', ...under('vy.vy.odet', ['stader', 'i', 'p']), 'vy.vy.joker.h', 'eget.eget.joker.h', 'strid.strid.odjur', 'vy.vy.karta.langd', 'slut.S.karta.langd', 'vy.vy.karta.niva', 'slut.S.karta.niva', ...SEGER,
   'hej.nyckel', 'lamna.kasta', 'o.namn', 'strid.magi', 'strid.magi.t', 'valkommen.nyckel', 'nej.nr',
   ...under('vy.vy.players[].heroes[]', HJALTE), ...under('eget.eget.heroes[]', HJALTE), 'marsch.hjaltar[].klass',
   ...under('vy.vy.upp[]', UPPDRAG), ...under('eget.eget.upp[]', UPPDRAG),
@@ -33,7 +33,7 @@ const VALFRIA = new Set(['strid.strid.odjur', 'vy.vy.karta.langd', 'slut.S.karta
 const FRIA = /(\.stock|\.ord|\.uppval|\.bon\[\])$|\.d$/;
 /** En text klarar sig utan uppgifter, men inte en händelse i rapporten. h.ater saknar stad när hjälten inte har någon stad kvar. */
 const undantag = (o: Obj, k: string, vag: string) => (k === 'd' && Object.keys(o).length === 2 && !vag.endsWith('rapport[]')) ||
-  (k === 'stad' && typeof o.namn === 'string' && Object.keys(o).length === 2);
+  (vag === 'o' && o.o === 'joker' && k === 'a') || (k === 'stad' && typeof o.namn === 'string' && Object.keys(o).length === 2);
 
 /** varje objekt i värdet, med en funktion som ger hela meddelandet med objektet utbytt */
 function* allaObjekt(v: Json, vag: string, byt: (ny: Json) => Json): Generator<{ o: Obj; vag: string; byt: (ny: Json) => Json }> {

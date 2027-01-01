@@ -1,4 +1,4 @@
 [
-  {"t":"skapa","antal":4,"tomma":"ai","langd":"normal","niva":"latt","rike":null},
+  {"t":"skapa","antal":4,"tomma":"ai","langd":"normal","niva":"latt","rike":null,"odet":true},
   {"t":"skapa","antal":2,"tomma":"tom","langd":"normal","niva":"normal","rike":3}
 ]

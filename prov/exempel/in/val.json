@@ -1,3 +1,4 @@
 [
-  {"t":"val","antal":3,"tomma":"tom","langd":"normal","niva":"latt"}
+  {"t":"val","antal":3,"tomma":"tom","langd":"normal","niva":"latt"},
+  {"t":"val","antal":2,"tomma":"ai","langd":"kort","niva":"normal","odet":false}
 ]

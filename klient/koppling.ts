@@ -136,6 +136,7 @@ function lokal({S, jag = 0, rapport = [], E = root.Engine.motorFor ? root.Engine
     'angra-vara'({a}) { const x = arme(a); return {ok:!!x && !!E.kopAngra(S, x)}; },
     hyra({a, i, n}) { const x = arme(a); return {ok:!!x && !!E.hyra(S, x, i, n)}; },
     'lamna-uppdrag'({a}) { const x = arme(a); return {ok:!!x && !!E.lamnaUppdrag(S, x)}; },
+    joker({k, a}) { return {ok:E.spelaJoker(S, jag, k, a ? arme(a) : null)}; },
   };
 
   const K: Lokalkoppling = {
@@ -218,7 +219,7 @@ function mot({S, E, jag}: { S: Klientparti; E: Motor; jag: number }, i: Ruta) {
 // marsch() ger också efter (arméerna när marschen är klar; S ändras först med nästa tur), frist, val och direkt (visa inte rörelsen), eller {hopp:true} när partiet redan är slut.
 // nastaRunda() ger {borta:true} när striden inte finns längre och {styr:true} när spelaren har fått tillbaka den. fragor(true) väntar inte.
 // Tider (frist) är performance.now() när tiden går ut, eller null. Allt som servern har gått förbi får ett svar direkt, så slingan fastnar aldrig.
-const PROTOKOLL = 10, PLATS = 'furstbane-plats', LADDAT = 'furstbane-laddat', VANTA = [1000, 2000, 4000, 8000, 15000], TYST = 45000, LIV = 300000, OPPNA = 12000, LANGE = 60000, TROG = 4000, DOD = 12000, SLUTSPARAT = 3600000; // TROG och DOD: så länge utan svar på en order innan raden överst säger det, och innan förbindelsen görs om
+const PROTOKOLL = 11, PLATS = 'furstbane-plats', LADDAT = 'furstbane-laddat', VANTA = [1000, 2000, 4000, 8000, 15000], TYST = 45000, LIV = 300000, OPPNA = 12000, LANGE = 60000, TROG = 4000, DOD = 12000, SLUTSPARAT = 3600000; // TROG och DOD: så länge utan svar på en order innan raden överst säger det, och innan förbindelsen görs om
 // Serverns adress, till exempel wss://…/furstbane. Tom: flerspel går inte att öppna
 let adress = '';
 // slut: när partiet tog slut. Servern minns resultatet i en timme. sedd: turen vars segerskärm spelaren har stängt
@@ -293,12 +294,12 @@ function server({nyckel = (plats() || {} as Partial<Sparadplats>).nyckel, motor 
   const syns = (L: Ruta[]) => { const v: number[] = Array(K.E.N).fill(0); for (const i of L) v[i] = 1; return v; };
   const TOMT = () => ({gomda:[], lagda:[], odjur:[], uppTur:0}); // motorns fält som aldrig skickas
   function satt({vy, rapport}: { vy: Vy; rapport: Rapportrad[] }) {
-    const {map, road, sedd, V, handel, ...rest} = vy; K.jag = vy.jag; K.E = partimotor(M, vy);
+    const {map, road, sedd, V, handel, joker, ...rest} = vy; K.jag = vy.jag; K.E = partimotor(M, vy);
     Object.assign(S, rest, {map:[...map], road:[...road].map(Number), seen:vy.players.map((_, p) => p === vy.jag ? [...sedd].map(Number) : []), rng:null, nid:0, log:[], hist:[], relic:-1, patch:[], pmap:[], ...TOMT()});
-    for (const a of S.armies) a.path = a.owner === K.jag ? vagen(a) : []; K.E.guldlas(S, K.jag, handel as Guldvy); K.V = syns(V); K.rapport = rapport; typer();
+    for (const a of S.armies) a.path = a.owner === K.jag ? vagen(a) : []; K.E.guldlas(S, K.jag, handel as Guldvy); K.V = syns(V); K.rapport = rapport; typer(); S.players[K.jag].joker = joker || undefined;
   }
   function sattEget(e: Eget) {
-    Object.assign(S.players[K.jag], {gold:e.gold, heroes:e.heroes}); S.armies = [...S.armies.filter(a => a.owner !== K.jag), ...e.armies as Arme[]].sort((a, b) => a.i - b.i || a.id - b.id);
+    Object.assign(S.players[K.jag], {gold:e.gold, heroes:e.heroes, joker:e.joker || undefined}); S.armies = [...S.armies.filter(a => a.owner !== K.jag), ...e.armies as Arme[]].sort((a, b) => a.i - b.i || a.id - b.id);
     for (const c of e.cities) { const x = S.cities.find(y => y.i === c.i); if (x) Object.assign(x, c); } for (const f of ['fynd', 'upp', 'uppval'] as 'fynd'[]) S[f] = e[f] as unknown as Klientparti['fynd'];
     for (const a of S.armies) if (a.owner === K.jag) a.path = vagen(a); K.E.guldlas(S, K.jag, e.handel as Guldvy);
   }

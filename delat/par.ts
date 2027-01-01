@@ -1,2 +1,2 @@
 // Vilken klient servern hör ihop med. Skriven av deploy/par.mjs, ändra inte för hand. Stämmer det inte startar servern inte (server/index.ts).
-export const PAR: { protokoll: number; ver: number; motor: string; sidans: string } = { protokoll: 10, ver: 5, motor: '7b1cd3df9b5f16ff', sidans: '73d36076ac884cc8' };
+export const PAR: { protokoll: number; ver: number; motor: string; sidans: string } = { protokoll: 11, ver: 5, motor: 'cdcf6e00dc885ea3', sidans: '2766ae23b6c91fee' };

@@ -536,7 +536,7 @@ export function nyFabrik(val: Fabriksval): Partifabrik & { partier: Map<string, 
     ver: Engine.VER, partier, bocker, iKo: f => u.ko.om(true, f),
     skapa(start: Partistart): Parti {
       if (lager.fullt(arEnsam(start.platser))) throw new Error('inga fler partier får plats på disken');
-      const nyckel = (val.nyckel ?? nyPartinyckel)(), l = nyttParti(new Slump(nyckel), start.platser.map(x => ({ typ: x.typ, rike: x.rike, ...(x.typ === 'ai' ? { niva: start.installning.niva } : null) })), start.installning.langd), nu = datum();
+      const nyckel = (val.nyckel ?? nyPartinyckel)(), l = nyttParti(new Slump(nyckel), start.platser.map(x => ({ typ: x.typ, rike: x.rike, ...(x.typ === 'ai' ? { niva: start.installning.niva } : null) })), start.installning.langd, !!start.installning.odet), nu = datum();
       return lagg(start.id, start, {
         format: FORMAT, ver: Engine.VER, id: start.id, skapad: nu, andrad: nu, nyckel, installning: { ...start.installning },
         platser: start.platser.map(x => ({ typ: x.typ, rike: x.rike, namn: x.namn, nyckelhash: x.nyckelhash, taget: false, villTillbaka: false, missade: 0, klar: false, aktiv: false })),

@@ -34,13 +34,13 @@ const PARTI = {
   v: 'S', turn: 'S', brott: 'S', karta: 'S', seed: 'O', rng: 'D', nid: 'D', log: 'D', logg: 'D', map: 'O', road: 'O', seen: 'O', win: 'O', hist: 'D', relic: 'D', patch: 'D', pmap: 'D',
   ask: 'O', cities: 'O', sites: 'O', armies: 'O', players: 'O',
   upp: 'O', fynd: 'O', gomda: 'D', lagda: 'D', odjur: 'D', uppTur: 'D', kop: 'O', gar: 'D',
-  /** Ödets kort visas inte för någon än: provversionen finns bara i motorn */ odet: 'D', odda: 'D', odeTur: 'D', stjarna: 'D',
+  /** Ödets kort är lika för alla, men inte när nästa kommer */ odet: 'S', odda: 'S', odeTur: 'D', stjarna: 'S',
 } satisfies Tabell<Parti>;
 const STAD = { i: 'S', name: 'S', owner: 'S', cap: 'S', theme: 'S', inc: 'O', can: 'O', stock: 'O', prod: 'D', slots: 'D', /** bara genom handel.lego */ wild: 'O' } satisfies Tabell<Stad>;
 const FYND = { i: 'S', kind: 'S', deep: 'S', name: 'S', grav: 'S', vakt: 'S', done: 'O', gold: 'D' } satisfies Tabell<Fynd>;
-const ARME = { id: 'O', i: 'S', owner: 'S', units: 'S', hero: 'O', vill: 'S', odjur: 'S', val: 'O', kop: 'O', dig: 'O', path: 'O', mot: 'D', stop: 'D', dead: 'D' } satisfies Tabell<Arme>;
+const ARME = { id: 'O', i: 'S', owner: 'S', units: 'S', hero: 'O', vill: 'S', odjur: 'S', val: 'O', kop: 'O', dig: 'O', path: 'O', mot: 'D', stop: 'D', dead: 'D', rykte: 'D' } satisfies Tabell<Arme>;
 const HJALTE = { id: 'O', name: 'S', lvl: 'S', xp: 'O', bonus: 'O', back: 'O', by: 'O', klass: 'S', fm: 'O', upp: 'O', prov: 'O', lugn: 'O' } satisfies Tabell<Hjalte>;
-const SPELARE = { fac: 'S', typ: 'S', gold: 'O', pieces: 'O', heroes: 'O', lego: 'O', vakt: 'O', plats: 'D', jord: 'D', /** bara genom karta.niva */ niva: 'O', tomt: 'D', stod: 'D' } satisfies Tabell<Parti['players'][number]>;
+const SPELARE = { fac: 'S', typ: 'S', gold: 'O', pieces: 'O', heroes: 'O', lego: 'O', vakt: 'O', plats: 'D', jord: 'D', /** bara genom karta.niva */ niva: 'O', /** bara den egna */ joker: 'O', tomt: 'D', stod: 'D' } satisfies Tabell<Parti['players'][number]>;
 const FRAGA = { p: 'S', gold: 'S', lead: 'S', h: 'O' } satisfies Tabell<Kistval>;
 const VANTANDE = { p: 'O', h: 'O', f: 'O' } satisfies Tabell<Vantande>;
 /** bara genom uppdragFor och uppdragVal. i är den verkliga rutan, och spelaren får rutan i kand */

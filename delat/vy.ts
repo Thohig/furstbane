@@ -57,14 +57,15 @@ const paRuta = <T extends { i: Ruta }>(l: T[]): T[] => l.sort((a, b) => a.i - b.
 const trupper = (l: Trupp[]) => l.map(u => ({ t: u.t, n: u.n })).sort((a, b) => Engine.U[b.t].lead - Engine.U[a.t].lead || (a.t < b.t ? -1 : 1));
 
 // ---- delarna
-const armegrund = (h: Hemligt, p: Plats, a: Arme) => ({
-  id: h.alias(p, a.id), owner: a.owner, i: a.i, units: trupper(a.units), hero: h.alias(p, a.hero), ...(a.vill ? { vill: a.vill } : null), ...(a.odjur ? { odjur: a.odjur } : null),
+/** S ger turen: ett falskt rykte gör att de andra ser dubbelt så många trupper */
+const armegrund = (h: Hemligt, p: Plats, a: Arme, S: Parti) => ({
+  id: h.alias(p, a.id), owner: a.owner, i: a.i, units: trupper(a.owner === p ? a.units : Engine.synliga(S, a)), hero: h.alias(p, a.hero), ...(a.vill ? { vill: a.vill } : null), ...(a.odjur ? { odjur: a.odjur } : null),
 });
 const annanHjalte = (h: Hemligt, p: Plats, x: { id: number; name: string; lvl: number; klass: Klassnamn }) => ({ id: h.alias(p, x.id), name: x.name, lvl: x.lvl, klass: x.klass });
 const egenHjalte = (h: Hemligt, p: Plats, x: Hjalte) => ({ ...annanHjalte(h, p, x), xp: x.xp, bonus: x.bonus, back: x.back, ...(x.by != null ? { by: x.by } : null), fm: [...x.fm], upp: x.upp ? h.alias(p, x.upp) : null, ...(x.prov ? { prov: h.alias(p, x.prov) } : null), ...(x.lugn ? { lugn: x.lugn } : null) });
 /** path är det beställda målet, aldrig motorns väg: den röjer osedd mark, även med sin sista ruta */
 const egnaArmeer = (h: Hemligt, S: Parti, mal: Mal, p: Plats) => S.armies.filter(a => a.owner === p).map(a =>
-  ({ ...armegrund(h, p, a), path: Object.hasOwn(mal, a.id) ? [mal[a.id]] : [], dig: !!a.dig, ...(a.val ? { val: a.val } : null), ...(a.kop ? { kop: { f: a.kop.f, g: a.kop.g } } : null) }));
+  ({ ...armegrund(h, p, a, S), path: Object.hasOwn(mal, a.id) ? [mal[a.id]] : [], dig: !!a.dig, ...(a.val ? { val: a.val } : null), ...(a.kop ? { kop: { f: a.kop.f, g: a.kop.g } } : null) }));
 const stadsgrund = (c: Stad) => ({ i: c.i, name: c.name, owner: c.owner, cap: c.cap, theme: c.theme });
 /** decimalerna i lagret skulle visa hur fort det växer */
 /** En förbannad stad ger inget guld. Klienten får inte uppdraget i sitt läge, så inkomsten är 0 redan här */
@@ -74,6 +75,10 @@ const fyndvy = (x: Fynd): Fyndvy => ({
   i: x.i, kind: x.kind, deep: x.deep, done: false,
   ...(x.name ? { name: x.name } : null), ...(x.grav ? { grav: true } : null), ...(x.vakt ? { vakt: x.vakt } : null),
 });
+/** Ödets kort är lika för alla och sägs en tur i förväg. När nästa kommer är hemligt */
+const odetvy = ({ odet: o }: Parti): Vy['odet'] => (o ? { typ: o.typ, fran: o.fran, till: o.till, ...(o.stader ? { stader: [...o.stader] } : null), ...(o.i != null ? { i: o.i } : null), ...(o.p != null ? { p: o.p } : null) } : null);
+/** bara den egna: de andra märker en joker först när den verkar */
+const jokervy = (h: Hemligt, S: Parti, p: Plats): Vy['joker'] => { const j = S.players[p].joker; return j ? { k: j.k, t: j.t, ...(j.h ? { h: h.alias(p, j.h) } : null) } : null; };
 const paAlias = <T extends { id: number }>(l: T[]): T[] => l.sort((a, b) => a.id - b.id);
 /**
  * Frågor om full packning, uppdrag och val. bas: turens början. S: läget som visar det egna. Motorns ordning på uppdrag, arméer och fynd
@@ -144,12 +149,13 @@ export function vyFor(h: Hemligt, l: Partilage, p: Plats, utanSkatt = false): Vy
     brott: bas.brott.map(x => (x ? 1 : 0)), win: null, ask: fragor.length ? fragor : null,
     cities: bas.cities.map(c => (c.owner === p ? egenStad(eget, eget.cities.find(x => x.i === c.i)!) : annanStad(c))), // motorns ordning: klienten räknar med att stad k är furste k:s huvudstad (PLAN 5.1)
     sites: l.minne[p].filter(x => sedd[x.i]),
-    armies: iOrdning([...andras.map(a => ({ ...armegrund(h, p, a), path: [], dig: false })), ...egnaArmeer(h, eget, mal, p)]),
+    armies: iOrdning([...andras.map(a => ({ ...armegrund(h, p, a, bas), path: [], dig: false })), ...egnaArmeer(h, eget, mal, p)]),
     players: bas.players.map((q, k) => (k === p
       ? { fac: q.fac, typ: q.typ!, gold: eget.players[p].gold, pieces: [...eget.players[p].pieces], heroes: eget.players[p].heroes.map(x => egenHjalte(h, p, x)) }
       : { fac: q.fac, typ: q.typ!, gold: 0, pieces: q.pieces.map(() => null),
         heroes: andras.filter(a => a.owner === k && a.hero).map(a => annanHjalte(h, p, E.hero(bas, a.hero)!)).sort((a, b) => a.id - b.id) })),
     V: rutor(v), ...foremalOchUppdrag(h, E, bas, eget, p), skatt: utanSkatt ? null : skattkarta(E, bas, p), handel: Engine.guldvy(eget, p),
+    odda: bas.odda ? [...bas.odda] : null, odet: odetvy(bas), stjarna: bas.stjarna ?? null, joker: jokervy(h, eget, p),
   };
 }
 
@@ -158,7 +164,7 @@ export function egetFor(h: Hemligt, l: Partilage, p: Plats): Eget {
   const { S, bas } = l;
   return {
     gold: S.players[p].gold, heroes: S.players[p].heroes.map(x => egenHjalte(h, p, x)),
-    armies: iOrdning(egnaArmeer(h, S, l.mal, p)), cities: paRuta(S.cities.filter(c => c.owner === p).map(c => egenStad(S, c))), ...foremalOchUppdrag(h, Engine.motorFor(bas), bas, S, p), handel: Engine.guldvy(S, p),
+    armies: iOrdning(egnaArmeer(h, S, l.mal, p)), cities: paRuta(S.cities.filter(c => c.owner === p).map(c => egenStad(S, c))), ...foremalOchUppdrag(h, Engine.motorFor(bas), bas, S, p), handel: Engine.guldvy(S, p), joker: jokervy(h, S, p),
   };
 }
 
@@ -169,9 +175,9 @@ export type Vyparti = Parti & Pick<Vy, 'uppval'>;
  * Andras hjältar saknar fm, så bonus och cap får bara anropas för de egna. uppdragFor och uppdragVal svarar tomt: läs upp och uppval ur vyn.
  */
 export function somParti(vy: Vy): Vyparti {
-  const { map, road, sedd, V, fynd, upp, uppval, skatt, jag, handel, ...rest } = vy;
+  const { map, road, sedd, V, fynd, upp, uppval, skatt, jag, handel, joker, ...rest } = vy;
   const S = {
-    ...rest, map: [...map], road: [...road].map(Number), seen: vy.players.map((_, p) => (p === jag ? [...sedd].map(Number) : [])),
+    ...rest, players: vy.players.map((q, p) => (p === jag ? { ...q, joker } : q)), map: [...map], road: [...road].map(Number), seen: vy.players.map((_, p) => (p === jag ? [...sedd].map(Number) : [])),
     rng: null, nid: 0, log: [], hist: [], relic: -1, patch: [], pmap: [],
     uppval, fynd: fynd.map(x => ({ p: jag, h: x.h, f: x.f })), gomda: [], lagda: [], upp: [], odjur: [], uppTur: 0,
   } as unknown as Vyparti;
@@ -241,7 +247,7 @@ export function marschvy(h: Hemligt, l: Partilage, m: Marsch, p: Plats, kvar: nu
       platser: l.minneEfter![p].filter(x => nya.has(x.i)),
       miljo: miljovy(l.miljo, Engine.motorFor(S), S, l.bas.seen[p].map((x, i) => (x || V.has(i) ? 1 : 0))),
     },
-    armeer: iOrdning([...andras.map(a => armegrund(h, p, a)), ...m.armeer.filter(a => egna.has(a.id)).map(a => ({ ...armegrund(h, p, a), dig: !!a.dig }))]),
+    armeer: iOrdning([...andras.map(a => armegrund(h, p, a, S)), ...m.armeer.filter(a => egna.has(a.id)).map(a => ({ ...armegrund(h, p, a, S), dig: !!a.dig }))]),
     hjaltar: m.hjaltar.filter(x => leder.has(x.id)).map(x => ({ p: x.p, ...annanHjalte(h, p, x) })).sort((a, b) => a.id - b.id),
     steg,
     strider: m.strider.map(b => b.i).filter(i => V.has(i)).sort(tal),

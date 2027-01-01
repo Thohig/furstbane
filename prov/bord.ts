@@ -27,7 +27,7 @@ export class Provspelare extends Provklient {
   /** sorterna som har kommit sedan sist */
   nya(): string { const t = this.alla.map(m => m.t).join(' '); this.alla = []; return t; }
 }
-export interface Bordval { k?: number; robotar?: Robotval; mapp?: string; /** serverns version i händelseloggen, som skrivs i mappen */ kod?: string; lager?: Lager; granser?: Partial<Granser>; andra?(S: Parti, E: typeof Engine): void; id?: string; langd?: Langd; niva?: Niva }
+export interface Bordval { k?: number; robotar?: Robotval; mapp?: string; /** serverns version i händelseloggen, som skrivs i mappen */ kod?: string; lager?: Lager; granser?: Partial<Granser>; andra?(S: Parti, E: typeof Engine): void; id?: string; langd?: Langd; niva?: Niva; /** Ödets kort. Utan val har partier med jämnt k dem */ odet?: boolean }
 
 export class Bord {
   klocka = new Provklocka();
@@ -56,7 +56,7 @@ export class Bord {
       ? { typ: 'manniska', rike: p, namn: [p, p], nyckelhash: createHash('sha256').update(`${val.k}${p}`).digest('hex') as string } : { typ: 'ai', rike: p, namn: null, nyckelhash: null }));
     this.spelare = this.platser.map((x, p) => { const s = new Provspelare(); if (val.robotar && x.typ === 'manniska') s.robot = new Robot((val.k ?? 1) * 31 + p, val.robotar); return s; });
     this.fabrik = this.nyFabrik();
-    this.parti = this.fabrik.skapa({ id: this.id, installning: { antal: uppst.length, tomma: 'ai', langd: val.langd ?? 'normal', ...(val.niva ? { niva: val.niva } : null) }, platser: this.platser, ...this.utgang() }) as Partimotor;
+    this.parti = this.fabrik.skapa({ id: this.id, installning: { antal: uppst.length, tomma: 'ai', langd: val.langd ?? 'normal', ...(val.niva ? { niva: val.niva } : null), ...(val.odet ?? (val.k ?? 1) % 2 === 0 ? { odet: true } : null) }, platser: this.platser, ...this.utgang() }) as Partimotor;
     if (val.andra) {
       const { l } = this.parti.d;
       for (const S of [l.S]) val.andra(S, Engine.motorFor(S));

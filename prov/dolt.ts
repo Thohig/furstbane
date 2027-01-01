@@ -17,6 +17,7 @@ const nagra = (r: Tarning) => SLAG.filter(() => r() < .15).slice(0, 4).map(t => 
 /** det ingen annan än ägaren vet om en armé som syns */
 function armensDolda(r: Tarning, a: Arme, N: number): void {
   a.path = Array.from({ length: r.hel(0, 5) }, () => r.hel(0, N - 1)); a.dig = r() < .5; a.mot = r.hel(-1, 3); a.val = r.ta([undefined, 'skydda', 'plundra', 'trupper', 'prov', 'hedra', 'salj'] as const);
+  if (a.rykte) { a.units = a.units.map(u => ({ ...u, n: u.n * 2 })); delete a.rykte; } // ett falskt rykte ska se ut precis som en dubbelt så stor armé
   if (r() < .4) a.kop = { f: r.ta(FOREMAL), g: r.hel(1, 300) }; else delete a.kop;
   r.blanda(a.units).sort((x, y) => Engine.U[y.t].lead - Engine.U[x.t].lead); // lika stora trupper i en annan ordning
 }
@@ -78,6 +79,7 @@ function andraLaget(r: Tarning, S: Parti, bas: Parti, p: Plats, kanda: Set<Ruta>
   S.armies = r.blanda([...synliga, ...hitta]);
   S.players.forEach((q, k) => {
     q.plats = r.hel(0, 3);
+    if (k !== p) { if (r() < .5) q.joker = { k: r.ta(['ilmarsch', 'vapenvila', 'rykte'] as const), t: r.hel(1, S.turn), h: 1 }; else delete q.joker; }
     if (k === p) return;
     q.jord = r() < .5 ? [r.hel(0, S.map.length - 1)] : undefined; if (!q.jord) delete q.jord;
     { q.tomt = r() < .5 ? [r.hel(0, S.map.length - 1)] : []; q.stod = q.heroes.map(x => [x.id, r.hel(0, S.map.length - 1), r.hel(0, 9)]); }

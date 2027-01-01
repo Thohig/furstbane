@@ -14,9 +14,10 @@ import type { Slump } from './slump.ts';
 
 const kopia = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
-/** Ett nytt parti, redo för orderfasen i tur 1. Tomma platser räknas bort */
-export function nyttParti(h: Slump, platser: readonly Platsval[], langd: Langd = 'normal'): Partilage {
+/** Ett nytt parti, redo för orderfasen i tur 1. odet: med Ödets kort. Tomma platser räknas bort */
+export function nyttParti(h: Slump, platser: readonly Platsval[], langd: Langd = 'normal', odet = false): Partilage {
   const S = Engine.newGame(h.tal(ETIKETT.ai), 0, platser, h.strom(ETIKETT.karta), langd === 'kort' ? langd : undefined);
+  if (odet) S.odda = []; // Ödets kort och jokern, se odeTur i motorn
   const l: Partilage = {
     S, bas: S, manniskor: S.players.flatMap((q, p) => (q.typ === 'manniska' ? [p] : [])),
     mal: {}, malBas: {}, minne: S.players.map(() => []), minneEfter: null, losen: [], miljo: nyMiljo(h, S),
