@@ -9,7 +9,7 @@ export const TING = {
   rost:60, borjar:20, varsel:30,
   /** det som tillsammans avslöjar Köpfursten */ bevis:['fyren', 'ragna', 'mynten'] as readonly string[],
 };
-export interface Rival { /** trakten där rivalen arbetar, null när ingen är kvar att vinna */ i: Traktnamn | null; arbete: { [t in Traktnamn]?: number }; roster: Traktnamn[]; /** dagen för rivalens ting */ ting: number | null; avslojad: boolean }
+export interface Rival { /** trakten där rivalen arbetar, null när ingen är kvar att vinna */ i: Traktnamn | null; arbete: { [t in Traktnamn]?: number }; roster: Traktnamn[]; /** dagen för rivalens ting */ ting: number | null; avslojad: boolean; /** rivalen gör inget. Gäller tills sidan kan visa varningarna och tinget */ vilar?: boolean }
 export interface Slut { vem: 'du' | 'kopfursten'; dag: number; med: Traktnamn[] }
 export type Tinghandelse =
   | { typ: 'rykte' | 'baner' | 'rivalrost' | 'rostbyte'; trakt: Traktnamn } | { typ: 'rivalting'; dag: number } | { typ: 'tinginstallt' } | { typ: 'avslojad'; trakt: Traktnamn | null }
@@ -26,7 +26,7 @@ export function raknaOm(s: Resparti): Tinghandelse[] {
 }
 /** En dag går för rivalen */
 export function rivalensDag(s: Resparti): Tinghandelse[] {
-  const r = s.bok.rival, ut: Tinghandelse[] = raknaOm(s); if (s.resa.slut || s.turn < TING.borjar) return ut;
+  const r = s.bok.rival, ut: Tinghandelse[] = raknaOm(s); if (r.vilar || s.resa.slut || s.turn < TING.borjar) return ut;
   if (r.ting !== null && s.turn >= r.ting) { s.resa.slut = { vem:'kopfursten', dag:s.turn, med:[...r.roster] }; return [...ut, { typ:'slut', vem:'kopfursten' }]; }
   const ord = (t: Traktnamn): number => stodOrd(s.bok.stod[t]), kvar = TING.trakter.filter(t => !r.roster.includes(t) && ord(t) < 3);
   // rivalen byter trakt först när den nuvarande är vunnen eller förlorad, och väljer då den som bryr sig minst om dig

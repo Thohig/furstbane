@@ -161,6 +161,16 @@ Ligger servern nere går spelet inte att spela. Startskärmen säger det.
 
 **Partier från det gamla ensamspelet,** som sparades i webbläsaren, går att spela klart där. Därför finns `Koppling.lokal` kvar, som kör motorn i webbläsaren. Den används också som bakgrund till startskärmen. Inga nya partier startas så.
 
+## Den tomma tronen
+
+Äventyrsläget för en spelare. Det är ett eget spår bredvid partierna, med samma server och samma motor för strid, sikt och hjältar.
+
+- **Reglerna** ligger i `delat/`: `varld.ts` (världen), `resa.ts` (dagen, marschen, striden), `utrustning.ts`, `uppdrag.ts` och `ting.ts`. `bygg.mjs` gör moduler av dem i `spel/resan/delat/`.
+- **Servern:** `server/resnat.ts` (förbindelsen, låset och gränserna), `server/resrum.ts` (en öppen resa och dess order) och `server/reselager.ts` (packade filer, 90 dygn från senaste besöket). Meddelandena står i `delat/resprotokoll.ts` och börjar på `resa-`. Spelaren får aldrig se det dolda: `delat/resvy.ts` gör vyn.
+- **Sidan** är `spel/aventyr.html` med skript i `spel/resan/`. De är moduler i vanlig JavaScript och inte TypeScript som resten av klienten. Texterna har egna språktabeller där, så att startsidan inte blir tyngre.
+- **Låset:** läget är under utveckling och kräver en kod, se `deploy/STEG.md`.
+- **Köpfursten vilar** tills sidan kan varna för honom (`RIVALEN_VILAR` i `server/resrum.ts`).
+
 ## Sparade partier
 
 | Fil i serverns datamapp | Innehåll |

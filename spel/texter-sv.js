@@ -281,6 +281,8 @@ Object.assign(S.TEXT.sv, {
   'spela.oppet.text': 'Gå med i ett spel eller skapa ett som alla kan se.',
   'spela.privat': 'Privat match',
   'spela.privat.text': 'Bjud in den du vill med en kod. Spelet syns inte för andra.',
+  'spela.aventyr': 'Den tomma tronen',
+  'spela.aventyr.text': 'Ett äventyr för en spelare. Under utveckling, kräver en kod.',
   'privat.text': 'Du får en kod att skicka till dem du vill spela med.',
   'privat.vanner': 'Så många bjuder du in',
   'privat.datorer': 'Så många spelar datorn',

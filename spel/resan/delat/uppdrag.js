@@ -1,0 +1,123 @@
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. f6c401c199dd9ee8 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+// Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
+// Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
+
+
+import { nyRival, raknaOm, tingvy } from './ting.js';
+
+import { hitta } from './utrustning.js';
+
+
+
+/** stod räknas i halvor: 2 är en sak som trakten minns, 1 en halv. flagga: något som senare uppdrag och rivalen kan fråga efter */
+
+
+/** var: 'hem' är traktens första stad, 'stad' en annan stad i trakten, 'fri' en ledig ruta, 'vatten' en ledig ruta vid vatten, och 'bort' en stad i en annan av trakterna med uppdrag */
+
+
+
+export const UPPDRAG                                = {
+  spejarna: { trakt:'kungariket', start:'hem', spar:['fri', 'fri', 'fri'], mal:'fri', val:[
+    { id:'sla', strid:[30, ['orch', 'goblin']], stod:{kungariket:2}, flagga:['tyra', 'tyra-litar'], marke:'lager-tomt' }, { id:'losen', kostar:120, stod:{kungariket:2}, flagga:['tyra'], marke:'lager-tull' }] },
+  kvarnen: { trakt:'kungariket', start:'stad', spar:[], mal:'fri', val:[
+    { id:'driv', strid:[26, ['svard', 'bage']], stod:{kungariket:2}, marke:'kvarn-gar' }, { id:'tjanst', folk:['svard', 3], stod:{kungariket:-1}, marke:'kvarn-stilla' }] },
+  svardet: { trakt:'kungariket', start:'stad', spar:['stad', 'stad'], mal:'hem', val:[
+    { id:'lamna', stod:{kungariket:2}, flagga:['svardet-lamnat'], marke:'borg-fana' }, { id:'behall', sak:'klinga', flagga:['svardet-tog'], marke:'borg-hal' }] },
+  skogen: { trakt:'skogsriket', start:'hem', spar:[], mal:'fri', extra:['fri', 'granssten'], val:[
+    { id:'stoppa', stod:{skogsriket:2, kungariket:-2}, marke:'skog-kvar' }, { id:'hugg', stod:{skogsriket:-2, kungariket:2}, marke:'skog-hygge' }, { id:'stenen', kraver:'granssten', stod:{skogsriket:1, kungariket:1}, marke:'skog-sten' }] },
+  hjorten: { trakt:'skogsriket', start:'stad', spar:['fri', 'fri'], mal:'fri', val:[
+    { id:'fall', sak:'bage', marke:'glanta-tyst' }, { id:'folj', stod:{skogsriket:2}, marke:'glanta-oppen' }] },
+  skulden: { trakt:'kusten', start:'hamn', spar:[], mal:null, val:[
+    { id:'slass', strid:[28, ['orch', 'goblin']], stod:{kusten:2}, flagga:['ragna', 'ragna-litar'], marke:'krog-ny' }, { id:'spela', kostar:50, chans:.45, stod:{kusten:2}, flagga:['ragna'], marke:'krog-ny' }, { id:'betala', kostar:150, stod:{kusten:1}, flagga:['ragna', 'ragna-mutad'], marke:'krog-ny' }] },
+  fyren: { trakt:'kusten', start:'stad', spar:[], mal:'vatten', val:[
+    { id:'tand', stod:{kusten:2}, flagga:['fyren'], marke:'fyr-lyser' }, { id:'tagover', stod:{kusten:-2}, dagguld:10, marke:'fyr-slackt' }] },
+  kistan: { trakt:'kusten', start:'stad', spar:[], mal:'bort', val:[
+    { id:'lamna', guld:80, stod:{kusten:2}, marke:'kista-framme' }, { id:'oppna', guld:300, stod:{kusten:-2}, flagga:['mynten', 'forfoljd'], marke:'kista-oppen' }] },
+};
+export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2 };
+const NAMN = Object.keys(UPPDRAG)                  , MED                       = ['kungariket', 'skogsriket', 'kusten'];
+
+/** Ett uppdrag i världen. steg: 0 är okänt för spelaren, 1 letar spår, 2 kan välja, 3 är klart */
+
+
+
+
+
+
+
+
+/** Lägger ut uppdragen i en ny värld. Rutorna väljs bland dem som inte redan har något */
+export function laggUppdrag(E     , s          , slump              )       { // any: motorn för världens karta, som i resa.ts
+  const valj =    (l              )    => l[Math.floor(slump() * l.length)], tagna = new Set      ([...s.cities.map(c => c.i), ...s.sites.map(x => x.i), ...s.armies.map(a => a.i)]);
+  const nr = (t           )         => s.varld.trakter.findIndex(x => x.namn === t), stader = (t           )         => s.cities.filter(c => s.varld.ruta[c.i] === nr(t)).sort((a, b) => +!!b.cap - +!!a.cap).map(c => c.i);
+  const fri = (t           , vatten         , fran      )       => {
+    const l = s.varld.ruta.flatMap((k, i) => (k === nr(t) && s.map[i] !== 'w' && s.map[i] !== 'm' && !tagna.has(i) && !(E.NB[i]          ).some(j => tagna.has(j)) && E.NB[i].length === 6 && (!vatten || (E.NB[i]          ).some(j => s.map[j] === 'w')) ? [i] : []));
+    const nara = l.filter(i => { const d = E.dist(i, fran); return d >= 3 && d <= 11; }), i = valj(nara.length ? nara : l); tagna.add(i); return i;
+  };
+  s.bok = { uppdrag:NAMN.map((id)          => {
+    const u = UPPDRAG[id], l = stader(u.trakt), hamnar = l.filter(i => s.varld.hamn.includes(s.cities.findIndex(c => c.i === i))), kvar = l.slice(1);
+    let fran = -1; const plats = (v     )       => {
+      if (v === 'hem') return l[0]; if (v === 'hamn') return valj(hamnar.length ? hamnar : l); if (v === 'bort') return valj(MED.filter(t => t !== u.trakt).flatMap(stader));
+      if (v === 'stad') return kvar.length ? kvar.splice(Math.floor(slump() * kvar.length), 1)[0] : l[0];
+      return fri(u.trakt, v === 'vatten', fran);
+    };
+    const start = fran = plats(u.start), spar = u.spar.map(v => fran = plats(v)), mal = u.mal ? plats(u.mal) : start; return { id, steg:0, start, spar, sett:[], mal, ...(u.extra ? { extra:plats(u.extra[0]) } : null) };
+  }), stod:{}, flaggor:[], marken:[], dagguld:0, strid:null, rival:nyRival() };
+}
+
+export const stodOrd = (n = 0)         => ROST.trappa.filter(x => n >= x).length;
+function ge(s               , t           , n        )                {
+  const fore = stodOrd(s.bok.stod[t]); s.bok.stod[t] = (s.bok.stod[t] || 0) + n; const nu = stodOrd(s.bok.stod[t]); return nu === fore ? [] : [{ typ:'stod', trakt:t, ord:nu }, ...raknaOm(s)];
+}
+/** Hjälten är på rutan: något nytt i boken? Anropas för varje ruta hjälten går över */
+export function vidRutan(s               , i      )                {
+  const ut                = [];
+  for (const p of s.bok.uppdrag) {
+    const u = UPPDRAG[p.id]; if (p.steg === 3) continue;
+    if (p.extra === i && !s.bok.flaggor.includes(u.extra [1])) { s.bok.flaggor.push(u.extra [1]); ut.push({ typ:'upptackt', id:p.id, i }); }
+    if (p.steg === 0 && p.start === i) { p.steg = p.spar.length ? 1 : 2; ut.push({ typ:'uppdrag', id:p.id, steg:'nytt' }); }
+    if (p.steg === 1 && p.spar.includes(i) && !p.sett.includes(i)) { p.sett.push(i); if (p.sett.length === p.spar.length) p.steg = 2; ut.push({ typ:'uppdrag', id:p.id, steg:'spar', n:p.sett.length, av:p.spar.length }); }
+    if (p.steg === 2 && p.mal === i) ut.push({ typ:'uppdrag', id:p.id, steg:'framme' });
+  }
+  return ut;
+}
+
+/** Valen där hjälten står. Ett val med ett krav som inte är uppfyllt syns inte */
+export function valbara(s               , a      )            {
+  return s.bok.uppdrag.filter(p => p.steg === 2 && p.mal === a.i).map(p => ({ id:p.id, val:UPPDRAG[p.id].val.filter(v => !v.kraver || s.bok.flaggor.includes(v.kraver)).map(v => ({
+    id:v.id, ...(v.kostar ? { kostar:v.kostar } : null), ...(v.strid ? { strid:v.strid[0] } : null), ...(v.chans ? { chans:v.chans } : null), rad:s.players[0].gold >= (v.kostar || 0),
+    minns:Object.fromEntries(Object.entries(v.stod || {}).map(([t, n]) => [t, (n || 0) > 0 ? 1 : -1]))                                  })) }));
+}
+function klart(E     , s               , a      , p         , v     )                {
+  const q = s.players[0], h = q.heroes.find(x => x.id === a.hero) , ut                                        = { typ:'valt', id:p.id, val:v.id, stod:{ ...v.stod } };
+  p.steg = 3; p.val = v.id; p.dag = s.turn; if (v.guld) { q.gold += v.guld; ut.guld = v.guld; } s.bok.dagguld += v.dagguld || 0; s.bok.flaggor.push(...v.flagga || []); s.bok.marken.push({ i:p.mal, m:v.marke });
+  // saken läggs i väskan. Är den full får hjälten dess värde i guld, så att inget går förlorat
+  if (v.sak) { if (hitta(s, h, v.sak)) ut.sak = v.sak; else { q.gold += 150; ut.guld = (ut.guld || 0) + 150; ut.fullt = 1; } }
+  if (v.folk) { const [t, n] = v.folk, m = Math.min(n, E.canAdd(s, a, t)); if (m > 0) { const x = a.units.find(y => y.t === t); if (x) x.n += m; else a.units.push({ t, n:m }         ); ut.folk = [t, m]; } }
+  return [ut, ...Object.entries(v.stod || {}).flatMap(([t, n]) => ge(s, t             , n || 0))];
+}
+/** Gör valet. Ett val med strid börjar striden, och blir klart när den är vunnen */
+export function valjUppdrag(E     , s               , a      , id        , val        )                                                                                 {
+  if (s.resa.strid) return { fel:'strid' }; const erbjuds = valbara(s, a).find(x => x.id === id)?.val.some(x => x.id === val), p = s.bok.uppdrag.find(x => x.id === id), v = p && UPPDRAG[p.id].val.find(x => x.id === val); if (!erbjuds || !p || !v) return { fel:'okand' };
+  const q = s.players[0]; if (q.gold < (v.kostar || 0)) return { fel:'guld' };
+  if (v.strid) {
+    if (!a.units.length) return { fel:'okand' }; const i = (E.NB[a.i]          ).find(j => s.map[j] !== 'w' && s.map[j] !== 'm' && !s.armies.some(x => x.i === j) && !s.cities.some(c => c.i === j) && !s.sites.some(x => x.i === j && !x.done)); if (i === undefined) return { fel:'vag' };
+    s.armies.push({ id:s.nid++, owner:-1, i, units:v.strid[1].map(t => ({ t, n:Math.max(1, Math.round(v.strid [0] / v.strid [1].length / E.U[t].lead)) })), hero:0, path:[] }                   ); s.bok.strid = { id:p.id, val:v.id }; return { borjar:i };
+  }
+  q.gold -= v.kostar || 0; if (v.chans && E.rnd(s) >= v.chans) return [{ typ:'miste', id:p.id, val:v.id, guld:v.kostar || 0 }]; return klart(E, s, a, p, v);
+}
+/** Striden är slut. Vanns den blir uppdraget klart, annars går motståndarna sin väg och valet finns kvar */
+export function efterUppdragsstrid(E     , s               , a      , i      , vann         )                {
+  const x = s.bok.strid; if (!x) return []; s.bok.strid = null; if (!vann) { s.armies = s.armies.filter(y => y.owner === 0 || y.i !== i); return []; }
+  const p = s.bok.uppdrag.find(y => y.id === x.id) ; return klart(E, s, a, p, UPPDRAG[x.id].val.find(v => v.id === x.val) );
+}
+/** En vakt på vägen eller vid en unik plats är slagen: trakten minns det. Från varje trakt räknas högst två vägvakter, för fler finns inte */
+export function slogVakt(s               , i      )                {
+  const t = s.varld.trakter[s.varld.ruta[i]].namn, unik = s.sites.some(x => x.i === i && (x                     ).slag === 'unik'); return MED.includes(t) && (unik || s.varld.vagvakt.includes(i)) ? ge(s, t, unik ? ROST.unik : ROST.vagvakt) : [];
+}
+/** Det spelaren får se av boken. Okända uppdrag, flaggorna och platser som inte är sagda följer inte med */
+
+export const bokvy = (s               , a      )        => ({
+  uppdrag:s.bok.uppdrag.filter(p => p.steg > 0).map(p => ({ id:p.id, steg:p.steg     , mal:p.steg === 1 ? p.spar.filter(i => !p.sett.includes(i)) : p.steg === 2 ? [p.mal] : [], n:p.sett.length, av:p.spar.length, ...(p.steg === 3 ? { val:p.val, dag:p.dag } : null) })),
+  stod:Object.fromEntries(MED.map(t => [t, stodOrd(s.bok.stod[t])])), marken:s.bok.marken, dagguld:s.bok.dagguld, val:s.resa.strid ? [] : valbara(s, a), ting:tingvy(s),
+});

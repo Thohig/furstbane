@@ -1,9 +1,12 @@
-# Provsida för resan i Den tomma tronen
+# Den tomma tronen på den egna datorn
 
-Går runt i världen med en ensam hjälte, bara på den egna datorn. Läggs aldrig ut.
+Startar spelets server och sidan `spel/aventyr.html` lokalt. Ingår aldrig i det som läggs ut.
 
-    node verktyg/provresa/server.mjs
+    node bygg.mjs
+    node verktyg/provresa/server.mjs [port]
 
-Öppna adressen som skrivs ut. Resan sparas i webbläsaren. `?fro=5` börjar en bestämd värld om från början, och `?rike=1` väljer rike 0 till 3 i en ny värld. Ta bort `provresa-3` i webbläsarens lagring för en ny, lottad värld.
+Öppna adressen som skrivs ut. Resorna sparas i `ut/provresa/`, eller i mappen `PROVRESOR`. `?ny` börjar en ny resa och `?rike=1` väljer rike 0 till 3.
 
-Striden spelas i den riktiga stridsvyn, eller avgörs av datorn om du vill. Texterna i `sida.mjs` flyttas till språktabellerna när skärmen är godkänd.
+Läget är öppet här. `PROVLAS=<fil>` slår på låset med koden i filen, som på servern.
+
+Sidan ligger i `spel/aventyr.html` och `spel/resan/`. Reglerna i `spel/resan/delat/` byggs ur `delat/` av `bygg.mjs` och ändras aldrig där. Texterna står i `spel/resan/texter-sv.js` och `texter-en.js`. Köpfursten vilar (`RIVALEN_VILAR` i `server/resrum.ts`) tills sidan visar varningarna och tinget.

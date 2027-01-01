@@ -100,6 +100,17 @@ Filerna hamnar i `ut/felsok/partier/`, som git inte tar med. Fortsättningen st�
 
 **Går servern tillbaka till en version utan loggen** startar den som vanligt och rör inte loggarna. Den tar inte heller bort dem. Är det för gott: `rm /var/lib/furstbane/*.handelser` som root. Läggs den nya ut igen fortsätter loggen med en ny del, och de gamla gallras.
 
+## Koden till Den tomma tronen
+
+Läget är under utveckling och låst. Servern läser koden ur filen `aventyr-kod` i mappen `FURSTBANE_DATA`, varje gång någon skriver en kod. Den får vara ord, siffror, blanksteg och bindestreck, högst 40 tecken, och stora och små bokstäver spelar ingen roll.
+
+- **Saknas filen eller är den tom är läget stängt.** Det är så det är efter en utläggning tills filen har skapats.
+- **Byt kod** genom att ändra filen. Servern behöver inte startas om. Den som redan är inne märker inget förrän sidan laddas om.
+- Filen ska gå att läsa för tjänstens användare men inte för andra. Koden får aldrig stå i repot, på sidan eller i loggen.
+- 20 felaktiga koder i timmen från samma adress spärrar den adressen den timmen, tillsammans med resekoderna.
+
+Resorna ligger i `FURSTBANE_DATA/resor` och rör aldrig partierna.
+
 ## Vad som läggs ut
 
 Server, sida och motor hör ihop: **protokoll 12, motorns `VER` 5, partiformat 3**. Både servern och sidan byggs i Actions ur det publika repot: servern av `deploy/packa.sh` och sidan av `deploy/sida.mjs`. Det paket som byggs på den egna datorn läggs alltså inte ut, det är till för proven. Innehållet är detsamma, och `version` i hälsan blir densamma så länge samma Node har tagit bort typerna. Därför står samma nummer (22.22.1) i båda flödena. Ändra dem ihop.

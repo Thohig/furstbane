@@ -1,18 +1,20 @@
-// Provsidan för resan. Texterna står här, eftersom sidan aldrig läggs ut. Riktiga texter läggs i språktabellerna när skärmen är godkänd.
-import * as R from '/delat/resa.ts'; import * as U from '/delat/utrustning.ts'; import { nySkarm } from '/prov/skarm.mjs'; import { ritaKarta } from '/prov/karta.mjs'; import { bokHtml, nyttSamtal, SAMTAL } from '/prov/samtal.mjs'; import { anslut } from '/prov/natet.mjs'; import { somResparti } from '/delat/resklient.ts'; import { franOrd, tillOrd } from '/delat/resekod.ts';
-const $ = id => document.getElementById(id), T = window.Sprak.t, E0 = window.Engine, NYCKEL = 'provresa-nyckel', KOD = 'provresa-kod', vanta = ms => new Promise(r => setTimeout(r, ms));
-const TRAKT = {kungariket:'Kungariket', bergariket:'Bergariket', dodsriket:'Dödsriket', skogsriket:'Skogsriket', oknen:'Öknen', snolandet:'Snölandet', trasket:'Träsket', ruinlandet:'Ruinlandet', kusten:'Kusten'}, FARA = ['', 'lugn', 'orolig', 'farlig', 'mycket farlig', 'dödlig'];
-const SLAG = {ruin:'ruinen', lager:'lägret', gravplats:'graven', kista:'kistan', unik:'den sällsamma platsen'}, PLATS = {vapen:'Vapen', rustning:'Rustning', stovlar:'Stövlar', smycke:'Smycke', baner:'Banér', balte:'Bälte'};
-const NEJ = {strid:'Striden måste avgöras först.', vag:'Dit finns ingen känd väg.', okand:'Det går inte.', guld:'Guldet räcker inte.', fullt:'Ryggsäcken är full.', namngiven:'Den säljer man inte.', het:'Ingen här vill röra stöldgods.', last:'Den är låst.', ledarskap:'Trupperna blir då för många att leda.', bod:'Boden är stängd.', nat:'Ingen förbindelse med servern. Försöker igen.', fas:'Resan är inte öppen.', hamn:'Dit går ingen båt.', borta:'Resan finns inte kvar på servern.', gammal:'Resan är från en äldre version och går inte att fortsätta.', kod:'Ingen resa har den koden.', manga:'För många försök. Vänta en stund.', tagen:'Resan är öppen på en annan plats. Ladda om för att ta tillbaka den hit, eller använd resekoden.', stangt:'Servern sparar inga resor.', 'ladda-om':'Det finns en ny version. Ladda om sidan.'};
+// Den tomma tronen: resan, kartan och striden. Servern bestämmer allt, sidan visar det. Körs av aventyr.html, och lokalt genom verktyg/provresa/server.mjs.
+import { nej, txt } from './ord.js'; import { RESPROTOKOLL } from './delat/resprotokoll.js';
+import * as R from './delat/resa.js'; import * as U from './delat/utrustning.js'; import { nySkarm } from './skarm.js'; import { ritaKarta } from './karta.js'; import { bokHtml, nyttSamtal } from './samtal.js'; import { anslut } from './natet.js'; import { somResparti } from './delat/resklient.js'; import { franOrd, tillOrd } from './delat/resekod.js';
+const $ = id => document.getElementById(id), T = window.Sprak.t, E0 = window.Engine, NYCKEL = 'tomma-tronen-nyckel', KOD = 'tomma-tronen-kod', ORD = 'tomma-tronen-ord', vanta = ms => new Promise(r => setTimeout(r, ms));
+const TRAKT = new Proxy({}, {get:(_, n) => txt('trakt.' + String(n))}), PLATS = new Proxy({}, {get:(_, n) => txt('plats.' + String(n))});
 const fraga = new URLSearchParams(location.search); let s = {}, framme, uppe = false; const forsta = new Promise(r => { framme = r; });
 // samma objekt hela tiden: kartan läser det och ser själv vad som har blivit känt
 const tagIn = vy => { Object.assign(s, somResparti(vy)); s.miljo = s.varld.miljo; };
 const lagra = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} }, hamta = k => { try { return localStorage.getItem(k); } catch { return null; } };
 if (fraga.has('ny')) { lagra(NYCKEL, null); lagra(KOD, null); }
-const nat = anslut({adress:`ws://${location.hostname}:${+location.port + 1000}/furstbane`, v:1, ver:E0.VER, nyckel:() => hamta(NYCKEL), sparaNyckel:(n, kod) => { lagra(NYCKEL, n); if (kod) lagra(KOD, kod); }, pa:{
-  resa(m) { tagIn(m.vy); if (!uppe) return framme(); V = E.vis(s, 0); $('kodruta').hidden = true; if (m.nyckel) return location.reload(); panel(); m_rita(); }, nat(ok) { if (uppe) saga([NEJ.nat]); },
-  ingen(kod) { if (kod === 'ny' || !uppe && (kod === 'borta' || kod === 'gammal')) return nat.sag({t:'resa-ny', rike:+fraga.get('rike') || 0}); $('kodfel').textContent = NEJ[kod] || kod; saga([NEJ[kod] || 'Det går inte.']); },
-}}); await forsta; uppe = true; const m_rita = () => window.m?.rita();
+const nat = anslut({adress:document.querySelector('meta[name=furstbane-server]').content, v:RESPROTOKOLL, ordet:() => hamta(ORD), ver:E0.VER, nyckel:() => hamta(NYCKEL), sparaNyckel:(n, kod) => { lagra(NYCKEL, n); if (kod) lagra(KOD, kod); }, pa:{
+  resa(m) { tagIn(m.vy); $('dorr').hidden = true; if (!uppe) return framme(); V = E.vis(s, 0); $('kodruta').hidden = true; if (m.nyckel) return location.reload(); panel(); m_rita(); }, nat() { if (uppe) saga([nej('nat')]); else $('dorrfel').textContent = nej('nat'); }, last(fel) { $('dorr').hidden = false; $('dorrform').hidden = false; $('dorrfel').textContent = fel ? txt('dorr.fel') : ''; $('ordin').focus(); },
+  manga() { $('dorr').hidden = false; $('dorrfel').textContent = nej('manga'); },
+  ingen(kod) { if (kod === 'ny' || !uppe && (kod === 'borta' || kod === 'gammal')) return nat.sag({t:'resa-ny', rike:+fraga.get('rike') || 0}); $('kodfel').textContent = nej(kod); if (uppe) saga([nej(kod)]); else { $('dorr').hidden = false; $('dorrform').hidden = true; $('dorrfel').textContent = nej(kod); } },
+}});
+$('dorrform').onsubmit = e => { e.preventDefault(); const o = $('ordin').value.trim(); if (!o) return; lagra(ORD, o); nat.las(o); };
+await forsta; uppe = true; const m_rita = () => window.m?.rita();
 const E = E0.skapaMotor(s.karta); /* vägens dagar räknas på det som är kvar av dagens marsch */ const KE = {...E, turerFor:(_, a, vag) => R.dagarFor(E, s, vag).map(d => d + 1)}; let V = E.vis(s, 0), anim = null, hov = -1, upptagen = false, visar = null;
 const arme = () => s.armies.find(a => a.owner === 0 && a.hero), hjalte = () => s.players[0].heroes[0], stad = () => s.cities.find(c => c.i === arme().i), trupp = (t, n) => T('trupp.' + t + '.n', {n}), sak = f => { const x = E.foremalText(f); return [window.Foremalvy.ord(x.namn), window.Foremalvy.ord(x.verkan)]; };
 /** under ett samtal är kartan fri bara ovanför rutan */ const samtalstopp = () => document.querySelector('#samtal:not([hidden]) .sruta')?.getBoundingClientRect().top ?? innerHeight;
@@ -20,13 +22,13 @@ const m = window.m = window.Varldskarta.ny({ruta:$('mapw'), motor:() => KE, part
   hinder:() => [...document.querySelectorAll(samtalstopp() < innerHeight ? '.sruta' : '.p:not([hidden])')].map(e => e.getBoundingClientRect()), reserv:t => saga([t]),
   lage:() => ({S:s, V, jag:0, motor:KE, trakt:s.varld.ruta, arme:arme(), plan:!anim, val:arme().i, peka:anim ? -1 : hov, vag:!anim && hov >= 0 ? R.vagTill(E, s, hov) : null, anim})});
 const saga = r => { $('logg').innerHTML = r.slice(-5).map(x => `<p>${x}</p>`).join(''); $('logg').hidden = !r.length; };
-const text = h => ({hinder:'En vakt spärrar vägen.', trott:'Hjälten slår läger för natten.', framme:'', dag:`Dag ${h.dag}.`, strid:'', seglade:`Båten kostade ${h.pris} guld och tog ${h.dagar} ${h.dagar === 1 ? 'dag' : 'dagar'}.`, seger:'Seger!', avvarjt:'Ingen vann. Båda drog sig tillbaka.', nederlag:`Nederlag. Tre dagar senare samlas halva armén hemma.`,
-  stad:h.typ === 'stad' ? `${h.ny ? 'Ny stad' : 'Framme i'}: ${s.cities[h.stad].name}.` : '', guld:h.typ === 'guld' ? `${h.n} guld i ${SLAG[h.slag]}.` : '', folk:h.typ === 'folk' ? `${trupp(h.t, h.n)} följer med.` : '', sak:h.typ === 'sak' ? `Hittade ${sak(h.f)[0]}.` : '', fullt:h.typ === 'fullt' ? `${sak(h.f)[0]} ligger kvar, ryggsäcken är full.` : ''})[h.typ] || '';
+const SAGT = {dag:h => ({dag:h.dag}), hinder:() => ({}), trott:() => ({}), seger:() => ({}), avvarjt:() => ({}), nederlag:() => ({}), seglade:h => ({pris:h.pris, dagar:h.dagar}), stad:h => ({stad:s.cities[h.stad].name}), guld:h => ({n:h.n, slag:txt('slag.' + h.slag)}), folk:h => ({trupp:trupp(h.t, h.n)}), sak:h => ({sak:sak(h.f)[0]}), fullt:h => ({sak:sak(h.f)[0]})};
+const text = h => SAGT[h.typ] ? txt('h.' + (h.typ === 'stad' && h.ny ? 'nystad' : h.typ), SAGT[h.typ](h)) : '';
 function panel() {
   const a = arme(), h = hjalte(), t = s.varld.trakter[s.varld.ruta[a.i]], p = U.packningFor(s, h);
-  $('topp').innerHTML = `<span>Dag <b>${s.turn}</b></span><span>Guld <b>${Math.round(s.players[0].gold)}</b></span><span>Marsch <b>${Math.floor(s.resa.kvar)}</b></span><span>${TRAKT[t.namn]}, ${FARA[t.fara]}</span>`;
-  $('hjalt').innerHTML = `<h2>${h.name}</h2><div>Nivå ${h.lvl}, leder ${Math.round(E.lead(a.units))} av ${E.cap(s, a)}<br><small>${{latt:'Lätt armé: 1 mer i marsch', vanlig:'Vanlig marsch', full:'Full armé: 2 mindre i marsch'}[R.tyngd(E, s)]}</small></div>${a.units.map(u => `<div>${trupp(u.t, u.n)}</div>`).join('')}<button data-oppna="utrustning" style="margin-top:10px;width:100%">Utrustning och ryggsäck ${p.vaska.length}/12</button>`;
-  const c = stad(), tal = s.bok.val.map(x => `<button data-tala="${x.id}" style="width:100%;margin-top:8px">${SAMTAL[x.id].namn}</button>`).join(''); if (visar === 'strid') return; $('ruta').hidden = !c && !tal; if (!c && !tal) { if (skarm.oppen) skarm.rita(); return; } $('ruta').innerHTML = (c ? `<h2>${c.name}</h2><button data-oppna="stad" class="go" style="width:100%">Gå in i staden</button>` : '') + tal; if (skarm.oppen) skarm.rita();
+  $('topp').innerHTML = `<span>${txt('topp.dag')} <b>${s.turn}</b></span><span>${txt('topp.guld')} <b>${Math.round(s.players[0].gold)}</b></span><span>${txt('topp.marsch')} <b>${Math.floor(s.resa.kvar)}</b></span><span>${txt('topp.trakt', {trakt:TRAKT[t.namn], fara:txt('fara.' + t.fara)})}</span>`;
+  $('hjalt').innerHTML = `<h2>${h.name}</h2><div>${txt('hjalte.niva', {n:h.lvl, leder:Math.round(E.lead(a.units)), tak:E.cap(s, a)})}<br><small>${txt('tyngd.' + R.tyngd(E, s))}</small></div>${a.units.map(u => `<div>${trupp(u.t, u.n)}</div>`).join('')}<button data-oppna="utrustning" style="margin-top:10px;width:100%">${txt('knapp.utrustning', {n:p.vaska.length})}</button>`;
+  const c = stad(), tal = s.bok.val.map(x => `<button data-tala="${x.id}" style="width:100%;margin-top:8px">${txt(`u.${x.id}.namn`)}</button>`).join(''); if (visar === 'strid') return; $('ruta').hidden = !c && !tal; if (!c && !tal) { if (skarm.oppen) skarm.rita(); return; } $('ruta').innerHTML = (c ? `<h2>${c.name}</h2><button data-oppna="stad" class="go" style="width:100%">${txt('knapp.stad')}</button>` : '') + tal; if (skarm.oppen) skarm.rita();
 }
 /** spelar upp stegen, från läget före ordern */
 async function gang(fore, steg) {
@@ -37,7 +39,7 @@ async function gang(fore, steg) {
 /** skickar ordern och visar svaret */
 async function gor(order) {
   if (upptagen) return; upptagen = true; const fore = arme().i;
-  try { const r = await nat.order(order); if (r.t === 'resa-nej') { saga([NEJ[r.kod] || 'Det går inte.']); return; } tagIn(r.vy); await visaSvar(fore, r.h); } finally { upptagen = false; }
+  try { const r = await nat.order(order); if (r.t === 'resa-nej') { saga([nej(r.kod)]); return; } tagIn(r.vy); await visaSvar(fore, r.h); } finally { upptagen = false; }
 }
 async function visaSvar(fore, r) {
   const g = r.find(x => x.typ === 'gick'); if (g) await gang(fore, g.steg); V = E.vis(s, 0); hov = -1; saga(r.map(text).filter(Boolean)); if (r.some(x => x.typ === 'nederlag' || x.typ === 'seglade')) m.till(arme().i); else m.visa(arme().i); m.rita(); panel(); if (s.resa.strid) { await samtal.visa(r.filter(x => x.typ === 'uppdrag' && x.steg !== 'framme')); strid(); } else samtal.visa(r);
@@ -53,40 +55,40 @@ async function strid() {
   vy = window.fvy = VY.ny($('falt').querySelector('canvas'), b, {miljo:window.Miljo.pa(s, b.i, E.W, E.H) || '', farg:[FARG[s.players[0].fac], VILD], zoner:(w, hh) => [{x:0, y:hh - 76, w, h:76}], hjaltar:[h_, null]}); vy.start(); planera();
 }
 function planera() {
-  const slut = !!b.done; kast = null; $('fauto').hidden = slut; $('fkor').textContent = slut ? 'Tillbaka till kartan' : 'Kör rundan'; $('fkor').disabled = false; vy.ui.planerar = !slut;
-  if (slut) { const r = b.done === 'A' ? 'Seger' : b.done === 'D' ? 'Nederlag' : 'Ingen vann'; vy.slut(r, b.broke != null ? 'Moralen brast' : `Efter ${b.round} rundor`); $('fmsg').textContent = r + '.'; $('fmagi').innerHTML = ''; return; }
-  order = E.aiBattle(b, 0); delete order.spell; Object.assign(vy.ui, {sida:0, vald:E.alive(b, 0)[0].id, order, satta:{}, magi:null}); magin(); $('fmsg').textContent = `Runda ${b.round + 1} av ${E.ROUNDS}. Peka på en egen trupp och sedan på en ruta eller en fiende.`;
+  const slut = !!b.done; kast = null; $('fauto').hidden = slut; $('fkor').textContent = txt(slut ? 'knapp.tillbaka' : 'knapp.runda'); $('fkor').disabled = false; vy.ui.planerar = !slut;
+  if (slut) { const r = txt(b.done === 'A' ? 'strid.seger' : b.done === 'D' ? 'strid.nederlag' : 'strid.ingen'); vy.slut(r, b.broke != null ? txt('strid.brast') : txt('strid.efter', {n:b.round})); $('fmsg').textContent = r + '.'; $('fmagi').innerHTML = ''; return; }
+  order = E.aiBattle(b, 0); delete order.spell; Object.assign(vy.ui, {sida:0, vald:E.alive(b, 0)[0].id, order, satta:{}, magi:null}); magin(); $('fmsg').textContent = txt('strid.plan', {n:b.round + 1, av:E.ROUNDS});
 }
 function magin() { $('fmagi').innerHTML = E.spellsOf(s.players[0].fac).filter(k => E.canCast(b, 0, k)).map(k => `<button data-magi="${k}" aria-pressed="${kast === k || order.spell?.s === k}">${T('magi.' + k)} ${E.SPELL[k].cost}</button>`).join(''); }
-$('fmagi').onclick = e => { const k = e.target.closest('button')?.dataset.magi; if (!k || kor) return; const bort = kast === k || order.spell?.s === k; kast = null; delete order.spell; if (!bort) if (E.SPELL[k].on.startsWith('alla')) order.spell = {s:k}; else kast = k; vy.ui.magi = kast; magin(); $('fmsg').textContent = kast ? `Peka på en ${E.SPELL[k].on === 'vän' ? 'egen trupp' : 'fiende'}.` : bort ? 'Ingen magi den här rundan.' : T('magi.' + k) + ' kastas när rundan körs.'; };
+$('fmagi').onclick = e => { const k = e.target.closest('button')?.dataset.magi; if (!k || kor) return; const bort = kast === k || order.spell?.s === k; kast = null; delete order.spell; if (!bort) if (E.SPELL[k].on.startsWith('alla')) order.spell = {s:k}; else kast = k; vy.ui.magi = kast; magin(); $('fmsg').textContent = kast ? txt(E.SPELL[k].on === 'vän' ? 'strid.pekaegen' : 'strid.pekafiende') : bort ? txt('strid.ingenmagi') : txt('strid.kastas', {magi:T('magi.' + k)}); };
 const taRunda = ny => { for (const x of ny.st) { const g = b.st.find(q => q.id === x.id); if (g) Object.assign(g, x); else b.st.push(x); } Object.assign(b, {...ny, st:b.st}); };
 $('fkor').onclick = async () => { if (kor) return; if (b.done) return klarStrid(); kor = true; $('fkor').disabled = true; vy.ui.planerar = false; $('fmagi').innerHTML = '';
-  const {spell, ...ord} = order, r = await nat.order({o:'runda', ord, ...(spell ? {magi:spell} : null)}); if (r.t === 'resa-nej') { kor = false; planera(); $('fmsg').textContent = NEJ[r.kod] || 'Det går inte.'; return; }
+  const {spell, ...ord} = order, r = await nat.order({o:'runda', ord, ...(spell ? {magi:spell} : null)}); if (r.t === 'resa-nej') { kor = false; planera(); $('fmsg').textContent = nej(r.kod); return; }
   taRunda(r.strid); if (r.strid.done) slutet = r; else { tagIn(r.vy); s.resa.strid = b; } await vy.spela(r.runda, {tempo:1}); kor = false; planera(); };
-async function avgor() { if (kor) return; kor = true; const r = await nat.order({o:'avgor'}); kor = false; if (r.t === 'resa-nej') { saga([NEJ[r.kod] || 'Det går inte.']); $('fmsg').textContent = NEJ[r.kod] || ''; return; } slutet = r; klarStrid(); }
+async function avgor() { if (kor) return; kor = true; const r = await nat.order({o:'avgor'}); kor = false; if (r.t === 'resa-nej') { saga([nej(r.kod)]); $('fmsg').textContent = nej(r.kod); return; } slutet = r; klarStrid(); }
 $('fauto').onclick = avgor;
 function klarStrid() { const r = slutet, fore = arme().i; vy?.stopp(); vy = null; $('falt').hidden = true; visar = null; $('dag').disabled = false; slutet = null; tagIn(r.vy); visaSvar(fore, r.h); }
 { const c = $('falt').querySelector('canvas'); c.onmousemove = e => { if (vy) vy.ui.hover = vy.ruta(e.clientX, e.clientY); }; c.onmouseleave = () => { if (vy) vy.ui.hover = -1; };
   c.onclick = e => { if (!vy || kor || b.done) return; const i = vy.ruta(e.clientX, e.clientY), u = vy.ui; if (i < 0) return; const q = b.st.find(x => x.n > 0 && x.pos === i);
-    if (kast) { if (!q || (E.SPELL[kast].on === 'vän') !== (q.side === 0)) return; order.spell = {s:kast, t:q.id}; kast = null; u.magi = null; magin(); $('fmsg').textContent = T('magi.' + order.spell.s) + ' kastas när rundan körs.'; return; }
+    if (kast) { if (!q || (E.SPELL[kast].on === 'vän') !== (q.side === 0)) return; order.spell = {s:kast, t:q.id}; kast = null; u.magi = null; magin(); $('fmsg').textContent = txt('strid.kastas', {magi:T('magi.' + order.spell.s)}); return; }
     if (q && q.side === 0) { if (u.vald === q.id) { order[q.id] = {to:q.pos}; u.satta[q.id] = 1; } u.vald = q.id; } else if (u.vald != null && !b.obs.includes(i)) { order[u.vald] = q ? {target:q.id} : {to:i}; u.satta[u.vald] = 1; } }; }
-const handel = async o => { if (upptagen) return; upptagen = true; try { const r = await nat.order(o), fel = r.t === 'resa-nej' ? NEJ[r.kod] || 'Det går inte.' : ''; skarm.svar = fel; saga(fel ? [fel] : []); if (!fel) { tagIn(r.vy); V = E.vis(s, 0); m.rita(); } } finally { upptagen = false; } panel(); if (skarm.oppen) skarm.rita(); };
+const handel = async o => { if (upptagen) return; upptagen = true; try { const r = await nat.order(o), fel = r.t === 'resa-nej' ? nej(r.kod) : ''; skarm.svar = fel; saga(fel ? [fel] : []); if (!fel) { tagIn(r.vy); V = E.vis(s, 0); m.rita(); } } finally { upptagen = false; } panel(); if (skarm.oppen) skarm.rita(); };
 document.addEventListener('click', e => { const d = e.target.closest('button')?.dataset; if (!d || upptagen || s.resa.strid) return; const a = arme(), slag = (o, slag, n) => handel({o, slag, n});
   if (d.tala) return samtal.tala(d.tala); if (d.dit) { $('bok').hidden = true; return m.till(+d.dit); } if (d.oppna) return skarm.oppna(d.oppna); if (d.las) return handel({o:'las', id:+d.las, pa:d.pa === '1'}); if (d.slang) return handel({o:'slang', id:+d.slang}); if (d.bat) { skarm.stang(); gor({o:'segla', stad:+d.bat}); }
   else if (d.lamna) slag('lamna', d.lamna, a.units.find(u => u.t === d.lamna).n); else if (d.hamta) slag('hamta', d.hamta, Math.min(s.resa.kvarter[s.cities.indexOf(stad())].find(x => x.t === d.hamta).n, E.canAdd(s, a, d.hamta))); else if (d.kop) slag('kop', d.kop, 1); else if (d.alla) slag('kop', d.alla, R.kopMax(E, s, d.alla));
   else if (d.vara) handel({o:'vara', id:+d.vara}); else if (d.salj) handel({o:'salj', id:+d.salj}); else if (d.pa) handel({o:'pa', id:+d.pa}); else if (d.av) handel({o:'av', plats:d.av}); });
 const samtal = nyttSamtal({m, arme, get s() { return s; }, gor}); $('bBok').onclick = () => { $('bokin').innerHTML = bokHtml(s.bok); $('bok').hidden = false; $('bokStang').focus(); }; $('bokStang').onclick = () => { $('bok').hidden = true; $('bBok').focus(); };
 // ---- resekoden
-$('bKod').onclick = () => { const k = hamta(KOD); $('kodnu').textContent = k ? tillOrd(k, 'sv') : 'Koden visades när resan började, på den enhet där den skapades.'; $('kodfel').textContent = ''; $('kodin').value = ''; $('kodruta').hidden = false; $('kodin').focus(); };
+$('bKod').onclick = () => { const k = hamta(KOD); $('kodnu').textContent = k ? tillOrd(k, window.Sprak.sprak) : txt('kod.saknas'); $('kodfel').textContent = ''; $('kodin').value = ''; $('kodruta').hidden = false; $('kodin').focus(); };
 $('kodstang').onclick = () => { $('kodruta').hidden = true; $('bKod').focus(); };
-$('kodform').onsubmit = e => { e.preventDefault(); const k = franOrd($('kodin').value); if (!k) { $('kodfel').textContent = 'Koden är fyra ord, till exempel korp-silver-bro-vinter.'; return; } nat.sag({t:'resa-kod', kod:k}); lagra(KOD, k); };
+$('kodform').onsubmit = e => { e.preventDefault(); const k = franOrd($('kodin').value); if (!k) { $('kodfel').textContent = txt('kod.form', {ord:tillOrd('0-1-2-3', window.Sprak.sprak)}); return; } nat.sag({t:'resa-kod', kod:k}); lagra(KOD, k); };
 // ---- hjältens karta. Det som är nytt sedan förra gången tonas in
-const SEDD = 'provresa-karta'; let kartan = null;
+const SEDD = 'tomma-tronen-karta'; let kartan = null;
 function kartdata(sett) { return {W:E.W, H:E.H, map:s.map, road:s.road, seen:sett, ruta:s.varld.ruta, trakter:s.varld.trakter.map(t => t.namn), arme:arme().i, upp:s.bok.uppdrag.flatMap(u => u.mal), platser:s.sites.filter(p => sett[p.i]),
   stader:s.cities.flatMap((c, k) => c.i >= 0 && sett[c.i] ? [{i:c.i, n:c.name, cap:c.cap, b:s.resa.besokt.includes(k)}] : [])}; }
 /** på små skärmar och nära rullas kartan. Hjälten hamnar i mitten */
 function tillHjalten() { const c = $('over').querySelector('canvas'), hyl = $('kartrulle'), [x, y] = kartan.mitt(arme().i), k = c.clientWidth / c.width; hyl.scrollLeft = x * k - hyl.clientWidth / 2; hyl.scrollTop = y * k - hyl.clientHeight / 2; }
-$('overNara').onclick = e => { const n = $('kartrulle').classList.toggle('nara'); e.currentTarget.setAttribute('aria-pressed', n); e.currentTarget.textContent = n ? 'Hela kartan' : 'Närmare'; tillHjalten(); };
+$('overNara').onclick = e => { const n = $('kartrulle').classList.toggle('nara'); e.currentTarget.setAttribute('aria-pressed', n); e.currentTarget.textContent = txt(n ? 'karta.hela' : 'karta.nara'); tillHjalten(); };
 function oversikt() {
   const c = $('over').querySelector('canvas'), nu = s.seen[0]; let forr = null; try { const [fro, t] = JSON.parse(hamta(SEDD) || '[]'); if (fro === s.seed && t.length === nu.length) forr = [...t].map(Number); } catch {} lagra(SEDD, JSON.stringify([s.seed, nu.map(x => x ? 1 : 0).join('')]));
   kartan = ritaKarta(kartdata(nu), TRAKT); c.width = kartan.c.width; c.height = kartan.c.height; const g = c.getContext('2d'), ritad = kartan, nytt = forr && nu.some((x, i) => x && !forr[i]) && !matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -104,6 +106,6 @@ w.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p)
 w.addEventListener('pointerup', e => { const med = ptr.delete(e.pointerId); nyp = 0; if (med && rort <= 8) { const i = m.ruta(e.clientX, e.clientY); if (i >= 0 && i !== arme().i) gor({o:'ga', i}); } }); w.addEventListener('pointercancel', e => { ptr.delete(e.pointerId); nyp = 0; });
 w.addEventListener('wheel', e => { e.preventDefault(); m.zooma(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY); }, {passive:false}); addEventListener('resize', () => { vy?.storlek(); m.storlek(); m.rita(); });
 const skarm = nySkarm({E, R, U, sak, trupp, T, PLATS, get s() { return s; }, arme, hjalte, stad, handel});
-window.prov = {skarm, samtal, nat, get V() { return V; }, get s() { return s; }, E, R, gor, arme, get upptagen() { return upptagen; }}; panel(); saga(['Peka på kartan för att gå. Dra för att se dig om.']); await m.oppna(s, 0, arme().i); m.till(arme().i, true); if (s.resa.strid) strid(); window.prov.klar = true;
+window.prov = {skarm, samtal, nat, get V() { return V; }, get s() { return s; }, E, R, gor, arme, get upptagen() { return upptagen; }}; panel(); saga([txt('start')]); await m.oppna(s, 0, arme().i); m.till(arme().i, true); if (s.resa.strid) strid(); window.prov.klar = true;
 // uppdraget i hemstaden börjar redan när resan skapas
 if (s.turn === 1 && !s.resa.segrar && arme().i === s.cities.find(c => c.cap && c.i === arme().i)?.i) samtal.visa(s.bok.uppdrag.filter(u => u.steg === 1 && !u.n || u.steg === 2 && !u.av).map(u => ({typ:'uppdrag', id:u.id, steg:'nytt'})));

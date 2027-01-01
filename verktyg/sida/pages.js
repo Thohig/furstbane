@@ -5,7 +5,8 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const HAR = __dirname, ROT = path.resolve(HAR, '../..'), SPEL = ROT + '/spel/', TILL = path.resolve(process.argv[2] || HAR), UT = TILL + '/pages/';
 const las = f => fs.readFileSync(SPEL + f, 'utf8'), orsak = new Map(), med = (f, varfor) => { if (!orsak.has(f)) orsak.set(f, varfor); };
 // 1. sidan och dess eget skript, och allt de laddar med src och href
-med('index.html', 'sidan'); const sida = las('index.html') + las('sida.js');
+med('index.html', 'sidan'); med('aventyr.html', 'Den tomma tronen'); const sida = las('index.html') + las('sida.js') + las('aventyr.html');
+for (const d of ['resan/', 'resan/delat/', 'karta/unika/']) for (const x of fs.readdirSync(SPEL + d, {withFileTypes:true})) if (x.isFile() && /\.(js|css|webp)$/.test(x.name)) med(d + x.name, 'aventyr.html');
 for (const m of sida.matchAll(/<(?:script|link|img)[^>]*?\b(?:src|href)="([^"$]+)"/g)) if (!/^(https?:|data:|\/\/)/.test(m[1])) med(m[1], 'index.html och sida.js');
 for (const m of sida.matchAll(/\.src = '([^']+)'/g)) med(m[1], 'sida.js');
 // det som stilmallarna hämtar (typsnitt), och typsnittens licenser, som måste följa med
@@ -37,8 +38,7 @@ const saknas = [...orsak.keys()].filter(f => !fs.existsSync(SPEL + f)), alla = [
 const over = alla.filter(f => !orsak.has(f) && !f.endsWith('.DS_Store')).sort(), bra = [...orsak.keys()].filter(f => !saknas.includes(f)).sort(), byte = bra.reduce((s, f) => s + fs.statSync(SPEL + f).size, 0);
 fs.mkdirSync(TILL, {recursive:true}); fs.writeFileSync(TILL + '/pages.txt', bra.join('\n') + '\n'); fs.writeFileSync(TILL + '/pages-utanfor.txt', over.join('\n') + '\n');
 fs.rmSync(UT, {recursive:true, force:true}); for (const f of bra) { fs.mkdirSync(path.dirname(UT + f), {recursive:true}); fs.copyFileSync(SPEL + f, UT + f); }
-// karta/unika hör till Den tomma tronen och används bara av provsidan än. Ta bort den härifrån när spelets sida hämtar den
 // skydd: en bild, ett ljud, ett skript eller en stilmall som inte är med och inte är känd som onödig stoppar bygget
-const KANDA = /^(package\.json$|engine\d|index\d|sprites\d|sprites_|shot\.|to\.|sheet\.|strid-prov|test\.|duel|kolla|[dm]-\d|D\.|t2\.)|^img\/start\.webp$|^strid\/kulle-meta|^ljud\/effekter\/(fel|tur)-2|^karta\/unika\//, okanda = over.filter(f => !KANDA.test(f));
+const KANDA = /^(package\.json$|engine\d|index\d|sprites\d|sprites_|shot\.|to\.|sheet\.|strid-prov|test\.|duel|kolla|[dm]-\d|D\.|t2\.)|^img\/start\.webp$|^strid\/kulle-meta|^ljud\/effekter\/(fel|tur)-2/, okanda = over.filter(f => !KANDA.test(f));
 if (okanda.length) { console.log('STOPP, varken med eller kända som onödiga: ' + okanda.join(', ')); saknas.push(...okanda); }
 console.log(`${bra.length} filer, ${(byte / 1e6).toFixed(1)} MB. Utanför: ${over.length}. Saknas: ${saknas.join(', ') || 'inga'}`); process.exitCode = saknas.length ? 1 : 0;

@@ -19,6 +19,9 @@ import type { Hinder, Kroppsplats } from '../delat/utrustning.ts';
 import { avtryck, RESFORMAT } from './reselager.ts';
 import type { Reselager } from './reselager.ts';
 
+/** Köpfursten kan vinna, och det ska spelaren få veta i tid. Sätts till false när sidan visar rykten, banér och tinget */
+const RIVALEN_VILAR = true;
+
 export type { Resorder };
 export type Resfel = Hinder | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig';
 /** h: det som hände, i ordning. runda: stridsrundan som spelades. klar: striden är slut, och h säger hur det gick */
@@ -90,7 +93,7 @@ export class Resor {
     if (this.lager.fullt()) return null;
     let id = dra(6); while (this.lager.finns(id)) id = dra(6);
     let kod = nyKod(); while (this.lager.hitta('kod', kod)) kod = nyKod();
-    const nyckel = nyNyckel(), s = R.nyResa(Engine, () => randomInt(2 ** 32) / 2 ** 32, rike, namn); R.boden(Engine.motorFor(s as Parti), s);
+    const nyckel = nyNyckel(), s = R.nyResa(Engine, () => randomInt(2 ** 32) / 2 ** 32, rike, namn); s.bok.rival.vilar = RIVALEN_VILAR; R.boden(Engine.motorFor(s as Parti), s);
     const rum = this.rum(id, s, this.datum(), avtryck(nyckel), avtryck(kod)); this.skriv(id, s, this.datum(), avtryck(nyckel), avtryck(kod)); this.oppna.set(id, rum); return { rum, nyckel, kod, id, vy: rum.vy() };
   }
   /** Fortsätter på samma enhet. gammal: resan är från en annan version av reglerna */
@@ -108,7 +111,7 @@ export class Resor {
   geUpp(rum: Resrum): void { if (this.galler(rum)) { this.oppna.delete(rum.id); this.lager.bort(rum.id); } }
 
   private las(id: string): Resrum | 'borta' {
-    const r = this.lager.las(id); if (!r) return 'borta'; const S = r.S as Resparti; S.bok.rival ??= nyRival(); S.resa.slut ??= null; /* resor från före tinget */ const rum = this.rum(id, r.S as Resparti, r.skapad, r.nyckel, r.kod); this.oppna.set(id, rum); return rum;
+    const r = this.lager.las(id); if (!r) return 'borta'; const S = r.S as Resparti; S.bok.rival ??= nyRival(); S.bok.rival.vilar = RIVALEN_VILAR; S.resa.slut ??= null; /* resor från före tinget */ const rum = this.rum(id, r.S as Resparti, r.skapad, r.nyckel, r.kod); this.oppna.set(id, rum); return rum;
   }
   private rum(id: string, s: Resparti, skapad: number, nyckel: string, kod: string): Resrum {
     const rum: Resrum = new Resrum(id, s, bildFor(id), t => { if (!this.galler(rum)) throw new Error('resan är öppen på en annan plats'); this.skriv(id, t, skapad, nyckel, kod); }); return rum;

@@ -281,6 +281,8 @@ Object.assign(S.TEXT.en, {
   'spela.oppet.text': 'Join a game or create one that everyone can see.',
   'spela.privat': 'Private match',
   'spela.privat.text': 'Invite anyone you like with a code. Others cannot see the game.',
+  'spela.aventyr': 'The Empty Throne',
+  'spela.aventyr.text': 'An adventure for one player. In development, requires a code.',
   'privat.text': 'You get a code to send to the people you want to play with.',
   'privat.vanner': 'Players you invite',
   'privat.datorer': 'Computer players',

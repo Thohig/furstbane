@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/flerspel.ts. Ändra inte här. 3eef24790a11f91d */ // Skärmarna före partiet: de öppna spelen på startskärmen, listan, skapa ett spel och väntrummet (PLAN.md avsnitt 11), och starten av ett parti mot datorn.
+/* Byggd av bygg.mjs från klient/flerspel.ts. Ändra inte här. 41d4b01babe3c4da */ // Skärmarna före partiet: de öppna spelen på startskärmen, listan, skapa ett spel och väntrummet (PLAN.md avsnitt 11), och starten av ett parti mot datorn.
 //   const vy = Flerspel.bygg({rot:$('start'), app:$('app'), oppna:(k, nytt) => …, nytt:() => …, farger:[[ljus, mörk], …]})   saknar sidan serverns adress kontaktas ingen, och startskärmen säger att servern inte svarar
 //   vy.visa(text)             öppnar listan, med ett meddelande om det behövs
 //   vy.nytt()                 knappen Mot datorn. Frågar om ett parti redan finns, och ropar sedan på nytt (valet av rike)
@@ -94,7 +94,7 @@ function bygg({rot, app, oppna, nytt:valjRike, farger}              )           
   // ---- vyerna. Varje ger [innehåll, knappar, raden ovanför knapparna]
   const VY                                                                            = {
     valj() { const L = lista || [], rad = (id        , mer = '') => `<button class="fRadk" ${FAS}="val-${id}"><b>${txt(`spela.${id}`)}</b><small>${txt(`spela.${id}.text`)}${mer}</small></button>`;
-      return [`<h2 id="fRub">${txt('spela.rubrik')}</h2>${rad('dator')}${rad('oppet', L.length ? ` ${txt('fler.oppna.antal', {n:L.length})}.` : '')}${rad('privat')}`, knappar([['kod', 'privat.harkod'], ['stang', 'fler.tillbaka']])]; },
+      return [`<h2 id="fRub">${txt('spela.rubrik')}</h2>${rad('dator')}${rad('oppet', L.length ? ` ${txt('fler.oppna.antal', {n:L.length})}.` : '')}${rad('privat')}${rad('aventyr')}`, knappar([['kod', 'privat.harkod'], ['stang', 'fler.tillbaka']])]; },
     privat:() => [`<h2 id="fRub">${txt('spela.privat')}</h2><p>${txt('privat.text')}</p>${vannerVal(val.vanner, 1)}${datorerVal(val.datorer, val.vanner)}${val.datorer ? nivaVal(val.niva, 'ai') : ''}${odetVal(val.odet)}${langdVal(val.langd, 1 + val.vanner + val.datorer)}${rikeVal(val.rike, {})}`, knappar([['privat-ja', 'privat.skapa', true], ['valj', 'fler.tillbaka']])],
     kod:() => [`<h2 id="fRub">${txt('privat.harkod')}</h2><p>${txt('privat.kod.text')}</p><label class="fKod"><span>${txt('privat.kod')}</span><input ${FAS}="kodruta" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${visaKod(val.kod)}"></label>`, knappar([['kod-ja', 'fler.gain', true], ['valj', 'fler.tillbaka']])],
     lista() {
@@ -175,7 +175,7 @@ function bygg({rot, app, oppna, nytt:valjRike, farger}              )           
   }
 
   const GOR                                  = {
-    valj, 'val-dator':nytt, 'val-oppet':() => visa(), 'val-privat':() => ga('privat'), privat:() => ga('privat'), kod:() => ga('kod'),
+    valj, 'val-dator':nytt, 'val-oppet':() => visa(), 'val-privat':() => ga('privat'), 'val-aventyr':() => { location.href = 'aventyr.html' + location.search; }, privat:() => ga('privat'), kod:() => ga('kod'),
     igen:() => solo ? solo.igen() : visa(), hamta:() => { lista = null; rita(); hamta(); },
     stang:() => { slapp(); dolj(!rot.hidden); }, lista:() => visa(), avbryt:() => solo ? GOR.stang() : visa(), skapa:() => ga('skapa'), fortsatt,
     'privat-ja':() => ny({t:'skapa', privat:true, antal:1 + val.vanner + val.datorer, datorer:val.datorer, tomma:'tom', langd:val.langd, niva:val.niva, odet:val.odet, rike:val.rike}),

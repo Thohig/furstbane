@@ -1,0 +1,47 @@
+// Dialogen i Den tomma tronen, efter den godkända skissen. Replikerna står i texter-sv.js och texter-en.js under resa.u.<uppdrag>.
+import { har, stycken, txt } from './ord.js';
+// vem: hjälten som ger porträttet. malsomstart: samma text när du hör om det som inför valet. folj: följeslagaren som lägger sig i. kanner: om hjälten gillar valet
+export const SAMTAL = {
+  spejarna:{vem:'tyra', kanner:{sla:'ja'}},
+  kvarnen:{vem:null},
+  svardet:{vem:null},
+  skogen:{vem:null},
+  hjorten:{vem:null},
+  skulden:{vem:'ragna', alltid:1, malsomstart:1, folj:'tyra', kanner:{slass:'ja',betala:'nej'}},
+  fyren:{vem:null},
+  kistan:{vem:null},
+};
+const u = (id, k, d) => txt(`u.${id}.${k}`, d), finns = (id, k) => har(`u.${id}.${k}`), mal = id => stycken(`u.${id}.${SAMTAL[id].malsomstart ? 'start' : 'mal'}`);
+const namnet = v => v[0].toUpperCase() + v.slice(1);
+/** k: {m: kartan, arme(), get s(), gor(order)}. visa(steg) tar händelserna från servern och visar dem i tur och ordning */
+export function nyttSamtal(k) {
+  const d = document.createElement('div'); d.id = 'samtal'; d.hidden = true; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.append(d); let ko = [], klar = null;
+  const esc = t => String(t).replace(/[&<>]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;'})[c]);
+  const med = id => k.s.bok.uppdrag.some(u => u.steg === 3 && (id === 'tyra' ? u.id === 'spejarna' : u.id === 'skulden'));
+  function stang() { if (d.hidden) return; d.hidden = true; document.body.classList.remove('samtalar'); k.m.till(k.arme().i); const f = klar; klar = null; f?.(); }
+  const nasta = () => { const x = ko.shift(); if (x) rita(x); else stang(); };
+  /** kartan får bara ytan ovanför rutan (samtalstopp i sida.mjs), så att hjälten och stadens skylt alltid syns */
+  const flyttaKartan = () => k.m.till(k.arme().i, true);
+  function rita({id, stycken, val, stod, dar}) {
+    const x = SAMTAL[id], harvem = dar || x.alltid, por = harvem && x.vem && window.STRID_DATA.hjaltar.figurer[x.vem] ? x.vem : null, f = val && x.folj && med(x.folj) ? x.folj : null;
+    const hoger = v => { const a = [], h = `val.${v.id}.hoger`; if (v.kostar) a.push(txt('samtal.guld', {n:v.kostar})); if (v.strid) a.push(txt('samtal.strid')); if (finns(id, h)) { const c = x.kanner?.[v.id]; a.push(c ? `<i class="${c}">${esc(u(id, h))}</i>` : esc(u(id, h))); } for (const [l, n] of Object.entries(v.minns)) a.push(`<i class="${n > 0 ? 'ja' : 'nej'}">${txt(n > 0 ? 'samtal.gillar' : 'samtal.ogillar', {vem:txt('trakt.' + l)})}</i>`); return a.join(' · '); };
+    d.innerHTML = `<div class="sruta${por ? '' : ' utan'}">${por ? `<div class="por"><canvas data-por="${por}"></canvas></div>` : ''}<h2 id="samtalnamn">${esc(!harvem ? u(id, 'namn') : x.vem ? namnet(x.vem) : u(id, 'titel'))}</h2>${harvem ? `<small>${esc(u(id, 'namn'))} · ${esc(u(id, 'var'))}</small>` : ''}${stycken.map(t => `<p>${esc(t)}</p>`).join('')}${(stod || []).map(h => `<p class="stod"><b>${txt('trakt.' + h.trakt)}</b> ${txt('stod.' + h.ord)}.</p>`).join('')}${f ? `<div class="folj"><canvas data-por="${f}"></canvas><div><b>${namnet(f)}:</b> ${esc(u(id, 'folj'))}</div></div>` : ''}<div class="val">${val ? val.map(v => `<button data-svar="${v.id}"${v.rad ? '' : ' disabled'}><b>${esc(u(id, `val.${v.id}.namn`))}</b><span>${hoger(v)}</span></button>`).join('') + `<button data-svar=""><b>${txt('samtal.ga')}</b><span>${txt('samtal.igen')}</span></button>` : `<button data-svar=""><b>${txt('samtal.fortsatt')}</b></button>`}</div></div>`;
+    d.setAttribute('aria-labelledby', 'samtalnamn'); d.hidden = false; document.body.classList.add('samtalar'); for (const c of d.querySelectorAll('[data-por]')) window.Stridshjalte.portratt(c, c.dataset.por, 1, 'vila', Math.min(3, devicePixelRatio || 1)); flyttaKartan(); d.querySelector('button:not(:disabled)').focus({focusVisible:false});
+    d.onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.svar; if (!v) return nasta(); ko = []; stang(); k.gor({o:'valj', id, val:v}); };
+  }
+  d.addEventListener('keydown', e => { const l = [...d.querySelectorAll('button:not(:disabled)')], i = l.indexOf(document.activeElement); if (e.key === 'Escape') { e.stopPropagation(); nasta(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Tab') { e.preventDefault(); l[(i + (e.key === 'ArrowUp' || e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); } });
+  addEventListener('resize', () => { if (!d.hidden) flyttaKartan(); });
+  const valet = id => k.s.bok.val.find(x => x.id === id)?.val;
+  return {get oppen() { return !d.hidden; }, stang() { ko = []; stang(); },
+    /** öppnar valet där hjälten står */
+    tala(id) { const val = valet(id); if (val) rita({id, stycken:mal(id), val}); },
+    visa(h) { for (const x of h) { const t = SAMTAL[x.id];
+        if (x.typ === 'upptackt') ko.push({id:x.id, stycken:[u(x.id, 'extra')]}); else if (x.typ === 'miste') ko.push({id:x.id, stycken:[u(x.id, `val.${x.val}.miss`)], val:valet(x.id)}); else if (x.typ === 'valt') ko.push({id:x.id, dar:!!t.vem, stycken:[u(x.id, `val.${x.val}.svar`), ...(x.fullt ? [txt('samtal.fullt')] : [])], stod:h.filter(y => y.typ === 'stod')});
+        else if (x.typ === 'uppdrag') { if (x.steg === 'framme') { const val = valet(x.id); if (val) { if (t.malsomstart) ko = ko.filter(y => y.id !== x.id); ko.push({id:x.id, stycken:mal(x.id), val}); } } else ko.push({id:x.id, dar:x.steg === 'nytt', stycken:x.steg === 'nytt' ? stycken(`u.${x.id}.start`) : [u(x.id, `spar.${x.n - 1}`)]}); } }
+      if (!ko.length || !d.hidden) return Promise.resolve(); return new Promise(r => { klar = r; nasta(); }); }};
+}
+/** uppdragsboken: det hjälten har hört, lovat och gjort */
+export function bokHtml(b) {
+  const rad = q => { return `<div class="rad"><span><b>${u(q.id, 'namn')}</b><small>${q.steg === 3 ? txt('bok.klart', {dag:q.dag, val:u(q.id, `val.${q.val}.namn`)}) : q.steg === 1 ? txt('bok.spar', {n:q.n, av:q.av}) : txt('bok.kand')}</small></span>${q.mal.length ? `<button data-dit="${q.mal[0]}">${txt('bok.visa')}</button>` : ''}</div>`; }, l = b.uppdrag;
+  return `<div class="bokstod">${Object.entries(b.stod).map(([t, n]) => `<p><b>${txt('trakt.' + t)}</b> ${txt('stod.' + n)}</p>`).join('')}</div>${l.length ? '' : `<p>${txt('bok.tom')}</p>`}${l.filter(u => u.steg < 3).map(rad).join('')}${l.some(u => u.steg === 3) ? `<h2 class="gjort">${txt('bok.gjort')}</h2>` + l.filter(u => u.steg === 3).map(rad).join('') : ''}`;
+}
