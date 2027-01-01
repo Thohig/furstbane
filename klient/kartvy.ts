@@ -103,7 +103,7 @@ interface Kartvyn {
   nysikt(andrade?: Set<Ruta>): boolean;
   klam(x: number, y: number, z: number, m?: Kartmarg): Punkt; kant(i: Ruta): Kantpunkt[]; dra(c: Rita, k: Kantpunkt[], syns: boolean): void; punkt(x: number, y: number): Punkt;
   glid(X: number, Y: number, d?: number): void; stanna(): void; till(i: Ruta, direkt?: unknown): void; zooma(f: number, px?: number, py?: number): void; nyaskyltar(): void;
-  rita(budget?: number, bara?: boolean): void; be(): void; storlek(): void; forbered(steg?: (andel: number) => void): Promise<void>;
+  rita(budget?: number, bara?: boolean): void; be(): void; storlek(): void; /** tyst: rita inte när allt är klart, för en vy som ska bytas in i stället för en annan på samma duk */ forbered(steg?: (andel: number) => void, tyst?: boolean): Promise<void>;
   /** -1 utanför kartan */
   ruta(px: number, py: number): Ruta; hex(x: number, y: number): Ruta; mitt(i: Ruta): { x: number; y: number };
   agare(S?: Kartparti | null): void; markera(i: Ruta | null): void; satt(o: Kartvalen): Promise<void>;
@@ -1036,7 +1036,7 @@ function* nytt(cv: HTMLCanvasElement, S: Kartparti, opt: Kartvalen = {}): Arbete
     glid(X, Y, d) { flyg = {t:performance.now(), x:kamera.x, y:kamera.y, X, Y, d}; be(); }, stanna() { flyg = null; }, nyaskyltar() { skyltar = null; }, get delar() { return P.length; }, get planterat() { return P; }, tid:{terrang:t1 - t0, plantering:t2 - t1}, rita, be, terrang:T,
     storlek() { const r = cv.getBoundingClientRect(); dpr = Math.min(root.devicePixelRatio || 1, opt.skarpa || 2); cw = r.width; ch = r.height; const w = Math.round(cw * dpr), h = Math.round(ch * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } hall(); },
     // allt som behövs för första bilden, med framsteg
-    async forbered(steg_: (andel: number) => void = () => {}) { const t = performance.now(), stopp = () => slut; await bitvis(forst(steg_), stopp); forberedd = true; rita(); await gpuklar(); vy.tid.bitar = performance.now() - t; steg_(1); },
+    async forbered(steg_: (andel: number) => void = () => {}, tyst = false) { const t = performance.now(), stopp = () => slut; await bitvis(forst(steg_), stopp); forberedd = true; if (!tyst) rita(); await gpuklar(); vy.tid.bitar = performance.now() - t; steg_(1); },
     // peka på det man ser: samma stråle som i skuggaren, träffpunktens hex gäller (bergets topp hör till berget, inte till hexen bakom)
     // Nära mitten av en framkomlig hex gäller den alltid, även om en kulle eller krona framför når in där. Figurer med hex träffas som hus.
     ruta(px: number, py: number) { const r = cv.getBoundingClientRect(), X = (px - r.left - cw / 2) / kamera.z + kamera.x, Y = (py - r.top - ch / 2) / kamera.z + kamera.y, Z_ = X / Q, i = narmitt(X, Y) ?? vy.hex(Z_, Y / Q / K), b = figvid(X, Y); if (b < 0 || b === i) return i; if (i >= 0) { const [x, y] = hexmitt(i); if (Math.hypot(X - x, Y - y + T.hojd(x / Q, y / Q / K) * Q * K) < .42 * Q && (!fast || Math.hypot(X - x, Y - y + T.hojd(x / Q, y / Q / K) * Q * K) < Math.hypot(X - fast[0], Y - fast[1]))) return i; } return b; },

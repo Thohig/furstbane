@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. f08634e3db613302 */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
+/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. 53ed92a63dc18306 */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
 // Reglerna och klicken ligger kvar i index.html. Den här filen frågar efter läget (opt.lage) varje gång något ska ritas och ändrar det aldrig.
 //   lage() => {S, V, jag, plan, val, peka, vag, anim, gravplatser}
 //     anim: {armies, cities, steps, t, clash, efter?}. Ett steg med to null går ur sikte (tonas ut), och ett med from lika med to kommer in i sikte (tonas in). efter: arméerna när marschen är klar, om S inte har dem än
@@ -233,7 +233,7 @@ function* kartblad(W        , H        , k        , d        ) {
   function* oppna(vy_         , S             , fri                                  )               {
     const {sikt, terrang, Q, K} = vy_                                , ny = new Map                                                                                                            (), sett = (i        ) => i >= 0 && sikt.visad[i];
     let nr = 0; for (const p of vy_.planterat) { if (!(++nr & 63)) yield; if (p.dold) continue; const q = p.d, a = p.X - q.ax * p.s, b = p.Y - q.ay * p.s, w = q.w * p.s, h = q.h * p.s; if (a > fria[0] && b > fria[1] && a + w < fria[2] && b + h < fria[3]) continue; if (h < 46 && (p.X < van(p.Y) || p.X > hog(p.Y) || p.Y < upp(p.X) || p.Y > ned(p.X))) continue; if (fri(p.X, p.Y - 8) < .6 || fri(p.X, p.Y - q.ay * p.s * .7) < .6) continue; ny.set('t' + p.X.toFixed(1) + ',' + p.Y.toFixed(1), () => { const c = form(q); return [c, a, b, w, h, .30]; }); }
-    for (let i = 0; i < W * H; i++) { const j = i / W | 0, l = i % W; if (j > 1 && l && j < H - 1 && l < W - 1 || !sett(i)) continue; const o = j & 1 ? 1 : -1, hojer = [i, l ? i - 1 : i, l < W - 1 ? i + 1 : i, i - W, i + W, i - W + o, i + W + o].filter(sett); if (!hojer.some(q => /[mh]/.test(S.map[q]))) continue; const X = HB * (l + .5 * (j & 1)), Y = 1.5 * HR * k * j, n = hojer.length;
+    const fo = vy_.fonster; for (let i = 0; i < W * H; i++) { const j = i / W | 0, l = i % W; if (j > 1 && l && j < H - 1 && l < W - 1 || !sett(i) || fo && (l < fo[0] || j < fo[1] || l > fo[2] || j > fo[3])) continue; const o = j & 1 ? 1 : -1, hojer = [i, l ? i - 1 : i, l < W - 1 ? i + 1 : i, i - W, i + W, i - W + o, i + W + o].filter(sett); if (!hojer.some(q => /[mh]/.test(S.map[q]))) continue; const X = HB * (l + .5 * (j & 1)), Y = 1.5 * HR * k * j, n = hojer.length;
       ny.set('b' + i + ',' + n, () => { const c = 3, x0 = X - HB / 2 - 66, y0 = Math.max(sikt.y0 + 3, Y - HR * k - 150), w = Math.ceil((HB + 132) / c), h = Math.ceil((Y + HR * k + 40 - y0) / c), m = duk(w, h), g = m.getContext('2d'), a = g .createImageData(w, h); let nagon = false;
         for (let v = 0, o = 3; v < h; v++) for (let u = 0; u < w; u++, o += 4) { const px = x0 + (u + .5) * c, py = y0 + (v + .5) * c; const x = px / Q, y = py / Q / K; let z = 2.35; while (z > .1 && terrang.hojd(x, y + z) < z) z -= .04; if (z <= .1) continue; const b = sikt.hexat(x, y + z, true); if (b !== i) continue; const f = steg(.14, .34, z) * steg(1.24, 1.02, Math.hypot(x - X / Q, y + z - Y / Q / K)) * steg(.45, .8, fri(px, py)); if (f) { a.data[o] = 255 * f; nagon = true; } }
         if (!nagon) return null; g .putImageData(a, 0, 0); return [m, x0, y0, w * c, h * c, .62]; }); }
@@ -392,6 +392,7 @@ function ny(opt         )             {
     if (L.val != null) { ring(g, L.val, '#ffd566', 2.800); if (L.vag && L.vag.length) slutmarken.push(marsch(g, L.val, L.vag, '#ffffff', u, L.arme )); }
   }
   function over(g      ) {
+    if (vy && vy.fonster && !byter) setTimeout(nastafonster);
     if (!L) return; const z = vy.kamera.z, u = kl(1 / z, .72, 2.4) * (z < .6 ? .92 : 1); if (L.plan && L.val != null && E.cityAt(L.S, L.val)) ring(g, L.val, '#ffd566', 2.800, .6); for (const f of slutmarken) f();
     for (const o of vy.fore) if (o.tal !== undefined) { const [x, y] = vy.punkt(o.x, o.y); g.globalAlpha = o.tona ; bricka(g, x + 27 * o.kf , y + 5 * o.kf , String(o.tal), o.farg , u); g.globalAlpha = 1; }
     // uppdragens märken, och ett vid staden dit den egna karavanen ska
@@ -407,8 +408,29 @@ function ny(opt         )             {
   const agare = (k        ) => (L && L.anim ? L.anim.cities : S.cities)[k].owner;
   function reserv(e         , text        ) { console.warn('Den målade kartan används inte.', e); jobb++; const i = mal != null ? mal : vy && lage === 'pa' ? narmast() : null; stada(); lage = 'reserv'; cv.hidden = vanta.hidden = true; opt.reserv (text, i        ); }
   const narmast = () => { let b = 0, bd = 1e12; for (let i = 0; i < E.N; i++) { const [x, y] = mitten(i), d = Math.hypot(x * Q - vy.kamera.x, y * Q * K - vy.kamera.y); if (d < bd) { bd = d; b = i; } } return b; };
+  // ---- stora kartor målas i ett fönster runt kameran. Nära fönstrets kant räknas nästa fram i bakgrunden, och när det är klart byts det in på samma plats: samma ruta ser likadan ut i alla fönster
+  const FB = 34, FH = 26, NARA = 4, stor = () => E.N > 1000, bladtat = () => Math.min(telefon ? .8 : kl((devicePixelRatio || 1) * .7, 1, 1.4), 9000 / (E.W * HB)) || 1;
+  const fonsterkring = (x        , y        )                                   => { const a = kl(Math.round(x - FB / 2), 0, Math.max(0, E.W - FB)) & ~1, c = kl(Math.round(y - FH / 2), 0, Math.max(0, E.H - FH)) & ~1; return [a, c, Math.min(E.W - 1, a + FB - 1), Math.min(E.H - 1, c + FH - 1)]; };
+  const kolrad = (X        , Y        )        => [X / (Q * .95 * Math.sqrt(3)), Y / (Q * K * 1.425)];
+  const iFonster = (i        ) => { const f = vy && vy.fonster; if (!f) return true; const c = i % E.W, r = i / E.W | 0; return c >= f[0] + (f[0] ? 1 : 0) && c <= f[2] - (f[2] < E.W - 1 ? 1 : 0) && r >= f[1] + (f[1] ? 1 : 0) && r <= f[3] - (f[3] < E.H - 1 ? 1 : 0); };
+  let byter = 0, bytnr = 0; const valen = (fonster                                   ) => zoomram({motor:E, sedd, synlig:(i        ) => !L || !!L.V[i], agare, foremal, under, over, lyft, marg:opt.marg, vaj:!opt.lugn && !telefon, skarpa:telefon ? 1.500 : 2, fel:(e         ) => reserv(e, TEXT.tappad), ...(fonster ? {fonster} : {})});
+  /** bygger fönstret runt (x, y) i kolumner och rader och byter in det. sen körs när det är på plats */
+  async function bytfonster(x        , y        , sen             ) {
+    const nr = ++bytnr, jobb_ = jobb, stopp = () => nr !== bytnr || jobb_ !== jobb || lage !== 'pa', {bitvis} = root.Kartvy; byter = nr; let v                 = null, d                    ;
+    try {
+      const l = opt.lage(); v = await root.Kartvy.nybitvis(cv, S, valen(fonsterkring(x, y)), stopp); if (!v) return; d = await bitvis(dimman(v, opt.lugn, kartyta(E.W, E.H, K)), stopp); if (!d) return; await bitvis(d.bytbit(l.V, true), stopp); if (stopp()) return;
+      // kameran kan ha rört sig under tiden: bitarna som förbereds är de som syns nu
+      if (sen) { const [X, Y] = mitten(Math.round(y) * E.W + Math.round(x)); Object.assign(v.kamera, {x:X * Q, y:Y * Q * K, z:vy.kamera.z}); } else Object.assign(v.kamera, {x:vy.kamera.x, y:vy.kamera.y, z:vy.kamera.z}); await v.forbered(undefined, true); if (stopp()) return;
+      const g = vy, gd = dim, {x:kx, y:ky, z:kz} = g.kamera; vy = v; dim = d; L = l; forraV = l.V; forraF = ''; if (!sen) Object.assign(v.kamera, {x:kx, y:ky, z:kz}); g.slut(); gd.slut(); v.storlek(); if (sen) sen(); m.rita(); v.rita(); bitvis(blad.oppna(v, S, d.fri), stopp).then(be);
+    } catch (e) { if (!stopp()) reserv(e, TEXT.tappad); }
+    finally { if (v && v !== vy) { v.slut(); if (d) d.slut(); } if (byter === nr) byter = 0; }
+  }
+  /** ligger det som syns nära en kant av fönstret där världen fortsätter? */
+  const nastafonster = () => { const f = vy.fonster; if (!f || byter || lage !== 'pa') return; const {kamera:k, cw, ch} = vy, [a, c] = kolrad(k.x - cw / 2 / k.z, k.y - ch / 2 / k.z), [b, d] = kolrad(k.x + cw / 2 / k.z, k.y + ch / 2 / k.z); const v = f[0] && a < f[0] + NARA, h = f[2] < E.W - 1 && b > f[2] - NARA, u = f[1] && c < f[1] + NARA, n_ = f[3] < E.H - 1 && d > f[3] - NARA; if (!v && !h && !u && !n_) return;
+    // sikta framåt, åt det håll man är på väg, så långt som det som syns får plats
+    const mer = (dit        , fl        , syns        ) => dit * kl((fl - syns) / 2 - NARA - 1, 0, 6), x = (a + b) / 2 + mer(+!!h - +!!v, FB, b - a), y = (c + d) / 2 + mer(+!!n_ - +!!u, FH, d - c), n = fonsterkring(x, y); if (n.join() !== f.join()) bytfonster(x, y); };
   function stada() { if (vy) vy.slut(); if (dim) dim.slut(); if (blad) blad.slut(); vy = dim = blad = L = forraV = null ; forraF = ''; hall.clear(); }
-  const zoomram = (o                                                          ) => { const f = Math.min(ruta.clientWidth / (E.W * 158 + 100), ruta.clientHeight / (E.H * 97 + 150)); o.minz = kl(f, telefon ? .4 : .3, .45); o.maxz = 1.500; return o; };
+  const zoomram = (o                                                          ) => { const f = Math.min(ruta.clientWidth / (E.W * 158 + 100), ruta.clientHeight / (E.H * 97 + 150)); o.minz = kl(f, telefon ? .4 : .3, .45); if (stor()) o.minz = Math.max(o.minz, ruta.clientWidth / ((FB - 2 * NARA) * 158), ruta.clientHeight / ((FH - 2 * NARA) * 97)); o.maxz = Math.max(1.500, o.minz); return o; };
 
   let hamtat                       = null;
   const m = {
@@ -425,8 +447,8 @@ function ny(opt         )             {
         await m.hamta(); if (root.Kartvy.miljobilder) await root.Kartvy.miljobilder(S, E.W, E.H);
         if (stopp()) return false; framsteg(.5); await paus(); await paus(); if (stopp()) return false; const t1 = performance.now(), matt = () => ruta.clientWidth + 'x' + ruta.clientHeight, m0 = matt();
         // läget läses när marken börjar räknas, så att de hör ihop. Det som ändras under tiden märker rita() det sist, eftersom V då är en annan än forraV
-        const l = opt.lage(); v = await root.Kartvy.nybitvis(cv, S, zoomram({motor:E, sedd, synlig:(i        ) => !L || !!L.V[i], agare, foremal, under, over, lyft, marg:opt.marg, vaj:!opt.lugn && !telefon, skarpa:telefon ? 1.500 : 2, fel:(e         ) => reserv(e, TEXT.tappad)}), stopp); if (!v) return false;
-        d = await bitvis(dimman(v, opt.lugn, kartyta(E.W, E.H, K)), stopp); if (!d) return false; await bitvis(d.bytbit(l.V, true), stopp); if (stopp()) return false; b = await bitvis(kartblad(E.W, E.H, K, telefon ? .8 : kl((devicePixelRatio || 1) * .7, 1, 1.4)), stopp); if (!b) return false;
+        const l = opt.lage(); v = await root.Kartvy.nybitvis(cv, S, valen(stor() ? fonsterkring((mal ?? 0) % E.W, (mal ?? 0) / E.W | 0) : undefined), stopp); if (!v) return false;
+        d = await bitvis(dimman(v, opt.lugn, kartyta(E.W, E.H, K)), stopp); if (!d) return false; await bitvis(d.bytbit(l.V, true), stopp); if (stopp()) return false; b = await bitvis(kartblad(E.W, E.H, K, stor() ? bladtat() : telefon ? .8 : kl((devicePixelRatio || 1) * .7, 1, 1.4)), stopp); if (!b) return false;
         await root.Kartvy.gpuvila(stopp); await bitvis(b.oppna(v, S, d.fri), stopp); moln = moln || await bitvis(molnbild(), stopp) || null; if (stopp()) return false;
         vy = v; L = l; forraV = l.V; dim = d; blad = b; if (matt() !== m0) m.storlek(); const bredd = ruta.clientWidth; vy.kamera.z = bredd < 600 ? .55 : kl(bredd / 2060, .6, 1.1); placera(mal, true); await vy.forbered((f        ) => framsteg(.6 + f * .4)); if (stopp()) return false;
         lage = 'pa'; vanta.hidden = true; (m              ).tid = {bilder:t1 - t0, ...vy.tid, totalt:performance.now() - t0}; if (mal != null) placera(mal, true); mal = null; m.rita(); return true;
@@ -441,7 +463,7 @@ function ny(opt         )             {
     till(i        , direkt          ) { if (lage === 'pa') placera(i, direkt); else mal = i; },
     // en vald plats som hamnar under en panel glider fram, så kort väg som möjligt
     visa(i        ) {
-      if (lage !== 'pa') return; const {cw, ch, kamera:k} = vy, z = k.z, R = opt.hinder (), n = 88 * z, p = vy.mitt(i), fri = (x        , y        ) => x > n && y > n && x < cw - n && y < ch - n && !R.some(r => x > r.left - n && x < r.right + n && y > r.top - n && y < r.bottom + n); if (fri(p.x, p.y)) return;
+      if (lage !== 'pa') return; if (!iFonster(i)) { placera(i); return; } const {cw, ch, kamera:k} = vy, z = k.z, R = opt.hinder (), n = 88 * z, p = vy.mitt(i), fri = (x        , y        ) => x > n && y > n && x < cw - n && y < ch - n && !R.some(r => x > r.left - n && x < r.right + n && y > r.top - n && y < r.bottom + n); if (fri(p.x, p.y)) return;
       let b = null; for (let a = 0; a <= 40; a++) for (let c = 0; c <= 40; c++) { const x = n + (cw - 2 * n) * a / 40, y = n + (ch - 2 * n) * c / 40, d = Math.hypot(x - p.x, y - p.y); if (b && d >= b.d || !fri(x, y)) continue; const X = k.x + (p.x - x) / z, Y = k.y + (p.y - y) / z, q = vy.klam(X, Y, z); if (Math.abs(q[0] - X) + Math.abs(q[1] - Y) < 1) b = {d, X, Y}; } if (b) fard(b.X, b.Y, 260);
     },
     zooma(f        , x        , y        ) { if (lage === 'pa') vy.zooma(f, x, y); }, flytta(dx        , dy        ) { if (lage !== 'pa') return; const k = vy.kamera; vy.stanna(); [k.x, k.y] = vy.klam(k.x - dx / k.z, k.y - dy / k.z, k.z); be(); }, stanna() { if (vy) vy.stanna(); },
@@ -450,7 +472,7 @@ function ny(opt         )             {
   };
   const fard = (X        , Y        , d        ) => { if (opt.lugn) { vy.stanna(); vy.kamera.x = X; vy.kamera.y = Y; be(); } else vy.glid(X, Y, d); };
   function placera(i        , direkt          ) {
-    if (i == null) return; const {cw, ch, kamera:k} = vy, z = k.z, f = opt.friyta (), [x, y] = vy.punkt(...mitten(i)), X = x + (cw / 2 - (f.l + f.r) / 2) / z, Y = y + (ch / 2 - (f.t + f.b) / 2) / z, in_ = {l:cw * .12, r:cw * .12, t:ch * .12, b:ch * .12}, R = opt.hinder (), n = 70 * z;
+    if (i == null) return; if (!iFonster(i)) { const c = i % E.W, r = i / E.W | 0; bytfonster(c, r, () => placera(i, true)); return; } const {cw, ch, kamera:k} = vy, z = k.z, f = opt.friyta (), [x, y] = vy.punkt(...mitten(i)), X = x + (cw / 2 - (f.l + f.r) / 2) / z, Y = y + (ch / 2 - (f.t + f.b) / 2) / z, in_ = {l:cw * .12, r:cw * .12, t:ch * .12, b:ch * .12}, R = opt.hinder (), n = 70 * z;
     const skymd = ([a, b]          ) => { const u = (x - a) * z + cw / 2, v = (y - b) * z + ch / 2; return R.some(r => u > r.left - n && u < r.right + n && v > r.top - n && v < r.bottom + n); };
     let p = vy.klam(X, Y, z, in_); if (skymd(p)) for (const q of [[p[0], Y], [X, p[1]], [X, Y]]           ) { p = vy.klam(...q, z); if (!skymd(p)) break; } if (direkt) { vy.stanna(); [k.x, k.y] = p; be(); } else fard(...(p         ), 420);
   }

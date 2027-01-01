@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/kartvy.ts. Ändra inte här. ad12c073c1903a1b */ // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
+/* Byggd av bygg.mjs från klient/kartvy.ts. Ändra inte här. 737c3cb6bd431a8d */ // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
 // Mått: mark i meter (x åt höger, y nedåt = söderut, z uppåt). Kartans enhet är px vid zoom 1: X = x*Q, Y = (y - z)*Q*K.
 //
 // Kartvy.ladda(bas) en gång, sedan vy = Kartvy.ny(canvas, S, opt), vy.styr({over, klick}), await vy.forbered().
@@ -1036,7 +1036,7 @@ function* nytt(cv                   , S           , opt            = {})        
     glid(X, Y, d) { flyg = {t:performance.now(), x:kamera.x, y:kamera.y, X, Y, d}; be(); }, stanna() { flyg = null; }, nyaskyltar() { skyltar = null; }, get delar() { return P.length; }, get planterat() { return P; }, tid:{terrang:t1 - t0, plantering:t2 - t1}, rita, be, terrang:T,
     storlek() { const r = cv.getBoundingClientRect(); dpr = Math.min(root.devicePixelRatio || 1, opt.skarpa || 2); cw = r.width; ch = r.height; const w = Math.round(cw * dpr), h = Math.round(ch * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } hall(); },
     // allt som behövs för första bilden, med framsteg
-    async forbered(steg_                          = () => {}) { const t = performance.now(), stopp = () => slut; await bitvis(forst(steg_), stopp); forberedd = true; rita(); await gpuklar(); vy.tid.bitar = performance.now() - t; steg_(1); },
+    async forbered(steg_                          = () => {}, tyst = false) { const t = performance.now(), stopp = () => slut; await bitvis(forst(steg_), stopp); forberedd = true; if (!tyst) rita(); await gpuklar(); vy.tid.bitar = performance.now() - t; steg_(1); },
     // peka på det man ser: samma stråle som i skuggaren, träffpunktens hex gäller (bergets topp hör till berget, inte till hexen bakom)
     // Nära mitten av en framkomlig hex gäller den alltid, även om en kulle eller krona framför når in där. Figurer med hex träffas som hus.
     ruta(px        , py        ) { const r = cv.getBoundingClientRect(), X = (px - r.left - cw / 2) / kamera.z + kamera.x, Y = (py - r.top - ch / 2) / kamera.z + kamera.y, Z_ = X / Q, i = narmitt(X, Y) ?? vy.hex(Z_, Y / Q / K), b = figvid(X, Y); if (b < 0 || b === i) return i; if (i >= 0) { const [x, y] = hexmitt(i); if (Math.hypot(X - x, Y - y + T.hojd(x / Q, y / Q / K) * Q * K) < .42 * Q && (!fast || Math.hypot(X - x, Y - y + T.hojd(x / Q, y / Q / K) * Q * K) < Math.hypot(X - fast[0], Y - fast[1]))) return i; } return b; },
