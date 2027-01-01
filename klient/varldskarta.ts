@@ -39,7 +39,7 @@ interface Kartlage {
   anim?: Kartmarsch | null; handel?: Handelskarta; gravplatser?: Ruta[] | null;
 }
 interface Kartval {
-  ruta: HTMLElement; lage(): Kartlage; motor?(): Motor; lugn?: boolean; pekare?: boolean; marg?(): Kartkanter; friyta?(): Kartkanter;
+  ruta: HTMLElement; lage(): Kartlage; /** partiet som sidan visar just nu, utan att något räknas ut */ parti?(): Klientparti; motor?(): Motor; lugn?: boolean; pekare?: boolean; marg?(): Kartkanter; friyta?(): Kartkanter;
   /** panelerna som ligger över kartan */
   hinder?(): DOMRect[]; reserv?(text: string, i?: Ruta): void;
 }
@@ -58,6 +58,17 @@ const TUSCH = '#1c110b', FARG = [['#e0423a', '#a3222a'], ['#3a8bf0', '#1f58ad'],
 const SKURK: { [id: string]: string } = {morkna:'s-0', ysolda:'s-1', gorm:'s-2', benkung:'s-3'};
 const FOT = .40, HOGST = 112; // truppernas mått på kartan (samma mått som ryttarna fast till fots), och högsta höjd i px vid zoom 1
 const kl = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v, duk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, steg = (a: number, b: number, v: number) => { v = kl((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+// långa arbeten är generatorer som kan göra uppehåll (yield), se kartvy.ts. iett kör allt på en gång, Kartvy.bitvis i korta steg
+const iett = <T>(g: Arbete<T>): T => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
+// Ett band spelar in det som ritas, och spela ritar allt på duken på en gång. En duk som målas med uppehåll blir inte exakt likadan: webbläsaren lämnar den till grafikkortet vid varje uppehåll, och kanterna avrundas då på nytt.
+// Bara det som beställs spelas in: egenskaper går inte att läsa tillbaka, och toningar görs på den riktiga duken direkt
+function band(g: Rita): { g: Rita; spela(): void } {
+  let L: [namn: string, varde: unknown, satt: boolean][] = []; const rop: { [namn: string]: (...a: unknown[]) => unknown } = {}, duken = g as unknown as { [namn: string]: unknown };
+  return {
+    g:new Proxy({}, {get: (_, n: string) => rop[n] = rop[n] || (n.startsWith('create') ? (duken[n] as (...a: unknown[]) => unknown).bind(g) : (...a: unknown[]) => { L.push([n, a, false]); }), set: (_, n: string, v) => { L.push([n, v, true]); return true; }}) as Rita,
+    spela() { const l = L; L = []; for (const [n, v, satt] of l) if (satt) duken[n] = v; else (duken[n] as (...a: unknown[]) => void)(...v as unknown[]); },
+  };
+}
 
 // ---- vad spelaren får se. Allt som ritas ovanpå marken går genom den här funktionen
 function synligt({S, V, jag, anim, motor, upp = []}: Kartlage): Synligt {
@@ -91,31 +102,31 @@ function figur(n: string, klar: () => void): Kartfigur | null {
 }
 
 // ---- dimman: ett målat moln som upprepas, med hål där marken är sedd
-function molnbild() {
-  const n = 768, c = duk(n, n), g = c.getContext('2d'); let a = 20261228; const r = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function* molnbild(): Arbete<HTMLCanvasElement> {
+  const n = 768, c = duk(n, n), {g, spela} = band(c.getContext('2d')!); let a = 20261228; const r = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   g!.fillStyle = '#1d1720'; g!.fillRect(0, 0, n, n); const puff = (x: number, y: number, s: number, f: string, al: number) => { for (const u of [-n, 0, n]) for (const v of [-n, 0, n]) { const X = x + u, Y = y + v; if (X + s < 0 || X - s > n || Y + s < 0 || Y - s > n) continue; const q = g!.createRadialGradient(X - s * .2, Y - s * .16, s * .1, X, Y, s); q.addColorStop(0, `rgba(${f},${al})`); q.addColorStop(.55, `rgba(${f},${al * .75})`); q.addColorStop(1, `rgba(${f},0)`); g!.fillStyle = q; g!.save(); g!.translate(X, Y); g!.scale(1, .62); g!.translate(-X, -Y); g!.fillRect(X - s, Y - s, 2 * s, 2 * s); g!.restore(); } };
-  for (let k = 0; k < 40; k++) puff(r() * n, r() * n, 90 + r() * 120, k & 1 ? '52,42,58' : '14,10,17', .34);
+  for (let k = 0; k < 40; k++) puff(r() * n, r() * n, 90 + r() * 120, k & 1 ? '52,42,58' : '14,10,17', .34), yield;
   // bankar: mörk undersida, ljusare krön snett uppifrån vänster, som bergens snö och husens tak
-  for (let k = 0; k < 46; k++) { const x = r() * n, y = r() * n, b = 60 + r() * 70; for (let j = 0; j < 7; j++) { const u = x + (j - 3) * b * .36 + (r() - .5) * 20, v = y + Math.abs(j - 3) * 6 + (r() - .5) * 14, s = b * (.5 - Math.abs(j - 3) * .08); puff(u + 6, v + 13, s, '13,9,16', .30); puff(u, v, s, '61,50,67', .26); puff(u - s * .2, v - s * .2, s * .5, '92,78,94', .16); } }
-  g!.lineCap = 'round'; for (let k = 0; k < 520; k++) { const x = r() * n, y = r() * n, l = 14 + r() * 42, h = (r() - .5) * 12; g!.strokeStyle = r() < .5 ? 'rgba(98,84,100,.07)' : 'rgba(10,7,13,.10)'; g!.lineWidth = 3 + r() * 7; for (const u of [-n, 0, n]) for (const v of [-n, 0, n]) { g!.beginPath(); g!.moveTo(x + u, y + v); g!.quadraticCurveTo(x + u + l / 2, y + v - 6 + h, x + u + l, y + v + h); g!.stroke(); } }
-  return c;
+  for (let k = 0; k < 46; k++) { yield; const x = r() * n, y = r() * n, b = 60 + r() * 70; for (let j = 0; j < 7; j++) { const u = x + (j - 3) * b * .36 + (r() - .5) * 20, v = y + Math.abs(j - 3) * 6 + (r() - .5) * 14, s = b * (.5 - Math.abs(j - 3) * .08); puff(u + 6, v + 13, s, '13,9,16', .30); puff(u, v, s, '61,50,67', .26); puff(u - s * .2, v - s * .2, s * .5, '92,78,94', .16); } }
+  g!.lineCap = 'round'; for (let k = 0; k < 520; k++) { if (!(k & 7)) yield; const x = r() * n, y = r() * n, l = 14 + r() * 42, h = (r() - .5) * 12; g!.strokeStyle = r() < .5 ? 'rgba(98,84,100,.07)' : 'rgba(10,7,13,.10)'; g!.lineWidth = 3 + r() * 7; for (const u of [-n, 0, n]) for (const v of [-n, 0, n]) { g!.beginPath(); g!.moveTo(x + u, y + v); g!.quadraticCurveTo(x + u + l / 2, y + v - 6 + h, x + u + l, y + v + h); g!.stroke(); } }
+  yield; spela(); return c;
 }
 let moln: HTMLCanvasElement | null = null;
-function dimman(vy: Kartvyn, lugn: unknown, ram: number[]) {
+function* dimman(vy: Kartvyn, lugn: unknown, ram: number[]) {
   const {c, w, h, x0, y0, hex, tackt} = vy.sikt!, n = w * h, D = new Float32Array(n), brus = new Float32Array(n), nara = new Float32Array(n), hal = duk(w, h), dunkel = duk(w, h), hg = hal.getContext('2d'), dg = dunkel.getContext('2d'), hb = hg!.createImageData(w, h), db = dg!.createImageData(w, h);
-  for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) brus[o] = root.Kartvy.fbm(i * .085, j * .12) * 1.5 - .25;
+  for (let j = 0, o = 0; j < h; j++, yield) for (let i = 0; i < w; i++, o++) brus[o] = root.Kartvy.fbm(i * .085, j * .12) * 1.5 - .25;
   // intill kartans kant når dimman lite längre in över den sedda marken: där finns ingen rad utanför som kan dölja hur osedd mark färgar av sig. ram: kartans yta
-  for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) { const x = x0 + (i + .5) * c, y = y0 + (j + .5) * c; nara[o] = 1 - steg(70, 170, Math.min(x - ram[0], y - ram[1], ram[2] - x, ram[3] - y)); }
+  for (let j = 0, o = 0; j < h; j++, yield) for (let i = 0; i < w; i++, o++) { const x = x0 + (i + .5) * c, y = y0 + (j + .5) * c; nara[o] = 1 - steg(70, 170, Math.min(x - ram[0], y - ram[1], ram[2] - x, ram[3] - y)); }
   // hal: 0 = tät dimma, 1 = fri. dunkel: 1 = utforskad mark som inte syns just nu
   let A: Float32Array<ArrayBuffer>[] = [new Float32Array(n), new Float32Array(n)], M: Float32Array<ArrayBuffer>[] | null = null, start: number | null = null, u = 1, nr = 0, nyckel = '', lager: HTMLCanvasElement | null = null; const tmp = new Float32Array(n);
-  const oskarp = (F: Float32Array, r: number) => { for (let v = 0; v < 2; v++) { for (let j = 0; j < h; j++) { let s = 0; for (let i = -r; i <= r; i++) s += F[j * w + kl(i, 0, w - 1)]; for (let i = 0; i < w; i++) { tmp[j * w + i] = s / (2 * r + 1); s += F[j * w + Math.min(w - 1, i + r + 1)] - F[j * w + Math.max(0, i - r)]; } } for (let i = 0; i < w; i++) { let s = 0; for (let j = -r; j <= r; j++) s += tmp[kl(j, 0, h - 1) * w + i]; for (let j = 0; j < h; j++) { F[j * w + i] = s / (2 * r + 1); s += tmp[Math.min(h - 1, j + r + 1) * w + i] - tmp[Math.max(0, j - r) * w + i]; } } } };
-  function mal(V: number[]): Float32Array<ArrayBuffer>[] {
+  const oskarp = function* (F: Float32Array, r: number): Arbete<void> { for (let v = 0; v < 2; v++) { yield; for (let j = 0; j < h; j++) { let s = 0; for (let i = -r; i <= r; i++) s += F[j * w + kl(i, 0, w - 1)]; for (let i = 0; i < w; i++) { tmp[j * w + i] = s / (2 * r + 1); s += F[j * w + Math.min(w - 1, i + r + 1)] - F[j * w + Math.max(0, i - r)]; } } for (let i = 0; i < w; i++) { let s = 0; for (let j = -r; j <= r; j++) s += tmp[kl(j, 0, h - 1) * w + i]; for (let j = 0; j < h; j++) { F[j * w + i] = s / (2 * r + 1); s += tmp[Math.min(h - 1, j + r + 1) * w + i] - tmp[Math.max(0, j - r) * w + i]; } } } };
+  function* mal(V: number[]): Arbete<Float32Array<ArrayBuffer>[]> {
     const hf = new Float32Array(n), df = new Float32Array(n); for (let o = 0; o < n; o++) { D[o] = tackt[o] ? 0 : 1e3; df[o] = hex[o] >= 0 && V[hex[o]] ? 0 : 1; }
-    for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) { let d = D[o]; if (i) d = Math.min(d, D[o - 1] + 1); if (j) { d = Math.min(d, D[o - w] + 1); if (i) d = Math.min(d, D[o - w - 1] + 1.41); if (i < w - 1) d = Math.min(d, D[o - w + 1] + 1.41); } D[o] = d; }
-    for (let j = h - 1, o = n - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--, o--) { let d = D[o]; if (i < w - 1) d = Math.min(d, D[o + 1] + 1); if (j < h - 1) { d = Math.min(d, D[o + w] + 1); if (i < w - 1) d = Math.min(d, D[o + w + 1] + 1.41); if (i) d = Math.min(d, D[o + w - 1] + 1.41); } D[o] = d; }
+    yield; for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) { let d = D[o]; if (i) d = Math.min(d, D[o - 1] + 1); if (j) { d = Math.min(d, D[o - w] + 1); if (i) d = Math.min(d, D[o - w - 1] + 1.41); if (i < w - 1) d = Math.min(d, D[o - w + 1] + 1.41); } D[o] = d; }
+    yield; for (let j = h - 1, o = n - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--, o--) { let d = D[o]; if (i < w - 1) d = Math.min(d, D[o + 1] + 1); if (j < h - 1) { d = Math.min(d, D[o + w] + 1); if (i < w - 1) d = Math.min(d, D[o + w + 1] + 1.41); if (i) d = Math.min(d, D[o + w - 1] + 1.41); } D[o] = d; }
     // den osedda rutan och rutan intill är alltid helt täta, så att utjämningen vid förstoring inte kan släppa igenom något
-    for (let o = 0; o < n; o++) { const d = (D[o] - 1.5) * c - 42 * nara[o]; hf[o] = d <= 0 ? 0 : steg(0, 26, d - kl(brus[o], 0, 1) * 17); }
-    oskarp(df, 3); return [hf, df];
+    yield; for (let o = 0; o < n; o++) { const d = (D[o] - 1.5) * c - 42 * nara[o]; hf[o] = d <= 0 ? 0 : steg(0, 26, d - kl(brus[o], 0, 1) * 17); }
+    yield* oskarp(df, 3); yield; return [hf, df];
   }
   function lagg() {
     for (let o = 0, p = 3; o < n; o++, p += 4) { hb.data[p] = 255 * (A[0][o] + (M![0][o] - A[0][o]) * u); const d = A[1][o] + (M![1][o] - A[1][o]) * u; db.data[p - 3] = 20; db.data[p - 2] = 14; db.data[p - 1] = 27; db.data[p] = 112 * d; }
@@ -123,12 +134,13 @@ function dimman(vy: Kartvyn, lugn: unknown, ram: number[]) {
   }
   return {
     // byt: nytt läge. Dimman lättar under en knapp sekund; med lugn rörelse genast
-    byt(V: number[], direkt?: boolean) { if (M) for (const k of [0, 1]) { const a = new Float32Array(n); for (let o = 0; o < n; o++) a[o] = A[k][o] + (M[k][o] - A[k][o]) * u; A[k] = a; } const forsta = !M; M = mal(V); if (forsta || direkt || lugn) { A = M; u = 1; start = null; lagg(); } else { u = 0; start = performance.now(); lagg(); } },
+    byt(V: number[], direkt?: boolean) { iett(this.bytbit(V, direkt)); },
+    *bytbit(V: number[], direkt?: boolean): Arbete<void> { if (M) for (const k of [0, 1]) { const a = new Float32Array(n); for (let o = 0; o < n; o++) a[o] = A[k][o] + (M[k][o] - A[k][o]) * u; A[k] = a; } const forsta = !M; M = yield* mal(V); if (forsta || direkt || lugn) { A = M; u = 1; start = null; lagg(); } else { u = 0; start = performance.now(); lagg(); } },
     rita(g: Rita) {
       if (start != null) { u = kl((performance.now() - start) / 850, 0, 1); lagg(); if (u >= 1) start = null; }
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(dunkel, x0, y0, w * c, h * c);
       const {kamera:k, cw, ch, dpr} = vy, ny = [k.x, k.y, k.z, cw, ch, dpr, nr].join(), B = Math.round(cw * dpr), H = Math.round(ch * dpr), s = k.z * dpr;
-      if (ny !== nyckel) { nyckel = ny; lager = lager || duk(B, H); if (lager.width !== B || lager.height !== H) { lager.width = B; lager.height = H; } const q = lager.getContext('2d'); moln = moln || molnbild(); q!.setTransform(s, 0, 0, s, B / 2 - k.x * s, H / 2 - k.y * s); q!.globalCompositeOperation = 'copy'; q!.fillStyle = q!.createPattern(moln, 'repeat')!; q!.fillRect(k.x - cw / k.z, k.y - ch / k.z, 2 * cw / k.z, 2 * ch / k.z); q!.globalCompositeOperation = 'destination-out'; q!.imageSmoothingQuality = 'high'; q!.drawImage(hal, x0, y0, w * c, h * c); q!.globalCompositeOperation = 'source-over'; }
+      if (ny !== nyckel) { nyckel = ny; lager = lager || duk(B, H); if (lager.width !== B || lager.height !== H) { lager.width = B; lager.height = H; } const q = lager.getContext('2d'); moln = moln || iett(molnbild()); q!.setTransform(s, 0, 0, s, B / 2 - k.x * s, H / 2 - k.y * s); q!.globalCompositeOperation = 'copy'; q!.fillStyle = q!.createPattern(moln, 'repeat')!; q!.fillRect(k.x - cw / k.z, k.y - ch / k.z, 2 * cw / k.z, 2 * ch / k.z); q!.globalCompositeOperation = 'destination-out'; q!.imageSmoothingQuality = 'high'; q!.drawImage(hal, x0, y0, w * c, h * c); q!.globalCompositeOperation = 'source-over'; }
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(lager!, 0, 0); g.restore(); return start != null;
     },
     // hur fri från dimma en punkt är när dimman har lättat, 0–1
@@ -136,6 +148,8 @@ function dimman(vy: Kartvyn, lugn: unknown, ram: number[]) {
     slut() { for (const d of [hal, dunkel, lager]) if (d) d.width = 0; },
   };
 }
+
+type Dimman = ReturnType<typeof dimman> extends Generator<any, infer T, any> ? T : never; type Bladet = ReturnType<typeof kartblad> extends Generator<any, infer T, any> ? T : never; // any: uppehållen lämnar inget ifrån sig
 
 // ---- kartbladet: världen är målad på ett slitet pergament som ligger på ett träbord, som på startskärmen
 // Allt räknas ur kartans storlek och en fast slump, aldrig ur läget, så att kanten inte kan röja något under dimman. Bladet och bordet målas en gång:
@@ -146,30 +160,31 @@ const slumpfro = (a: number) => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imu
 const tal = (i: number, n: number) => slumpfro(Math.imul(i, 374761393) + Math.imul(n, 668265263) | 0)(), vag1 = (n: number) => (t: number) => { const i = Math.floor(t), f = t - i; return tal(i, n) + (tal(i + 1, n) - tal(i, n)) * f * f * (3 - 2 * f); };
 let plankor: (HTMLCanvasElement & { d?: number }) | null = null;
 const kartyta = (W: number, H: number, k: number) => [-HB / 2, -HR * k, HB * W, (1.5 * (H - 1) + 1) * HR * k]; // vänster, topp, höger, botten
-function plankark(d: number) {
-  if (plankor && plankor.d === d) return plankor; if (plankor) plankor.width = 0;
-  const c: HTMLCanvasElement & { d?: number } = duk(PL * d, PN * PH * d), g = c.getContext('2d'), r = slumpfro(4711); g!.scale(d, d); g!.lineCap = 'round';
+function* plankbitar(d: number): Arbete<HTMLCanvasElement & { d?: number }> {
+  if (plankor && plankor.d === d) return plankor;
+  const c: HTMLCanvasElement & { d?: number } = duk(PL * d, PN * PH * d), {g, spela} = band(c.getContext('2d')!), r = slumpfro(4711); g!.scale(d, d); g!.lineCap = 'round';
   for (let n = 0; n < PN; n++) {
     const y0 = n * PH, F = ['#2b1b13', '#24160f', '#312016', '#271810', '#2d1d15', '#21140f', '#2a1913', '#332218'][n]; g!.save(); g!.beginPath(); g!.rect(0, y0, PL, PH); g!.clip(); g!.fillStyle = F; g!.fillRect(0, y0, PL, PH);
     // breda penseldrag, sedan ådring som böjer sig runt kvistarna
-    for (let i = 0; i < 130; i++) { const x = r() * PL, y = y0 + r() * PH, l = 160 + r() * 520; g!.strokeStyle = r() < .5 ? `rgba(84,54,35,${.05 + r() * .10})` : `rgba(10,6,6,${.07 + r() * .13})`; g!.lineWidth = 8 + r() * 26; g!.beginPath(); g!.moveTo(x - l / 2, y); g!.quadraticCurveTo(x, y + (r() - .5) * 16, x + l / 2, y + (r() - .5) * 8); g!.stroke(); }
+    for (let i = 0; i < 130; i++) { if (!(i & 15)) yield; const x = r() * PL, y = y0 + r() * PH, l = 160 + r() * 520; g!.strokeStyle = r() < .5 ? `rgba(84,54,35,${.05 + r() * .10})` : `rgba(10,6,6,${.07 + r() * .13})`; g!.lineWidth = 8 + r() * 26; g!.beginPath(); g!.moveTo(x - l / 2, y); g!.quadraticCurveTo(x, y + (r() - .5) * 16, x + l / 2, y + (r() - .5) * 8); g!.stroke(); }
     const K_ = Array.from({length:n % 3 ? 1 : 0}, () => [PL * (.15 + r() * .7), y0 + PH * (.3 + r() * .4), 8 + r() * 7]);
-    for (let i = 0; i < 64; i++) { const y = y0 + r() * PH, x0 = r() * PL - 300, l = 300 + r() * 1100, f = r() * 6; g!.strokeStyle = r() < .42 ? `rgba(118,78,50,${.06 + r() * .10})` : `rgba(8,5,5,${.10 + r() * .18})`; g!.lineWidth = .8 + r() * 2.2; g!.beginPath(); for (let x = x0; x <= x0 + l; x += 22) { let v = y + Math.sin(x * .006 + f) * 3.5; for (const [a, b, s] of K_) { const q = Math.exp(-(((x - a) / (s * 4.5)) ** 2)), e = v - b; v += (e < 0 ? -1 : 1) * q * s * 1.5 * Math.exp(-Math.abs(e) / (s * 2)); } g!.lineTo(x, v); } g!.stroke(); }
+    for (let i = 0; i < 64; i++) { if (!(i & 7)) yield; const y = y0 + r() * PH, x0 = r() * PL - 300, l = 300 + r() * 1100, f = r() * 6; g!.strokeStyle = r() < .42 ? `rgba(118,78,50,${.06 + r() * .10})` : `rgba(8,5,5,${.10 + r() * .18})`; g!.lineWidth = .8 + r() * 2.2; g!.beginPath(); for (let x = x0; x <= x0 + l; x += 22) { let v = y + Math.sin(x * .006 + f) * 3.5; for (const [a, b, s] of K_) { const q = Math.exp(-(((x - a) / (s * 4.5)) ** 2)), e = v - b; v += (e < 0 ? -1 : 1) * q * s * 1.5 * Math.exp(-Math.abs(e) / (s * 2)); } g!.lineTo(x, v); } g!.stroke(); }
     for (const [x, y, s] of K_) for (const [f, k] of [[1.35, 'rgba(12,7,6,.28)'], [1, 'rgba(56,35,23,.45)'], [.66, 'rgba(18,10,8,.55)'], [.3, 'rgba(10,6,6,.6)']] as [number, string][]) { g!.fillStyle = k; g!.beginPath(); g!.ellipse(x, y, s * 1.7 * f, s * f, 0, 0, 7); g!.fill(); }
     // nött ovankant, skugga nedåt, springan mot nästa planka. Plankan saknar ändar: den läggs ut varannan gång spegelvänd, så att den fortsätter
     for (let x = 0; x < PL; x += 30) { g!.fillStyle = `rgba(140,96,62,${.04 + r() * .09})`; g!.fillRect(x, y0 + 3.5, 32, 2 + r() * 1.5); } for (const [h, a] of [[26, .10], [15, .14], [7, .30]]) { g!.fillStyle = `rgba(6,4,5,${a})`; g!.fillRect(0, y0 + PH - h, PL, h); } g!.fillStyle = 'rgba(5,3,4,.92)'; g!.fillRect(0, y0, PL, 3); g!.fillRect(0, y0 + PH - 2, PL, 2);
     g!.restore();
   }
-  c.d = d; return plankor = c;
+  yield; spela(); if (plankor) plankor.width = 0; c.d = d; return plankor = c;
 }
-function kartblad(W: number, H: number, k: number, d: number) {
+const plankark = (d: number) => plankor && plankor.d === d ? plankor : iett(plankbitar(d));
+function* kartblad(W: number, H: number, k: number, d: number) {
   const [vx, vy, hx, hy] = kartyta(W, H, k), r = slumpfro(20261230 + W * 64 + H), S4 = 4;
   // ---- kartans kant, en mjuk linje strax utanför hexarna. Hacken mellan raderna fylls till en del, men linjen går aldrig in på en hex
   const topp = (x: number) => { let m = 1e9; for (const j of [0, 1]) { const c = kl(Math.round(x / HB - .5 * j), 0, W - 1), u = Math.abs(x - HB * (c + .5 * j)) / HB; if (u <= .501) m = Math.min(m, 1.5 * j * HR * k - HR * k * (1 - u)); } return m; };
   const sida = (y: number, ho: boolean) => { let m = 1e9; const q = Math.round(y / (1.5 * HR * k)); for (let j = Math.max(0, q - 1); j <= Math.min(H - 1, q + 1); j++) { const v = Math.abs(y - 1.5 * j * HR * k) / k; if (v <= HR * 1.001) m = Math.min(m, (ho ? .5 * (1 - (j & 1)) : .5 * (j & 1)) * HB - Math.min(HB / 2, (HR - v) * Math.sqrt(3))); } return m; };
   const mjuk = (a: number, b: number, f: (x: number) => number, w: number, nr: number) => { const n = Math.ceil((b - a) / S4) + 1, A = Array.from({length:n}, (_, i) => f(kl(a + i * S4, a + 40, b - 40))), m = Math.round(w / S4), sm = Math.round(w * .92 / S4), e = A.map((_, i) => { let v = 1e9; for (let j = -m; j <= m; j++) v = Math.min(v, A[kl(i + j, 0, n - 1)]); return v; }), v1 = vag1(nr), v2 = vag1(nr + 1), ut = e.map((_, i) => { let s = 0, t = 0; for (let j = -sm; j <= sm; j++) { const q = 1 + Math.cos(Math.PI * j / (sm + 1)); s += e[kl(i + j, 0, n - 1)] * q; t += q; } return s / t - 5 - 6 * v1(i * S4 / 46) - 3 * v2(i * S4 / 13); }); return (t: number) => { const u = kl((t - a) / S4, 0, n - 1.001), i = u | 0; return ut[i] + (ut[i + 1] - ut[i]) * (u - i); }; };
-  const sw = Math.max(47, 66 * k), T_ = mjuk(vx - 40, hx + 40, x => topp(kl(x, vx + 1, hx - 1)), 38, 11), jamn = H & 1, B_ = mjuk(vx - 40, hx + 40, x => topp(jamn ? kl(x, vx + 1, hx - 1) : kl(hx + vx - x, vx + 1, hx - 1)), 38, 21), L_ = mjuk(vy - 40, hy + 40, y => sida(kl(y, vy + 1, hy - 1), false), sw, 31), R_ = mjuk(vy - 40, hy + 40, y => sida(kl(y, vy + 1, hy - 1), true), sw, 41);
-  const upp = (x: number) => T_(x), ned = (x: number) => hy + vy - B_(x), van = (y: number) => L_(y), hog = (y: number) => hx + vx - R_(y), inre: Punkt[] = [];
+  const sw = Math.max(47, 66 * k), T_ = mjuk(vx - 40, hx + 40, x => topp(kl(x, vx + 1, hx - 1)), 38, 11), jamn = H & 1; yield; const B_ = mjuk(vx - 40, hx + 40, x => topp(jamn ? kl(x, vx + 1, hx - 1) : kl(hx + vx - x, vx + 1, hx - 1)), 38, 21); yield; const L_ = mjuk(vy - 40, hy + 40, y => sida(kl(y, vy + 1, hy - 1), false), sw, 31); yield; const R_ = mjuk(vy - 40, hy + 40, y => sida(kl(y, vy + 1, hy - 1), true), sw, 41);
+  yield; const upp = (x: number) => T_(x), ned = (x: number) => hy + vy - B_(x), van = (y: number) => L_(y), hog = (y: number) => hx + vx - R_(y), inre: Punkt[] = [];
   // varje sida tar vid där den förra slutade, så att linjen aldrig går tillbaka över sig själv i ett snett hörn
   for (let x = vx - 40; x <= hx + 40; x += S4) { const y = upp(x); if (x >= van(y) && x <= hog(y)) inre.push([x, y]); } let sist = inre.at(-1)![1]; for (let y = vy - 40; y <= hy + 40; y += S4) { const x = hog(y); if (y > sist && y <= ned(x)) inre.push([x, y]); }
   sist = inre.at(-1)![0]; for (let x = hx + 40; x >= vx - 40; x -= S4) { const y = ned(x); if (x < sist && x >= van(y)) inre.push([x, y]); } sist = inre.at(-1)![1]; for (let y = hy + 40; y >= vy - 40; y -= S4) { const x = van(y); if (y < sist && y > inre[0][1]) inre.push([x, y]); }
@@ -181,7 +196,7 @@ function kartblad(W: number, H: number, k: number, d: number) {
   const ram = (m: number, v: number) => { const p = new Path2D(), n = vag1(90 + m), l: Punkt[] = []; const drag = (x0: number, y0: number, x1: number, y1: number, a: number, b: number) => { const L = Math.hypot(x1 - x0, y1 - y0); for (let t = 0; t <= L; t += 40) { const u = (n((t + a * 9000 + b * 5000) / 130) - .5) * v; l.push([x0 + (x1 - x0) * t / L + b * u, y0 + (y1 - y0) * t / L + a * u]); } }; drag(vx - m, vy - m, hx + m, vy - m, 1, 0); drag(hx + m, vy - m, hx + m, hy + m, 0, 1); drag(hx + m, hy + m, vx - m, hy + m, 1, 0); drag(vx - m, hy + m, vx - m, vy - m, 0, 1); l.forEach(q => p.lineTo(...(q as Punkt))); p.closePath(); return p; };
   // ---- remsorna: [x, y, bredd, höjd]
   const R4 = [[X0 - E, Y0 - E, X1 - X0 + 2 * E, vy + in_ - Y0 + E], [X0 - E, hy - in_, X1 - X0 + 2 * E, Y1 + E - hy + in_], [X0 - E, vy + in_, vx + s_ - X0 + E, hy - vy - 2 * in_], [hx - s_, vy + in_, X1 + E - hx + s_, hy - vy - 2 * in_]];
-  let remsor: { c: HTMLCanvasElement; g: Rita; x: number; y: number; w: number; h: number }[] = []; const alla = (f: (g: Rita, q: typeof remsor[number]) => void) => { for (const q of remsor) f(q.g, q); }, nara = (x: number, y: number, m: number, f: (g: Rita) => void) => { for (const q of remsor) if (x + m > q.x && x - m < q.x + q.w && y + m > q.y && y - m < q.y + q.h) f(q.g); };
+  let remsor: { c: HTMLCanvasElement; g: Rita; spela(): void; x: number; y: number; w: number; h: number }[] = []; const nara = (x: number, y: number, m: number, f: (g: Rita) => void) => { for (const q of remsor) if (x + m > q.x && x - m < q.x + q.w && y + m > q.y && y - m < q.y + q.h) f(q.g); };
   // bordet utanför P läggs ut för varje bildruta. Innanför P ligger det i remsorna, så att berg och träd kan nå ut över bladets rand
   const P = [X0 - E + 5, Y0 - E + 5, X1 + E - 5, Y1 + E - 5], bord = (g: Rita, a: number, b: number, c: number, e: number, allt?: boolean) => {
     const ark = plankark(d < 1 ? .5 : .8), q = ark.d; g.globalCompositeOperation = allt ? 'destination-over' : 'source-over'; if (!allt) { g.fillStyle = '#120b09'; g.fillRect(a, b, c - a, e - b); }
@@ -190,41 +205,45 @@ function kartblad(W: number, H: number, k: number, d: number) {
   };
   // en plats på bladets rand, u tvärs över den (0 vid kartan, 1 ytterst)
   const plats = (r: () => number, u: number) => { const a = X1 - X0, b = Y1 - Y0, t = r() * 2 * (a + b), m = BLAD * u; return t < a ? [X0 + t, vy - m, 0] : t < 2 * a ? [X0 + t - a, hy + m, 0] : t < 2 * a + b ? [vx - m, Y0 + t - 2 * a, 1] : [hx + m, Y0 + t - 2 * a - b, 1]; };
-  function mala() {
-    for (const q of remsor) q.c.width = 0; remsor = R4.map(([x, y, w, h]) => { const c = duk(Math.ceil(w * d), Math.ceil(h * d)), g = c.getContext('2d')!; g!.setTransform(d, 0, 0, d, -x * d, -y * d); g!.lineCap = g!.lineJoin = 'round'; return {c, g, x, y, w:c.width / d, h:c.height / d}; }); const r = slumpfro(815 + W), langd = 2 * (X1 - X0 + Y1 - Y0);
+  // målar remsorna på varsitt band. Sedan ska de spelas
+  function* mala(): Arbete<void> {
+    for (const q of remsor) q.c.width = 0; remsor = R4.map(([x, y, w, h]) => { const c = duk(Math.ceil(w * d), Math.ceil(h * d)), {g, spela} = band(c.getContext('2d')!); g!.setTransform(d, 0, 0, d, -x * d, -y * d); g!.lineCap = g!.lineJoin = 'round'; return {c, g, spela, x, y, w:c.width / d, h:c.height / d}; }); const r = slumpfro(815 + W), langd = 2 * (X1 - X0 + Y1 - Y0); yield;
     // skuggan mot bordet: en vid och en tät
-    alla(g => { g.fillStyle = '#5d452c'; for (const [b, x, y, a] of [[36, 10, 17, .66], [14, 5, 8, .75]]) { g.shadowColor = `rgba(3,2,3,${a})`; g.shadowBlur = b * d; g.shadowOffsetX = x * d; g.shadowOffsetY = y * d; g.fill(utP); } g.shadowColor = 'transparent'; g.save(); g.clip(utP); });
+    for (const {g} of remsor) { yield; g.fillStyle = '#5d452c'; for (const [b, x, y, a] of [[36, 10, 17, .66], [14, 5, 8, .75]]) { g.shadowColor = `rgba(3,2,3,${a})`; g.shadowBlur = b * d; g.shadowOffsetX = x * d; g.shadowOffsetY = y * d; g.fill(utP); } g.shadowColor = 'transparent'; g.save(); g.clip(utP); }
     // fläckar, sedan penseldrag med borst
-    for (let i = 0; i < langd / 13; i++) { const [x, y] = plats(r, r() * 1.2 - .2), s = 34 + r() * 100, f = r() < .56 ? '46,30,18' : '136,104,66', a = .10 + r() * .13; nara(x, y, s, g => { const q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, `rgba(${f},${a})`); q.addColorStop(.6, `rgba(${f},${a * .7})`); q.addColorStop(1, `rgba(${f},0)`); g.fillStyle = q; g.fillRect(x - s, y - s, 2 * s, 2 * s); }); }
-    for (let i = 0; i < langd / 7; i++) { const [x, y] = plats(r, r() * 1.2 - .2), l = 16 + r() * 54, v = (r() - .5) * 1.3 + (r() < .12 ? 1.5 : 0), b = 3 + r() * 12, f = r() < .55 ? '40,25,15' : '150,116,74', a = .04 + r() * .07, bj = (r() - .5) * 14, C = Math.cos(v), D = Math.sin(v); for (let n = 0; n < 4; n++) { const o = (n - 1.5) * b * .32, u = (r() - .5) * 10; nara(x, y, l + 20, g => { g.strokeStyle = `rgba(${f},${a})`; g.lineWidth = b * .5; g.beginPath(); g.moveTo(x - C * l / 2 - D * o + C * u, y - D * l / 2 + C * o + D * u); g.quadraticCurveTo(x - D * (o + bj), y + C * (o + bj), x + C * l / 2 - D * o + C * u, y + D * l / 2 + C * o + D * u); g.stroke(); }); } }
+    for (let i = 0; i < langd / 13; i++) { if (!(i & 15)) yield; const [x, y] = plats(r, r() * 1.2 - .2), s = 34 + r() * 100, f = r() < .56 ? '46,30,18' : '136,104,66', a = .10 + r() * .13; nara(x, y, s, g => { const q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, `rgba(${f},${a})`); q.addColorStop(.6, `rgba(${f},${a * .7})`); q.addColorStop(1, `rgba(${f},0)`); g.fillStyle = q; g.fillRect(x - s, y - s, 2 * s, 2 * s); }); }
+    for (let i = 0; i < langd / 7; i++) { if (!(i & 15)) yield; const [x, y] = plats(r, r() * 1.2 - .2), l = 16 + r() * 54, v = (r() - .5) * 1.3 + (r() < .12 ? 1.5 : 0), b = 3 + r() * 12, f = r() < .55 ? '40,25,15' : '150,116,74', a = .04 + r() * .07, bj = (r() - .5) * 14, C = Math.cos(v), D = Math.sin(v); for (let n = 0; n < 4; n++) { const o = (n - 1.5) * b * .32, u = (r() - .5) * 10; nara(x, y, l + 20, g => { g.strokeStyle = `rgba(${f},${a})`; g.lineWidth = b * .5; g.beginPath(); g.moveTo(x - C * l / 2 - D * o + C * u, y - D * l / 2 + C * o + D * u); g.quadraticCurveTo(x - D * (o + bj), y + C * (o + bj), x + C * l / 2 - D * o + C * u, y + D * l / 2 + C * o + D * u); g.stroke(); }); } }
     // veck tvärs över randen: en mörk och en ljus linje bredvid varandra
-    for (let i = 0; i < langd / 420; i++) { const [x, y, st] = plats(r, .5), l = 60 + r() * 40, u = (r() - .5) * 60; nara(x, y, 160, g => { for (const [o, f, w] of [[0, 'rgba(34,20,12,.24)', 2.4], [2.6, 'rgba(176,140,92,.26)', 1.8]] as [number, string, number][]) { g.strokeStyle = f; g.lineWidth = w; g.beginPath(); if (st) { g.moveTo(x - l, y + o - u / 2); g.quadraticCurveTo(x, y + o + 6, x + l, y + o + u / 2); } else { g.moveTo(x + o - u / 2, y - l); g.quadraticCurveTo(x + o + 6, y, x + o + u / 2, y + l); } g.stroke(); } }); }
+    for (let i = 0; i < langd / 420; i++) { yield; const [x, y, st] = plats(r, .5), l = 60 + r() * 40, u = (r() - .5) * 60; nara(x, y, 160, g => { for (const [o, f, w] of [[0, 'rgba(34,20,12,.24)', 2.4], [2.6, 'rgba(176,140,92,.26)', 1.8]] as [number, string, number][]) { g.strokeStyle = f; g.lineWidth = w; g.beginPath(); if (st) { g.moveTo(x - l, y + o - u / 2); g.quadraticCurveTo(x, y + o + 6, x + l, y + o + u / 2); } else { g.moveTo(x + o - u / 2, y - l); g.quadraticCurveTo(x + o + 6, y, x + o + u / 2, y + l); } g.stroke(); } }); }
     // ramen som på startskärmens karta, bleknad. Kanten är mörknad av händer och bränd av tid, med en ljus riven fiber ytterst
-    const r1 = ram(44, 5), r2 = ram(36, 4); alla(g => { g.lineWidth = 3; g.strokeStyle = 'rgba(26,15,9,.50)'; g.stroke(r1); g.lineWidth = 1.4; g.strokeStyle = 'rgba(26,15,9,.40)'; g.stroke(r2);
-      for (let w = 70; w > 4; w -= 7) { g.lineWidth = w; g.strokeStyle = `rgba(24,13,8,${.045 + .06 * (1 - w / 70)})`; g.stroke(utP); } g.lineWidth = 7; g.strokeStyle = 'rgba(158,124,80,.62)'; g.stroke(utP); g.lineWidth = 3; g.strokeStyle = 'rgba(28,17,11,.95)'; g.stroke(utP);
-      for (let w = 58; w > 4; w -= 6) { g.lineWidth = w; g.strokeStyle = `rgba(20,12,9,${.04 + .065 * (1 - w / 58)})`; g.stroke(inP); } g.restore(); });
-    alla((g, q) => { g.imageSmoothingQuality = 'high'; bord(g, q.x, q.y, q.x + q.w, q.y + q.h, true);
-      g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(inP); for (const [w, a] of [[9, .30], [6, .35], [3, .5]]) { g.lineWidth = w; g.strokeStyle = `rgba(0,0,0,${a})`; g.stroke(inP); } g.globalCompositeOperation = 'source-over'; g.lineWidth = 3; g.strokeStyle = 'rgba(18,11,9,.55)'; g.stroke(inP); });
+    const r1 = ram(44, 5), r2 = ram(36, 4); for (const {g} of remsor) { yield; g.lineWidth = 3; g.strokeStyle = 'rgba(26,15,9,.50)'; g.stroke(r1); g.lineWidth = 1.4; g.strokeStyle = 'rgba(26,15,9,.40)'; g.stroke(r2); yield;
+      for (let w = 70; w > 4; w -= 7) { g.lineWidth = w; g.strokeStyle = `rgba(24,13,8,${.045 + .06 * (1 - w / 70)})`; g.stroke(utP); } g.lineWidth = 7; g.strokeStyle = 'rgba(158,124,80,.62)'; g.stroke(utP); g.lineWidth = 3; g.strokeStyle = 'rgba(28,17,11,.95)'; g.stroke(utP); yield;
+      for (let w = 58; w > 4; w -= 6) { g.lineWidth = w; g.strokeStyle = `rgba(20,12,9,${.04 + .065 * (1 - w / 58)})`; g.stroke(inP); } g.restore(); }
+    yield* plankbitar(d < 1 ? .5 : .8); for (const q of remsor) { const {g} = q; yield; g.imageSmoothingQuality = 'high'; bord(g, q.x, q.y, q.x + q.w, q.y + q.h, true);
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(inP); for (const [w, a] of [[9, .30], [6, .35], [3, .5]]) { g.lineWidth = w; g.strokeStyle = `rgba(0,0,0,${a})`; g.stroke(inP); } g.globalCompositeOperation = 'source-over'; g.lineWidth = 3; g.strokeStyle = 'rgba(18,11,9,.55)'; g.stroke(inP); }
   }
-  mala();
+  function* spela(): Arbete<void> { for (const q of remsor) { yield; q.spela(); } yield; }
+  const tom = () => { for (const q of remsor) q.c.width = 0; remsor = []; }; { let klart = false; try { yield* mala(); klart = true; } finally { if (!klart) tom(); } }
   // ---- träd och berg i kartans yttersta rader sticker upp över bladet: deras form tas ur remsorna, så att den målade marken under syns där.
   // Bara det som spelaren har sett och som dimman har släppt (fri) kommer med. Stenar och tuvor utanför kanten täcks av bladet
   let tagna = new Map<string, number>(); const former = new Map<Delbild, HTMLCanvasElement>(), fria = [vx + s_, vy + in_, hx - s_, hy - in_];
   const form = (q: Delbild) => { let c = former.get(q); if (!c) { c = duk(q.w, q.h); const g = c.getContext('2d', {willReadFrequently:true})!; g.drawImage(q.b_, q.x || 0, q.y || 0, q.w, q.h, 0, 0, q.w, q.h); const a = g.getImageData(0, 0, c.width, c.height); for (let i = 3; i < a.data.length; i += 4) a.data[i] = 255 * steg(.55, .9, a.data[i] / 255); g.putImageData(a, 0, 0); former.set(q, c); } return c; };
   // skuggan fortsätter mjukt ut på bladet i stället för att ta slut vid kartans kant. Själva bilden ritas utanför remsan, så att bara skuggan syns
   const skugga = (g: Rita, c: HTMLCanvasElement, x: number, y: number, w: number, h: number, a: number) => { const bort = 9000; g.save(); g.globalCompositeOperation = 'source-atop'; g.shadowColor = `rgba(16,11,12,${a})`; g.shadowBlur = 20 * d; g.shadowOffsetX = (bort + 13) * d; g.shadowOffsetY = 7 * d; g.drawImage(c, x - bort, y, w, h); g.restore(); };
-  function oppna(vy_: Kartvyn, S: Klientparti, fri: (x: number, y: number) => number) {
+  function* oppna(vy_: Kartvyn, S: Klientparti, fri: (x: number, y: number) => number): Arbete<void> {
     const {sikt, terrang, Q, K} = vy_ as Kartvyn & { sikt: Kartsikt }, ny = new Map<string, () => [bild: HTMLCanvasElement, x: number, y: number, w: number, h: number, skugga: number] | null>(), sett = (i: number) => i >= 0 && sikt.visad[i];
-    for (const p of vy_.planterat) { if (p.dold) continue; const q = p.d, a = p.X - q.ax * p.s, b = p.Y - q.ay * p.s, w = q.w * p.s, h = q.h * p.s; if (a > fria[0] && b > fria[1] && a + w < fria[2] && b + h < fria[3]) continue; if (h < 46 && (p.X < van(p.Y) || p.X > hog(p.Y) || p.Y < upp(p.X) || p.Y > ned(p.X))) continue; if (fri(p.X, p.Y - 8) < .6 || fri(p.X, p.Y - q.ay * p.s * .7) < .6) continue; ny.set('t' + p.X.toFixed(1) + ',' + p.Y.toFixed(1), () => { const c = form(q); return [c, a, b, w, h, .30]; }); }
+    let nr = 0; for (const p of vy_.planterat) { if (!(++nr & 63)) yield; if (p.dold) continue; const q = p.d, a = p.X - q.ax * p.s, b = p.Y - q.ay * p.s, w = q.w * p.s, h = q.h * p.s; if (a > fria[0] && b > fria[1] && a + w < fria[2] && b + h < fria[3]) continue; if (h < 46 && (p.X < van(p.Y) || p.X > hog(p.Y) || p.Y < upp(p.X) || p.Y > ned(p.X))) continue; if (fri(p.X, p.Y - 8) < .6 || fri(p.X, p.Y - q.ay * p.s * .7) < .6) continue; ny.set('t' + p.X.toFixed(1) + ',' + p.Y.toFixed(1), () => { const c = form(q); return [c, a, b, w, h, .30]; }); }
     for (let i = 0; i < W * H; i++) { const j = i / W | 0, l = i % W; if (j > 1 && l && j < H - 1 && l < W - 1 || !sett(i)) continue; const o = j & 1 ? 1 : -1, hojer = [i, l ? i - 1 : i, l < W - 1 ? i + 1 : i, i - W, i + W, i - W + o, i + W + o].filter(sett); if (!hojer.some(q => /[mh]/.test(S.map[q]))) continue; const X = HB * (l + .5 * (j & 1)), Y = 1.5 * HR * k * j, n = hojer.length;
       ny.set('b' + i + ',' + n, () => { const c = 3, x0 = X - HB / 2 - 66, y0 = Math.max(sikt.y0 + 3, Y - HR * k - 150), w = Math.ceil((HB + 132) / c), h = Math.ceil((Y + HR * k + 40 - y0) / c), m = duk(w, h), g = m.getContext('2d'), a = g!.createImageData(w, h); let nagon = false;
         for (let v = 0, o = 3; v < h; v++) for (let u = 0; u < w; u++, o += 4) { const px = x0 + (u + .5) * c, py = y0 + (v + .5) * c; const x = px / Q, y = py / Q / K; let z = 2.35; while (z > .1 && terrang.hojd(x, y + z) < z) z -= .04; if (z <= .1) continue; const b = sikt.hexat(x, y + z, true); if (b !== i) continue; const f = steg(.14, .34, z) * steg(1.24, 1.02, Math.hypot(x - X / Q, y + z - Y / Q / K)) * steg(.45, .8, fri(px, py)); if (f) { a.data[o] = 255 * f; nagon = true; } }
         if (!nagon) return null; g!.putImageData(a, 0, 0); return [m, x0, y0, w * c, h * c, .62]; }); }
-    for (const n of tagna.keys()) if (n[0] === 't' && !ny.has(n)) { mala(); tagna = new Map(); break; }
-    for (const [n, f] of ny) { if (tagna.has(n)) continue; tagna.set(n, 1); const q = f(); if (!q) continue; const [c, x, y, w, h, sk] = q, id = 's' + (n[0] === 'b' ? n.split(',')[0] : n), ny_ = !tagna.has(id); tagna.set(id, 1); for (const e of remsor) if (x < e.x + e.w && x + w > e.x && y < e.y + e.h && y + h > e.y) { if (ny_) skugga(e.g, c, x, y, w, h, sk); e.g.globalCompositeOperation = 'destination-out'; e.g.imageSmoothingQuality = 'high'; e.g.drawImage(c, x, y, w, h); e.g.globalCompositeOperation = 'source-over'; } }
+    for (const n of tagna.keys()) if (n[0] === 't' && !ny.has(n)) { yield* mala(); tagna = new Map(); break; }
+    for (const [n, f] of ny) { if (tagna.has(n)) continue; yield; tagna.set(n, 1); const q = f(); if (!q) continue; const [c, x, y, w, h, sk] = q, id = 's' + (n[0] === 'b' ? n.split(',')[0] : n), ny_ = !tagna.has(id); tagna.set(id, 1); for (const e of remsor) if (x < e.x + e.w && x + w > e.x && y < e.y + e.h && y + h > e.y) { if (ny_) skugga(e.g, c, x, y, w, h, sk); e.g.globalCompositeOperation = 'destination-out'; e.g.imageSmoothingQuality = 'high'; e.g.drawImage(c, x, y, w, h); e.g.globalCompositeOperation = 'source-over'; } }
+    yield* spela();
   }
   return {
-    oppna,
+    // bladet syns först när oppna eller spela har körts
+    oppna, spela,
     // (a, b)–(c, e) är det som syns, i kartans enhet. Ligger det helt inne på kartan ritas ingenting
     rita(g: Rita, a: number, b: number, c: number, e: number) {
       if (a > fria[0] && b > fria[1] && c < fria[2] && e < fria[3]) return; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium';
@@ -236,7 +255,7 @@ function kartblad(W: number, H: number, k: number, d: number) {
       }
       for (const q of remsor) if (q.x < c && q.x + q.w > a && q.y < e && q.y + q.h > b) g.drawImage(q.c, q.x, q.y, q.w, q.h);
     },
-    slut() { for (const q of remsor) q.c.width = 0; remsor = []; former.clear(); if (plankor) { plankor.width = 0; plankor = null; } },
+    tom, slut() { tom(); former.clear(); if (plankor) { plankor.width = 0; plankor = null; } },
   };
 }
 
@@ -273,6 +292,7 @@ function kryss(g: Rita, x: number, y: number, u: number) { g.save(); g.translate
 let skal = ''; function kan() { try { if (/[?&]karta=enkel/.test(location.search) || !root.Kartvy) return false; skal = TEXT.utanWebgl; if (!duk(1, 1).getContext('webgl2')) return false; skal = ''; return true; } catch (e) { return false; } }
 
 // ---- kartan
+//   opt.parti()  partiet som sidan visar just nu: byts det medan kartan målas slutar bygget arbeta
 //   opt.ruta     elementet som kartan fyller       opt.lage()   se överst       opt.motor()  motorn för partiets kartstorlek
 //   opt.marg()   så långt utanför kanten kameran får gå, i px     opt.friyta()  den yta som panelerna lämnar fri
 //   opt.hinder() panelernas rektanglar             opt.lugn     mindre rörelse
@@ -281,8 +301,8 @@ function ny(opt: Kartval): Maladkarta {
   let E: Motor = opt.motor ? opt.motor() : root.Engine; const ruta = opt.ruta, cv = duk(1, 1), {Q, K} = root.Kartvy, telefon = Math.min(screen.width, screen.height) < 600; cv.id = 'malad'; cv.setAttribute('aria-hidden', 'true'); ruta.prepend(cv);
   const vanta = document.createElement('div'); vanta.className = 'malar'; vanta.setAttribute('role', 'status'); vanta.innerHTML = '<span></span><i><b></b></i>'; vanta.hidden = true; vanta.firstChild!.textContent = TEXT.laddar; ruta.append(vanta);
   const framsteg = (f: number) => { (vanta.lastChild!.firstChild as HTMLElement).style.width = Math.round(f * 100) + '%'; };
-  let lage = 'av', vy: Kartvyn = null!, dim: ReturnType<typeof dimman> = null!, blad: ReturnType<typeof kartblad> = null!, S: Klientparti = null!, jag = 0, mal: Ruta | null = null, jobb = 0, L: Kartlage = null!, forraV: number[] | null = null, forraF = '', resa: { an: Kartmarsch; t0: number; vag: { [arme: number]: Kartsteg[] }; fran: typeof visad } | null = null; const hall = new Map<number, boolean>();
-  const lyft = () => { if (dim && L) { dim.byt(L.V); blad.oppna(vy, S, dim.fri); } };
+  let lage = 'av', vy: Kartvyn = null!, dim: Dimman = null!, blad: Bladet = null!, S: Klientparti = null!, jag = 0, mal: Ruta | null = null, jobb = 0, L: Kartlage = null!, forraV: number[] | null = null, forraF = '', resa: { an: Kartmarsch; t0: number; vag: { [arme: number]: Kartsteg[] }; fran: typeof visad } | null = null; const hall = new Map<number, boolean>();
+  const lyft = () => { if (dim && L) { dim.byt(L.V); iett(blad.oppna(vy, S, dim.fri)); } };
 
   // ---- arméernas platser. En väg genom osedd mark följer aldrig vägnätet, för då skulle vägen synas
   const sedd = (i: number) => S.seen[jag][i], mitten = (i: number): Punkt => { const r = i / E.W | 0; return [Q_X(i, r), 1.425 * r]; }, Q_X = (i: number, r: number) => .95 * Math.sqrt(3) * (i % E.W + .5 * (r & 1));
@@ -398,14 +418,20 @@ function ny(opt: Kartval): Maladkarta {
     // målar kartan för ett parti. Spelet kan användas under tiden; kartan täcks av förloppet
     async oppna(S_: Klientparti, jag_: number, i: Ruta) {
       if (lage === 'reserv') return false; const nr = ++jobb; stada(); S = S_; jag = jag_; if (opt.motor) E = opt.motor(); mal = i; lage = 'laddar'; cv.hidden = vanta.hidden = false; framsteg(0); const paus = () => new Promise(r => setTimeout(r, 16)), t0 = performance.now();
+      // bygget slutar arbeta när ett annat har börjat eller när sidan har gått över till ett annat parti. Det som inte är lagt i vy, dim och blad städas här, resten i stada
+      const stopp = () => nr !== jobb || !!opt.parti && opt.parti() !== S_, {bitvis} = root.Kartvy; let v: Kartvyn | null | undefined, d: Dimman | undefined, b: Bladet | undefined;
       try {
         if (root.Kartvy.miljoforhand) root.Kartvy.miljoforhand(S, E.W, E.H);
         await m.hamta(); if (root.Kartvy.miljobilder) await root.Kartvy.miljobilder(S, E.W, E.H);
-        if (nr !== jobb) return false; framsteg(.5); await paus(); await paus(); if (nr !== jobb) return false; const t1 = performance.now();
-        vy = root.Kartvy.ny(cv, S, zoomram({motor:E, sedd, synlig:(i: number) => !L || !!L.V[i], agare, foremal, under, over, lyft, marg:opt.marg, vaj:!opt.lugn && !telefon, skarpa:telefon ? 1.500 : 2, fel:(e: unknown) => reserv(e, TEXT.tappad)}));
-        L = opt.lage(); forraV = L.V; dim = dimman(vy, opt.lugn, kartyta(E.W, E.H, K)); dim.byt(L.V, true); blad = kartblad(E.W, E.H, K, telefon ? .8 : kl((devicePixelRatio || 1) * .7, 1, 1.4)); blad.oppna(vy, S, dim.fri); const b = ruta.clientWidth; vy.kamera.z = b < 600 ? .55 : kl(b / 2060, .6, 1.1); placera(mal, true); await vy.forbered((f: number) => framsteg(.6 + f * .4)); if (nr !== jobb) return false;
+        if (stopp()) return false; framsteg(.5); await paus(); await paus(); if (stopp()) return false; const t1 = performance.now(), matt = () => ruta.clientWidth + 'x' + ruta.clientHeight, m0 = matt();
+        // läget läses när marken börjar räknas, så att de hör ihop. Det som ändras under tiden märker rita() det sist, eftersom V då är en annan än forraV
+        const l = opt.lage(); v = await root.Kartvy.nybitvis(cv, S, zoomram({motor:E, sedd, synlig:(i: number) => !L || !!L.V[i], agare, foremal, under, over, lyft, marg:opt.marg, vaj:!opt.lugn && !telefon, skarpa:telefon ? 1.500 : 2, fel:(e: unknown) => reserv(e, TEXT.tappad)}), stopp); if (!v) return false;
+        d = await bitvis(dimman(v, opt.lugn, kartyta(E.W, E.H, K)), stopp); if (!d) return false; await bitvis(d.bytbit(l.V, true), stopp); if (stopp()) return false; b = await bitvis(kartblad(E.W, E.H, K, telefon ? .8 : kl((devicePixelRatio || 1) * .7, 1, 1.4)), stopp); if (!b) return false;
+        await root.Kartvy.gpuvila(stopp); await bitvis(b.oppna(v, S, d.fri), stopp); moln = moln || await bitvis(molnbild(), stopp) || null; if (stopp()) return false;
+        vy = v; L = l; forraV = l.V; dim = d; blad = b; if (matt() !== m0) m.storlek(); const bredd = ruta.clientWidth; vy.kamera.z = bredd < 600 ? .55 : kl(bredd / 2060, .6, 1.1); placera(mal, true); await vy.forbered((f: number) => framsteg(.6 + f * .4)); if (stopp()) return false;
         lage = 'pa'; vanta.hidden = true; (m as Maladkarta).tid = {bilder:t1 - t0, ...vy.tid, totalt:performance.now() - t0}; if (mal != null) placera(mal, true); mal = null; m.rita(); return true;
       } catch (e) { if (nr === jobb) reserv(e, (e as { saknas?: 1 }).saknas ? TEXT.saknas : /WebGL/.test((e as Error).message) ? TEXT.utanWebgl : TEXT.tappad); return false; }
+      finally { if (v && v !== vy) { v.slut(); if (d) d.slut(); if (b) b.tom(); } if (nr === jobb && lage === 'laddar') { stada(); lage = 'av'; cv.hidden = vanta.hidden = true; } }
     },
     rita() {
       if (lage !== 'pa') return; const l = opt.lage(); if (l.S !== S) return; const fler = vy.nysikt(); L = l; if (l.V !== forraV && !fler) dim.byt(l.V); forraV = l.V;
@@ -431,9 +457,9 @@ function ny(opt: Kartval): Maladkarta {
   return m;
 }
 // samma blad och bord för den enkla kartan utan WebGL. Kallas när dimman och marken är ritade men före städer och figurer: g följer kamerans läge (x, y), s är hexens radie, b och h fönstrets mått
-let enkelt_: (ReturnType<typeof kartblad> & { W: number; H: number }) | null = null;
+let enkelt_: (Bladet & { W: number; H: number }) | null = null;
 function enkelt(g: Rita, {x, y, s}: { x: number; y: number; s: number }, b: number, h: number, W: number, H: number) {
-  if (!enkelt_ || enkelt_.W !== W || enkelt_.H !== H) { if (enkelt_) enkelt_.slut(); enkelt_ = Object.assign(kartblad(W, H, 1, .8), {W, H}); }
+  if (!enkelt_ || enkelt_.W !== W || enkelt_.H !== H) { if (enkelt_) enkelt_.slut(); enkelt_ = Object.assign(iett(kartblad(W, H, 1, .8)), {W, H}); iett(enkelt_.spela()); }
   const q = s / HR, u = HB / 2, v = HR; g.save(); g.scale(q, q); g.translate(u, v); enkelt_.rita(g, x / q - u, y / q - v, (x + b) / q - u, (y + h) / q - v); g.restore();
 }
 root.Varldskarta = {ny, kan, enkelt, synligt, TEXT, get skal() { return skal; }};
