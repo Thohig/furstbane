@@ -1,15 +1,15 @@
 // node rensa-nytt.mjs <mappen med partier>
-// Körs när servern ska tillbaka till en version före Skyttarnas prov, Den förbannade byn och De försvunna spejarna (protokoll 7 och äldre), medan servern är stoppad.
+// Körs när servern ska tillbaka till en version före Skyttarnas prov, Den förbannade byn, De försvunna spejarna och Den sista vilan (protokoll 7 och äldre), medan servern är stoppad.
 // Den gamla servern godtar inte ett parti där en människa ser något av det nya, utan lägger undan det. Här tas det nya bort, så att partiet fortsätter utan det.
 import { readdirSync, readFileSync, renameSync, statSync, chownSync, chmodSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const TYPER = new Set(['prov', 'by', 'spejare']), HANDELSE = /^h\.(prov|by|spejare)\./;
-const nytt = x => x && typeof x === 'object' && (TYPER.has(x.typ) && 'i' in x || typeof x.k === 'string' && HANDELSE.test(x.k) || x.val === 'prov' && 'verkan' in x);
+const TYPER = new Set(['prov', 'by', 'spejare', 'vila']), VAL = new Set(['prov', 'hedra', 'salj']), HANDELSE = /^h\.(prov|by|spejare|vila)\./;
+const nytt = x => x && typeof x === 'object' && (TYPER.has(x.typ) && 'i' in x || typeof x.k === 'string' && HANDELSE.test(x.k) || VAL.has(x.val) && 'verkan' in x);
 /** Tar bort det nya ur ett sparat parti, på plats */
 export function rensa(v) {
   if (Array.isArray(v)) { for (let k = v.length - 1; k >= 0; k--) if (nytt(v[k])) v.splice(k, 1); else rensa(v[k]); return v; }
-  if (v && typeof v === 'object') { delete v.prov; if (v.val === 'prov') v.val = null; for (const k of Object.keys(v)) rensa(v[k]); }
+  if (v && typeof v === 'object') { delete v.prov; delete v.lugn; if (VAL.has(v.val)) v.val = null; for (const k of Object.keys(v)) rensa(v[k]); }
   return v;
 }
 
