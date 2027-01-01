@@ -7,6 +7,8 @@ import { borjaUtrustning, hitta, SITTER, namngiven, oppnaBod } from './utrustnin
 import type { Bod, Utrustat } from './utrustning.ts';
 import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan } from './uppdrag.ts';
 import type { Bok, Bokhandelse, Uppdragsparti } from './uppdrag.ts';
+import { FOLJ, folketsSvar, reserMed } from './foljeslagare.ts';
+import type { Foljen, Foljhandelse } from './foljeslagare.ts';
 import { rivalensDag } from './ting.ts';
 import type { Slut } from './ting.ts';
 import { nyVarld } from './varld.ts';
@@ -14,9 +16,9 @@ import type { Varldsparti, Varldsplats } from './varld.ts';
 
 /** kvar: marschen som är kvar i dag. mal: dit hjälten är på väg. hem: den senaste staden, dit en slagen hjälte kommer. strid: pågår, och då går inget annat. besokt: städernas nummer */
 export interface Resa { kvar: number; mal: Ruta | null; hem: Ruta; strid: Strid | null; fore: Trupp[] | null; besokt: number[]; /** trupper som väntar i städerna, efter stadens nummer */ kvarter: { [stad: number]: Trupp[] }; segrar: number; nederlag: number; /** tinget är avgjort. Vann du går det att spela vidare */ slut: Slut | null }
-export type Resparti = Varldsparti & Utrustat & { resa: Resa; bok: Bok };
+export type Resparti = Varldsparti & Utrustat & { resa: Resa; bok: Bok; /** saknas i resor från före följeslagarna */ folj?: Foljen };
 /** Det som hände, som data. Klienten gör texten */
-export type Handelse = Bokhandelse
+export type Handelse = Bokhandelse | Foljhandelse
   | { typ: 'gick'; steg: Ruta[] } | { typ: 'hinder' | 'trott' | 'framme'; i: Ruta } | { typ: 'strid'; i: Ruta } | { typ: 'stad'; stad: number; ny: boolean }
   | { typ: 'guld'; i: Ruta; n: number; slag: string } | { typ: 'folk'; i: Ruta; t: Truppslag; n: number } | { typ: 'sak'; i: Ruta; f: Foremalsnamn } | { typ: 'fullt'; i: Ruta; f: Foremalsnamn }
   | { typ: 'seger' | 'avvarjt'; i: Ruta } | { typ: 'nederlag'; i: Ruta; hem: Ruta; dagar: number } | { typ: 'dag'; dag: number } | { typ: 'seglade'; stad: number; dagar: number; pris: number };
@@ -36,6 +38,12 @@ export const LYCKA = {
 const OVANLIGA: readonly Foremalsnamn[] = ['baner', 'klinga', 'brynja'];
 type M = any; // motorn för världens karta. Den byggs som vanligt skript och har ingen gemensam typ
 
+/** Det hjälten ser. Med Tyra syns en ruta längre åt alla håll */
+function se(E: M, s: Resparti): void {
+  E.look(s); if (!reserMed(s, 'tyra')) return; const v = E.vis(s, 0), sett = s.seen[0]; for (let i = 0; i < E.N; i++) if (v[i]) for (const j of E.NB[i] as Ruta[]) sett[j] = 1;
+}
+/** lägger till vad följeslagarna säger om det som hände */
+const medFolk = (E: M, s: Resparti, h: Handelse[]): Handelse[] => { const r = folketsSvar(s, h); if (r.length) se(E, s); return [...h, ...r]; };
 const armen = (s: Parti): Arme => s.armies.find(a => a.owner === 0 && a.hero)!;
 const hjalten = (s: Parti, a: Arme): Hjalte => s.players[0].heroes.find(h => h.id === a.hero)!;
 const traktAv = (s: Resparti, i: Ruta) => s.varld.trakter[s.varld.ruta[i]];
@@ -55,7 +63,7 @@ export function nyResa(Motor: M, slump: () => number, rike: Rike = 0, namn?: str
   const h = {id:s.nid++, name:val.namn, klass:val.klass, fm:[], upp:null, lvl:1, xp:0, bonus:0, back:0} as unknown as Hjalte; s.players[0].heroes.push(h);
   const units: Trupp[] = LYCKA.start.map((l, k) => { const t = E.FAC[rike].units[k] as Truppslag; return {t, n:Math.max(1, Math.round(l / E.U[t].lead))}; });
   s.armies.push({id:s.nid++, owner:0, i:hem, units, hero:h.id, path:[]} as unknown as Arme); borjaUtrustning(s);
-  s.resa = {kvar:0, mal:null, hem, strid:null, fore:null, besokt:[s.cities.findIndex(c => c.i === hem)], kvarter:{}, segrar:0, nederlag:0, slut:null}; s.resa.kvar = marschen(E, s); laggUppdrag(E, s, slump); vidRutan(s, hem); E.look(s); return s;
+  s.resa = {kvar:0, mal:null, hem, strid:null, fore:null, besokt:[s.cities.findIndex(c => c.i === hem)], kvarter:{}, segrar:0, nederlag:0, slut:null}; s.resa.kvar = marschen(E, s); laggUppdrag(E, s, slump); vidRutan(s, hem); se(E, s); return s;
 }
 
 /** Vägen dit, genom det som hjälten har sett. En vakt som syns spärrar vägen, om den inte står på målet. null: dit går det inte att komma */
@@ -81,7 +89,7 @@ export function ga(E: M, s: Resparti, till: Ruta): Handelse[] | Nej {
     if (vakt && !a.units.length) { s.resa.mal = null; ut.push({typ:'hinder', i}); return ut; }
     s.resa.kvar -= c;
     if (vakt) { a.path = [i]; s.resa.mal = null; s.resa.fore = a.units.map(u => ({...u})); const r = E.resolveMoves(s); s.resa.strid = r.battles[0]; s.log = []; ut.push({typ:'strid', i}); return ut; }
-    a.i = i; steg.push(i); E.look(s);
+    a.i = i; steg.push(i); se(E, s);
     const p = s.sites.find(x => x.i === i && !x.done) as Varldsplats | undefined; if (p) ut.push(...plundra(E, s, p)); ut.push(...vidRutan(s, i));
   }
   s.resa.mal = null; ut.push(...stadHar(s), {typ:'framme', i:a.i}); return ut;
@@ -97,7 +105,7 @@ function plundra(E: M, s: Resparti, p: Varldsplats & { kvar?: Foremalsnamn }): H
   if (!f) {
     const fara = s.varld.trakter[p.trakt].fara, ganger = 1 + LYCKA.fara * (fara - 1), [x, y] = LYCKA[p.slag] as number[], n = Math.round(heltal(E, s, x, y) * ganger * (1 + (E.bonus(h).fynd || 0)));
     s.players[0].gold += n; ut.push({typ:'guld', i:p.i, n, slag:p.slag});
-    if (p.slag === 'lager') { const t = E.FAC[s.players[0].fac].units[heltal(E, s, 1, 3)] as Truppslag, m = Math.min(Math.max(1, Math.round(LYCKA.folk * ganger / E.U[t].lead)), E.canAdd(s, a, t)); if (m > 0) { laggTill(a, t, m); ut.push({typ:'folk', i:p.i, t, n:m}); } }
+    if (p.slag === 'lager') { const t = E.FAC[s.players[0].fac].units[heltal(E, s, 1, 3)] as Truppslag, m = Math.min(Math.max(1, Math.round(LYCKA.folk * (reserMed(s, 'ragna') ? FOLJ.lagerfolk : 1) * ganger / E.U[t].lead)), E.canAdd(s, a, t)); if (m > 0) { laggTill(a, t, m); ut.push({typ:'folk', i:p.i, t, n:m}); } }
     if (E.rnd(s) < LYCKA.sak[p.slag]) { const ovanlig = p.slag === 'unik' || E.rnd(s) < LYCKA.ovanlig * fara, l = (Object.keys(SITTER) as Foremalsnamn[]).filter(q => !namngiven(q) && OVANLIGA.includes(q) === ovanlig); f = l[heltal(E, s, 0, l.length - 1)]; }
   }
   if (f) { if (hitta(s, h, f, p.slag === 'gravplats')) ut.push({typ:'sak', i:p.i, f}); else { p.kvar = f; ut.push({typ:'fullt', i:p.i, f}); return ut; } }
@@ -113,19 +121,19 @@ export function efterStrid(E: M, s: Resparti): Handelse[] | Nej {
     h.back = 0; h.by = null; a.units = fore.map(u => ({...u, n:Math.floor(u.n / 2)})).filter(u => u.n); if (!a.units.length) a.units = [{...fore[0], n:1}];
     a.i = s.resa.hem; a.path = []; if (!s.armies.includes(a)) s.armies.push(a); s.resa.nederlag++; efterUppdragsstrid(E, s, a, i, false); const nytt: Handelse[] = []; for (let k = 0; k < LYCKA.nederlagDagar; k++) nytt.push(...dagen(E, s)); return [{typ:'nederlag', i, hem:a.i, dagar:LYCKA.nederlagDagar}, {typ:'dag', dag:s.turn}, ...nytt];
   }
-  if (b.done !== 'A') { a.i = fran; efterUppdragsstrid(E, s, a, i, false); E.look(s); return [{typ:'avvarjt', i}]; }
-  s.resa.segrar++; if (uppdrag) { a.i = fran; E.look(s); return [{typ:'seger', i}, ...efterUppdragsstrid(E, s, a, i, true)]; } // hjälten står kvar där valet gjordes
-  E.look(s); const p = s.sites.find(x => x.i === a.i && !x.done) as Varldsplats | undefined; return [{typ:'seger', i}, ...minns, ...(p ? plundra(E, s, p) : []), ...stadHar(s), ...vidRutan(s, a.i)];
+  if (b.done !== 'A') { a.i = fran; efterUppdragsstrid(E, s, a, i, false); se(E, s); return [{typ:'avvarjt', i}]; }
+  s.resa.segrar++; if (uppdrag) { a.i = fran; se(E, s); return medFolk(E, s, [{typ:'seger', i}, ...efterUppdragsstrid(E, s, a, i, true)]); } // hjälten står kvar där valet gjordes
+  se(E, s); const p = s.sites.find(x => x.i === a.i && !x.done) as Varldsplats | undefined; return [{typ:'seger', i}, ...minns, ...(p ? plundra(E, s, p) : []), ...stadHar(s), ...vidRutan(s, a.i)];
 }
 /** Gör ett val i ett uppdrag. Kräver det en strid börjar den, med samma regler som mot en vakt */
 export function valj(E: M, s: Resparti, id: string, val: string): Handelse[] | Nej {
-  const a = armen(s), r = valjUppdrag(E, s as Uppdragsparti, a, id, val); if (!('borjar' in r)) return r;
+  const a = armen(s), r = valjUppdrag(E, s as Uppdragsparti, a, id, val); if (!('borjar' in r)) return Array.isArray(r) ? medFolk(E, s, r) : r;
   a.path = [r.borjar]; s.resa.mal = null; s.resa.fore = a.units.map(u => ({...u})); s.resa.strid = E.resolveMoves(s).battles[0]; s.log = []; return [{typ:'strid', i:r.borjar}];
 }
 
 function dagen(E: M, s: Resparti): Handelse[] {
   s.turn++; s.players[0].gold += s.bok.dagguld; for (const c of s.cities) for (const t of c.can) c.stock[t] = Math.min(Math.max(c.stock[t]!, 1, c.prod * 3 / E.U[t].lead), c.stock[t]! + c.prod * .5 / E.U[t].lead);
-  s.resa.kvar = marschen(E, s); E.look(s); return rivalensDag(s);
+  s.resa.kvar = marschen(E, s); se(E, s); return rivalensDag(s);
 }
 /** Vilar till nästa morgon och fortsätter mot målet om det finns ett */
 export function nyDag(E: M, s: Resparti): Handelse[] | Nej {
@@ -143,7 +151,7 @@ export function batar(E: M, s: Resparti): Batresa[] {
 /** Seglar. Dagarna går, och hjälten stiger i land med en ny dags marsch */
 export function segla(E: M, s: Resparti, stad: number): Handelse[] | Nej {
   if (s.resa.strid) return {fel:'strid'}; const r = batar(E, s).find(x => x.stad === stad); if (!r) return {fel:'hamn'}; if (s.players[0].gold < r.pris) return {fel:'guld'};
-  s.players[0].gold -= r.pris; s.resa.mal = null; armen(s).i = s.cities[stad].i; const nytt: Handelse[] = []; for (let d = 0; d < r.dagar; d++) nytt.push(...dagen(E, s)); E.look(s); return [{typ:'seglade', ...r}, ...nytt, ...stadHar(s), ...vidRutan(s, armen(s).i)];
+  s.players[0].gold -= r.pris; s.resa.mal = null; armen(s).i = s.cities[stad].i; const nytt: Handelse[] = []; for (let d = 0; d < r.dagar; d++) nytt.push(...dagen(E, s)); se(E, s); return [{typ:'seglade', ...r}, ...nytt, ...stadHar(s), ...vidRutan(s, armen(s).i)];
 }
 
 // ---- staden: öppen för alla

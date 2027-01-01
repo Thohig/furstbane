@@ -14,6 +14,7 @@ import * as R from '../delat/resa.ts';
 import type { Handelse, Resparti } from '../delat/resa.ts';
 import type { Rike } from '../motor/typer.ts';
 import { avsloja, kallaTing, nyRival } from '../delat/ting.ts';
+import { bytFolje } from '../delat/foljeslagare.ts';
 import * as U from '../delat/utrustning.ts';
 import type { Hinder, Kroppsplats } from '../delat/utrustning.ts';
 import { avtryck, RESFORMAT } from './reselager.ts';
@@ -60,6 +61,7 @@ export class Resrum {
     switch (o.o) {
       case 'ga': return helt(o.i) ? svar(R.ga(E, s, o.i)) : { fel: 'ogiltig' };
       case 'valj': return svar(R.valj(E, s, o.id, o.val));
+      case 'folj': return svar(bytFolje(s, o.vem, o.med));
       case 'ting': return svar(kallaTing(s));
       case 'avsloja': return svar(avsloja(s));
       case 'dag': return svar(R.nyDag(E, s));
