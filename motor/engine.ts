@@ -39,7 +39,7 @@ const BAS: Regler = {
   karGuld:100, karFolk:12, karBit:.5, karPlundra:50, karTurer:5, karTakt:5, karTaktFalt:7, // karavanen: lön, trupper, chans till en kartbit, byte vid plundring, turer på sig, marsch per tur, marsch med en fältherre
   odjurVakt:40, odjurGuld:70, odjurKrigare:.1, // odjuret: styrka i ledarskap, guld, krigarens extra skada mot det
   skurkFolk:45,                            // trupper från en skurk som byter sida. Han lämnar också sin kartbit
-  provTurer:5, provSkytt:7, provVakt:25, provDod:1, aiProv:30, // Skyttarnas prov: turer på sig, för en skytt, minsta vakt i ledarskap som räknas, så många av de egna trupperna får dö ut, datorns värdering
+  provTurer:5, provSkytt:7, provVakt:25, provDod:1, provSist:10, aiProv:80, // Skyttarnas prov: turer på sig, för en skytt, minsta vakt i ledarskap som räknas, så många av de egna trupperna får dö ut, sista turen då det går att ta (sedan är de flesta vakter slagna), datorns värdering
   byAvst:5, byMagiker:.8, aiBy:100, uppNytt:1, // den förbannade byn: högst så långt till ruinen, så stor del av vakten möter en magiker, datorns värdering utöver ruinens. uppNytt 0 stänger av båda uppdragen
   // guldet. Ett pris som är 0 stänger av den delen
   vaktPris:5, vaktKop:70, vaktKopHuvud:110, vaktEn:1, vaktSort:2, // stärk stadsvakten: guld per ledarskap, så långt går det att köpa, i en huvudstad, bara en stad per tur, rikets så många enklaste slag
@@ -1112,7 +1112,7 @@ function uppStart(s: Parti): void {
 function uppNya(s: Parti): void {
   const op = s.upp.filter(q => !q.slut); if (op.length >= R.uppOppna || s.turn - s.uppTur < R.uppVar || s.turn > MAXT - R.uppSist) return;
   const kv = [0, 1, 2, 3].filter(k => !op.some(q => kvart(platsen(s, q)) === k)), k = kv.length ? pick(s, kv) : ri(s, 0, 3);
-  if (R.uppNytt && rnd(s) < 1 / 3 && nyttProv(s, k)) { s.uppTur = s.turn; return; }
+  if (R.uppNytt && s.turn <= R.provSist - 3 && rnd(s) < 1 / 3 && nyttProv(s, k)) { s.uppTur = s.turn; return; }
   if (rnd(s) < .5 ? nyKaravan(s, k) || nyttOdjur(s, k) : nyttOdjur(s, k) || nyKaravan(s, k)) s.uppTur = s.turn;
 }
 // Vem vet vad: ett uppdrag blir känt när rutan syns, och glöms när spelaren ser att det inte är kvar.
@@ -1202,6 +1202,7 @@ function uppSkord(s: Parti): void {
       else if (s.turn >= q.sista) { q.slut = 1; h.upp = null; say(s, q.p, 'h.karavan.sen', {namn:h.name}, a.i); }
     }
     if (q.typ === 'by' && siteAt(s, q.i)?.kind !== 'ruin') q.slut = 1;
+    if (q.typ === 'prov' && q.p < 0 && s.turn >= R.provSist) q.slut = 1;
     if (q.typ === 'prov' && q.p >= 0) {
       const h = H_(s, q.h!); if (!s.armies.some(a => a.hero === q.h)) { q.slut = 1; if (h) h.prov = null; }
       else if (s.turn >= q.sista) { q.slut = 1; h!.prov = null; say(s, q.p, 'h.prov.sent', {namn:h!.name}); }

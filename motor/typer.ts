@@ -27,7 +27,7 @@ export type Regler = Record<
   'vaktStad' | 'vaktHuvud' | 'vaktNy' | 'vaktVaxt' | 'spana' | 'aiStad' | 'aiHuvud' | 'aiMal' | 'aiFalt' | 'aiGrav' | 'aiKar' | 'aiSkydda' | 'aiOdjur' | 'aiSkurk' |
   'fKista' | 'fRuin' | 'fRuinDjup' | 'fHog' | 'fSkurk' | 'uppOppna' | 'uppSist' | 'uppVar' | 'karGuld' | 'karFolk' | 'karBit' | 'karPlundra' | 'karTurer' | 'karTakt' | 'karTaktFalt' |
   'odjurVakt' | 'odjurGuld' | 'odjurKrigare' | 'skurkFolk' |
-  'provTurer' | 'provSkytt' | 'provVakt' | 'provDod' | 'aiProv' | 'byAvst' | 'byMagiker' | 'aiBy' | 'uppNytt' |
+  'provTurer' | 'provSkytt' | 'provVakt' | 'provDod' | 'provSist' | 'aiProv' | 'byAvst' | 'byMagiker' | 'aiBy' | 'uppNytt' |
   'vaktPris' | 'vaktKop' | 'vaktKopHuvud' | 'vaktEn' | 'vaktSort' | 'kopByte' | 'kopVaror' | 'kopPris' | 'kopPrisV' | 'legoPris' | 'legoFolk' | 'legoVila' | 'legoMoral' | 'legoMoralDod' | 'legoMod' | 'aiKop' | 'aiKopKassa' | 'aiLego' | 'aiVaktKassa', number>;
 
 declare global {
