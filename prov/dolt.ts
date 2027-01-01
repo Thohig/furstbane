@@ -23,6 +23,7 @@ function armensDolda(r: Tarning, a: Arme, N: number): void {
 
 /**
  * Uppdragen: det spelaren känner till ligger fast, alltså rutan i kand, namnet, målet och spåren som syns. Resten ändras.
+ * En förbannelse över en egen stad märks på guldet, så den ligger fast, men var ruinen ligger är dolt.
  * Står en egen hjälte vid ett uppdrag syns det också om det är ledigt, så då ligger rutan, p och slut fast.
  */
 function andraUppdrag(r: Tarning, S: Parti, bas: Parti, p: Plats, v: number[], osynliga: Ruta[]): void {
@@ -37,6 +38,7 @@ function andraUppdrag(r: Tarning, S: Parti, bas: Parti, p: Plats, v: number[], o
       return [{ ...q, ratt, bakhall, kvar: nara ? q.kvar : q.rutor.filter(i => (dolda.includes(i) ? r() < .5 : q.kvar.includes(i))), kand: kand(q.kand[p]), vet: q.vet.map((x, k) => (k === p ? x : r.ta([null, [q.rutor[0]]]))) }];
     }
     const spar = q.typ === 'odjur' ? q.spar.filter(i => v[i]) : [], kant = q.kand[p] !== null || spar.length > 0, vid = [q.i, ...E.NB[q.i]].some(i => egna.has(i));
+    if (q.typ === 'by' && S.cities.some(c => c.i === q.mal && c.owner === p)) return [{ ...q, i: kant || vid ? q.i : karta(q.i), kand: kand(q.kand[p]) }];
     if (!kant && !vid) return r() < .4 ? [] : [{ ...q, i: karta(q.i), kand: kand(null) }];
     const x: Uppdrag = { ...q, kand: kand(q.kand[p]) };
     if (!vid) { x.i = karta(q.i); if (!spar.length && r() < .3) x.slut = x.slut ? 0 : 1; if (x.typ === 'karavan' || x.typ === 'prov') Object.assign(x, { p: r.ta([-1, (p + 1) % S.players.length]), h: r.hel(1, 99), sista: r.hel(1, 30) }); }
