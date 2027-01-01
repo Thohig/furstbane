@@ -15,4 +15,4 @@ body.samtalar #knappar,body.samtalar #sloja{visibility:hidden}#bKod{margin-top:1
 @media(max-height:480px) and (min-width:701px){#topp{left:4px}#hjalt{left:18px;top:60px}#ruta{right:18px;top:14px}#logg{left:4px}}
 @media(prefers-reduced-motion:reduce){#logg.borta{transition:none}}
 #hjalt .foljer{display:flex;align-items:center;gap:8px;margin:0 0 8px}#hjalt .foljer canvas{width:44px;height:44px;flex:none;border-radius:50%;background:#4a1730;border:1px solid #e8b9ab66}#hjalt .foljer div{line-height:1.2}#hjalt .foljer small{display:block;font-size:14px}#hjalt .foljer button{margin-left:auto;min-height:44px}
-@media(max-width:700px),(max-height:480px){#hjalt .foljer{flex-wrap:wrap;gap:4px 8px}#hjalt .foljer div{flex:1}#hjalt .foljer .hjalp{display:none}#hjalt .foljer button{margin:0;flex-basis:100%}}
+@media(max-width:700px),(max-height:480px){#hjalt .foljer{flex-wrap:wrap;gap:4px 8px}#hjalt .foljer div{flex:1}#hjalt .foljer .hjalp{display:none}#hjalt .foljer button{margin:0;flex-basis:100%}#hjalt details:not([open])~.foljer button{display:none}}
