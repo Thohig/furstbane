@@ -635,7 +635,7 @@ Object.assign(S.TEXT.sv, {
   'uppdrag.vila.ga': 'Gå mot viloplatsen',
   'uppdrag.vila.plats': 'viloplatsen',
   'uppdrag.val.hedra': 'Hedra den döde',
-  'uppdrag.val.hedra.verkan': 'Bär benen till viloplatsen, {a} rutor bort, inom {n} turer utan att strida: moralen brister inte i nästa strid, och {p} % chans till en kartbit',
+  'uppdrag.val.hedra.verkan': 'Bär benen till viloplatsen, {m} rutor bort, inom {n} turer utan att strida: moralen brister inte i nästa strid, och {p} % chans till en kartbit',
   'uppdrag.val.salj': 'Sälj benen',
   'uppdrag.val.salj.verkan': '{g} guld genast',
   'uppdrag.prov.eget': '{n} {n?tur|turer} kvar. Vinn mot en neutral vakt på minst {l} i ledarskap. Högst en av dina trupper får dö ut.',

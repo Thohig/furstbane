@@ -1204,7 +1204,7 @@ function uppdragVal(s       , a      )                {
   for (const q of s.upp) if (!q.slut) {
     if (q.typ === 'karavan' && q.p < 0 && q.i === a.i) { lagg(q.id, 'skydda', {stad:cityAt(s, q.mal) .name, g:R.karGuld, n:R.karTurer, p:Math.round(R.karBit * 100)}); lagg(q.id, 'plundra', {g:R.karPlundra}); }
     if (q.typ === 'prov' && q.p < 0 && q.i === a.i) lagg(q.id, 'prov', {n:h.klass === 'skytt' ? R.provSkytt : R.provTurer, l:R.provVakt});
-    if (q.typ === 'vila' && q.p < 0 && q.i === a.i) { lagg(q.id, 'hedra', {a:dist(q.i, q.mal), n:R.vilaTurer, p:Math.round(R.vilaBit * 100)}); lagg(q.id, 'salj', {g:R.vilaGuld}); }
+    if (q.typ === 'vila' && q.p < 0 && q.i === a.i) { lagg(q.id, 'hedra', {m:dist(q.i, q.mal), n:R.vilaTurer, p:Math.round(R.vilaBit * 100)}); lagg(q.id, 'salj', {g:R.vilaGuld}); }
     if (q.typ === 'skurk' && NB[a.i].includes(q.i)) { const u = skurkTrupp(s, q, a); if (u) lagg(q.id, 'trupper', {trupper:trupp(u.t, u.n)}); }
   }
   return ut;
