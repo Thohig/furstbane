@@ -29,10 +29,10 @@
 /* liggande telefon: tipset når ned över skylten vid målet. Samma sak står i målets kort, så skylten väntar */
 @media(max-height:480px){body:has(#nyTips:not([hidden],.bort)) #bTagg{visibility:hidden}}
 /* flerspel på liggande telefon: klockan tar plats av korten, så korten får lite mindre text och målets kort blir lite bredare. Firefox och Safari sätter texten bredare än Chrome */
-@media(max-height:620px) and (min-width:681px) and (max-width:1000px){body[data-fler="1"] #bMal:has(em){padding:1px 10px;font-size:13px;line-height:1.08}body[data-fler="1"] #bMal:has(em) b{line-height:1}}
-@media(max-height:620px) and (min-width:800px) and (max-width:1000px){body[data-fler="1"] #bMal:has(em){width:430px}body[data-fler="1"] #bVald:not(.slut){width:440px;max-height:104px}body[data-fler="1"] #bVald:not(.slut) span{font-size:13px;line-height:1.12}}
+@media(max-height:620px) and (min-width:681px) and (max-width:1000px){body[data-fler="1"] #bMal:has(em){padding:1px 10px;font-size:14px;line-height:1.08}body[data-fler="1"] #bMal:has(em) b{line-height:1}}
+@media(max-height:620px) and (min-width:800px) and (max-width:1000px){body[data-fler="1"] #bMal:has(em){width:430px}body[data-fler="1"] #bVald:not(.slut){width:440px;max-height:126px}body[data-fler="1"] #bVald:not(.slut) span{font-size:14px;line-height:1.12}}
 /* stående telefon: samma sak, med lite tätare rader */
-@media(max-width:680px){#btw #bMal:has(em){font-size:13.5px;line-height:1.17}#btw #bMal:has(em) b{font-size:16px}}
+@media(max-width:680px){#btw #bMal:has(em){font-size:14px;line-height:1.17}#btw #bMal:has(em) b{font-size:16px}}
 /* ryms inte truppens alla värden tonas sista raden, så att det syns att det finns mer att rulla fram */
 @media(max-width:1319px),(max-height:620px){#bVald[data-mer="1"]:not(.slut)>div::after{content:"";order:3;flex:none;position:sticky;bottom:0;height:16px;margin-top:-16px;background:linear-gradient(#1c091200,#1c0912);pointer-events:none}}
 /* valet av strid, och valet av föremål när tiden går: tiden och knappen under listan syns alltid. Ryms inte hela listan rullar den, inte hela rutan. Luften innanför kanten är till för ramen runt det valda */

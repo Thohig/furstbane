@@ -9,6 +9,7 @@ Kontrollerad den 31 december 2026. **Gäller** betyder att texten ska stämma me
 | [`README.md`](../README.md) | vad spelet är, och hur man startar det på sin egen dator. Med en kort del på engelska | Gäller |
 | [`CLAUDE.md`](../CLAUDE.md) | reglerna för den som ändrar i koden, människa eller AI | Gäller |
 | [`docs/TEKNIK.md`](TEKNIK.md) | hur delarna hänger ihop, och en ändring från början till slut | Gäller |
+| [`docs/GRAFIK.md`](GRAFIK.md) | den grafiska riktlinjen: figurer, bakgrunder, färger, paneler och text, med kontrollista | Gäller |
 
 ## Bygga, prova och lägga ut
 
