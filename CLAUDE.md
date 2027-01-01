@@ -55,6 +55,8 @@ Turordningsbaserat fantasyspel för webbläsaren, inspirerat av King's Bounty oc
 
 ## Grafisk stil
 
+Hela riktlinjen, med färger, paneler, textstorlekar och kontrollista, står i [`docs/GRAFIK.md`](docs/GRAFIK.md). Det viktigaste:
+
 1. **Regeln:** har något tuschlinje går det att klicka på. Resten är målat landskap.
 2. Figurer tecknas: platta färger, tre ljussteg, mörk kontur, hårda blänk på plåt. Vuxna proportioner och mörk ton, aldrig gulligt.
 3. Bakgrunder målas med penselprogrammet `koncept/maleri.c`. Borgar, byar och ruiner på kartan får tunn tuschlinje.
