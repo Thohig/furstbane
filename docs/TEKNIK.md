@@ -134,6 +134,7 @@ Motorns `VER` är något annat. Det höjs när äldre partier inte längre kan f
 - **Serverns adress** står i `<meta name="furstbane-server" content="">`. Den är tom i repot och sätts in när sidan byggs.
 - **Bilder och ljud** är färdiga filer. Skripten som gör bilderna ligger i `koncept/` och `blender/`. Källorna till ljudet ligger inte i repot.
 - **`spel/kartvy.js` är källan till kartan.** `koncept/kartprov/kartvy.js` är det första provet och ändras inte längre.
+- **Kartan byggs i korta steg.** Långt arbete i `klient/kartvy.ts` och `klient/varldskarta.ts` är generatorer med `yield` där det går att pausa. `bitvis` kör dem ungefär 8 ms i taget och slutar när partiet byts eller stängs, `iett` kör allt på en gång. Ordningen på bitarna och husen i `forst`, och att bladet målas från ett `band`, får inte ändras: då avrundar webbläsaren bildpunkterna annorlunda.
 - **Miljöernas regler finns i två filer** som måste ändras ihop: `klient/miljo.ts` och `delat/miljo.ts`. Inget prov jämför dem med varandra. Den 31 december 2026 var reglerna lika rad för rad. Det som skiljer är typerna och att serverns `ny` kan flytta områdena innan kartan ritas.
 
 ### Miljöer, reservkarta och ljud
