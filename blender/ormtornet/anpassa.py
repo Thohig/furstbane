@@ -1,6 +1,6 @@
 # Anpassar Ormtornets skulptur till spelets stil: ingen sockel, mjukare kropp, ljusare färg och fjällmönster. Körs av ormtornet.py
 import bmesh
-ORM=namn.startswith('orm'); HUND=namn.startswith('hund'); KRYP=namn.startswith('kryp'); VAKT=namn.startswith('vakt'); FLAD=namn.startswith('flad')
+ORM=namn.startswith('orm'); HUND=namn.startswith('hund'); KRYP=namn.startswith('kryp'); VAKT=namn.startswith('vakt'); FLAD=namn.startswith('flad'); RUVA=namn.startswith('ruva'); BENV=namn.startswith('benv')
 for m in fig.data.materials: m.surface_render_method='DITHERED'
 nr={m.name.split()[-1]:i for i,m in enumerate(fig.data.materials)}
 bm=bmesh.new(); bm.from_mesh(fig.data); bm.faces.ensure_lookup_table()
@@ -23,6 +23,14 @@ if ORM:
     for f in bmesh.ops.holes_fill(bm,edges=[e for e in bm.edges if e.is_boundary],sides=0)['faces']: f.material_index=nr['fjall']
     bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4])
     print('lägsta z',min(v.co.z for v in bm.verts))
+if RUVA:
+    # modellen har slutna lock: lägg ögon med springa på dem
+    gl=bpy.data.materials.new('ruvans oga'); gl.use_nodes=True; gb=next(n for n in gl.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); gb.inputs['Base Color'].default_value=lin('#d98a1e'); gb.inputs['Emission Color'].default_value=lin('#d98a1e'); gb.inputs['Emission Strength'].default_value=.9; fig.data.materials.append(gl)
+    sv=bpy.data.materials.new('ruvans pupill'); sv.use_nodes=True; next(n for n in sv.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Base Color'].default_value=lin('#120c08'); fig.data.materials.append(sv); nm=len(fig.data.materials)
+    for sx in(-1,1):
+        for mi,mitt,stl in((nm-2,(sx*.098,-.285,.345),(.018,.034,.017)),(nm-1,(sx*.113,-.290,.347),(.005,.007,.014))):
+            nya=bmesh.ops.create_uvsphere(bm,u_segments=16,v_segments=10,radius=1,matrix=Matrix.Translation(mitt)@Matrix.Diagonal((*stl,1)))['verts']
+            for f in {f for v in nya for f in v.link_faces}: f.material_index=mi
 g=fig.vertex_groups.new(name='mjuk'); gi=g.index; dl=bm.verts.layers.deform.verify()
 for v in bm.verts:
     if v.link_faces and all(f.material_index in(nr.get('fjall'),nr.get('ben')) for f in v.link_faces): v[dl][gi]=1
@@ -42,6 +50,8 @@ if ORM: farg('fjall','#515c30','#293320',11,.42); farg('ben','#a8925f'); farg('s
 if KRYP: farg('blek','#cdbfa6'); farg('morkt','#4a2f33'); farg('guld','#c79a3c')
 if FLAD: farg('fjall','#73403a','#45231f',14,.38); farg('morkt','#33191a'); farg('tand','#efe6cf')
 if VAKT: farg('fjall','#3f6f68','#274743',30,.40); farg('jarn','#8d97a3',metall=1); farg('guld','#c49b4c',metall=1); farg('tra','#79522f')
+if RUVA: farg('fjall','#7d6a35','#40371f',13,.40); farg('ben','#d9cba6'); farg('morkt','#2a211c'); farg('tra','#6b4a2c'); farg('guld','#d2a640',metall=1)
+if BENV: farg('ben','#c3b690'); farg('guld','#a9823a',metall=1)
 if HUND: farg('fjall','#6a7078','#343a44',15,.40); farg('ben','#b79f6c'); farg('morkt','#2a211c')
 farg('tand','#efe6cf')
 
@@ -77,6 +87,10 @@ if VAKT:
 # ormens skelett har bara kropp och hals, så gången görs här: en våg som löper genom slingan och en hals som söker sig framåt
 import numpy as np
 _n=len(fig.data.vertices); _b=np.empty(_n*3,np.float32); fig.data.vertices.foreach_get('co',_b); _b=_b.reshape(-1,3)
+if RUVA:
+    RORLIG=np.zeros(_n,np.float32); namnen=[m.name.split()[-1] for m in fig.data.materials]
+    for f in fig.data.polygons:
+        if namnen[f.material_index] in('fjall','morkt','tand','oga','pupill') or (namnen[f.material_index]=='ben' and f.center.z>.30): RORLIG[list(f.vertices)]=1
 def slingra(fas,spj=0):
     c=_b.copy()
     if spj and SPJUT is not None:
@@ -85,4 +99,7 @@ def slingra(fas,spj=0):
     if fas is not None:
         x,y,z=_b.T; h=np.clip((z-.32)/.70,0,1); h=h*h*(3-2*h); k=1-h; v=np.arctan2(y,x); t=2*v-fas; r=1+.17*np.sin(t)*k
         c[:,0]=x*r+.11*math.sin(fas)*h; c[:,1]=y*r-(.20*math.cos(fas)+.04)*h; c[:,2]=z+.055*(1+np.sin(t))*k-.07*(1+math.cos(fas))*h
+    if RUVA and spj:
+        # huvudet och framkroppen reser sig kring bogen, äggen ligger kvar
+        x,y,z=_b.T; w=np.clip((-.12-y)/.42,0,1); w=w*w*(3-2*w)*RORLIG; v=-math.radians(spj)*w; q=y+.14; p=z-.20; c[:,1]=q*np.cos(v)-p*np.sin(v)-.14; c[:,2]=q*np.sin(v)+p*np.cos(v)+.20
     fig.data.vertices.foreach_set('co',c.ravel()); fig.data.update()

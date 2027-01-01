@@ -1,5 +1,5 @@
 # Renderar en varelse ur Ormtornet som rena pass, med samma kamera, ljus och skala som blender/vilda.py (205 punkter per meter). Ormtornets fil sparas aldrig.
-#   Blender -b -noaudio <varelsen.blend> -t 4 -P ormtornet.py -- <namn> <rutans sida i meter> <mitthöjd> <skala> <vridning i grader> <utmapp/> <rutor: slag@bildnummer@vridning@lutning@steg framåt@spjutets vinkel,...>
+#   Blender -b -noaudio <varelsen.blend> -t 4 -P ormtornet.py -- <namn> <rutans sida i meter> <mitthöjd> <skala> <vridning i grader> <utmapp/> <rutor: slag@bildnummer@vridning@lutning@steg framåt@spjutets eller huvudets vinkel,...>
 import bpy,math,os,re,sys
 from mathutils import Matrix,Vector
 TOON=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(sys.argv[sys.argv.index('-P')+1]))),'toon.py')
