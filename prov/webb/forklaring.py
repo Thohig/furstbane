@@ -21,10 +21,12 @@ window.fkfel = k => { const R = e => e.getBoundingClientRect(), a = document.get
 PEK = W < 1000
 class Lokal(Sida): # ett sparat parti utan server, samma läge som i lika.py
     def __init__(s, w, sort='foremal', tips=False):
-        c = w.new_context(viewport={'width':W, 'height':H}, has_touch=PEK, reduced_motion='reduce'); s.c = c; s.p = c.new_page(); s.p.set_default_timeout(20000); s.p.on('pageerror', lambda e: fel.append('sidfel: ' + str(e))); s.p.on('console', lambda m: fel.append(f'konsolen: {webbl.nat(m.text)[:400]}') if m.type in ('error', 'warning') and not webbl.vantat(m.text) else None)
+        c = w.new_context(viewport={'width':W, 'height':H}, has_touch=PEK, reduced_motion='reduce'); s.c = c; s.om = False; s.p = c.new_page(); s.p.set_default_timeout(20000); s.p.on('pageerror', lambda e: fel.append('sidfel: ' + str(e))); s.p.on('console', lambda m: fel.append(f'konsolen: {webbl.nat(m.text)[:400]}') if m.type in ('error', 'warning') and not webbl.vantat(m.text) and not (s.om and re.match('Saknar |Bilden saknas: ', m.text)) else None)
         if not tips: s.p.add_init_script("localStorage.setItem('furstbane-tips', JSON.stringify({av:1, sedda:[]}))")
         else: s.p.add_init_script("localStorage.getItem('furstbane-tips') || localStorage.setItem('furstbane-tips', JSON.stringify({av:0, sedda:[], malAv:1}))")
-        s.p.goto(f'{BAS}{SPEL}/index.html?sprak={SPRAK}'); s.p.wait_for_function('window.spel && spel.S'); s.p.evaluate(LAGE, sort); s.p.reload(); s.p.wait_for_function('window.spel && spel.S'); s.p.locator('#s1').click(); s.p.wait_for_function("!spel.MK || spel.MK.lage === 'pa' || spel.MK.lage === 'reserv'", timeout=60000); s.p.add_script_tag(content=HJALP); s.p.wait_for_timeout(500); s.svara()
+        s.p.goto(f'{BAS}{SPEL}/index.html?sprak={SPRAK}'); s.p.wait_for_function('window.spel && spel.S'); s.p.evaluate(LAGE, sort)
+        # omladdningen avbryter bilderna som den första sidan hämtar, och WebKit säger då att de saknas
+        s.om = True; s.p.reload(); s.om = False; s.p.wait_for_function('window.spel && spel.S'); s.p.locator('#s1').click(); s.p.wait_for_function("!spel.MK || spel.MK.lage === 'pa' || spel.MK.lage === 'reserv'", timeout=60000); s.p.add_script_tag(content=HJALP); s.p.wait_for_timeout(500); s.svara()
     def svara(s):
         for _ in range(9):
             if not s.p.evaluate("() => { const v = [...document.querySelectorAll('#dlg:not([hidden]) [data-v]')]; if (v.length) v[0].click(); return v.length; }"): return
