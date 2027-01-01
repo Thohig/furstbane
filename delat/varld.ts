@@ -34,7 +34,7 @@ const ANTAL = {stad:4, ruin:3, lager:2, gravplats:1, kista:6}, STYRKA = [16, 45,
 // öken och snö ligger aldrig intill varandra, och högst två hemtrakter gränsar till varandra
 const KROCK = [['oknen', 'snolandet'], ['oknen', 'trasket']];
 
-export function nyVarld(Motor: any, slump: () => number, rike: Rike = 0): Varldsparti { // any: motorn byggs som vanligt skript och har ingen gemensam typ
+export function nyVarld(Motor: any, slump: () => number, rike: Rike = 0, nara: readonly Traktnamn[] = []): Varldsparti { // nara: trakter som ska gränsa till hemtrakten // any: motorn byggs som vanligt skript och har ingen gemensam typ
   const E = Motor.skapaMotor({W:B, H:HOJD}), N: number = E.N, NB: Ruta[][] = E.NB, dist = E.dist as (a: Ruta, b: Ruta) => number;
   const heltal = (a: number, b: number) => a + Math.floor(slump() * (b - a + 1)), valj = <T>(l: readonly T[]): T => l[Math.floor(slump() * l.length)];
   const blanda = <T>(l: readonly T[]): T[] => { const o = [...l]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(slump() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
@@ -45,7 +45,8 @@ export function nyVarld(Motor: any, slump: () => number, rike: Rike = 0): Varlds
 
   // ---- trakterna
   const granne = (a: number, b: number) => Math.abs(a % 3 - b % 3) + Math.abs((a / 3 | 0) - (b / 3 | 0)) === 1;
-  let lage = blanda(NAMN); for (let k = 0; k < 400; k++) { const krock = lage.some((a, i) => lage.some((b, j) => i < j && granne(i, j) && KROCK.some(q => q.includes(a) && q.includes(b)))), hem = lage.reduce((n, a, i) => n + lage.filter((b, j) => i < j && granne(i, j) && HEM.includes(a) && HEM.includes(b)).length, 0); if (!krock && hem <= 2) break; lage = blanda(NAMN); }
+  const langt = (l: Traktnamn[]): boolean => { const h = l.findIndex(n => TRAKT[n].rike === rike); return nara.some(n => !granne(h, l.indexOf(n))); };
+  let lage = blanda(NAMN); for (let k = 0; k < (nara.length ? 20000 : 400); k++) { const krock = lage.some((a, i) => lage.some((b, j) => i < j && granne(i, j) && KROCK.some(q => q.includes(a) && q.includes(b)))), hem = lage.reduce((n, a, i) => n + lage.filter((b, j) => i < j && granne(i, j) && HEM.includes(a) && HEM.includes(b)).length, 0); if (!krock && hem <= 2 && !langt(lage)) break; lage = blanda(NAMN); }
   const min = lage.findIndex(n => TRAKT[n].rike === rike), steg = (a: number, b: number) => Math.abs(a % 3 - b % 3) + Math.abs((a / 3 | 0) - (b / 3 | 0));
   const trakter = lage.map((namn, k) => ({namn, fara:Math.min(5, 1 + steg(k, min) + (TRAKT[namn].rike === undefined ? 1 : 0)), kol:k % 3, rad:k / 3 | 0}));
   // gränserna slingrar sig, men mitten av varje trakt är alltid traktens egen

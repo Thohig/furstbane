@@ -49,7 +49,7 @@ const marschen = (E: M, s: Resparti): number => { const a = armen(s); return E.m
 
 /** En ny värld med en hjälte vid sin hemstad */
 export function nyResa(Motor: M, slump: () => number, rike: Rike = 0, namn?: string): Resparti {
-  const v = nyVarld(Motor, slump, rike), E = Motor.skapaMotor(v.karta), s = v as Resparti;
+  const v = nyVarld(Motor, slump, rike, rike === 0 ? ['skogsriket', 'kusten'] : []), E = Motor.skapaMotor(v.karta), s = v as Resparti;
   Object.assign(s, {rng:Math.floor(slump() * 2 ** 31), relic:-1, patch:[], pmap:[], gomda:[], lagda:[], fynd:[], upp:[], odjur:[], uppTur:0, players:[{fac:rike, gold:LYCKA.guld, pieces:[], heroes:[]}]});
   const hem = s.cities.find(c => c.cap && c.theme === rike)!.i, lediga = E.varvbara(s, 0), val = lediga.find((x: { namn: string }) => x.namn === namn) || lediga.find((x: { klass: string }) => x.klass === 'falt');
   const h = {id:s.nid++, name:val.namn, klass:val.klass, fm:[], upp:null, lvl:1, xp:0, bonus:0, back:0} as unknown as Hjalte; s.players[0].heroes.push(h);
