@@ -246,4 +246,5 @@ export function hamta(E: M, s: Resparti, t: Truppslag, n: number): null | Nej {
   if (s.resa.strid) return {fel:'strid'}; const a = armen(s), k = s.cities.findIndex(c => c.i === a.i), q = s.resa.kvarter[k], u = q?.find(x => x.t === t); if (!q || !u) return {fel:'stad'};
   if (!Number.isInteger(n) || n < 1 || n > u.n || n > E.canAdd(s, a, t)) return {fel:'plats'}; u.n -= n; laggTill(a, t, n); const kvar = q.filter(x => x.n); if (kvar.length) s.resa.kvarter[k] = kvar; else delete s.resa.kvarter[k]; return null;
 }
-export const boden = (E: M, s: Resparti): Bod | null => oppnaBod(s, armen(s), traktAv(s, armen(s).i).namn, () => E.rnd(s));
+/** Smeden i Bergariket som fick smida vapen säljer alltid en klinga där */
+export const boden = (E: M, s: Resparti): Bod | null => { const t = traktAv(s, armen(s).i).namn; return oppnaBod(s, armen(s), t, () => E.rnd(s), t === 'bergariket' && s.bok.flaggor.includes('smed-vapen') ? 'klinga' : undefined); };

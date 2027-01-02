@@ -5,6 +5,8 @@ const SKOLD = {
   kungariket:skold('#a8262b', '<path d="M20 52l-4-24 12 11 10-17 10 17 12-11-4 24z" fill="#f4c542" stroke="#14080c" stroke-width="3"/>'),
   skogsriket:skold('#2f6b3a', '<path d="M38 18l17 26H45l11 14H42v12h-8V58H20l11-14H21z" fill="#c98b2b" stroke="#14080c" stroke-width="3"/>'),
   kusten:skold('#27607a', '<path d="M14 40q12-12 24 0t24 0M14 54q12-12 24 0t24 0" fill="none" stroke="#e9f4ee" stroke-width="6" stroke-linecap="round"/>'),
+  bergariket:skold('#2d4f86', '<path d="M18 24h40v15H45v31H31V39H18z" fill="#c77b41" stroke="#14080c" stroke-width="3" stroke-linejoin="round"/>'),
+  dodsriket:skold('#5b3a78', '<path d="M48 17a25 25 0 1 0 8 42 29 29 0 0 1-8-42z" fill="#e6dcc2" stroke="#14080c" stroke-width="3" stroke-linejoin="round"/>'),
   kopfursten:skold('#1f6f62', '<circle cx="29" cy="34" r="11" fill="#f4c542" stroke="#14080c" stroke-width="3"/><circle cx="47" cy="34" r="11" fill="#f4c542" stroke="#14080c" stroke-width="3"/><circle cx="38" cy="52" r="11" fill="#f4c542" stroke="#14080c" stroke-width="3"/>'),
 };
 /** k: {get s(), stad(), gor(order), nyResa()} */
@@ -24,7 +26,7 @@ export function nyttTing(k) {
       d.innerHTML = `<main><header><h1>${txt('ting.rubrik')}</h1><button data-ting="stang">${txt('knapp.stang')}</button></header>${r.ting !== null ? `<p class="varn"><b>${txt('ting.varning', {dag:r.ting})}</b> ${txt('ting.kvar', {n:Math.max(0, r.ting - s.turn), av:v.racker})}</p>` : ''}<p class="svar" role="status">${svar}</p>
 <div class="trakter">${Object.keys(s.bok.stod).map(trakt).join('')}</div><section class="rival"><img src="resan/kopfursten.webp" alt="" width="132" height="132"><div><h2>${txt('ting.kopfursten')}</h2><p>${txt(r.ting !== null ? 'ting.om.ting' : 'ting.om')} ${r.ting === null && r.rykte ? txt('ting.sags', {trakt:namn(r.rykte)}) : ''}</p></div></section>
 <div class="knp"><button data-ting="kalla" class="go" ${kan ? '' : 'disabled'}>${txt('ting.kalla')}</button><button data-ting="bevis" ${v.kanAvsloja ? '' : 'disabled'}>${txt('ting.bevis')}</button></div><p class="hjalp">${iStad ? txt('ting.regel', {n:v.racker}) : txt('ting.istad')}${v.kanAvsloja ? '' : ' ' + txt('ting.bevis.saknas')}</p></main>`; }
-    d.setAttribute('aria-label', d.querySelector('h1').textContent); (d.querySelector('button.go:not(:disabled)') || d.querySelector('button')).focus({focusVisible:false});
+    d.setAttribute('aria-label', d.querySelector('h1').textContent); (d.querySelector('button.go:not(:disabled)') || d.querySelector('button')).focus({focusVisible:false, preventScroll:true}); d.scrollTop = 0;
   }
   const T = {
     get oppen() { return !d.hidden; }, oppna(t = '') { if (d.hidden) fore = document.activeElement; svar = t; d.hidden = false; rita(); },

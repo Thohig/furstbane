@@ -31,7 +31,8 @@ const TRAKT: Record<Traktnamn, Traktdata> = {
 const NAMN = Object.keys(TRAKT) as Traktnamn[], HEM = NAMN.slice(0, 4);
 const STADSNAMN = ['Rödborg', 'Blåvik', 'Violfors', 'Havrehamn', 'Tornby', 'Askmark', 'Ekfäste', 'Granhult', 'Silverå', 'Dimsund', 'Korpvall', 'Stenbro', 'Lindås', 'Varggrind', 'Hjortnäs', 'Kvarnö', 'Rimfors', 'Järnsta', 'Månberga', 'Falkenå',
   'Almeholm', 'Björkvad', 'Dunmora', 'Eldsberg', 'Frostnäs', 'Gråsten', 'Hästveda', 'Kråkered', 'Lövsta', 'Mörkdal', 'Norrgard', 'Ormsund', 'Rävlanda', 'Skuggebo', 'Tjärnby', 'Ulvsborg'];
-const B = 90, HOJD = 60, TB = 30, TH = 20;
+export const B = 90;
+const HOJD = 60, TB = 30, TH = 20;
 /** städer och platser per trakt, och vakternas styrka i ledarskap för faran 1 till 5 */
 const ANTAL = {stad:4, ruin:3, lager:2, gravplats:1, kista:6};
 export const STYRKA = [16, 45, 95, 160, 230];

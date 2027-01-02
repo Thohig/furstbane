@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. 01a697799c179c12 */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. 02d347e67b98ca56 */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
 // Hjälten går direkt när ordern kommer, så långt dagens marsch räcker. nyDag ger ny marsch och fortsätter mot samma mål.
 // Städerna är öppna: hjälten köper trupper där men tar dem aldrig. Striden är motorns egen. Ett nederlag kostar tre dagar och halva armén, aldrig partiet.
 // All slump tas ur s.rng, så samma värld och samma order ger samma resa. Talen i LYCKA är gissningar och inte godkända av ägaren ännu. Planen: koncept/brutna-freden-plan.md.
@@ -246,4 +246,5 @@ export function hamta(E   , s          , t           , n        )             {
   if (s.resa.strid) return {fel:'strid'}; const a = armen(s), k = s.cities.findIndex(c => c.i === a.i), q = s.resa.kvarter[k], u = q?.find(x => x.t === t); if (!q || !u) return {fel:'stad'};
   if (!Number.isInteger(n) || n < 1 || n > u.n || n > E.canAdd(s, a, t)) return {fel:'plats'}; u.n -= n; laggTill(a, t, n); const kvar = q.filter(x => x.n); if (kvar.length) s.resa.kvarter[k] = kvar; else delete s.resa.kvarter[k]; return null;
 }
-export const boden = (E   , s          )             => oppnaBod(s, armen(s), traktAv(s, armen(s).i).namn, () => E.rnd(s));
+/** Smeden i Bergariket som fick smida vapen säljer alltid en klinga där */
+export const boden = (E   , s          )             => { const t = traktAv(s, armen(s).i).namn; return oppnaBod(s, armen(s), t, () => E.rnd(s), t === 'bergariket' && s.bok.flaggor.includes('smed-vapen') ? 'klinga' : undefined); };

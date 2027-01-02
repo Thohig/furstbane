@@ -31,6 +31,6 @@ for (let f = fran; f < fran + n; f++) {
   }
   const vy = JSON.stringify(U.bokvy(s, a())); kolla(!/flaggor|extra|granssten/.test(vy), v + ': boken visar något dolt'); kolla(s.bok.marken.length === 8, `${v}: ${s.bok.marken.length} märken`);
   if (s.bok.dagguld) { const g = s.players[0].gold, r = R.nyDag(E, s); if (Array.isArray(r)) kolla(s.players[0].gold >= g + s.bok.dagguld, v + ': inget guld om dagen'); }
-  for (const t of ['kungariket', 'skogsriket', 'kusten']) { const o = U.stodOrd(s.bok.stod[t]); (ord[t] ||= [0, 0, 0, 0])[o]++; }
+  for (const t of s.bok.rostar) { const o = U.stodOrd(s.bok.stod[t]); (ord[t] ||= [0, 0, 0, 0])[o]++; }
 }
 console.log('val', JSON.stringify(valda)); console.log('stöd i ord', JSON.stringify(ord)); for (const [id, u] of Object.entries(U.UPPDRAG)) if (n >= 12) kolla(Object.keys(valda[id] || {}).length === u.val.length, `${id}: alla val blev inte provade`); console.log('fel', fel); process.exit(fel ? 1 : 0);

@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/foljeslagare.ts. Ändra inte här. e9ef97424f432985 */ // Följeslagarna i Den tomma tronen: vem som reser med, vad de tycker och när de går sin väg. Planen: koncept/foljeslagare.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/foljeslagare.ts. Ändra inte här. df8faf76f2a1c24c */ // Följeslagarna i Den tomma tronen: vem som reser med, vad de tycker och när de går sin väg. Planen: koncept/foljeslagare.md i ägarens anteckningar.
 // Här finns inga texter. Talen är gissningar tills de är mätta och godkända.
 
 import { packningFor, SITTER, rum } from './utrustning.js';
@@ -31,11 +31,11 @@ const VEM                                                                 = {
   ragna: { start:[['ragna-litar', 3], ['ragna-mutad', 1], ['ragna', 2]], tycker:{ 'spejarna.sla':1, 'spejarna.losen':-1, 'kvarnen.driv':2, 'fyren.tagover':-2, 'kistan.oppna':-1 } },
   faelan: { start:[['faelan-litar', 3], ['faelan', 1]], tycker:{ 'hjorten.folj':2, 'hjorten.fall':-2, 'skogen.stoppa':2, 'skogen.hugg':-2, 'skogen.stenen':1, 'ylet.mata':1, 'ylet.jaga':-1 } },
   selma: { start:[['selma-litar', 3], ['selma', 1]], tycker:{ 'skulden.slass':1, 'skulden.spela':1, 'svardet.behall':1, 'svardet.lamna':-1, 'fyren.tagover':-2, 'kvarnen.tjanst':-1 } },
-  hilma: { start:[['hilma-litar', 3], ['hilma', 1]], tycker:{ 'kistan.lamna':2, 'kistan.oppna':-2, 'skulden.betala':1, 'kvarnen.driv':1, 'tjansten.beratta':-2 } },
+  hilma: { start:[['hilma-litar', 3], ['hilma', 1]], tycker:{ 'kistan.lamna':2, 'kistan.oppna':-2, 'skulden.betala':1, 'kvarnen.driv':1, 'tjansten.beratta':-2, 'gruvan.folket':1, 'gruvan.malmen':-1 } },
   osric: { start:[['osric-litar', 3], ['osric', 1]], tycker:{ 'skogen.stenen':2, 'hjorten.folj':1, 'kistan.oppna':1, 'porten.bryt':-1, 'svardet.behall':-1, 'hjorten.fall':-1 } },
-  isolde: { start:[['isolde-litar', 3], ['isolde', 1]], tycker:{ 'svardet.lamna':1, 'svardet.behall':-1, 'porten.lat':1, 'porten.bryt':-2, 'hjorten.folj':1, 'spejarna.losen':1 } },
+  isolde: { start:[['isolde-litar', 3], ['isolde', 1]], tycker:{ 'svardet.lamna':1, 'svardet.behall':-1, 'porten.lat':1, 'porten.bryt':-2, 'hjorten.folj':1, 'spejarna.losen':1, 'byn.vila':1, 'byn.forsvara':-1, 'klockan.ring':1, 'klockan.salj':-2 } },
   grim: { start:[['grim-litar', 3], ['grim', 1]], tycker:{ 'svardet.behall':-2, 'svardet.lamna':1, 'kistan.oppna':-2, 'kistan.lamna':1, 'skogen.stenen':1, 'graven.lamna':-1 } },
-  saga: { start:[['saga-litar', 3], ['saga', 1]], tycker:{ 'hjorten.folj':2, 'hjorten.fall':-2, 'kvarnen.driv':1, 'kvarnen.tjanst':-2, 'skogen.hugg':-1, 'graven.lamna':-2, 'odjuret.fall':-1 } },
+  saga: { start:[['saga-litar', 3], ['saga', 1]], tycker:{ 'hjorten.folj':2, 'hjorten.fall':-2, 'kvarnen.driv':1, 'kvarnen.tjanst':-2, 'skogen.hugg':-1, 'graven.lamna':-2, 'odjuret.fall':-1, 'byn.forsvara':1 } },
 };
 const NAMN = Object.keys(VEM)              ;
 export const litOrd = (n        )         => FOLJ.trappa.filter(x => n >= x).length;

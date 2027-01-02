@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/varld.ts. Ändra inte här. e035d2c057de8607 */ // Världen i Den tomma tronen: 90 x 60 rutor i nio trakter, en människa och inga motståndare. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/varld.ts. Ändra inte här. 592d553f85aa8577 */ // Världen i Den tomma tronen: 90 x 60 rutor i nio trakter, en människa och inga motståndare. Det vanliga spelet läser aldrig den här filen.
 // nyVarld(Motor, slump, rike) ger ett läge av samma slag som motorns newGame, så att kartan, sikten och striden fungerar som de är, och dessutom s.varld.
 // slump() ger tal från 0 upp till 1. Samma följd av tal ger samma värld. Planen: koncept/brutna-freden-plan.md. Talen är inte godkända av ägaren ännu.
 //
@@ -31,7 +31,8 @@ const TRAKT                               = {
 const NAMN = Object.keys(TRAKT)               , HEM = NAMN.slice(0, 4);
 const STADSNAMN = ['Rödborg', 'Blåvik', 'Violfors', 'Havrehamn', 'Tornby', 'Askmark', 'Ekfäste', 'Granhult', 'Silverå', 'Dimsund', 'Korpvall', 'Stenbro', 'Lindås', 'Varggrind', 'Hjortnäs', 'Kvarnö', 'Rimfors', 'Järnsta', 'Månberga', 'Falkenå',
   'Almeholm', 'Björkvad', 'Dunmora', 'Eldsberg', 'Frostnäs', 'Gråsten', 'Hästveda', 'Kråkered', 'Lövsta', 'Mörkdal', 'Norrgard', 'Ormsund', 'Rävlanda', 'Skuggebo', 'Tjärnby', 'Ulvsborg'];
-const B = 90, HOJD = 60, TB = 30, TH = 20;
+export const B = 90;
+const HOJD = 60, TB = 30, TH = 20;
 /** städer och platser per trakt, och vakternas styrka i ledarskap för faran 1 till 5 */
 const ANTAL = {stad:4, ruin:3, lager:2, gravplats:1, kista:6};
 export const STYRKA = [16, 45, 95, 160, 230];

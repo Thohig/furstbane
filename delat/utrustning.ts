@@ -101,13 +101,13 @@ export function foga(s: Utrustat, a: Arme, id: number): Hinder | Sak {
 // ---- handeln
 const staden = (s: Parti, a: Arme): number => s.cities.findIndex((c: Stad) => c.i === a.i);
 /** Fyller boden om den är ny eller om tio dagar har gått. Bara den som står i staden får se varorna. slump() ger tal från 0 upp till 1. */
-export function oppnaBod(s: Utrustat, a: Arme, trakt: string, slump: () => number): Bod | null {
+export function oppnaBod(s: Utrustat, a: Arme, trakt: string, slump: () => number, /** en vara som alltid finns utöver de andra */ extra?: Foremalsnamn): Bod | null {
   const k = staden(s, a); if (k < 0 || !hjalten(s, a)) return null;
   const b = s.utr.bodar[k]; if (b && s.turn - b.fylld < TAL.dagar) return b;
   const n = TAL.varorMin + Math.floor(slump() * (TAL.varorMax - TAL.varorMin + 1)), egna = INRIKTNING[trakt] || [], kvar = VANLIGA.filter(f => !egna.includes(f)), varor: Vara[] = [];
   const dra = (l: Foremalsnamn[]) => { varor.push({id:s.utr.nid++, f:l.splice(Math.floor(slump() * l.length), 1)[0]}); };
   if (egna.length) dra([...egna]); while (varor.length < n) dra(kvar);
-  return s.utr.bodar[k] = {fylld:s.turn, varor};
+  if (extra) varor.push({id:s.utr.nid++, f:extra}); return s.utr.bodar[k] = {fylld:s.turn, varor};
 }
 export function kopVara(s: Utrustat, a: Arme, id: number, rykte = 0): Hinder | null {
   const h = hjalten(s, a), b = s.utr.bodar[staden(s, a)]; if (s.ask) return 'strid'; if (!h) return 'okand'; if (!b || s.turn - b.fylld >= TAL.dagar) return 'bod';

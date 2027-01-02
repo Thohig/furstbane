@@ -18,6 +18,10 @@ export const SAMTAL = {
   tjansten:{vem:'selma'},
   porten:{vem:'grim', alltid:1},
   ylet:{vem:'saga', annan:1},
+  gruvan:{vem:null},
+  smedjan:{vem:null},
+  byn:{vem:null},
+  klockan:{vem:null},
 };
 const u = (id, k, d) => txt(`u.${id}.${k}`, d), finns = (id, k) => har(`u.${id}.${k}`), mal = id => stycken(`u.${id}.${SAMTAL[id].malsomstart ? 'start' : 'mal'}`);
 const namnet = v => v[0].toUpperCase() + v.slice(1);
@@ -53,6 +57,6 @@ export function nyttSamtal(k) {
 }
 /** uppdragsboken: det hjälten har hört, lovat och gjort */
 export function bokHtml(b) {
-  const rad = q => { return `<div class="rad"><span><b>${u(q.id, 'namn')}</b><small>${q.steg === 3 ? txt('bok.klart', {dag:q.dag, val:u(q.id, `val.${q.val}.namn`)}) : q.steg === 1 ? txt('bok.spar', {n:q.n, av:q.av}) : txt('bok.kand')}</small></span>${q.mal.length ? `<button data-dit="${q.mal[0]}">${txt('bok.visa')}</button>` : ''}</div>`; }, l = b.uppdrag;
-  return `<button data-tinget="1" class="bokting">${txt('ting.knapp')}</button><div class="bokstod">${Object.entries(b.stod).map(([t, n]) => `<p><b>${txt('trakt.' + t)}</b> ${txt('stod.' + n)}</p>`).join('')}</div>${l.length ? '' : `<p>${txt('bok.tom')}</p>`}${l.filter(u => u.steg < 3).map(rad).join('')}${l.some(u => u.steg === 3) ? `<h2 class="gjort">${txt('bok.gjort')}</h2>` + l.filter(u => u.steg === 3).map(rad).join('') : ''}`;
+  const rad = q => { return `<div class="rad"><span><b>${u(q.id, 'namn')}</b><small>${q.steg === 3 ? txt('bok.klart', {dag:q.dag, val:u(q.id, `val.${q.val}.namn`)}) : q.steg === 1 ? txt('bok.spar', {n:q.n, av:q.av}) : txt('bok.kand')}</small></span>${q.mal.length ? `<button data-dit="${q.mal[0]}">${txt('bok.visa')}</button>` : ''}</div>`; }, l = b.uppdrag, tips = b.tips || [];
+  return `<button data-tinget="1" class="bokting">${txt('ting.knapp')}</button><div class="bokstod">${Object.entries(b.stod).map(([t, n]) => `<p><b>${txt('trakt.' + t)}</b> ${txt('stod.' + n)}</p>`).join('')}</div>${l.length || tips.length ? '' : `<p>${txt('bok.tom')}</p>`}${l.filter(u => u.steg < 3).map(rad).join('')}${tips.map(q => `<div class="rad"><span><b>${txt('bok.tips')}</b><small>${txt('trakt.' + q.trakt)}</small></span><button data-dit="${q.i}">${txt('bok.visa')}</button></div>`).join('')}${l.some(u => u.steg === 3) ? `<h2 class="gjort">${txt('bok.gjort')}</h2>` + l.filter(u => u.steg === 3).map(rad).join('') : ''}`;
 }

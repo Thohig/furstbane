@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/utrustning.ts. Ändra inte här. f93a3c4c2f12e8b4 */ // Ryggsäck, utrustning och handel i Den tomma tronen. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/utrustning.ts. Ändra inte här. 50da25f3660b162c */ // Ryggsäck, utrustning och handel i Den tomma tronen. Det vanliga spelet läser aldrig den här filen.
 // Motorn räknar hjältens bonus ur h.fm. Här är h.fm alltid det som sitter på en plats, så motorns regler behöver inte ändras. Ändra aldrig h.fm direkt.
 // Varje order svarar null om den gick igenom, annars varför den inte gick. Då är läget orört. Planerna: koncept/utrustning.md och koncept/handel-och-taverna.md.
 
@@ -101,13 +101,13 @@ export function foga(s          , a      , id        )               {
 // ---- handeln
 const staden = (s       , a      )         => s.cities.findIndex((c      ) => c.i === a.i);
 /** Fyller boden om den är ny eller om tio dagar har gått. Bara den som står i staden får se varorna. slump() ger tal från 0 upp till 1. */
-export function oppnaBod(s          , a      , trakt        , slump              )             {
+export function oppnaBod(s          , a      , trakt        , slump              , /** en vara som alltid finns utöver de andra */ extra               )             {
   const k = staden(s, a); if (k < 0 || !hjalten(s, a)) return null;
   const b = s.utr.bodar[k]; if (b && s.turn - b.fylld < TAL.dagar) return b;
   const n = TAL.varorMin + Math.floor(slump() * (TAL.varorMax - TAL.varorMin + 1)), egna = INRIKTNING[trakt] || [], kvar = VANLIGA.filter(f => !egna.includes(f)), varor         = [];
   const dra = (l                ) => { varor.push({id:s.utr.nid++, f:l.splice(Math.floor(slump() * l.length), 1)[0]}); };
   if (egna.length) dra([...egna]); while (varor.length < n) dra(kvar);
-  return s.utr.bodar[k] = {fylld:s.turn, varor};
+  if (extra) varor.push({id:s.utr.nid++, f:extra}); return s.utr.bodar[k] = {fylld:s.turn, varor};
 }
 export function kopVara(s          , a      , id        , rykte = 0)                {
   const h = hjalten(s, a), b = s.utr.bodar[staden(s, a)]; if (s.ask) return 'strid'; if (!h) return 'okand'; if (!b || s.turn - b.fylld >= TAL.dagar) return 'bod';
