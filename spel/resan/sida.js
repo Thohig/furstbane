@@ -55,29 +55,35 @@ async function visaSvar(fore, r) {
 }
 // ---- striden i den riktiga stridsvyn. Ordern är datorns förslag tills du ändrar dem. Går bilderna inte att hämta avgör datorn
 const FARG = [['#e0423a', '#8f1d22'], ['#3a8bf0', '#1f4f98'], ['#a066e6', '#5a2f93'], ['#19b39c', '#0c6358']], VILD = ['#b8ad9c', '#665d52'], VY = window.Stridsvy, laddad = VY.ladda().then(() => 1, () => 0);
-let flyttar = null, skyddar = false; /* Tyra: 0 när truppen ska väljas, sedan truppens id. skyddar: Ragna väntar på vilken trupp */ let vy = null, order = {}, kast = null, kor = false, b = null, slutet = null; // b: striden så som den visas. slutet: svaret på den sista rundan
+/* autostrid: rundorna spelas en efter en tills striden är slut eller spelaren tar över. hopp: resten avgörs direkt */ let auto = false, hopp = false, tempo = hamta('baner-relik-3-tempo') === '2' ? 2 : 1; let flyttar = null, skyddar = false; /* Tyra: 0 när truppen ska väljas, sedan truppens id. skyddar: Ragna väntar på vilken trupp */ let vy = null, order = {}, kast = null, kor = false, b = null, slutet = null; // b: striden så som den visas. slutet: svaret på den sista rundan
 async function strid() {
-  const h = hjalte(); b = s.resa.strid; slutet = null; visar = 'strid'; $('ruta').hidden = true; $('dag').disabled = true;
+  const h = hjalte(); b = s.resa.strid; slutet = null; auto = hopp = false; visar = 'strid'; $('ruta').hidden = true; $('dag').disabled = true;
   const ok = await laddad && await VY.behov(b.st.map(x => x.t)).then(() => 1, () => 0); if (!ok) return avgor();
   await Promise.resolve(VY.miljo?.(window.Miljo.pa(s, b.i, E.W, E.H) || '')).catch(() => 0); $('falt').hidden = false; vy?.stopp();
   const hid = window.Stridshjalte?.finns(h.name, s.players[0].fac), h_ = hid ? {id:hid, rike:s.players[0].fac} : null;
   vy = window.fvy = VY.ny($('falt').querySelector('canvas'), b, {miljo:window.Miljo.pa(s, b.i, E.W, E.H) || '', farg:[FARG[s.players[0].fac], VILD], zoner:(w, hh) => [{x:0, y:hh - 76, w, h:76}], hjaltar:[h_, null]}); vy.start(); planera();
 }
 function planera() {
-  const slut = !!b.done; kast = null; flyttar = null; skyddar = false; $('fauto').hidden = slut; $('fkor').textContent = txt(slut ? 'knapp.tillbaka' : 'knapp.runda'); $('fkor').disabled = false; vy.ui.planerar = !slut;
+  const slut = !!b.done; kast = null; flyttar = null; skyddar = false; if (slut) auto = false; autoknappar(); $('fkor').textContent = txt(slut ? 'knapp.tillbaka' : 'knapp.runda'); $('fkor').disabled = false; vy.ui.planerar = !slut && !auto;
   if (slut) { const r = txt(b.done === 'A' ? 'strid.seger' : b.done === 'D' ? 'strid.nederlag' : 'strid.ingen'); vy.slut(r, b.broke != null ? txt('strid.brast') : txt('strid.efter', {n:b.round})); $('fmsg').textContent = r + '.'; $('fmagi').innerHTML = ''; return; }
-  order = E.aiBattle(b, 0); delete order.spell; Object.assign(vy.ui, {sida:0, vald:E.alive(b, 0)[0].id, order, satta:{}, magi:null}); magin(); $('fmsg').textContent = txt('strid.plan', {n:b.round + 1, av:E.ROUNDS});
+  order = E.aiBattle(b, 0); delete order.spell; Object.assign(vy.ui, {sida:0, vald:E.alive(b, 0)[0].id, order, satta:{}, magi:null}); if (auto) { $('fmagi').innerHTML = ''; $('fmsg').textContent = txt('strid.auto'); return; } magin(); $('fmsg').textContent = txt('strid.plan', {n:b.round + 1, av:E.ROUNDS});
 }
+function autoknappar() { const slut = !!b.done; $('fkor').hidden = auto; $('fse').hidden = $('fauto').hidden = slut; $('fse').textContent = txt(auto ? 'knapp.taover' : 'knapp.autostrid'); $('fse').setAttribute('aria-pressed', auto); $('fauto').textContent = txt(auto ? 'knapp.slutet' : 'knapp.auto'); $('ftempo').hidden = !auto; $('ftempo').textContent = tempo + '×'; $('ftempo').setAttribute('aria-label', txt('knapp.tempo') + ' ' + tempo + '×'); }
 const hjalper = f => s.sallskap?.some(x => x.vem === f && x.med) && !s.resa.hjalpt?.includes(f), hjalpknapp = (f, pa) => `<button class="fhjalp" data-hjalp="${f}" aria-pressed="${pa}"><canvas data-por="${f}"></canvas>${txt('strid.' + f)}</button>`;
 function magin() { $('fmagi').innerHTML = (hjalper('tyra') && !b.round ? hjalpknapp('tyra', flyttar !== null) : '') + (hjalper('ragna') ? hjalpknapp('ragna', skyddar) : '') + E.spellsOf(s.players[0].fac).filter(k => E.canCast(b, 0, k)).map(k => `<button data-magi="${k}" aria-pressed="${kast === k || order.spell?.s === k}">${T('magi.' + k)} ${E.SPELL[k].cost}</button>`).join(''); for (const c of $('fmagi').querySelectorAll('[data-por]')) window.Stridshjalte.portratt(c, c.dataset.por, 1, 'vila', Math.min(3, devicePixelRatio || 1)); }
 $('fmagi').onclick = e => { const f = e.target.closest('button')?.dataset.hjalp; if (f && !kor) { const pa = f === 'tyra' ? flyttar === null : !skyddar; flyttar = f === 'tyra' && pa ? 0 : null; skyddar = f === 'ragna' && pa; kast = null; vy.ui.magi = null; magin(); $('fmsg').textContent = f === 'tyra' && flyttar !== null ? txt('strid.tyra.vem') : skyddar ? txt('strid.ragna.vem') : txt('strid.plan', {n:b.round + 1, av:E.ROUNDS}); return; } const k = e.target.closest('button')?.dataset.magi; if (!k || kor) return; flyttar = null; skyddar = false; const bort = kast === k || order.spell?.s === k; kast = null; delete order.spell; if (!bort) if (E.SPELL[k].on.startsWith('alla')) order.spell = {s:k}; else kast = k; vy.ui.magi = kast; magin(); $('fmsg').textContent = kast ? txt(E.SPELL[k].on === 'vän' ? 'strid.pekaegen' : 'strid.pekafiende') : bort ? txt('strid.ingenmagi') : txt('strid.kastas', {magi:T('magi.' + k)}); };
 const taRunda = ny => { for (const x of ny.st) { const g = b.st.find(q => q.id === x.id); if (g) Object.assign(g, x); else b.st.push(x); } Object.assign(b, {...ny, st:b.st}); };
-$('fkor').onclick = async () => { if (kor) return; if (b.done) return klarStrid(); kor = true; $('fkor').disabled = true; vy.ui.planerar = false; $('fmagi').innerHTML = '';
-  const {spell, ...ord} = order, r = await nat.order({o:'runda', ord, ...(spell ? {magi:spell} : null)}); if (r.t === 'resa-nej') { kor = false; planera(); $('fmsg').textContent = nej(r.kod); return; }
-  taRunda(r.strid); if (r.strid.done) slutet = r; else { tagIn(r.vy); s.resa.strid = b; } await vy.spela(r.runda, {tempo:1}); kor = false; planera(); };
+$('fkor').onclick = () => { if (kor || auto) return; if (b.done) return klarStrid(); rundan(); };
+$('ftempo').onclick = () => { tempo = 3 - tempo; lagra('baner-relik-3-tempo', String(tempo)); vy?.tempo(tempo); autoknappar(); };
+$('fse').onclick = async () => { if (b.done) return; if (auto) { auto = false; autoknappar(); $('fmsg').textContent = txt('strid.taover'); return; } if (kor) return; auto = true; hopp = false; autoknappar(); $('fmsg').textContent = txt('strid.auto');
+  const v = vy; while (auto && !b.done && vy === v) if (!await rundan()) { auto = false; autoknappar(); return; } if (hopp && vy === v) { auto = false; if (b.done) klarStrid(); else avgor(); } };
+/** spelar en runda. Svarar om den gick att köra */
+async function rundan() { kor = true; $('fkor').disabled = true; vy.ui.planerar = false; $('fmagi').innerHTML = '';
+  const {spell, ...ord} = order, r = await nat.order({o:'runda', ord, ...(spell ? {magi:spell} : null)}); if (r.t === 'resa-nej') { kor = false; planera(); $('fmsg').textContent = nej(r.kod); return false; }
+  taRunda(r.strid); if (r.strid.done) slutet = r; else { tagIn(r.vy); s.resa.strid = b; } const spelas = vy.spela(r.runda, {tempo}); if (hopp) vy.hoppa(); await spelas; kor = false; if (hopp) return true; planera(); return true; }
 async function folj(order, vem) { kor = true; const r = await nat.order(order); kor = false; if (r.t === 'resa-nej') { $('fmsg').textContent = nej(r.kod); return; } taRunda(r.strid); tagIn(r.vy); s.resa.strid = b; vy.synk(); planera(); $('fmsg').textContent = txt('strid.' + vem + '.klart'); }
 async function avgor() { if (kor) return; kor = true; const r = await nat.order({o:'avgor'}); kor = false; if (r.t === 'resa-nej') { saga([nej(r.kod)]); $('fmsg').textContent = nej(r.kod); return; } slutet = r; klarStrid(); }
-$('fauto').onclick = avgor;
+$('fauto').onclick = () => { if (!auto) return avgor(); hopp = true; auto = false; vy.hoppa(); };
 function klarStrid() { const r = slutet, fore = arme().i; vy?.stopp(); vy = null; $('falt').hidden = true; visar = null; $('dag').disabled = false; slutet = null; tagIn(r.vy); visaSvar(fore, r.h); }
 { const c = $('falt').querySelector('canvas'); c.onmousemove = e => { if (vy) vy.ui.hover = vy.ruta(e.clientX, e.clientY); }; c.onmouseleave = () => { if (vy) vy.ui.hover = -1; };
   c.onclick = e => { if (!vy || kor || b.done) return; const i = vy.ruta(e.clientX, e.clientY), u = vy.ui; if (i < 0) return; const q = b.st.find(x => x.n > 0 && x.pos === i);
