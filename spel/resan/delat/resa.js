@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. 9388d2313c386dd9 */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. a3b7b8897313da7a */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
 // Hjälten går direkt när ordern kommer, så långt dagens marsch räcker. nyDag ger ny marsch och fortsätter mot samma mål.
 // Städerna är öppna: hjälten köper trupper där men tar dem aldrig. Striden är motorns egen. Ett nederlag kostar tre dagar och halva armén, aldrig partiet.
 // All slump tas ur s.rng, så samma värld och samma order ger samma resa. Talen i LYCKA är gissningar och inte godkända av ägaren ännu. Planen: koncept/brutna-freden-plan.md.
@@ -136,6 +136,7 @@ export function ga(E   , s          , till      )                   {
 /** Börjar striden mot den som står på rutan, med det som föremålen gör innan första rundan */
 function borjaStrid(E   , s          , i      )       {
   const a = armen(s); a.path = [i]; s.resa.mal = null; s.resa.fore = a.units.map(u => ({...u})); const b = s.resa.strid = E.resolveMoves(s).battles[0]         ; s.log = []; const bon = b.bon ;
+  if (s.bok.flaggor.includes('relik')) bon[0] = {...bon[0], nar:+((bon[0].nar || 0) + TING.relikNar).toFixed(4), skott:+((bon[0].skott || 0) + TING.relikNar).toFixed(4), varn:+((bon[0].varn || 0) + TING.relikVarn).toFixed(4)};
   if (bar(s, 'kniv')) bon[0] = {...bon[0], nar:+((bon[0].nar || 0) + Math.min(NYTAL.knivMax, NYTAL.knivSteg * (1 + (s.resa.kniv || 0)))).toFixed(4)};
   if (bar(s, 'skold')) bon[1] = {...bon[1], skott:+((bon[1].skott || 0) - NYTAL.skott).toFixed(4)};
   for (const x of b.st) if (x.side === 1) { if (bar(s, 'parla', 'parlkrona')) x.n = x.n0 = Math.round(x.n * NYTAL.vakt); if (bar(s, 'benlur', 'ormenspipa') && (x.t === 'skelett' || x.t === 'gast')) x.hold = 1; }

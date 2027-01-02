@@ -136,6 +136,7 @@ export function ga(E: M, s: Resparti, till: Ruta): Handelse[] | Nej {
 /** Börjar striden mot den som står på rutan, med det som föremålen gör innan första rundan */
 function borjaStrid(E: M, s: Resparti, i: Ruta): void {
   const a = armen(s); a.path = [i]; s.resa.mal = null; s.resa.fore = a.units.map(u => ({...u})); const b = s.resa.strid = E.resolveMoves(s).battles[0] as Strid; s.log = []; const bon = b.bon!;
+  if (s.bok.flaggor.includes('relik')) bon[0] = {...bon[0], nar:+((bon[0].nar || 0) + TING.relikNar).toFixed(4), skott:+((bon[0].skott || 0) + TING.relikNar).toFixed(4), varn:+((bon[0].varn || 0) + TING.relikVarn).toFixed(4)};
   if (bar(s, 'kniv')) bon[0] = {...bon[0], nar:+((bon[0].nar || 0) + Math.min(NYTAL.knivMax, NYTAL.knivSteg * (1 + (s.resa.kniv || 0)))).toFixed(4)};
   if (bar(s, 'skold')) bon[1] = {...bon[1], skott:+((bon[1].skott || 0) - NYTAL.skott).toFixed(4)};
   for (const x of b.st) if (x.side === 1) { if (bar(s, 'parla', 'parlkrona')) x.n = x.n0 = Math.round(x.n * NYTAL.vakt); if (bar(s, 'benlur', 'ormenspipa') && (x.t === 'skelett' || x.t === 'gast')) x.hold = 1; }

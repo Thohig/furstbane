@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. d0716c6a8f8a9351 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. f32e7edfa87bc4bb */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
 // Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 
@@ -63,8 +63,10 @@ export const UPPDRAG                                = {
     { id:'slass', strid:[48, ['orch', 'troll', 'goblin']], guld:100, oppnar:true }, { id:'avtal', broms:30, stod:{kungariket:-1} }] },
   benkung: { trakt:'ruinlandet', tjuv:true, start:'hem', spar:['fri', 'fri'], mal:'fri', val:[
     { id:'slass', strid:[52, ['skelett', 'gast', 'benvakt']], stod:{dodsriket:2} }, { id:'avtal', folk:['gast', 5], stod:{kungariket:-2} }] },
+  relikgrav: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'in', litar:2, strid:[100, ['svard', 'bage', 'riddare']], vanner:true, sedan:'relik' }] },
+  relik: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'ge', geBort:true }, { id:'tinget', alla:2 }, { id:'behall', flagga:['relik'] }] },
 };
-export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2 };
+export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2, /** delar av kartan som räcker, och vad varje vän eller ovän gör med vakten vid graven */ delar:3, van:.1 };
 const NAMN = Object.keys(UPPDRAG)                  , BORT                       = ['kungariket', 'skogsriket', 'kusten'];
 
 /** Ett uppdrag i världen. steg: 0 är okänt för spelaren, 1 letar spår, 2 kan välja, 3 är klart */
@@ -97,7 +99,16 @@ export function laggUppdrag(E     , s          , slump              )       { //
 
 export const stodOrd = (n = 0)         => ROST.trappa.filter(x => n >= x).length;
 /** bara trakterna som röstar i den här resan minns något */
-const minns = (s               , v     )                                => Object.fromEntries(Object.entries(v.stod || {}).filter(([t]) => trakterna(s).includes(t             )));
+const minns = (s               , v     )                                => {
+  const l = trakterna(s), har = (t           ) => s.bok.stod[t] || 0, till = narmast(s);
+  if (v.geBort) return Object.fromEntries(l.filter(t => t === till || har(t) > 0).map(t => [t, t === till ? ROST.behovs - har(t) : -1])); if (v.alla) return Object.fromEntries(l.filter(t => stodOrd(har(t)) > 0).map(t => [t, v.alla]));
+  return Object.fromEntries(Object.entries(v.stod || {}).filter(([t]) => l.includes(t             )));
+};
+/** trakten som står hjälten närmast utan att rösta än */
+const narmast = (s               )                        => trakterna(s).filter(t => stodOrd(s.bok.stod[t]) < 3).sort((a, b) => (s.bok.stod[b] || 0) - (s.bok.stod[a] || 0))[0];
+const litar = (s               )         => trakterna(s).filter(t => stodOrd(s.bok.stod[t]) > 1).length;
+const gar = (s               , v     )          => (!v.kraver || s.bok.flaggor.includes(v.kraver)) && (!v.geBort || !!narmast(s));
+const vakten = (s               , v     )         => v.strid [0] * (v.vanner ? 1 + ROST.van * (trakterna(s).filter(t => (s.bok.stod[t] || 0) < 0).length - litar(s)) : 1);
 function ge(s               , t           , n        )                {
   if (n > 0 && s.players[0].heroes[0]?.fm.includes('haroldfana'                )) { s.bok.fana = ((s.bok.fana || 0) + 1) % 2; if (!s.bok.fana) n++; } // häroldens fana: vartannat steg blir ett större
   const fore = stodOrd(s.bok.stod[t]); s.bok.stod[t] = (s.bok.stod[t] || 0) + n; const nu = stodOrd(s.bok.stod[t]); return nu === fore ? [] : [{ typ:'stod', trakt:t, ord:nu }, ...raknaOm(s)];
@@ -106,7 +117,7 @@ const avstand = (a      , b      )         => Math.max(Math.abs(a % B - b % B), 
 /** I varje ny stad finns en budbärare, som berättar om det närmaste uppdraget som hjälten inte känner till. Bara trakter som röstar räknas */
 function budbarare(s               , i      )                {
   const hort = s.bok.hort ||= [], tips = s.bok.tips ||= []; if (hort.includes(i) || !s.cities.some(c => c.i === i)) return []; hort.push(i);
-  const p = s.bok.uppdrag.filter(x => x.steg === 0 && x.start !== i && !tips.includes(x.start) && trakterna(s).includes(UPPDRAG[x.id].trakt)).sort((x, y) => avstand(i, x.start) - avstand(i, y.start) || x.start - y.start)[0];
+  const p = s.bok.uppdrag.filter(x => x.steg === 0 && !UPPDRAG[x.id].gomd && x.start !== i && !tips.includes(x.start) && trakterna(s).includes(UPPDRAG[x.id].trakt)).sort((x, y) => avstand(i, x.start) - avstand(i, y.start) || x.start - y.start)[0];
   if (!p) return []; tips.push(p.start); return [{ typ:'tips', trakt:UPPDRAG[p.id].trakt }];
 }
 /** Hjälten är på rutan: något nytt i boken? Anropas för varje ruta hjälten går över */
@@ -115,7 +126,7 @@ export function vidRutan(s               , i      )                {
   for (const p of s.bok.uppdrag) {
     const u = UPPDRAG[p.id]; if (p.steg === 3) continue;
     if (p.extra === i && !s.bok.flaggor.includes(u.extra [1])) { s.bok.flaggor.push(u.extra [1]); ut.push({ typ:'upptackt', id:p.id, i }); }
-    if (p.steg === 0 && p.start === i) { p.steg = p.spar.length ? 1 : 2; ut.push({ typ:'uppdrag', id:p.id, steg:'nytt' }); }
+    if (p.steg === 0 && p.start === i && !u.gomd) { p.steg = p.spar.length ? 1 : 2; ut.push({ typ:'uppdrag', id:p.id, steg:'nytt' }); }
     if (p.steg === 1 && p.spar.includes(i) && !p.sett.includes(i)) { p.sett.push(i); if (p.sett.length === p.spar.length) p.steg = 2; ut.push({ typ:'uppdrag', id:p.id, steg:'spar', n:p.sett.length, av:p.spar.length }); }
     if (p.steg === 2 && p.mal === i) ut.push({ typ:'uppdrag', id:p.id, steg:'framme' });
   }
@@ -124,8 +135,8 @@ export function vidRutan(s               , i      )                {
 
 /** Valen där hjälten står. Ett val med ett krav som inte är uppfyllt syns inte */
 export function valbara(s               , a      )            {
-  return s.bok.uppdrag.filter(p => p.steg === 2 && p.mal === a.i).map(p => ({ id:p.id, val:UPPDRAG[p.id].val.filter(v => !v.kraver || s.bok.flaggor.includes(v.kraver)).map(v => ({
-    id:v.id, ...(v.kostar ? { kostar:v.kostar } : null), ...(v.strid ? { strid:v.strid[0] } : null), ...(v.chans ? { chans:v.chans } : null), rad:s.players[0].gold >= (v.kostar || 0),
+  return s.bok.uppdrag.filter(p => p.steg === 2 && p.mal === a.i).map(p => ({ id:p.id, val:UPPDRAG[p.id].val.filter(v => gar(s, v)).map(v => ({
+    id:v.id, ...(v.kostar ? { kostar:v.kostar } : null), ...(v.strid ? { strid:v.strid[0] } : null), ...(v.chans ? { chans:v.chans } : null), rad:s.players[0].gold >= (v.kostar || 0) && litar(s) >= (v.litar || 0),
     minns:Object.fromEntries(Object.entries(minns(s, v)).map(([t, n]) => [t, (n || 0) > 0 ? 1 : -1]))                                  })) }));
 }
 function klart(E     , s               , a      , p         , v     )                {
@@ -139,7 +150,9 @@ function klart(E     , s               , a      , p         , v     )           
   // saken läggs i väskan. Är den full får hjälten dess värde i guld, så att inget går förlorat
   if (v.sak) { if (hitta(s, h, v.sak)) ut.sak = v.sak; else { q.gold += 150; ut.guld = (ut.guld || 0) + 150; ut.fullt = 1; } }
   if (v.folk) { const [t, n] = v.folk, m = Math.min(n, E.canAdd(s, a, t)); if (m > 0) { const x = a.units.find(y => y.t === t); if (x) x.n += m; else a.units.push({ t, n:m }         ); ut.folk = [t, m]; } }
-  return [ut, ...Object.entries(minns(s, v)).flatMap(([t, n]) => ge(s, t             , n || 0))];
+  const nytt                = [], stod = ut.stod, borja = (id              , i       )       => { const m = s.bok.uppdrag.find(x => x.id === id); if (m?.steg !== 0) return; m.steg = 2; if (i !== undefined) m.start = m.mal = i; nytt.push({ typ:'uppdrag', id, steg:i === undefined ? 'nytt' : 'framme' }); };
+  if (UPPDRAG[p.id].tjuv && s.bok.uppdrag.filter(x => x.steg === 3 && UPPDRAG[x.id].tjuv).length === ROST.delar) borja('relikgrav'); if (v.sedan) borja(v.sedan, p.mal);
+  return [ut, ...Object.entries(stod).flatMap(([t, n]) => ge(s, t             , n || 0)), ...nytt];
 }
 /** Tullen för dagen, där hjälten står. Den som inget har slipper */
 export function tullen(s               , i      )                {
@@ -148,10 +161,10 @@ export function tullen(s               , i      )                {
 /** Gör valet. Ett val med strid börjar striden, och blir klart när den är vunnen */
 export function valjUppdrag(E     , s               , a      , id        , val        )                                                                                 {
   if (s.resa.strid) return { fel:'strid' }; const erbjuds = valbara(s, a).find(x => x.id === id)?.val.some(x => x.id === val), p = s.bok.uppdrag.find(x => x.id === id), v = p && UPPDRAG[p.id].val.find(x => x.id === val); if (!erbjuds || !p || !v) return { fel:'okand' };
-  const q = s.players[0]; if (q.gold < (v.kostar || 0)) return { fel:'guld' };
+  const q = s.players[0]; if (q.gold < (v.kostar || 0)) return { fel:'guld' }; if (litar(s) < (v.litar || 0)) return { fel:'okand' };
   if (v.strid) {
     if (!a.units.length) return { fel:'okand' }; const i = (E.NB[a.i]          ).find(j => s.map[j] !== 'w' && s.map[j] !== 'm' && !s.armies.some(x => x.i === j) && !s.cities.some(c => c.i === j) && !s.sites.some(x => x.i === j && !x.done)); if (i === undefined) return { fel:'vag' };
-    s.armies.push({ id:s.nid++, owner:-1, i, units:v.strid[1].map(t => ({ t, n:Math.max(1, Math.round(v.strid [0] / v.strid [1].length / E.U[t].lead)) })), hero:0, path:[] }                   ); s.bok.strid = { id:p.id, val:v.id }; return { borjar:i };
+    s.armies.push({ id:s.nid++, owner:-1, i, units:v.strid[1].map(t => ({ t, n:Math.max(1, Math.round(vakten(s, v) / v.strid [1].length / E.U[t].lead)) })), hero:0, path:[] }                   ); s.bok.strid = { id:p.id, val:v.id }; return { borjar:i };
   }
   q.gold -= v.kostar || 0; if (v.chans && E.rnd(s) >= v.chans) return [{ typ:'miste', id:p.id, val:v.id, guld:v.kostar || 0 }]; return klart(E, s, a, p, v);
 }

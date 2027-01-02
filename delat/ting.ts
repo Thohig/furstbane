@@ -12,6 +12,7 @@ export const TING = {
   /** avtalet: dagar som han ligger stilla, och vad varje trakt som känner dig tycker om det */ avtal:120, avtalStod:-2,
   /** Profetissan: när tecknen visar sig (del av dagarna per röst), så många förklarade som räcker, dagar hon är borta, vaktens styrka mot traktens vakter, tecken per tal emot henne, vad priserna gör där folk är rädda och vad det kostar att hjälpa fåglarna */
   tecken:1 / 3, raknas:2, tyst:20, teckenvakt:1, tal:3, radd:.2, korn:80,
+  /** reliken som hjälten behåller: rivalen arbetar så här mycket snabbare, och så mycket ger den i strid */ relikFart:1.5, relikNar:.1, relikVarn:.08,
   /** det som tillsammans avslöjar Köpfursten */ bevis:['fyren', 'ragna', 'mynten'] as readonly string[],
 };
 /** trakterna som röstar i en ny resa */
@@ -149,7 +150,7 @@ export function rivalensDag(E: any, s: Resparti): Tinghandelse[] {
   // rivalen byter trakt först när den nuvarande är vunnen eller förlorad, och väljer då den som bryr sig minst om dig
   if (r.lager && !kvar.includes(r.lager.trakt)) brytLager(s); if (r.tecken && !kvar.includes(r.tecken.trakt)) brytTecken(s);
   if (r.i === null || !kvar.includes(r.i)) { r.i = [...kvar].sort((a, b) => (s.bok.stod[a] || 0) - (s.bok.stod[b] || 0))[0] ?? null; if (r.i) ut.push({ typ:'rykte', trakt:r.i }); }
-  const t = r.i; if (!t) return ut; const fore = r.arbete[t] || 0, nu = r.arbete[t] = fore + (ord(t) === 2 ? .5 : 1);
+  const t = r.i; if (!t) return ut; const fore = r.arbete[t] || 0, nu = r.arbete[t] = fore + (ord(t) === 2 ? .5 : 1) * (s.bok.flaggor.includes('relik') ? TING.relikFart : 1);
   if (fore < TING.rost / 2 && nu >= TING.rost / 2) ut.push({ typ:'baner', trakt:t }, ...(rivalen(s) === 'marsken' ? slaLager(E, s, t) : []));
   if (rivalen(s) === 'profetissan' && fore < TING.rost * TING.tecken && nu >= TING.rost * TING.tecken) ut.push(...visaTecken(E, s, t));
   if (nu >= TING.rost) { brytLager(s); brytTecken(s); r.i = null; ut.push(...vinner(s, t)); }

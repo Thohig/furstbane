@@ -1,15 +1,15 @@
-"""python3 reliken.py <bredd>x<höjd> <sv|en>      Huvudhistorien om reliken: stölden berättas, spåret efter Gorm syns i boken, och hans avtal ger en del av kartan. WL väljer webbläsare.
+"""python3 reliken.py [graven] <bredd>x<höjd> <sv|en>      Huvudhistorien om reliken: stölden berättas, spåret efter Gorm syns i boken, och hans avtal ger en del av kartan. Med graven: vakten slås i strid, och reliken läggs på tinget. WL väljer webbläsare.
 Resan ställs av foljlage.ts reliken. Startar själv verktyg/provresa/server.mjs på PORT (8880) och PORT + 1000."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 from playwright.sync_api import sync_playwright
 HAR = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HAR); import webbl
-ARG = sys.argv[1:]; STL, SPRAK = (ARG + ['1280x800', 'sv'][len(ARG):])[:2]; B, H = map(int, STL.split('x')); PORT = int(os.environ.get('PORT', 8880)); BAS = f'http://127.0.0.1:{PORT}/'; BILDER = os.environ.get('BILDER'); SV = SPRAK == 'sv'; fel = []
+GRAV = 'graven' in sys.argv; ARG = [x for x in sys.argv[1:] if x != 'graven']; STL, SPRAK = (ARG + ['1280x800', 'sv'][len(ARG):])[:2]; B, H = map(int, STL.split('x')); PORT = int(os.environ.get('PORT', 8880)); BAS = f'http://127.0.0.1:{PORT}/'; BILDER = os.environ.get('BILDER'); SV = SPRAK == 'sv'; fel = []
 def kolla(ok, t):
     print(('  ok   ' if ok else '  FEL  ') + t, flush=True)
     if not ok: fel.append(t)
 mapp = tempfile.mkdtemp(prefix='reliken-'); nyckel = os.urandom(16).hex(); srv = None
 try:
-    L = json.loads(subprocess.run(['node', '--no-warnings', '--experimental-strip-types', HAR + '/foljlage.ts', mapp, nyckel] + ['reliken'], check=True, capture_output=True, text=True).stdout)
+    L = json.loads(subprocess.run(['node', '--no-warnings', '--experimental-strip-types', HAR + '/foljlage.ts', mapp, nyckel] + ['graven' if GRAV else 'reliken'], check=True, capture_output=True, text=True).stdout)
     srv = subprocess.Popen(['node', '--no-warnings', HAR + '/../../verktyg/provresa/server.mjs', str(PORT)], env={**os.environ, 'PROVRESOR':mapp}, stdout=subprocess.DEVNULL)
     for _ in range(100):
         try: urllib.request.urlopen(BAS, timeout=2).read(); break
@@ -32,15 +32,21 @@ try:
             while sam.is_visible(): sam.locator('button').last.click(); q.wait_for_timeout(200)
             ro()
         bok = lambda: (q.locator('#bBok').click(), q.inner_text('#bok'), q.locator('#bokStang').click())[1]
-        kolla(('av 4' if SV else 'of 4') not in bok(), 'kartan nämns inte innan hjälten har hört om stölden'); hem = L['hem']
-        ga(L['spejarna']); t = rent(sam.inner_text()); kolla(('Kistan står öppen' if SV else 'The chest stands open') in t and sam.locator('[data-svar]:not([data-svar=""])').count() == 2, 'stölden berättas, med två val'); bild('stolden')
-        sam.locator('[data-svar=beratta]').click(); q.wait_for_timeout(700); rent(sam.inner_text()); stang(); t = rent(bok()); kolla(('0 av 4' if SV else '0 of 4') in t and ('Ett spår efter reliken' if SV else 'A trail to the relic') in t, 'spåret efter Gorm står i boken')
-        ga(L['hjorten']); rent(sam.inner_text()); stang(); ga(hem); stang(); ga(L['spejarna']); stang(); ga(L['hjorten']); t = rent(sam.inner_text()); kolla(q.evaluate("(async () => { const b = document.querySelector('#samtal .por img'); await b.decode(); return b.naturalWidth; })()") == 400, 'Gorms porträtt syns'); kolla('Gorm' in t and sam.locator('[data-svar]:not([data-svar=""])').count() == 2, 'Gorm har två val'); bild('gorm')
-        sam.locator('[data-svar=avtal]').click(); q.wait_for_timeout(700); rent(sam.inner_text()); stang(); t = rent(bok()); kolla(('1 av 4' if SV else '1 of 4') in t, 'en del av kartan'); q.locator('#bBok').click(); q.wait_for_timeout(200); bild('bok'); q.locator('#bokStang').click()
-        for vem, namn, val in (('ysolda', 'Ysolda', 2), ('morkna', 'Mörkna' if SV else 'Morkna', 2), ('benkung', 'Benkungen' if SV else 'Bone King', 2)): # samtalen var för sig: den som berättar har inget porträtt, skurken har det
-            q.evaluate("id => void prov.samtal.visa([{typ:'uppdrag', id, steg:'nytt'}])", vem); q.wait_for_timeout(250); rent(sam.inner_text()); kolla(not sam.locator('.por').count(), f'{namn}: den som berättar har inget porträtt'); stang()
-            q.evaluate("id => void prov.samtal.visa([{typ:'uppdrag', id, steg:'spar', n:1, av:1}])", vem); q.wait_for_timeout(250); rent(sam.inner_text()); kolla(not sam.locator('.por').count(), f'{namn}: inte vid spåret heller'); stang()
-            q.evaluate("id => void prov.samtal.visa([{typ:'valt', id, val:'avtal', stod:{}}])", vem); q.wait_for_timeout(400); t = rent(sam.inner_text()); kolla(namn in t and sam.locator('.por img').count() == 1, f'{namn}: porträttet och namnet'); bild(vem); stang()
+        if GRAV:
+            ga(L['spejarna']); t = rent(sam.inner_text()); kolla(sam.locator('[data-svar=in]').is_enabled(), 'graven går att öppna när två trakter litar på hjälten'); bild('graven'); sam.locator('[data-svar=in]').click(); q.locator('#falt canvas').first.wait_for(); q.wait_for_timeout(900)
+            q.wait_for_function("() => { const k = document.querySelector('#fkor'); return !k.hidden && !k.disabled }"); q.locator('#fse').click(); q.wait_for_timeout(500); q.locator('#fauto').click(); q.locator('#falt').wait_for(state='hidden', timeout=30000); sam.wait_for(timeout=10000); q.wait_for_timeout(300)
+            t = rent(sam.inner_text()); kolla(('vanlig hylla' if SV else 'ordinary shelf') in t, 'vakten är slagen'); sam.locator('button').last.click(); q.wait_for_timeout(400); t = rent(sam.inner_text()); kolla(sam.locator('[data-svar]:not([data-svar=""])').count() == 3, 'reliken har tre val'); bild('relik')
+            sam.locator('[data-svar=tinget]').click(); q.wait_for_timeout(800); t = rent(sam.inner_text()); stang(); st = q.evaluate('prov.s.bok.stod'); kolla(st['kungariket'] == 3 and st['kusten'] == 2 and st['skogsriket'] == 2, f'alla som känner hjälten tycker bättre: {st}')
+        else:
+            kolla(('av 4' if SV else 'of 4') not in bok(), 'kartan nämns inte innan hjälten har hört om stölden'); hem = L['hem']
+            ga(L['spejarna']); t = rent(sam.inner_text()); kolla(('Kistan står öppen' if SV else 'The chest stands open') in t and sam.locator('[data-svar]:not([data-svar=""])').count() == 2, 'stölden berättas, med två val'); bild('stolden')
+            sam.locator('[data-svar=beratta]').click(); q.wait_for_timeout(700); rent(sam.inner_text()); stang(); t = rent(bok()); kolla(('0 av 4' if SV else '0 of 4') in t and ('Ett spår efter reliken' if SV else 'A trail to the relic') in t, 'spåret efter Gorm står i boken')
+            ga(L['hjorten']); rent(sam.inner_text()); stang(); ga(hem); stang(); ga(L['spejarna']); stang(); ga(L['hjorten']); t = rent(sam.inner_text()); kolla(q.evaluate("(async () => { const b = document.querySelector('#samtal .por img'); await b.decode(); return b.naturalWidth; })()") == 400, 'Gorms porträtt syns'); kolla('Gorm' in t and sam.locator('[data-svar]:not([data-svar=""])').count() == 2, 'Gorm har två val'); bild('gorm')
+            sam.locator('[data-svar=avtal]').click(); q.wait_for_timeout(700); rent(sam.inner_text()); stang(); t = rent(bok()); kolla(('1 av 4' if SV else '1 of 4') in t, 'en del av kartan'); q.locator('#bBok').click(); q.wait_for_timeout(200); bild('bok'); q.locator('#bokStang').click()
+            for vem, namn, val in (('ysolda', 'Ysolda', 2), ('morkna', 'Mörkna' if SV else 'Morkna', 2), ('benkung', 'Benkungen' if SV else 'Bone King', 2)): # samtalen var för sig: den som berättar har inget porträtt, skurken har det
+                q.evaluate("id => void prov.samtal.visa([{typ:'uppdrag', id, steg:'nytt'}])", vem); q.wait_for_timeout(250); rent(sam.inner_text()); kolla(not sam.locator('.por').count(), f'{namn}: den som berättar har inget porträtt'); stang()
+                q.evaluate("id => void prov.samtal.visa([{typ:'uppdrag', id, steg:'spar', n:1, av:1}])", vem); q.wait_for_timeout(250); rent(sam.inner_text()); kolla(not sam.locator('.por').count(), f'{namn}: inte vid spåret heller'); stang()
+                q.evaluate("id => void prov.samtal.visa([{typ:'valt', id, val:'avtal', stod:{}}])", vem); q.wait_for_timeout(400); t = rent(sam.inner_text()); kolla(namn in t and sam.locator('.por img').count() == 1, f'{namn}: porträttet och namnet'); bild(vem); stang()
         b.close()
 finally:
     if srv: srv.terminate(); srv.wait()
