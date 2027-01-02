@@ -861,7 +861,7 @@ Object.assign(S.TEXT.sv, {
   'resa.u.relik.val.tinget.hoger': 'Alla som känner dig litar mer på dig',
   'resa.u.relik.val.tinget.svar': 'Den ligger på bordet mellan dem. Ingen rör den. För första gången på länge sitter alla kvar.',
   'resa.u.relik.val.behall.namn': 'Behåll den',
-  'resa.u.relik.val.behall.hoger': 'Armén slår hårdare, men din rival får bråttom',
+  'resa.u.relik.val.behall.hoger': 'Armén slår hårdare och tål mer',
   'resa.u.relik.val.behall.svar': 'Den väger nästan inget. Folk kliver åt sidan när du går förbi, och de fortsätter kliva.',
   'resa.folj.faelan.hjalp': 'Skog bromsar inte',
   'resa.strid.faelan': 'Faelan: slå två gånger',

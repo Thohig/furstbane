@@ -11,7 +11,7 @@ import type { Traktnamn, Vakt } from './varld.ts';
 
 export type Uppdragsnamn = 'spejarna' | 'kvarnen' | 'svardet' | 'skogen' | 'hjorten' | 'skulden' | 'fyren' | 'kistan' | 'odjuret' | 'passet' | 'graven' | 'eldboken' | 'tjansten' | 'porten' | 'ylet' | 'gruvan' | 'smedjan' | 'byn' | 'klockan' | 'stolden' | 'gorm' | 'ysolda' | 'morkna' | 'benkung' | 'relikgrav' | 'relik';
 /** stod räknas i halvor: 2 är en sak som trakten minns, 1 en halv. flagga: något som senare uppdrag och rivalen kan fråga efter */
-interface Foljd { stod?: { [t in Traktnamn]?: number }; guld?: number; sak?: Foremalsnamn; folk?: [Truppslag, number]; dagguld?: number; flagga?: string[]; /** så ser platsen ut på kartan efteråt. Saknas när inget syns */ marke?: string; /** starten för de här uppdragen märks ut i boken */ visar?: readonly Uppdragsnamn[]; /** vägvakterna i trakten ger sig av */ fria?: true; /** vakten vid traktens unika plats ger sig av */ oppnar?: true; /** uppdraget som börjar på samma ruta */ sedan?: Uppdragsnamn; /** trakten som står hjälten närmast röstar nu, och de andra som känner hjälten tycker sämre */ geBort?: true; /** så mycket bättre tycker alla som känner hjälten */ alla?: number; /** rivalen gör inget på så här många dagar */ broms?: number; /** så mycket guld går åt varje dag i trakten, resten av resan */ tull?: number }
+interface Foljd { stod?: { [t in Traktnamn]?: number }; guld?: number; sak?: Foremalsnamn; folk?: [Truppslag, number]; dagguld?: number; flagga?: string[]; /** så ser platsen ut på kartan efteråt. Saknas när inget syns */ marke?: string; /** starten för de här uppdragen märks ut i boken */ visar?: readonly Uppdragsnamn[]; /** vägvakterna i trakten ger sig av */ fria?: true; /** vakten vid traktens unika plats ger sig av */ oppnar?: true; /** uppdraget som börjar på samma ruta */ sedan?: Uppdragsnamn; /** trakten som står hjälten närmast röstar nu */ geBort?: true; /** så mycket bättre tycker alla som känner hjälten */ alla?: number; /** rivalen gör inget på så här många dagar */ broms?: number; /** så mycket guld går åt varje dag i trakten, resten av resan */ tull?: number }
 interface Val extends Foljd { id: string; /** guldet som valet kostar */ kostar?: number; /** striden måste vinnas först: ledarskap och trupper */ strid?: [number, Vakt[]]; kraver?: string; /** så många trakter måste lita på hjälten */ litar?: number; /** de som litar på hjälten gör striden lättare, och de som ogillar den gör den svårare */ vanner?: true; /** chansen att det går. Går det inte är guldet borta och valet finns kvar */ chans?: number }
 /** var: 'hem' är traktens första stad, 'stad' en annan stad i trakten, 'fri' en ledig ruta, 'vatten' en ledig ruta vid vatten, och 'bort' en stad i Kungariket, Skogsriket eller Kusten */
 type Var = 'hem' | 'stad' | 'fri' | 'vatten' | 'bort' | 'hamn';
@@ -64,9 +64,9 @@ export const UPPDRAG: Record<Uppdragsnamn, Uppdrag> = {
   benkung: { trakt:'ruinlandet', tjuv:true, start:'hem', spar:['fri', 'fri'], mal:'fri', val:[
     { id:'slass', strid:[52, ['skelett', 'gast', 'benvakt']], stod:{dodsriket:2} }, { id:'avtal', folk:['gast', 5], stod:{kungariket:-2} }] },
   relikgrav: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'in', litar:2, strid:[100, ['svard', 'bage', 'riddare']], vanner:true, sedan:'relik' }] },
-  relik: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'ge', geBort:true }, { id:'tinget', alla:2 }, { id:'behall', flagga:['relik'] }] },
+  relik: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'ge', geBort:true }, { id:'tinget', alla:1 }, { id:'behall', flagga:['relik'] }] },
 };
-export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2, /** delar av kartan som räcker, och vad varje vän eller ovän gör med vakten vid graven */ delar:3, van:.1, /** vad de andra som känner hjälten tycker när reliken ges bort */ bort:-1 };
+export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2, /** delar av kartan som räcker, och vad varje vän eller ovän gör med vakten vid graven */ delar:3, van:.1 };
 const NAMN = Object.keys(UPPDRAG) as Uppdragsnamn[], BORT: readonly Traktnamn[] = ['kungariket', 'skogsriket', 'kusten'];
 
 /** Ett uppdrag i världen. steg: 0 är okänt för spelaren, 1 letar spår, 2 kan välja, 3 är klart */
@@ -101,7 +101,7 @@ export const stodOrd = (n = 0): number => ROST.trappa.filter(x => n >= x).length
 /** bara trakterna som röstar i den här resan minns något */
 const minns = (s: Uppdragsparti, v: Val): { [t in Traktnamn]?: number } => {
   const l = trakterna(s), har = (t: Traktnamn) => s.bok.stod[t] || 0, till = narmast(s);
-  if (v.geBort) return Object.fromEntries(l.filter(t => t === till || har(t) > 0).map(t => [t, t === till ? ROST.behovs - har(t) : ROST.bort]).filter(([, n]) => n)); if (v.alla) return Object.fromEntries(l.filter(t => stodOrd(har(t)) > 0).map(t => [t, v.alla]));
+  if (v.geBort) return till ? { [till]:ROST.behovs - har(till) } : {}; if (v.alla) return Object.fromEntries(l.filter(t => stodOrd(har(t)) > 0).map(t => [t, v.alla]));
   return Object.fromEntries(Object.entries(v.stod || {}).filter(([t]) => l.includes(t as Traktnamn)));
 };
 /** trakten som står hjälten närmast utan att rösta än */

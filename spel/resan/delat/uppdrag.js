@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 169db831e608f135 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 745f74a256740045 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
 // Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 
@@ -64,9 +64,9 @@ export const UPPDRAG                                = {
   benkung: { trakt:'ruinlandet', tjuv:true, start:'hem', spar:['fri', 'fri'], mal:'fri', val:[
     { id:'slass', strid:[52, ['skelett', 'gast', 'benvakt']], stod:{dodsriket:2} }, { id:'avtal', folk:['gast', 5], stod:{kungariket:-2} }] },
   relikgrav: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'in', litar:2, strid:[100, ['svard', 'bage', 'riddare']], vanner:true, sedan:'relik' }] },
-  relik: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'ge', geBort:true }, { id:'tinget', alla:2 }, { id:'behall', flagga:['relik'] }] },
+  relik: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'ge', geBort:true }, { id:'tinget', alla:1 }, { id:'behall', flagga:['relik'] }] },
 };
-export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2, /** delar av kartan som räcker, och vad varje vän eller ovän gör med vakten vid graven */ delar:3, van:.1, /** vad de andra som känner hjälten tycker när reliken ges bort */ bort:-1 };
+export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2, /** delar av kartan som räcker, och vad varje vän eller ovän gör med vakten vid graven */ delar:3, van:.1 };
 const NAMN = Object.keys(UPPDRAG)                  , BORT                       = ['kungariket', 'skogsriket', 'kusten'];
 
 /** Ett uppdrag i världen. steg: 0 är okänt för spelaren, 1 letar spår, 2 kan välja, 3 är klart */
@@ -101,7 +101,7 @@ export const stodOrd = (n = 0)         => ROST.trappa.filter(x => n >= x).length
 /** bara trakterna som röstar i den här resan minns något */
 const minns = (s               , v     )                                => {
   const l = trakterna(s), har = (t           ) => s.bok.stod[t] || 0, till = narmast(s);
-  if (v.geBort) return Object.fromEntries(l.filter(t => t === till || har(t) > 0).map(t => [t, t === till ? ROST.behovs - har(t) : ROST.bort]).filter(([, n]) => n)); if (v.alla) return Object.fromEntries(l.filter(t => stodOrd(har(t)) > 0).map(t => [t, v.alla]));
+  if (v.geBort) return till ? { [till]:ROST.behovs - har(till) } : {}; if (v.alla) return Object.fromEntries(l.filter(t => stodOrd(har(t)) > 0).map(t => [t, v.alla]));
   return Object.fromEntries(Object.entries(v.stod || {}).filter(([t]) => l.includes(t             )));
 };
 /** trakten som står hjälten närmast utan att rösta än */

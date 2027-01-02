@@ -861,7 +861,7 @@ Object.assign(S.TEXT.en, {
   'resa.u.relik.val.tinget.hoger': 'Everyone who knows you trusts you more',
   'resa.u.relik.val.tinget.svar': 'It lies on the table between them. No one touches it. For the first time in a long while, everyone stays seated.',
   'resa.u.relik.val.behall.namn': 'Keep it',
-  'resa.u.relik.val.behall.hoger': 'Your army strikes harder, but your rival makes haste',
+  'resa.u.relik.val.behall.hoger': 'Your army strikes harder and endures more',
   'resa.u.relik.val.behall.svar': 'It weighs almost nothing. People step aside as you pass, and they keep on stepping.',
   'resa.folj.faelan.hjalp': 'Forest does not slow you',
   'resa.strid.faelan': 'Faelan: strike twice',
