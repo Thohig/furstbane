@@ -15,7 +15,7 @@ import { rundvy } from '../delat/vy.ts';
 import * as R from '../delat/resa.ts';
 import type { Handelse, Resparti } from '../delat/resa.ts';
 import type { Rike } from '../motor/typer.ts';
-import { avsloja, kallaTing, nyRival } from '../delat/ting.ts';
+import { avsloja, avtala, kallaTing, nyRival } from '../delat/ting.ts';
 import { bytFolje, foljSaker, hjalpStrid, ragnaSkyddar, tyraFlyttar } from '../delat/foljeslagare.ts';
 import * as T from '../delat/taverna.ts';
 import type { Tavhinder } from '../delat/taverna.ts';
@@ -64,7 +64,7 @@ export class Resrum {
       const r = svar(R.efterStrid(E, s)); return arFel(r) ? r : { ...r, runda: handelser, strid };
     }
     if (b) return { fel: 'strid' };
-    if (s.resa.slut?.vem === 'kopfursten') return { fel: 'slut' };
+    if (s.resa.slut && s.resa.slut.vem !== 'du') return { fel: 'slut' };
     if (s.resa.taverna?.spel && o.o !== 'sla' && o.o !== 'nog') return { fel: 'spel' }; // insatsen ligger på bordet: partiet måste avgöras först
     switch (o.o) {
       case 'ga': return helt(o.i) ? svar(R.ga(E, s, o.i)) : { fel: 'ogiltig' };
@@ -80,6 +80,8 @@ export class Resrum {
       case 'rykte': return svar(T.rykte(E, s));
       case 'ting': return svar(kallaTing(s));
       case 'avsloja': return svar(avsloja(s));
+      case 'envig': return svar(R.envigen(E, s));
+      case 'avtal': return svar(avtala(s));
       case 'dag': return svar(R.nyDag(E, s));
       case 'stanna': R.stanna(s); return { h: [] };
       case 'segla': return helt(o.stad) ? svar(R.segla(E, s, o.stad)) : { fel: 'ogiltig' };

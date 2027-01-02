@@ -8,7 +8,7 @@ import type { Handelse } from './resa.ts';
 import type { Tavhinder } from './taverna.ts';
 import type { Hinder } from './utrustning.ts';
 
-export const RESPROTOKOLL = 4;
+export const RESPROTOKOLL = 5;
 /** Koden är fyra tal under KODORD på nätet. Spelaren ser ord, se resekod.ts */
 export const KODORD = 256;
 const nr = heltal(0, Number.MAX_SAFE_INTEGER), ruta = heltal(0, 9999), antal = heltal(1, 1_000_000), id = heltal(1, 1_000_000), slag = text(/^[a-z]{1,20}$/), truppId = heltal(1, 99), tom = objekt({});
@@ -36,6 +36,8 @@ const ORDER = {
   hogst: { insats: antal }, tretton: { insats: antal }, hogstsak: { id }, trettonsak: { id }, sla: {}, nog: {}, rykte: {},
   /** kallar till ting i en stad, och lägger fram bevisen mot rivalen */
   ting: {}, avsloja: {},
+  /** utmanar Marsken i en stad som röstar på honom, och sluter avtalet med honom */
+  envig: {}, avtal: {},
 } as const;
 type FaltTyp<F> = Typ<ReturnType<typeof objekt<F extends { readonly [n: string]: Kontroll<any> } ? F : never>>>;
 export type Resorder = { [K in keyof typeof ORDER]: { o: K } & FaltTyp<(typeof ORDER)[K]> }[keyof typeof ORDER];

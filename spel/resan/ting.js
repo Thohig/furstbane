@@ -1,5 +1,5 @@
 // Tinget i Den tomma tronen, efter den godkända skissen: trakternas röster, Köpfursten, varningarna och slutet. Reglerna står i delat/ting.ts, och servern avgör.
-import { txt } from './ord.js';
+import { satRival, txt } from './ord.js';
 const skold = (farg, g) => `<svg class="skold" viewBox="0 0 76 92" aria-hidden="true"><path d="M4 4h68v46q0 28-34 40Q4 78 4 50z" fill="${farg}" stroke="#14080c" stroke-width="5"/>${g}</svg>`;
 const SKOLD = {
   kungariket:skold('#a8262b', '<path d="M20 52l-4-24 12 11 10-17 10 17 12-11-4 24z" fill="#f4c542" stroke="#14080c" stroke-width="3"/>'),
@@ -7,6 +7,7 @@ const SKOLD = {
   kusten:skold('#27607a', '<path d="M14 40q12-12 24 0t24 0M14 54q12-12 24 0t24 0" fill="none" stroke="#e9f4ee" stroke-width="6" stroke-linecap="round"/>'),
   bergariket:skold('#2d4f86', '<path d="M18 24h40v15H45v31H31V39H18z" fill="#c77b41" stroke="#14080c" stroke-width="3" stroke-linejoin="round"/>'),
   dodsriket:skold('#5b3a78', '<path d="M48 17a25 25 0 1 0 8 42 29 29 0 0 1-8-42z" fill="#e6dcc2" stroke="#14080c" stroke-width="3" stroke-linejoin="round"/>'),
+  marsken:skold('#4c5a42', '<path d="M34 12h8v44h-8zM22 50h32v7H22zM34 57h8v14h-8z" fill="#cdd5dc" stroke="#14080c" stroke-width="3" stroke-linejoin="round"/>'),
   kopfursten:skold('#1f6f62', '<circle cx="29" cy="34" r="11" fill="#f4c542" stroke="#14080c" stroke-width="3"/><circle cx="47" cy="34" r="11" fill="#f4c542" stroke="#14080c" stroke-width="3"/><circle cx="38" cy="52" r="11" fill="#f4c542" stroke="#14080c" stroke-width="3"/>'),
 };
 /** k: {get s(), stad(), gor(order), nyResa()} */
@@ -18,24 +19,24 @@ export function nyttTing(k) {
     return `<section class="tr${min ? ' min' : hans ? ' hans' : ''}">${SKOLD[t]}<h2>${namn(t)}</h2><div class="stod" aria-hidden="true">${[1, 2, 3].map(n => `<i${n <= ord ? ' class="full"' : ''}></i>`).join('')}</div><p>${txt('stod.' + ord)}</p><small>${txt(under)}</small></section>`;
   }
   function slutet(x) {
-    const vann = x.vem === 'du'; return `<main class="slut"><div>${SKOLD[vann ? 'kungariket' : 'kopfursten']}<h1>${txt(vann ? 'ting.vann' : 'ting.forlorade')}</h1><p>${txt(vann ? 'ting.vann.text' : 'ting.forlorade.text', {dag:x.dag, trakter:rad(x.med)})}</p><div class="knp">${vann ? `<button data-ting="stang" class="go">${txt('ting.vidare')}</button><button data-ting="ny">${txt('slut.ny')}</button>` : `<button data-ting="ny" class="go">${txt('slut.ny')}</button><a href="index.html">${txt('hem')}</a>`}</div></div></main>`;
+    const vann = x.vem === 'du'; return `<main class="slut"><div>${SKOLD[vann ? 'kungariket' : x.vem]}<h1>${txt(vann ? 'ting.vann' : 'ting.forlorade')}</h1><p>${txt(vann ? 'ting.vann.text' : 'ting.forlorade.text', {dag:x.dag, trakter:rad(x.med)})}</p><div class="knp">${vann ? `<button data-ting="stang" class="go">${txt('ting.vidare')}</button><button data-ting="ny">${txt('slut.ny')}</button>` : `<button data-ting="ny" class="go">${txt('slut.ny')}</button><a href="index.html">${txt('hem')}</a>`}</div></div></main>`;
   }
   function rita() {
-    const s = k.s, v = s.bok.ting, slut = s.resa.slut, r = v.rival; if (slut && !sedd) { d.innerHTML = slutet(slut); } else {
+    const s = k.s, v = s.bok.ting, marsk = v.rival.vem === 'marsken', slut = s.resa.slut, r = v.rival; if (slut && !sedd) { d.innerHTML = slutet(slut); } else {
       const iStad = !!k.stad(), kan = iStad && !slut;
       d.innerHTML = `<main><header><h1>${txt('ting.rubrik')}</h1><button data-ting="stang">${txt('knapp.stang')}</button></header>${r.ting !== null ? `<p class="varn"><b>${txt('ting.varning', {dag:r.ting})}</b> ${txt('ting.kvar', {n:Math.max(0, r.ting - s.turn), av:v.racker})}</p>` : ''}<p class="svar" role="status">${svar}</p>
-<div class="trakter">${Object.keys(s.bok.stod).map(trakt).join('')}</div><section class="rival"><img src="resan/kopfursten.webp" alt="" width="132" height="132"><div><h2>${txt('ting.kopfursten')}</h2><p>${txt(r.ting !== null ? 'ting.om.ting' : 'ting.om')} ${r.ting === null && r.rykte ? txt('ting.sags', {trakt:namn(r.rykte)}) : ''}</p></div></section>
-<div class="knp"><button data-ting="kalla" class="go" ${kan ? '' : 'disabled'}>${txt('ting.kalla')}</button><button data-ting="bevis" ${v.kanAvsloja ? '' : 'disabled'}>${txt('ting.bevis')}</button></div><p class="hjalp">${iStad ? txt('ting.regel', {n:v.racker}) : txt('ting.istad')}${v.kanAvsloja ? '' : ' ' + txt('ting.bevis.saknas')}</p></main>`; }
+<div class="trakter">${Object.keys(s.bok.stod).map(trakt).join('')}</div><section class="rival">${r.vem === 'kopfursten' ? '<img src="resan/kopfursten.webp" alt="" width="132" height="132">' : SKOLD[r.vem]}<div><h2>${txt('ting.namn')}</h2><p>${txt(r.ting !== null ? 'ting.om.ting' : 'ting.om')} ${r.ting === null && r.rykte ? txt('ting.sags', {trakt:namn(r.rykte)}) : ''}</p></div></section>
+<div class="knp"><button data-ting="kalla" class="go" ${kan ? '' : 'disabled'}>${txt('ting.kalla')}</button>${marsk ? `<button data-ting="envig" ${v.kanUtmana ? '' : 'disabled'}>${txt('ting.envig')}</button><button data-ting="avtal" ${v.kanAvtala ? '' : 'disabled'}>${txt('ting.avtal')}</button>` : `<button data-ting="bevis" ${v.kanAvsloja ? '' : 'disabled'}>${txt('ting.bevis')}</button>`}</div><p class="hjalp">${iStad ? txt('ting.regel', {n:v.racker}) : txt('ting.istad')}${marsk ? ' ' + txt('ting.envig.hur') + ' ' + txt('ting.avtal.hur') : v.kanAvsloja ? '' : ' ' + txt('ting.bevis.saknas')}</p></main>`; }
     d.setAttribute('aria-label', d.querySelector('h1').textContent); (d.querySelector('button.go:not(:disabled)') || d.querySelector('button')).focus({focusVisible:false, preventScroll:true}); d.scrollTop = 0;
   }
   const T = {
     get oppen() { return !d.hidden; }, oppna(t = '') { if (d.hidden) fore = document.activeElement; svar = t; d.hidden = false; rita(); },
-    stang() { if (d.hidden || k.s.resa.slut?.vem === 'kopfursten') return; if (k.s.resa.slut) sedd = true; d.hidden = true; svar = ''; fore?.isConnected && fore.focus({preventScroll:true}); },
+    stang() { if (d.hidden || k.s.resa.slut && k.s.resa.slut.vem !== 'du') return; if (k.s.resa.slut) sedd = true; d.hidden = true; svar = ''; fore?.isConnected && fore.focus({preventScroll:true}); },
     /** det viktiga öppnar tinget av sig självt. Rykten och banér räcker det att berätta om */
-    visa(h) { const x = h.find(q => ['slut', 'ting', 'avslojad', 'rivalting'].includes(q.typ)); if (!x) return; if (x.typ === 'slut') sedd = false; T.oppna(x.typ === 'ting' ? txt('ting.racktinte', {trakter:rad(x.svar.filter(q => q.for !== 'du').map(q => q.trakt))}) : x.typ === 'avslojad' ? txt('ting.avslojad') : ''); },
-    start() { if (k.s.resa.slut?.vem === 'kopfursten') T.oppna(); else sedd = !!k.s.resa.slut; },
+    visa(h) { const x = h.find(q => ['slut', 'ting', 'avslojad', 'rivalting', 'envigvann', 'avtal'].includes(q.typ)); if (!x) return; if (x.typ === 'slut') sedd = false; T.oppna(x.typ === 'ting' ? txt('ting.racktinte', {trakter:rad(x.svar.filter(q => q.for !== 'du').map(q => q.trakt))}) : x.typ === 'envigvann' ? txt('h.envigvann', {trakt:namn(x.trakt)}) : x.typ === 'avtal' ? txt('h.avtal', {dag:x.dag}) : x.typ === 'avslojad' ? txt('ting.avslojad') : ''); },
+    start() { satRival(k.s.bok.ting.rival.vem); if (k.s.resa.slut && k.s.resa.slut.vem !== 'du') T.oppna(); else sedd = !!k.s.resa.slut; },
   };
-  d.addEventListener('click', e => { const v = e.target.closest('[data-ting]')?.dataset.ting; if (!v) return; if (v === 'stang') T.stang(); else if (v === 'ny') k.nyResa(); else k.gor({o:v === 'kalla' ? 'ting' : 'avsloja'}); });
+  d.addEventListener('click', e => { const v = e.target.closest('[data-ting]')?.dataset.ting; if (!v) return; if (v === 'stang') T.stang(); else if (v === 'ny') k.nyResa(); else { if (v === 'envig') T.stang(); k.gor({o:{kalla:'ting', bevis:'avsloja', envig:'envig', avtal:'avtal'}[v]}); } });
   d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); return T.stang(); } if (e.key !== 'Tab') return; const l = [...d.querySelectorAll('button:not(:disabled),a')], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length]?.focus(); });
   return T;
 }

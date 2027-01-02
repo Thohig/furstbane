@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/ting.ts. Ändra inte här. d0699eec29adeaae */ // Tinget och Köpfursten i Den tomma tronen: fem röster, och tre räcker. Resor från före Bergariket och Dödsriket har tre, och två räcker. Planen: koncept/rivaler.md och koncept/uppdrag-etapp2.md i ägarens anteckningar. Talen är gissningar.
+/* Byggd av bygg.mjs från delat/ting.ts. Ändra inte här. 05ddaf49ea126412 */ // Tinget och Köpfursten i Den tomma tronen: fem röster, och tre räcker. Resor från före Bergariket och Dödsriket har tre, och två räcker. Planen: koncept/rivaler.md och koncept/uppdrag-etapp2.md i ägarens anteckningar. Talen är gissningar.
 
 
 import { stodOrd } from './uppdrag.js';
@@ -98,4 +98,4 @@ export function kallaTing(s          )                                          
 }
 /** Det spelaren får veta: banér och röster syns för alla. Var rivalen arbetar är ett rykte, och hur långt det har gått sägs inte i tal */
 
-export const tingvy = (s          )         => ({ dina:dina(s), racker:racker(s), kanAvsloja:kanAvsloja(s), rival:{ rykte:s.bok.rival.i, baner:trakterna(s).filter(t => !s.bok.rival.roster.includes(t) && (s.bok.rival.arbete[t] || 0) >= TING.rost / 2), roster:[...s.bok.rival.roster], ting:s.bok.rival.ting } });
+export const tingvy = (s          )         => ({ dina:dina(s), racker:racker(s), kanAvsloja:kanAvsloja(s), kanUtmana:!!kanUtmana(s), kanAvtala:kanAvtala(s), rival:{ vem:rivalen(s), rykte:s.bok.rival.i, baner:trakterna(s).filter(t => !s.bok.rival.roster.includes(t) && (s.bok.rival.arbete[t] || 0) >= TING.rost / 2), roster:[...s.bok.rival.roster], ting:s.bok.rival.ting } });

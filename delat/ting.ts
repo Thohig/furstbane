@@ -97,5 +97,5 @@ export function kallaTing(s: Resparti): Tinghandelse[] | { fel: 'stad' | 'strid'
   if (vann) { s.resa.slut = { vem:'du', dag:s.turn, med:mina }; ut.push({ typ:'slut', vem:'du' }); } return ut;
 }
 /** Det spelaren får veta: banér och röster syns för alla. Var rivalen arbetar är ett rykte, och hur långt det har gått sägs inte i tal */
-export interface Tingvy { dina: Traktnamn[]; rival: { rykte: Traktnamn | null; baner: Traktnamn[]; roster: Traktnamn[]; ting: number | null }; racker: number; kanAvsloja: boolean }
-export const tingvy = (s: Resparti): Tingvy => ({ dina:dina(s), racker:racker(s), kanAvsloja:kanAvsloja(s), rival:{ rykte:s.bok.rival.i, baner:trakterna(s).filter(t => !s.bok.rival.roster.includes(t) && (s.bok.rival.arbete[t] || 0) >= TING.rost / 2), roster:[...s.bok.rival.roster], ting:s.bok.rival.ting } });
+export interface Tingvy { dina: Traktnamn[]; rival: { vem: Rivalnamn; rykte: Traktnamn | null; baner: Traktnamn[]; roster: Traktnamn[]; ting: number | null }; racker: number; kanAvsloja: boolean; /** Marsken går att utmana där hjälten står, och avtalet går att sluta */ kanUtmana: boolean; kanAvtala: boolean }
+export const tingvy = (s: Resparti): Tingvy => ({ dina:dina(s), racker:racker(s), kanAvsloja:kanAvsloja(s), kanUtmana:!!kanUtmana(s), kanAvtala:kanAvtala(s), rival:{ vem:rivalen(s), rykte:s.bok.rival.i, baner:trakterna(s).filter(t => !s.bok.rival.roster.includes(t) && (s.bok.rival.arbete[t] || 0) >= TING.rost / 2), roster:[...s.bok.rival.roster], ting:s.bok.rival.ting } });
