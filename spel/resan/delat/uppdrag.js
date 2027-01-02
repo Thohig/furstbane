@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 686e5fe83458bc0d */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 85a9fc8d9e7f7ddc */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
 // Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 
@@ -77,13 +77,13 @@ export const UPPDRAG                                = {
   regnet: { trakt:'trasket', start:'stad', spar:[], mal:'fri', val:[
     { id:'prasten', stod:{kungariket:1}, marke:'regn-overallt' }, { id:'lamna', stod:{skogsriket:1}, marke:'regn-torrt' }] },
   jagaren: { trakt:'snolandet', start:'stad', spar:[], mal:'fri', val:[
-    { id:'tina', folk:['bage', 5] }, { id:'vand', strid:[48, ['varg', 'bjorn']], sak:'broddar'                 }] },
+    { id:'tina', folk:['bage', 5], marke:'jagare-tinad' }, { id:'vand', strid:[48, ['varg', 'bjorn']], sak:'broddar'                , marke:'jagare-kvar' }] },
   skidsparet: { trakt:'snolandet', start:'stad', spar:['fri'], mal:'fri', val:[
-    { id:'framat', strid:[44, ['gast', 'varg']], guld:160 }, { id:'bakat', broms:15 }] },
+    { id:'framat', strid:[44, ['gast', 'varg']], guld:160, marke:'skidspar-slut' }, { id:'bakat', broms:15, marke:'skidspar-lykta' }] },
   biblioteket: { trakt:'ruinlandet', start:'stad', spar:[], mal:'fri', val:[
-    { id:'minne', glomt:120, sak:'bok' }, { id:'brann', stod:{kungariket:1} }] },
+    { id:'minne', glomt:120, sak:'bok', marke:'bibliotek-kvar' }, { id:'brann', stod:{kungariket:1}, marke:'bibliotek-brant' }] },
   vagen: { trakt:'ruinlandet', start:'stad', spar:[], mal:'fri', val:[
-    { id:'hjalp' }, { id:'stoppa', guld:150 }] },
+    { id:'hjalp', marke:'vag-lagad' }, { id:'stoppa', guld:150, marke:'vag-stilla' }] },
 };
 export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2, /** delar av kartan som räcker, och vad varje vän eller ovän gör med vakten vid graven */ delar:3, van:.1 };
 const NAMN = Object.keys(UPPDRAG)                  , BORT                       = ['kungariket', 'skogsriket', 'kusten'];
