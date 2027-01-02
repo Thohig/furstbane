@@ -5,10 +5,10 @@ export const ROST = {
   osric:{f:132, form:.95, takt:.11, luft:.06}, isolde:{f:166, form:1.11, takt:.17, luft:.22}, grim:{f:88, form:.88, takt:.2, luft:.08}, saga:{f:265, form:1.2, takt:.13, luft:.14},
 };
 export const LANGST = 2;
-const VOKAL = {a:[700, 1150, 2500], o:[430, 800, 2400], u:[330, 750, 2300], 'å':[480, 820, 2450], e:[450, 1900, 2600], i:[300, 2200, 2950], y:[300, 1950, 2500], 'ä':[620, 1700, 2500], 'ö':[430, 1500, 2350]};
+const VOKAL = {a:[700, 1150, 2500], o:[430, 800, 2400], u:[330, 750, 2300], '\u00e5':[480, 820, 2450], e:[450, 1900, 2600], i:[300, 2200, 2950], y:[300, 1950, 2500], '\u00e4':[620, 1700, 2500], '\u00f6':[430, 1500, 2350]};
 /** det som sägs högt är det som står inom citattecken */
 export const sagtI = t => [...String(t).matchAll(/"([^"]+)"/g)].map(m => m[1]).join(' ');
-export const stavelser = t => [...t.toLowerCase().matchAll(/([^aoueiyåäö.,?!]*)([aoueiyåäö])|([.,?!])/g)].map(m => m[3] ? {paus:m[3] === ',' ? .14 : .28} : {k:m[1].trim().slice(-1), v:m[2]});
+export const stavelser = t => [...t.toLowerCase().matchAll(/([^aoueiy\u00e5\u00e4\u00f6.,?!]*)([aoueiy\u00e5\u00e4\u00f6])|([.,?!])/g)].map(m => m[3] ? {paus:m[3] === ',' ? .14 : .28} : {k:m[1].trim().slice(-1), v:m[2]});
 /** Spelar en replik i ljudgrafen c, till noden ut, från tiden t. Svarar när den är slut */
 export function mummel(c, ut, r, text, t) {
   const t0 = t, L = stavelser(text), kalla = c.createOscillator(), g = c.createGain(), vib = c.createOscillator(), vg = c.createGain(), B = c.createBufferSource(), kons = c.createBiquadFilter(), kg = c.createGain(), luft = c.createGain(), buf = c.createBuffer(1, c.sampleRate, c.sampleRate), d = buf.getChannelData(0);
