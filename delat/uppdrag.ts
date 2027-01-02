@@ -63,7 +63,7 @@ export const UPPDRAG: Record<Uppdragsnamn, Uppdrag> = {
     { id:'slass', strid:[48, ['orch', 'troll', 'goblin']], guld:100, oppnar:true }, { id:'avtal', broms:30, stod:{kungariket:-1} }] },
   benkung: { trakt:'ruinlandet', tjuv:true, start:'hem', spar:['fri', 'fri'], mal:'fri', val:[
     { id:'slass', strid:[52, ['skelett', 'gast', 'benvakt']], stod:{dodsriket:2} }, { id:'avtal', folk:['gast', 5], stod:{kungariket:-2} }] },
-  relikgrav: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'in', litar:2, strid:[100, ['svard', 'bage', 'riddare']], vanner:true, sedan:'relik' }] },
+  relikgrav: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'in', litar:2, strid:[100, ['svard', 'bage', 'riddare']], vanner:true, sedan:'relik', marke:'relikgrav-oppen' }] },
   relik: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'ge', geBort:true }, { id:'tinget', alla:1 }, { id:'behall', flagga:['relik'] }] },
 };
 export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2, /** delar av kartan som räcker, och vad varje vän eller ovän gör med vakten vid graven */ delar:3, van:.1 };

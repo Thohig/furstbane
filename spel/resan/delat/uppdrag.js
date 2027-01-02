@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 745f74a256740045 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 9a0424d865a05358 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
 // Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 
@@ -63,7 +63,7 @@ export const UPPDRAG                                = {
     { id:'slass', strid:[48, ['orch', 'troll', 'goblin']], guld:100, oppnar:true }, { id:'avtal', broms:30, stod:{kungariket:-1} }] },
   benkung: { trakt:'ruinlandet', tjuv:true, start:'hem', spar:['fri', 'fri'], mal:'fri', val:[
     { id:'slass', strid:[52, ['skelett', 'gast', 'benvakt']], stod:{dodsriket:2} }, { id:'avtal', folk:['gast', 5], stod:{kungariket:-2} }] },
-  relikgrav: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'in', litar:2, strid:[100, ['svard', 'bage', 'riddare']], vanner:true, sedan:'relik' }] },
+  relikgrav: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'in', litar:2, strid:[100, ['svard', 'bage', 'riddare']], vanner:true, sedan:'relik', marke:'relikgrav-oppen' }] },
   relik: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'ge', geBort:true }, { id:'tinget', alla:1 }, { id:'behall', flagga:['relik'] }] },
 };
 export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2, /** delar av kartan som räcker, och vad varje vän eller ovän gör med vakten vid graven */ delar:3, van:.1 };

@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/kartvy.ts. Ändra inte här. bffa68f1dafe7785 */ // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
+/* Byggd av bygg.mjs från klient/kartvy.ts. Ändra inte här. 2bec4b01772bf48e */ // Kartvy: ritar en slumpad karta av målade byggdelar. Marken görs i WebGL (höjdfält, mjuka gränser), träd och sten läggs på i 2D, allt sparas i bitar.
 // Mått: mark i meter (x åt höger, y nedåt = söderut, z uppåt). Kartans enhet är px vid zoom 1: X = x*Q, Y = (y - z)*Q*K.
 //
 // Kartvy.ladda(bas) en gång, sedan vy = Kartvy.ny(canvas, S, opt), vy.styr({over, klick}), await vy.forbered().
@@ -964,7 +964,7 @@ function* nytt(cv                   , S           , opt            = {})        
   const RAM = 34; // så många punkter utanför stycket räknas med men används inte: kanten av en uträkning blir fel
   const kand = Uint8Array.from(klar), ruiner = new Map                                  (); for (const q of S0.sites) if (q.kind === 'ruin') ruiner.set(q.i, q); let trad0                                 = null, raknar = false, trad                        = null, hamtar = false; const markta         = []; // rutor som är sedda men har fått ett nytt utseende av ett val, eller har mist det
   function nymark() {
-    if (!vaxer || raknar) return raknar; const nya         = []; if (hamtar) return true; for (let i = 0; i < W * H; i++) if (!kand[i] && S.map[i] !== '?') nya.push(i); for (const q of S.marken || []) if (kand[q.i] && markesbild(q.m) && !hus.some(h => h.i === q.i)) { nya.push(q.i); markta.push(q.i); } for (const h of hus) if (h.marke && !(S.marken || []).some(q => q.i === h.i)) { nya.push(h.i); markta.push(h.i); } if (!nya.length) return false;
+    if (!vaxer || raknar) return raknar; const nya         = []; if (hamtar) return true; for (let i = 0; i < W * H; i++) if (!kand[i] && S.map[i] !== '?') nya.push(i); for (const q of S.marken || []) if (kand[q.i] && markesbild(q.m) && !hus.some(h => h.i === q.i)) { nya.push(q.i); markta.push(q.i); } for (const h of hus) if (h.marke && !(S.marken || []).some(q => q.i === h.i && markesbild(q.m) === h.d)) { nya.push(h.i); markta.push(h.i); } if (!nya.length) return false;
     // en miljö som inte har synts förut: bilderna hämtas först, och dimman ligger kvar så länge. En bild som inte går att hämta ger vanligt land
     { const n = D .miljodata ? behovs(S, W, H).filter(k => !hamtad[k]) : []; if (n.length) { hamtar = true; miljobilder(S, W, H).catch(e => console.warn(e.message)).then(() => { for (const k of n) hamtad[k] ||= 2; hamtar = false; if (!slut) nymark(); }); return true; } }
     // en bild som inte gick att hämta förut kan ha kommit nu: då räknas även den gamla marken i den miljön om
