@@ -1,6 +1,7 @@
 // Neutrala vakter med eget utseende efter miljön: goblinerna i öknen, träsket och grottorna är Fjällhundar, Ormyngel och Blekkrypare.
 // Bara utseende och namn. Slagen har exakt goblinernas siffror, servern och motorn känner inte till dem, och order går på truppens nummer. Skurkar, odjur, stadsvakter och furstarnas egna gobliner rörs inte.
 interface Vaktvy { /** Byter slag i ett meddelande från servern, på plats. Svarar med samma meddelande */ klad<T>(m: T, E: { U: { [t: string]: unknown } } | null): T }
+interface Vaktdel { ny(): Vaktvy; /** Den lilla bilden i panelerna: figuren ur stridens ark. Svarar nej om slaget inte är ett av de tre */ bild(c: HTMLCanvasElement, t: string, reserv: () => void): boolean }
 (() => {
 const SLAG: { [tecken: string]: string } = {o:'fjallhund', t:'ormyngel', u:'blekkryp'}, FRAN = 'goblin';
 type Nod = { [k: string]: unknown };
@@ -23,5 +24,13 @@ function ny(): Vaktvy {
     if (arNod(m)) { las(m.vy); las(m.nytt); las(m.S); ga(m); } return m;
   }};
 }
-(globalThis as unknown as { Vakter: { ny(): Vaktvy } }).Vakter = {ny};
+const ARK: { [t: string]: HTMLImageElement } = {};
+function bild(c: HTMLCanvasElement, t: string, reserv: () => void): boolean {
+  const m = (globalThis as unknown as { STRID_DATA?: { figurer: { [t: string]: { w: number; h: number; C: number } } } }).STRID_DATA?.figurer[t]; if (!Object.values(SLAG).includes(t) || !m) return false;
+  const im = ARK[t] ||= new Image(), q = c.getContext('2d')!; c.width = c.height = 128; c.classList.add('ikon');
+  const rita = () => { const k = im.naturalWidth / (m.w * m.C), s = 120 / Math.max(m.w, m.h); q.clearRect(0, 0, 128, 128); q.drawImage(im, 0, 0, m.w * k, m.h * k, 64 - m.w * s / 2, 64 - m.h * s / 2, m.w * s, m.h * s); };
+  if (im.complete && im.naturalWidth) rita(); else { im.addEventListener('load', rita, {once:true}); im.addEventListener('error', () => { c.classList.remove('ikon'); reserv(); }, {once:true}); if (!im.src) im.src = `strid/${t}.webp`; }
+  return true;
+}
+(globalThis as unknown as { Vakter: Vaktdel }).Vakter = {ny, bild};
 })();

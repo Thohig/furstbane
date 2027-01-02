@@ -71,7 +71,7 @@ for (const n in PIC) for (const c of n === 'city0' ? [0, 4] : [0, 1, 2, 3, 4]) {
 window.sprite = function (g: Rita, name: string, x: number, y: number, s: number, col: string[], flip?: unknown, plain?: unknown) {
   const nm = name === 'city' ? 'city0' : name, im = window.sprite.paint !== false && PIC[nm] && IM[nm + CI[col[0]]];
   if (im && im.ok) { const w = s * PIC[nm][0]; g.save(); g.translate(x, y); if (nm !== 'city0') { g.fillStyle = 'rgba(20,8,16,.34)'; g.beginPath(); g.ellipse(0, 0, s * (nm === 'riddare' ? .46 : .3), s * .09, 0, 0, 7); g.fill(); } if (flip) g.scale(-1, 1); g.imageSmoothingQuality = 'high'; g.drawImage(im, -w / 2, -w * PIC[nm][1], w, w); g.restore(); return; }
-  const L = A[name] || B[name], k = s / 100; g.save(); g.translate(x, y); g.scale(flip ? -k : k, k); g.translate(-50, -96);
+  const L = A[name] || B[name] || A.goblin, k = s / 100; g.save(); g.translate(x, y); g.scale(flip ? -k : k, k); g.translate(-50, -96);
   if (A[name]) { g.fillStyle = 'rgba(20,8,16,.32)'; g.beginPath(); g.ellipse(50, 96, 36, 8, 0, 0, 7); g.fill(); }
   if (!plain) { g.strokeStyle = '#22121a'; g.lineWidth = 6; g.lineJoin = 'round'; for (const [, d] of L) g.stroke(P(d)); }
   for (const [c, d] of L) { g.fillStyle = c === 'c' ? col[0] : c === 'd' ? col[1] : c; g.fill(P(d)); } g.restore();

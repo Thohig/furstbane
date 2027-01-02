@@ -12,6 +12,12 @@ def utseende(w):
     kolla({'fjallhund', 'ormyngel', 'blekkryp'} <= set(hamtat), 'kartan hämtar figurerna'); BILDER and p.screenshot(path=f'{BILDER}/vakter-{W}x{H}-{SPRAK}-karta.png')
     a = p.evaluate('spel.S.armies.find(a => a.owner === spel.K.jag && a.hero).id'); svar = p.evaluate("([a, till]) => spel.K.order({o:'marsch', a, till})", [a, r['o']]); kolla(svar['ok'], f'hjälten får gå till vakten: {svar}'); p.locator('#bEnd').click()
     p.wait_for_function("() => document.querySelector('#fight:not([hidden])') || spel.F", timeout=60000); p.wait_for_timeout(2500); t = p.evaluate("() => document.body.innerText"); kolla(s.t('trupp.fjallhund.n', n=12) in t or s.t('trupp.fjallhund') in t or 'fjallhund' in str(p.evaluate('() => spel.F && spel.F.L[0].b.st.map(q => q.t)')), 'striden visar Fjällhundar'); kolla('fjallhund-x' in hamtat or 'fjallhund' in hamtat, 'stridens figurer är hämtade'); BILDER and p.screenshot(path=f'{BILDER}/vakter-{W}x{H}-{SPRAK}-strid.png')
+    # de små bilderna i panelerna och på segerskärmen visar figuren och aldrig en tom ruta
+    r = p.evaluate("async () => { const ut = {}; for (const t of ['fjallhund', 'ormyngel', 'blekkryp']) { const c = document.createElement('canvas'); const finns = Vakter.bild(c, t, () => { ut[t] = 'reserv'; }); for (let k = 0; k < 60 && !ut[t]; k++) { await new Promise(r => setTimeout(r, 50)); let n = 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 99) n++; if (n > 1500) ut[t] = finns; } const g = document.createElement('canvas').getContext('2d'); sprite(g, t, 46, 86, 76, ['#b8ad9c', '#777']); } return ut; }")
+    kolla(r == {'fjallhund':True, 'ormyngel':True, 'blekkryp':True}, f'små bilder: {r}')
+    # provets egna klick stängs av i samma ögonblick som segerskärmen finns, annars hinner den stängas innan den är läst
+    s.auto(True); t = p.wait_for_function("() => { const e = document.querySelector('.sv'); if (!e || !e.querySelector('canvas')) return null; __auto = false; return e.innerText || ' '; }", timeout=90000).json_value(); p.wait_for_timeout(250); BILDER and p.screenshot(path=f'{BILDER}/vakter-{W}x{H}-{SPRAK}-seger.png')
+    kolla('undefined' not in t and 'goblin' not in t.lower(), f'segerskärmen visas utan gobliner: {t[:160]!r}')
     facit = str(styr('/lage')); kolla('fjallhund' not in facit and 'ormyngel' not in facit, 'servern känner bara till gobliner')
 def _hela(f):
     def g(w):

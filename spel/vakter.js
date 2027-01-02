@@ -1,6 +1,7 @@
-/* Byggd av bygg.mjs från klient/vakter.ts. Ändra inte här. a90de1891f64b912 */ // Neutrala vakter med eget utseende efter miljön: goblinerna i öknen, träsket och grottorna är Fjällhundar, Ormyngel och Blekkrypare.
+/* Byggd av bygg.mjs från klient/vakter.ts. Ändra inte här. 71fd5ace44bc570b */ // Neutrala vakter med eget utseende efter miljön: goblinerna i öknen, träsket och grottorna är Fjällhundar, Ormyngel och Blekkrypare.
 // Bara utseende och namn. Slagen har exakt goblinernas siffror, servern och motorn känner inte till dem, och order går på truppens nummer. Skurkar, odjur, stadsvakter och furstarnas egna gobliner rörs inte.
 
+;
 (() => {
 const SLAG                               = {o:'fjallhund', t:'ormyngel', u:'blekkryp'}, FRAN = 'goblin';
 
@@ -23,5 +24,13 @@ function ny()         {
     if (arNod(m)) { las(m.vy); las(m.nytt); las(m.S); ga(m); } return m;
   }};
 }
-(globalThis                                           ).Vakter = {ny};
+const ARK                                    = {};
+function bild(c                   , t        , reserv            )          {
+  const m = (globalThis                                                                                                 ).STRID_DATA?.figurer[t]; if (!Object.values(SLAG).includes(t) || !m) return false;
+  const im = ARK[t] ||= new Image(), q = c.getContext('2d') ; c.width = c.height = 128; c.classList.add('ikon');
+  const rita = () => { const k = im.naturalWidth / (m.w * m.C), s = 120 / Math.max(m.w, m.h); q.clearRect(0, 0, 128, 128); q.drawImage(im, 0, 0, m.w * k, m.h * k, 64 - m.w * s / 2, 64 - m.h * s / 2, m.w * s, m.h * s); };
+  if (im.complete && im.naturalWidth) rita(); else { im.addEventListener('load', rita, {once:true}); im.addEventListener('error', () => { c.classList.remove('ikon'); reserv(); }, {once:true}); if (!im.src) im.src = `strid/${t}.webp`; }
+  return true;
+}
+(globalThis                                  ).Vakter = {ny, bild};
 })();

@@ -84,6 +84,7 @@ function avsluta({S, E, strider, egna, jag}: Avslutade): Segerrapport[] {
 const BILD = {x:-400, y:-140, w:2400, h:1200}, hamtad: { [u: string]: Promise<HTMLImageElement> } = {}; // målningens plats i stridens mått 1600 x 900
 const hamta = (u: string) => hamtad[u] = hamtad[u] || new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => { delete hamtad[u]; x(new Error('Bilden saknas: ' + u)); }; i.src = u; });
 // platser: andel av halva bredden ut från mitten, och djup i meter
+/** låga djur ligger på rygg när de är döda. Vridna som de andra ser de ut att stå på svansen */ const LAGA = /^(fjallhund|ormyngel|blekkryp)$/;
 const HJALTE = [.47, 3.5], STAR = [[.17, 2.5], [.76, 2.7], [.30, 5.3], [.93, 4.2], [.03, 3.7], [.62, 5.6], [.60, 1.55], [.88, 1.5]], LIK = [[.20, 1.9], [.50, 1.5], [.86, 1.8], [.10, 3.4], [.30, 4.9], [.92, 3.9], [.66, 5.2]];
 function urval(V: StridsvyFigurer, L: Segertrupp[], max: number, falt: 'foll' | 'kvar') { // vilka figurer som visas: alla truppslag först, sedan fler av de talrika
   const Q = L.filter(q => q[falt] > 0).map(q => ({t:q.t, n:q[falt], f:V.figur(q.t, NEU), k:0})), ut: string[] = [];
@@ -112,7 +113,7 @@ function scen(c: HTMLCanvasElement, r: Segerrapport, lugn: boolean) {
   function morkad(a: Bild, sx: number, sv: number, w: number, h: number) { const e = document.createElement('canvas'), g = e.getContext('2d')!; e.width = w; e.height = h; g.drawImage(a, sx, sv, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(0,0,0,.34)'; g.fillRect(0, 0, w, h); return e; }
   function fig(q: Rita, t: string, z: number, x: number, y: number, dir: number, lage: string) {
     const f = V.figur(t, F[z], F[1 - z]), m = f.m, lik = lage === 'fall', [X, Y, p] = V.pos(lik && f.fall < 0 ? x + dir * f.hojd * f.skala * .45 : x, y), kk = f.skala * p / m.ppu, nr = lik ? Math.max(0, f.fall) : lage === 'jubel' ? f.jubel : 0; let ro = 0, sy = 1, h = lik ? 0 : f.svav, ned = 0;
-    if (lik && f.fall < 0) { ro = -(f.svav ? .5 : f.tung ? 1.25 : 1.42); sy = .78; ned = .12; }
+    if (lik && f.fall < 0) { if (LAGA.test(t)) { ro = .12; sy = -.7; ned = -.62 * f.skala * m.ay / m.ppu; } else { ro = -(f.svav ? .5 : f.tung ? 1.25 : 1.42); sy = .78; ned = .12; } }
     q.save(); const R = p * f.skala * (f.stor ? 1.15 : .62), sg = q.createRadialGradient(0, 0, 0, 0, 0, R); sg.addColorStop(0, 'rgba(18,12,10,.62)'); sg.addColorStop(1, 'rgba(18,12,10,0)'); if (!lik || t !== 'gast') { q.save(); q.translate(X, Y); q.scale(lik ? 1.5 : 1, .3); q.fillStyle = sg; q.fillRect(-R, -R, R * 2, R * 2); q.restore(); }
     q.translate(X, Y + ned * p - h * p); q.scale(dir * m.vand, sy); if (ro) q.rotate(ro * m.vand); const sx = nr % m.C * m.w, sv = (nr / m.C | 0) * m.h; if (lik && 'filter' in q) q.filter = 'brightness(.66) saturate(.75)'; const mork = lik && !('filter' in q) && morkad(f.a, sx, sv, m.w, m.h); q.drawImage(mork || f.a, mork ? 0 : sx, mork ? 0 : sv, m.w, m.h, -m.ax * kk, -m.ay * kk, m.w * kk, m.h * kk); q.restore();
   }
