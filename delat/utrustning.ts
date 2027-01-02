@@ -20,14 +20,14 @@ export type Hinder = 'strid' | 'okand' | 'plats' | 'fullt' | 'ledarskap' | 'last
 
 export const KROPP: readonly Kroppsplats[] = ['vapen', 'rustning', 'stovlar', 'smycke', 'baner', 'balte'];
 const GAMLA: Record<Foremalsnamn, Kroppsplats> = {
-  klinga:'vapen', bage:'vapen', tand:'vapen', brynja:'rustning', hud:'rustning', stovlar:'stovlar', ring:'smycke', kristall:'smycke', fjader:'smycke',
+  klinga:'vapen', bage:'vapen', tand:'vapen', brynja:'rustning', hud:'rustning', stovlar:'stovlar', ring:'smycke', kristall:'smycke', fjader:'smycke', ormfjall:'smycke',
   baner:'baner', horn:'baner', orter:'balte', bok:'balte', krona:'balte', oga:'balte', spade:'balte',
 };
 export const SITTER = { ...GAMLA, ...Object.fromEntries(Object.entries(NYA).map(([f, x]) => [f, x.plats])) } as Record<Sakslag, Kroppsplats>;
-/** de sexton som även finns i det vanliga spelet, och som bodarna säljer */
-export const VARDAGS = Object.keys(GAMLA) as Foremalsnamn[];
+/** de sexton som även finns i det vanliga spelet, och som bodarna säljer. Ormfjället hör bara till det vanliga spelets orm */
+export const VARDAGS = (Object.keys(GAMLA) as Foremalsnamn[]).filter(f => f !== 'ormfjall');
 /** odjurens saker är namngivna och säljs aldrig */
-const NAMNGIVNA: readonly Foremalsnamn[] = ['hud', 'tand', 'horn', 'fjader'], OVANLIGA: readonly Foremalsnamn[] = ['baner', 'klinga', 'brynja'];
+const NAMNGIVNA: readonly Foremalsnamn[] = ['hud', 'tand', 'horn', 'fjader', 'ormfjall'], OVANLIGA: readonly Foremalsnamn[] = ['baner', 'klinga', 'brynja'];
 const VANLIGA = VARDAGS.filter(f => !NAMNGIVNA.includes(f));
 export const TAL = {vaska:12, vanlig:150, ovanlig:400, salj:.4, rykte:.15, varorMin:3, varorMax:5, dagar:10};
 /** det som traktens bodar helst har */

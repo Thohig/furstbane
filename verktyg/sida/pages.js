@@ -17,7 +17,7 @@ const w = {console}; w.window = w; w.globalThis = w; vm.createContext(w);
 for (const f of ['strid/data.js', 'strid/varelser.js', 'strid/hjaltar.js', 'karta/figurer.js', 'karta/delar/data.js', 'ljudval.js', 'engine.js']) vm.runInContext(las(f), w);
 med('karta/delar/data.js', 'kartvy.js'); const E = vm.runInContext("typeof Engine !== 'undefined' ? Engine : window.Engine", w);
 const filer = (o, mapp, varfor) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if ((k === 'fil' || k === 'liten') && typeof v === 'string') med(mapp + v, varfor); else filer(v, mapp, varfor); };
-const D = w.STRID_DATA; for (const n in D.figurer) med(`strid/${n}.webp`, 'strid/data.js'); if (typeof D.falt === 'string') med('strid/' + D.falt, 'strid/data.js'); else for (const f of Object.values(D.falt || {})) med('strid/' + f, 'strid/data.js');
+const D = w.STRID_DATA; for (const n in D.figurer) if (n !== 'orm') /* lånar stororm */ med(`strid/${n}.webp`, 'strid/data.js'); if (typeof D.falt === 'string') med('strid/' + D.falt, 'strid/data.js'); else for (const f of Object.values(D.falt || {})) med('strid/' + f, 'strid/data.js');
 filer({a:D.faltbild, b:D.hinder}, 'strid/', 'strid/data.js'); filer(D.hjaltar, 'strid/', 'strid/hjaltar.js');
 for (const n in w.KARTFIGURER) med(`karta/${n}.webp`, 'karta/figurer.js'); delete w.KARTDELAR.delar.berg; filer(w.KARTDELAR, 'karta/delar/', 'karta/delar/data.js');   // bergen ritas av kod, kartvy.js hoppar över dem
 // 3. namn som sätts ihop i koden

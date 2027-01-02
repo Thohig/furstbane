@@ -100,7 +100,7 @@ function figur(n: string, klar: () => void): Kartfigur | null {
       const s = Math.min(FOT * 96 / m.ppu, HOGST / Math.min(m.ay, m.h)), c = duk(Math.ceil(m.w * s * 2), Math.ceil(m.h * s * 2)), g = c.getContext('2d'); g!.imageSmoothingQuality = 'high'; g!.drawImage(b, 0, 0, m.w, m.h, 0, 0, m.w * s * 2, m.h * s * 2); a.b = varm(c); a.s = s; a.bredd = m.w * s; a.hojd = m.ay * s; }
     klar();
   };
-  b.src = ryttare ? `karta/${n}.webp` : `strid/${n}.webp`; return null;
+  b.src = ryttare ? `karta/${n}.webp` : `strid/${n === 'orm' ? 'stororm' : n}.webp`; /* flerspelets orm lånar ett ark, se SAMMA i stridsvy.ts */ return null;
 }
 
 // ---- dimman: ett målat moln som upprepas, med hål där marken är sedd

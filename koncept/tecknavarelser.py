@@ -14,4 +14,4 @@ for n,(r,mid,rutor,ty) in V.items():
     for i,q in enumerate(R): S[1:h+1,i*(w+2)+1:i*(w+2)+1+w]=cv2.resize(q[y0:y1,x0:x1],(w,h),interpolation=cv2.INTER_AREA)
     S[...,:3]/=np.maximum(S[...,3:],1e-4); cv2.imwrite(f'spel/strid/{n}.webp',(np.clip(S,0,1)*255+.5).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,82])
     ut[n]=dict(w=w+2,h=h+2,C=7,ax=round((px/2-x0)*k+1,2),ay=round((px/2+mid*E*205-y0)*k+1,2),ppu=102.5,vand=1,ty=ty); print(n,ut[n])
-open('spel/strid/varelser.js','w').write('/* Gjord av koncept/tecknavarelser.py. Varelserna i Den tomma tronen, laddas bara av äventyrets sida efter data.js. ty: högst antal figurer, skala och höjd */\nObject.assign(window.STRID_DATA.figurer, '+json.dumps(ut)+');\n')
+open('spel/strid/varelser.js','w').write('/* Gjord av koncept/tecknavarelser.py. Varelserna i Den tomma tronen och flerspelets vakter och orm, laddas efter data.js. orm har samma ark som stororm. ty: högst antal figurer, skala och höjd */\nObject.assign(window.STRID_DATA.figurer, '+json.dumps(ut)+');\nwindow.STRID_DATA.figurer.orm = window.STRID_DATA.figurer.stororm;\n')

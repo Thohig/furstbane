@@ -196,9 +196,10 @@ function vektorark(n: string) {
 const finns = (t: string) => { if (!I[t]) { vektorark(t); if (D && D.figurer[t]) behov([t]); } return M[t]; };
 // ---- arken hämtas när ett truppslag behövs, eftersom alla tillsammans tar över 100 MB minne. Tills ett ark är framme ritas vektorfiguren
 const HAR: { [truppslag: string]: 1 } = {}, PAGAR: { [truppslag: string]: Promise<void> | undefined } = {}, TON: { [fil: string]: string } = {alva:'#fffaf0', vampyr:'#fff2ea', varg:'#fdeede'};
+/** slag som lånar ett annat slags ark: flerspelets orm ser ut som Den tomma tronens */ const SAMMA: { [slag: string]: string } = {orm:'stororm'};
 const har = (L: string[]) => !!D && L.every(t => HAR[t] || !D.figurer[t]);
 async function hamtaark(t: string) {
-  const L = await Promise.all([t, t + '-x'].filter(n => D.figurer[n]).map(async n => { try { return {n, a:tona(await bild(`${BAS}${n}.webp`), TON[n])}; } catch (e) { console.warn((e as Error).message); return null; } }));
+  const L = await Promise.all([t, t + '-x'].filter(n => D.figurer[n]).map(async n => { try { return {n, a:tona(await bild(`${BAS}${SAMMA[n] || n}.webp`), TON[n])}; } catch (e) { console.warn((e as Error).message); return null; } }));
   if (!L[0]) return; for (const q of L) if (q) { I[q.n] = q.a; M[q.n] = D.figurer[q.n]; } if (t === 'alva') ljusare(I[t]!);
   // vektorfiguren kan redan ha gett skuggor, masker och ombytta kläder. De görs om ur arket
   delete MASK[t]; for (const k in SIL) if (k.startsWith(t + '#') || k.startsWith(t + '|')) delete SIL[k];

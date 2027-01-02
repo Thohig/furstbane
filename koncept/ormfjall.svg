@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+<path d="M14 20Q80 44 146 18" fill="none" stroke="#1a1016" stroke-width="10" stroke-linecap="round"/><path d="M14 20Q80 44 146 18" fill="none" stroke="#8a5a3a" stroke-width="5" stroke-linecap="round"/>
+<g transform="translate(46 68) rotate(12) scale(0.86)">
+<path d="M-34 -36L34 -36C46 -14 42 20 0 42C-42 20 -46 -14 -34 -36Z" fill="#5e2716" stroke="#1a1016" stroke-width="6.4" stroke-linejoin="round"/>
+<path d="M-31 -33L2 -33L2 38C-36 18 -40 -12 -31 -33Z" fill="#8f4021"/>
+<path d="M-27 -29L-10 -29C-16 -10 -14 8 -4 26C-28 14 -34 -10 -27 -29Z" fill="#b9602f"/>
+<path d="M-4 -33L4 -33L3 36L-1 38Z" fill="#5e2716"/>
+<path d="M14 -26Q26 -8 18 14M26 -28Q36 -12 31 4" fill="none" stroke="#1d0f0c" stroke-width="3" stroke-linecap="round"/>
+<path d="M-24 -25L-16 -25L-20 -10Z" fill="#f2f0cf"/></g><g transform="translate(114 68) rotate(-12) scale(0.86)">
+<path d="M-34 -36L34 -36C46 -14 42 20 0 42C-42 20 -46 -14 -34 -36Z" fill="#5e2716" stroke="#1a1016" stroke-width="6.4" stroke-linejoin="round"/>
+<path d="M-31 -33L2 -33L2 38C-36 18 -40 -12 -31 -33Z" fill="#8f4021"/>
+<path d="M-27 -29L-10 -29C-16 -10 -14 8 -4 26C-28 14 -34 -10 -27 -29Z" fill="#b9602f"/>
+<path d="M-4 -33L4 -33L3 36L-1 38Z" fill="#5e2716"/>
+<path d="M14 -26Q26 -8 18 14M26 -28Q36 -12 31 4" fill="none" stroke="#1d0f0c" stroke-width="3" stroke-linecap="round"/>
+<path d="M-24 -25L-16 -25L-20 -10Z" fill="#f2f0cf"/></g><g transform="translate(80 102) rotate(0) scale(1.12)">
+<path d="M-34 -36L34 -36C46 -14 42 20 0 42C-42 20 -46 -14 -34 -36Z" fill="#6b2c18" stroke="#1a1016" stroke-width="4.9" stroke-linejoin="round"/>
+<path d="M-31 -33L2 -33L2 38C-36 18 -40 -12 -31 -33Z" fill="#a34a25"/>
+<path d="M-27 -29L-10 -29C-16 -10 -14 8 -4 26C-28 14 -34 -10 -27 -29Z" fill="#d17a3d"/>
+<path d="M-4 -33L4 -33L3 36L-1 38Z" fill="#6b2c18"/>
+<path d="M14 -26Q26 -8 18 14M26 -28Q36 -12 31 4" fill="none" stroke="#1d0f0c" stroke-width="3" stroke-linecap="round"/>
+<path d="M-24 -25L-16 -25L-20 -10Z" fill="#f2f0cf"/></g>
+<path d="M36 26L34 38M124 24L126 38" stroke="#1a1016" stroke-width="9" stroke-linecap="round"/><path d="M36 26L34 38M124 24L126 38" stroke="#d9a63f" stroke-width="4.5" stroke-linecap="round"/>
+</svg>
