@@ -7,7 +7,7 @@ import { borjaUtrustning, hitta, SITTER, namngiven, oppnaBod } from './utrustnin
 import type { Bod, Utrustat } from './utrustning.ts';
 import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan } from './uppdrag.ts';
 import type { Bok, Bokhandelse, Uppdragsparti } from './uppdrag.ts';
-import { FOLJ, folketsSvar, reserMed } from './foljeslagare.ts';
+import { FOLJ, folketsSvar, harSak, reserMed } from './foljeslagare.ts';
 import type { Foljen, Foljhandelse, Foljnamn } from './foljeslagare.ts';
 import { rivalensDag } from './ting.ts';
 import type { Slut } from './ting.ts';
@@ -38,9 +38,9 @@ export const LYCKA = {
 const OVANLIGA: readonly Foremalsnamn[] = ['baner', 'klinga', 'brynja'];
 type M = any; // motorn för världens karta. Den byggs som vanligt skript och har ingen gemensam typ
 
-/** Det hjälten ser. Med Tyra syns en ruta längre åt alla håll */
-function se(E: M, s: Resparti): void {
-  E.look(s); if (!reserMed(s, 'tyra')) return; const v = E.vis(s, 0), sett = s.seen[0]; for (let i = 0; i < E.N; i++) if (v[i]) for (const j of E.NB[i] as Ruta[]) sett[j] = 1;
+/** Det hjälten ser. Med Tyra syns en ruta längre åt alla håll, och med ett smycke två */
+export function se(E: M, s: Resparti): void {
+  E.look(s); if (!reserMed(s, 'tyra')) return; let v: Ruta[] = [...E.vis(s, 0)].flatMap((x, i) => (x ? [i] : [])); const sett = s.seen[0]; for (let n = harSak(s, 'tyra', 'smycke') ? 2 : 1; n; n--) { v = [...new Set(v.flatMap(i => E.NB[i] as Ruta[]))]; for (const j of v) sett[j] = 1; }
 }
 /** lägger till vad följeslagarna säger om det som hände */
 const medFolk = (E: M, s: Resparti, h: Handelse[]): Handelse[] => { const r = folketsSvar(s, h); if (r.length) se(E, s); return [...h, ...r]; };
@@ -105,7 +105,7 @@ function plundra(E: M, s: Resparti, p: Varldsplats & { kvar?: Foremalsnamn }): H
   if (!f) {
     const fara = s.varld.trakter[p.trakt].fara, ganger = 1 + LYCKA.fara * (fara - 1), [x, y] = LYCKA[p.slag] as number[], n = Math.round(heltal(E, s, x, y) * ganger * (1 + (E.bonus(h).fynd || 0)));
     s.players[0].gold += n; ut.push({typ:'guld', i:p.i, n, slag:p.slag});
-    if (p.slag === 'lager') { const t = E.FAC[s.players[0].fac].units[heltal(E, s, 1, 3)] as Truppslag, m = Math.min(Math.max(1, Math.round(LYCKA.folk * (reserMed(s, 'ragna') ? FOLJ.lagerfolk : 1) * ganger / E.U[t].lead)), E.canAdd(s, a, t)); if (m > 0) { laggTill(a, t, m); ut.push({typ:'folk', i:p.i, t, n:m}); } }
+    if (p.slag === 'lager') { const t = E.FAC[s.players[0].fac].units[heltal(E, s, 1, 3)] as Truppslag, m = Math.min(Math.max(1, Math.round(LYCKA.folk * (harSak(s, 'ragna', 'smycke') ? FOLJ.lagersmycke : reserMed(s, 'ragna') ? FOLJ.lagerfolk : 1) * ganger / E.U[t].lead)), E.canAdd(s, a, t)); if (m > 0) { laggTill(a, t, m); ut.push({typ:'folk', i:p.i, t, n:m}); } }
     if (E.rnd(s) < LYCKA.sak[p.slag]) { const ovanlig = p.slag === 'unik' || E.rnd(s) < LYCKA.ovanlig * fara, l = (Object.keys(SITTER) as Foremalsnamn[]).filter(q => !namngiven(q) && OVANLIGA.includes(q) === ovanlig); f = l[heltal(E, s, 0, l.length - 1)]; }
   }
   if (f) { if (hitta(s, h, f, p.slag === 'gravplats')) ut.push({typ:'sak', i:p.i, f}); else { p.kvar = f; ut.push({typ:'fullt', i:p.i, f}); return ut; } }

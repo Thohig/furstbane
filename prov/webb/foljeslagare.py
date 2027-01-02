@@ -1,15 +1,15 @@
-"""python3 foljeslagare.py [strid] <bredd>x<höjd> <sv|en>      Tyra som följeslagare genom servern: ansluter efter sitt uppdrag, tycker till före och efter ett val, väntar i staden och hämtas igen, även efter en omladdning. Med strid: Tyra flyttar en trupp och Ragna skyddar en, en gång var, och autostriden spelas, tas över och avslutas. WL väljer webbläsare.
+"""python3 foljeslagare.py [strid|saker] <bredd>x<höjd> <sv|en>      Tyra som följeslagare genom servern: ansluter efter sitt uppdrag, tycker till före och efter ett val, väntar i staden och hämtas igen, även efter en omladdning. Med strid: Tyra flyttar en trupp och Ragna skyddar en, en gång var, och autostriden spelas, tas över och avslutas. Med saker: ge, ta tillbaka och välja vem som sköter utrustningen. WL väljer webbläsare.
 Resan ställs av foljlage.ts. Startar själv verktyg/provresa/server.mjs på PORT (8900) och PORT + 1000."""
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 from playwright.sync_api import sync_playwright
 HAR = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HAR); import webbl
-ARG = [x for x in sys.argv[1:] if x != 'strid']; STL, SPRAK = (ARG + ['1280x800', 'sv'][len(ARG):])[:2]; B, H = map(int, STL.split('x')); PORT = int(os.environ.get('PORT', 8900)); BAS = f'http://127.0.0.1:{PORT}/'; BILDER = os.environ.get('BILDER'); SV = SPRAK == 'sv'; STRID = 'strid' in sys.argv; fel = []
+ARG = [x for x in sys.argv[1:] if x not in ('strid', 'saker')]; STL, SPRAK = (ARG + ['1280x800', 'sv'][len(ARG):])[:2]; B, H = map(int, STL.split('x')); PORT = int(os.environ.get('PORT', 8900)); BAS = f'http://127.0.0.1:{PORT}/'; BILDER = os.environ.get('BILDER'); SV = SPRAK == 'sv'; STRID = 'strid' in sys.argv; SAKER = 'saker' in sys.argv; fel = []
 def kolla(ok, t):
     print(('  ok   ' if ok else '  FEL  ') + t, flush=True)
     if not ok: fel.append(t)
 mapp = tempfile.mkdtemp(prefix='folj-'); nyckel = os.urandom(16).hex(); srv = None
 try:
-    L = json.loads(subprocess.run(['node', '--no-warnings', '--experimental-strip-types', HAR + '/foljlage.ts', mapp, nyckel] + ['strid'] * STRID, check=True, capture_output=True, text=True).stdout)
+    L = json.loads(subprocess.run(['node', '--no-warnings', '--experimental-strip-types', HAR + '/foljlage.ts', mapp, nyckel] + ['strid'] * (STRID or SAKER), check=True, capture_output=True, text=True).stdout)
     srv = subprocess.Popen(['node', '--no-warnings', HAR + '/../../verktyg/provresa/server.mjs', str(PORT)], env={**os.environ, 'PROVRESOR':mapp}, stdout=subprocess.DEVNULL)
     for _ in range(100):
         try: urllib.request.urlopen(BAS, timeout=2).read(); break
@@ -29,7 +29,16 @@ try:
         def stang():
             while q.locator('#samtal:not([hidden])').count(): q.locator('#samtal button').last.click(); q.wait_for_timeout(200)
         def start(): q.wait_for_function('window.prov && prov.klar', timeout=60000); q.wait_for_timeout(400); stang()
-        q.goto(BAS); start(); kolla(q.evaluate('prov.arme().i') == L['hem'], 'den ställda resan öppnades'); kolla(q.locator('#hjalt .foljer').count() == 2 * STRID, 'rätt sällskap från början')
+        q.goto(BAS); start(); kolla(q.evaluate('prov.arme().i') == L['hem'], 'den ställda resan öppnades'); kolla(q.locator('#hjalt .foljer').count() == 2 * (STRID or SAKER), 'rätt sällskap från början')
+        if SAKER:
+            q.locator('[data-oppna=utrustning]').click(); sk = q.locator('#skarm'); sk.locator('[data-sk=vem-tyra]').click(); pa = lambda p: q.evaluate('p => prov.s.sallskap[0].saker?.pa[p]?.f', p); rent(sk, 'Tyras flik'); bild('saker-tom'); namn = lambda f: q.evaluate('f => window.Foremalvy.ord(prov.E.foremalText(f).namn)', f)
+            def ge(f): sk.locator(f'.folj .r[aria-label="{namn(f)}"]').first.click(); sk.locator('[data-foljsak=ge]').click(); ro()
+            ge('bage'); ge('ring'); kolla(pa('vapen') == 'bage' and pa('smycke') == 'ring', 'Tyra tar själv på det hon får'); kolla(sk.locator('.folj .r[aria-label="' + namn('stovlar') + '"]').count() == 0, 'stövlarna går inte att ge'); bild('saker')
+            kolla(q.evaluate("[...document.querySelectorAll('#skarm button')].every(e => { const r = e.getBoundingClientRect(); return !r.width || r.left >= 0 && r.right <= innerWidth && e.scrollWidth <= e.clientWidth + 1 })"), 'inget sticker ut ur knapparna')
+            sk.locator('.foljplats .plats').first.click(); sk.locator('[data-foljsak=las]').click(); ro(); sk.locator('[data-foljsak=ta]').click(); ro(); kolla(pa('vapen') == 'bage' and sk.locator('.svar').inner_text() != '', 'en låst sak går inte att ta'); sk.locator('[data-foljsak=lasupp]').click(); ro(); sk.locator('[data-foljsak=ta]').click(); ro(); kolla(not pa('vapen'), 'men när den är upplåst')
+            sk.locator('[data-foljskot="0"]').click(); ro(); ge('bage'); kolla(not pa('vapen'), 'Jag väljer: saken stannar i väskan'); sk.locator('[data-foljskot="1"]').click(); ro(); kolla(pa('vapen') == 'bage', 'Sköter sig själv: den tas på')
+            sk.locator('[data-sk=vem-]').click(); rent(sk, 'hjältens flik'); sk.locator('[data-sk=vem-ragna]').click(); ge('brynja'); kolla(q.evaluate('prov.s.sallskap[1].saker.pa.rustning.f') == 'brynja', 'Ragna har sin egen utrustning'); q.reload(); start(); kolla(pa('vapen') == 'bage' and pa('smycke') == 'ring', 'sakerna finns kvar efter en omladdning')
+            b.close(); print('ALLT RÄTT' if not fel else f'{len(fel)} FEL: ' + '; '.join(fel)); sys.exit(1 if fel else 0)
         if STRID:
             ga(L['spejarna']); sam.locator('[data-svar="sla"]').click(); falt = q.locator('#falt canvas').first; falt.wait_for(); tyra, ragna = q.locator('[data-hjalp=tyra]'), q.locator('[data-hjalp=ragna]'); tyra.wait_for(); q.wait_for_timeout(900); rent(q.locator('#falt .rad2'), 'striden'); bild('strid')
             kolla(q.evaluate("[...document.querySelectorAll('#falt .rad2>*')].every(e => { const r = e.getBoundingClientRect(); return !r.width || r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight })"), 'knapparna får plats')

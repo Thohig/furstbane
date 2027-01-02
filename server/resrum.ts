@@ -14,7 +14,7 @@ import * as R from '../delat/resa.ts';
 import type { Handelse, Resparti } from '../delat/resa.ts';
 import type { Rike } from '../motor/typer.ts';
 import { avsloja, kallaTing, nyRival } from '../delat/ting.ts';
-import { bytFolje, ragnaSkyddar, tyraFlyttar } from '../delat/foljeslagare.ts';
+import { bytFolje, foljSaker, ragnaSkyddar, tyraFlyttar } from '../delat/foljeslagare.ts';
 import * as U from '../delat/utrustning.ts';
 import type { Hinder, Kroppsplats } from '../delat/utrustning.ts';
 import { avtryck, RESFORMAT } from './reselager.ts';
@@ -63,6 +63,8 @@ export class Resrum {
       case 'ga': return helt(o.i) ? svar(R.ga(E, s, o.i)) : { fel: 'ogiltig' };
       case 'valj': return svar(R.valj(E, s, o.id, o.val));
       case 'folj': return svar(bytFolje(s, o.vem, o.med));
+      case 'foljsak': { const f = foljSaker(s, o.vem, { gor: o.gor, id: o.id }); if (!f) R.se(E, s); return svar(f?.fel ?? null); }
+      case 'foljskot': { const f = foljSaker(s, o.vem, { gor: o.sjalv ? 'sjalv' : 'jag' }); if (!f) R.se(E, s); return svar(f?.fel ?? null); }
       case 'ting': return svar(kallaTing(s));
       case 'avsloja': return svar(avsloja(s));
       case 'dag': return svar(R.nyDag(E, s));

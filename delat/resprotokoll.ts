@@ -27,6 +27,8 @@ const ORDER = {
   valj: { id: slag, val: slag },
   /** tar med en följeslagare från staden, eller låter den vänta där */
   folj: { vem: slag, med: sant },
+  /** följeslagarens utrustning */
+  foljsak: { vem: slag, gor: en('ge', 'ta', 'pa', 'av', 'las', 'lasupp'), id }, foljskot: { vem: slag, sjalv: sant },
   /** kallar till ting i en stad, och lägger fram bevisen mot rivalen */
   ting: {}, avsloja: {},
 } as const;
