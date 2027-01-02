@@ -35,10 +35,10 @@ try:
             for slag in ('ljuset', 'faglarna'):
                 framme = q.evaluate(GA, slag)
                 if not framme: print(f'  ({slag} gick inte att nå i den här världen)'); continue
-                q.locator('#samtal:not([hidden])').wait_for(); t = q.inner_text('#samtal'); kolla('resa.' not in t and 'undefined' not in t and 'u.' + slag not in t, slag + ': ' + t[:60].replace(chr(10), ' ')); bild(slag)
+                q.locator('#samtal:not([hidden])').wait_for(); t = q.inner_text('#samtal'); kolla('resa.' not in t and 'undefined' not in t and 'u.' + slag not in t, slag + ': ' + t[:60].replace(chr(10), ' ')); q.evaluate(VILA); bild(slag); kolla(slag == 'ljuset' or q.evaluate("m.vy.hus.some(h => h.marke && h.i === prov.arme().i)"), slag + ' syns på kartan')
                 if slag == 'faglarna': q.locator('[data-svar=sag]').click(); q.wait_for_function("prov.s.bok.ting.forklarade === 2 || !prov.s.bok.val.some(x => x.id === 'faglarna')"); q.locator('#samtal:not([hidden])').wait_for(); t = q.inner_text('#samtal'); kolla('resa.' not in t, 'svaret: ' + t[:60].replace(chr(10), ' '))
                 while q.locator('#samtal:not([hidden])').count(): q.locator('#samtal button').last.click(); q.wait_for_timeout(200)
-            kolla(q.evaluate('prov.s.bok.ting.forklarade') >= 1, f"förklarade: {q.evaluate('prov.s.bok.ting.forklarade')}"); q.locator('#bBok').click(); q.locator('#bok [data-tinget]').click(); q.locator('#ting').wait_for(); rent('tinget efteråt'); bild('ting'); b.close(); raise SystemExit
+            q.evaluate(VILA); kolla(q.evaluate('prov.s.bok.ting.tecken.length || m.vy.hus.every(h => !h.marke)'), 'tecknen är borta från kartan'); kolla(q.evaluate('prov.s.bok.ting.forklarade') >= 1, f"förklarade: {q.evaluate('prov.s.bok.ting.forklarade')}"); q.locator('#bBok').click(); q.locator('#bok [data-tinget]').click(); q.locator('#ting').wait_for(); rent('tinget efteråt'); bild('ting'); b.close(); raise SystemExit
         if MARSK:
             VANTA = """async v => { for (let i = 0; i < 200 && !eval(v); i++) { await new Promise(r => setTimeout(r, 90)); await prov.gor({o:'dag'}); for (const b of document.querySelectorAll('#samtal:not([hidden]) button:last-child')) b.click(); } return !!eval(v); }"""
             kolla(q.evaluate(VANTA, 'prov.s.bok.ting.rival.baner.length'), f"banéret syns dag {q.evaluate('prov.s.turn')}"); q.evaluate(VILA); bild('lager')

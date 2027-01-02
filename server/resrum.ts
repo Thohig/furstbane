@@ -26,9 +26,9 @@ import type { Reselager } from './reselager.ts';
 
 /** KOPFURSTEN=0 stänger av Köpfursten i alla resor */
 const RIVALEN_VILAR = process.env.KOPFURSTEN === '0';
-/** en ny resa möter en av de två rivalerna. RIVAL bestämmer vem i proven, och är ännu den enda vägen till Profetissan */
-const RIVALER = ['kopfursten', 'marsken'] as const;
-const lottaRival = () => nyRival(RIVALER.find(r => r === process.env.RIVAL) ?? (process.env.RIVAL === 'profetissan' ? 'profetissan' : null) ?? RIVALER[randomInt(RIVALER.length)]);
+/** en ny resa möter en av de tre rivalerna. RIVAL bestämmer vem i proven */
+const RIVALER = ['kopfursten', 'marsken', 'profetissan'] as const;
+const lottaRival = () => nyRival(RIVALER.find(r => r === process.env.RIVAL) ?? RIVALER[randomInt(RIVALER.length)]);
 
 export type { Resorder };
 export type Resfel = Hinder | Tavhinder['fel'] | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig';
