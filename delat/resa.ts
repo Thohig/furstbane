@@ -7,7 +7,7 @@ import { borjaUtrustning, hitta, VARDAGS, namngiven, oppnaBod, packningFor } fro
 import { NYA, NYTAL } from './nyaforemal.ts';
 import type { Nytt } from './nyaforemal.ts';
 import type { Bod, Sakslag, Utrustat } from './utrustning.ts';
-import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan, tullen } from './uppdrag.ts';
+import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan, tullen, valde } from './uppdrag.ts';
 import type { Bok, Bokhandelse, Uppdragsparti } from './uppdrag.ts';
 import { FOLJ, folketsSvar, harSak, medHjalp, reserMed } from './foljeslagare.ts';
 import type { Foljen, Foljhandelse, Foljnamn, Hjalptrupp } from './foljeslagare.ts';
@@ -35,6 +35,7 @@ export const LYCKA = {
   sak:{kista:.3, ruin:.5, lager:.2, gravplats:.6, unik:1}, ovanlig:.12, folk:10, nederlagDagar:3,
   /** hur marschen ändras när armén fyller högst den här delen av ledarskapet. Resten är full armé */
   /** båten: rutor per dag, och priset som är fast plus guld per ruta */
+  /** köpmannens pris i Öknen, för den som väntade med honom */ brodern:.75,
   batFart:14, batFast:10, batRuta:1,
   latt:.4, lattMarsch:1, full:.8, fullMarsch:-2,
 };
@@ -222,7 +223,7 @@ export const stanna = (s: Resparti): void => { s.resa.mal = null; };
 export interface Batresa { stad: number; dagar: number; pris: number }
 export function batar(E: M, s: Resparti): Batresa[] {
   const a = armen(s), har = s.cities.findIndex(c => c.i === a.i); if (!s.varld.hamn.includes(har)) return [];
-  return s.varld.hamn.filter(k => k !== har && s.resa.besokt.includes(k)).map(k => { const d = E.dist(a.i, s.cities[k].i); return {stad:k, dagar:Math.ceil(d / LYCKA.batFart), pris:reserMed(s, 'selma') ? 0 : LYCKA.batFast + LYCKA.batRuta * d}; }).sort((x, y) => x.pris - y.pris || x.dagar - y.dagar);
+  return s.varld.hamn.filter(k => k !== har && s.resa.besokt.includes(k)).map(k => { const d = E.dist(a.i, s.cities[k].i); return {stad:k, dagar:Math.ceil(d / LYCKA.batFart), pris:reserMed(s, 'selma') || traktAv(s, a.i).namn === 'trasket' && valde(s, 'farjan', 'skrubba') ? 0 : LYCKA.batFast + LYCKA.batRuta * d}; }).sort((x, y) => x.pris - y.pris || x.dagar - y.dagar);
 }
 /** Seglar. Dagarna går, och hjälten stiger i land med en ny dags marsch */
 export function segla(E: M, s: Resparti, stad: number): Handelse[] | Nej {
@@ -234,7 +235,7 @@ export function segla(E: M, s: Resparti, stad: number): Handelse[] | Nej {
 /** Selma säljer dyrare */
 export const saljMer = (s: Resparti): number => medHjalp(s, 'selma', FOLJ.salj, 1) * (radda(s) ? 1 - TING.radd : 1);
 /** och köper för, när folk är rädda för Profetissans tecken */
-export const kopMer = (s: Resparti): number => (radda(s) ? 1 + TING.radd : 1);
+export const kopMer = (s: Resparti): number => (radda(s) ? 1 + TING.radd : 1) * (valde(s, 'karavanen', 'vanta') && traktAv(s, armen(s).i).namn === 'oknen' ? LYCKA.brodern : 1);
 /** Hur många hjälten kan köpa här just nu */
 export function kopMax(E: M, s: Resparti, t: Truppslag): number {
   const a = armen(s), c = s.cities.find(x => x.i === a.i); return !c || !c.can.includes(t) ? 0 : Math.max(0, Math.min(Math.floor(c.stock[t]!), Math.floor(s.players[0].gold / E.price(t)), E.canAdd(s, a, t)));

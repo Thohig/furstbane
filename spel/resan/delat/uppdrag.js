@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 9a0424d865a05358 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. f2d723fc9035ab03 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
 // Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 
@@ -65,6 +65,15 @@ export const UPPDRAG                                = {
     { id:'slass', strid:[52, ['skelett', 'gast', 'benvakt']], stod:{dodsriket:2} }, { id:'avtal', folk:['gast', 5], stod:{kungariket:-2} }] },
   relikgrav: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'in', litar:2, strid:[100, ['svard', 'bage', 'riddare']], vanner:true, sedan:'relik', marke:'relikgrav-oppen' }] },
   relik: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'ge', geBort:true }, { id:'tinget', alla:1 }, { id:'behall', flagga:['relik'] }] },
+  // de vilda trakterna röstar inte: uppdragen där lönar sig på annat sätt, eller i trakterna intill
+  brunnsrost: { trakt:'oknen', start:'stad', spar:[], mal:'fri', val:[
+    { id:'ned', strid:[44, ['gast', 'skelett']], sak:'spegel'                 }, { id:'mura', stod:{kusten:1} }] },
+  karavanen: { trakt:'oknen', start:'stad', spar:[], mal:'fri', val:[
+    { id:'sanning', guld:170 }, { id:'vanta' }] },
+  farjan: { trakt:'trasket', start:'stad', spar:[], mal:'vatten', val:[
+    { id:'betala', kostar:60, stod:{dodsriket:1} }, { id:'skrubba' }] },
+  regnet: { trakt:'trasket', start:'stad', spar:[], mal:'fri', val:[
+    { id:'prasten', stod:{kungariket:1} }, { id:'lamna', stod:{skogsriket:1} }] },
 };
 export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2, /** delar av kartan som räcker, och vad varje vän eller ovän gör med vakten vid graven */ delar:3, van:.1 };
 const NAMN = Object.keys(UPPDRAG)                  , BORT                       = ['kungariket', 'skogsriket', 'kusten'];
@@ -105,6 +114,8 @@ const minns = (s               , v     )                                => {
   return Object.fromEntries(Object.entries(v.stod || {}).filter(([t]) => l.includes(t             )));
 };
 /** trakten som står hjälten närmast utan att rösta än */
+/** hjälten valde så i ett uppdrag. Går att läsa även ur det som spelaren får se */
+export const valde = (s                                                               , id              , val        )          => s.bok.uppdrag.some(p => p.id === id && p.val === val);
 const narmast = (s               )                        => trakterna(s).filter(t => stodOrd(s.bok.stod[t]) < 3).sort((a, b) => (s.bok.stod[b] || 0) - (s.bok.stod[a] || 0))[0];
 const litar = (s               )         => trakterna(s).filter(t => stodOrd(s.bok.stod[t]) > 1).length;
 const gar = (s               , v     )          => (!v.kraver || s.bok.flaggor.includes(v.kraver)) && (!v.geBort || !!narmast(s));

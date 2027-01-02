@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. a3b7b8897313da7a */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. 4a3fe4cd6e01b0cd */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
 // Hjälten går direkt när ordern kommer, så långt dagens marsch räcker. nyDag ger ny marsch och fortsätter mot samma mål.
 // Städerna är öppna: hjälten köper trupper där men tar dem aldrig. Striden är motorns egen. Ett nederlag kostar tre dagar och halva armén, aldrig partiet.
 // All slump tas ur s.rng, så samma värld och samma order ger samma resa. Talen i LYCKA är gissningar och inte godkända av ägaren ännu. Planen: koncept/brutna-freden-plan.md.
@@ -7,7 +7,7 @@ import { borjaUtrustning, hitta, VARDAGS, namngiven, oppnaBod, packningFor } fro
 import { NYA, NYTAL } from './nyaforemal.js';
 
 
-import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan, tullen } from './uppdrag.js';
+import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan, tullen, valde } from './uppdrag.js';
 
 import { FOLJ, folketsSvar, harSak, medHjalp, reserMed } from './foljeslagare.js';
 
@@ -35,6 +35,7 @@ export const LYCKA = {
   sak:{kista:.3, ruin:.5, lager:.2, gravplats:.6, unik:1}, ovanlig:.12, folk:10, nederlagDagar:3,
   /** hur marschen ändras när armén fyller högst den här delen av ledarskapet. Resten är full armé */
   /** båten: rutor per dag, och priset som är fast plus guld per ruta */
+  /** köpmannens pris i Öknen, för den som väntade med honom */ brodern:.75,
   batFart:14, batFast:10, batRuta:1,
   latt:.4, lattMarsch:1, full:.8, fullMarsch:-2,
 };
@@ -222,7 +223,7 @@ export const stanna = (s          )       => { s.resa.mal = null; };
 
 export function batar(E   , s          )            {
   const a = armen(s), har = s.cities.findIndex(c => c.i === a.i); if (!s.varld.hamn.includes(har)) return [];
-  return s.varld.hamn.filter(k => k !== har && s.resa.besokt.includes(k)).map(k => { const d = E.dist(a.i, s.cities[k].i); return {stad:k, dagar:Math.ceil(d / LYCKA.batFart), pris:reserMed(s, 'selma') ? 0 : LYCKA.batFast + LYCKA.batRuta * d}; }).sort((x, y) => x.pris - y.pris || x.dagar - y.dagar);
+  return s.varld.hamn.filter(k => k !== har && s.resa.besokt.includes(k)).map(k => { const d = E.dist(a.i, s.cities[k].i); return {stad:k, dagar:Math.ceil(d / LYCKA.batFart), pris:reserMed(s, 'selma') || traktAv(s, a.i).namn === 'trasket' && valde(s, 'farjan', 'skrubba') ? 0 : LYCKA.batFast + LYCKA.batRuta * d}; }).sort((x, y) => x.pris - y.pris || x.dagar - y.dagar);
 }
 /** Seglar. Dagarna går, och hjälten stiger i land med en ny dags marsch */
 export function segla(E   , s          , stad        )                   {
@@ -234,7 +235,7 @@ export function segla(E   , s          , stad        )                   {
 /** Selma säljer dyrare */
 export const saljMer = (s          )         => medHjalp(s, 'selma', FOLJ.salj, 1) * (radda(s) ? 1 - TING.radd : 1);
 /** och köper för, när folk är rädda för Profetissans tecken */
-export const kopMer = (s          )         => (radda(s) ? 1 + TING.radd : 1);
+export const kopMer = (s          )         => (radda(s) ? 1 + TING.radd : 1) * (valde(s, 'karavanen', 'vanta') && traktAv(s, armen(s).i).namn === 'oknen' ? LYCKA.brodern : 1);
 /** Hur många hjälten kan köpa här just nu */
 export function kopMax(E   , s          , t           )         {
   const a = armen(s), c = s.cities.find(x => x.i === a.i); return !c || !c.can.includes(t) ? 0 : Math.max(0, Math.min(Math.floor(c.stock[t] ), Math.floor(s.players[0].gold / E.price(t)), E.canAdd(s, a, t)));

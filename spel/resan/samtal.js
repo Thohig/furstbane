@@ -23,6 +23,7 @@ export const SAMTAL = {
   byn:{vem:null},
   klockan:{vem:null},
   stolden:{vem:null, malsomstart:1},
+  brunnsrost:{vem:null}, karavanen:{vem:null}, farjan:{vem:null}, regnet:{vem:null},
   relikgrav:{vem:null},
   relik:{vem:null, malsomstart:1},
   /* skurkarna talar själva först när hjälten har hittat dem */ gorm:{vem:'gorm', skurk:1, alltid:1, annan:1}, ysolda:{vem:'ysolda', skurk:1, alltid:1, annan:1}, morkna:{vem:'morkna', skurk:1, alltid:1, annan:1}, benkung:{vem:'benkung', skurk:1, alltid:1, annan:1},
