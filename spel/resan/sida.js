@@ -80,7 +80,7 @@ $('fse').onclick = async () => { if (b.done) return; if (auto) { auto = false; a
 /** spelar en runda. Svarar om den gick att köra */
 async function rundan() { kor = true; $('fkor').disabled = true; vy.ui.planerar = false; $('fmagi').innerHTML = '';
   const {spell, ...ord} = order, r = await nat.order({o:'runda', ord, ...(spell ? {magi:spell} : null)}); if (r.t === 'resa-nej') { kor = false; planera(); $('fmsg').textContent = nej(r.kod); return false; }
-  taRunda(r.strid); if (r.strid.done) slutet = r; else { tagIn(r.vy); s.resa.strid = b; } const spelas = vy.spela(r.runda, {tempo}); if (hopp) vy.hoppa(); await spelas; kor = false; if (hopp) return true; planera(); return true; }
+  taRunda(r.strid); if (r.strid.done) slutet = r; else { tagIn(r.vy); s.resa.strid = b; } const spelas = vy.spela(r.runda, {tempo}); if (hopp) vy.hoppa(); await spelas; kor = false; if (hopp) return true; planera(); if (r.runda.some(e => e.k === 'heal' && e.id === e.tid && b.st.find(x => x.id === e.tid)?.t === 'benvakt')) $('fmsg').textContent = txt('reser'); return true; }
 async function folj(order, vem) { kor = true; const r = await nat.order(order); kor = false; if (r.t === 'resa-nej') { $('fmsg').textContent = nej(r.kod); return; } taRunda(r.strid); tagIn(r.vy); s.resa.strid = b; vy.synk(); planera(); $('fmsg').textContent = txt('strid.' + vem + '.klart'); }
 async function avgor() { if (kor) return; kor = true; const r = await nat.order({o:'avgor'}); kor = false; if (r.t === 'resa-nej') { saga([nej(r.kod)]); $('fmsg').textContent = nej(r.kod); return; } slutet = r; klarStrid(); }
 $('fauto').onclick = () => { if (!auto) return avgor(); hopp = true; auto = false; vy.hoppa(); };

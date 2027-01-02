@@ -513,5 +513,6 @@ Object.assign(S.TEXT.en, {
   'resa.bakhall.djur': 'The animals have caught the scent of the skin.',
   'resa.skarm.foga': 'Join with {sak}',
   'resa.skarm.fogasant': 'The parts will be gone. Join them?',
+  'resa.reser': 'The bone warden rises again.',
 });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

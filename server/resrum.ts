@@ -2,7 +2,7 @@
 // Läget lämnar aldrig den här filen, bara vyn (delat/resvy.ts). Varje godtagen order sparas direkt, så att en omladdning aldrig ger nya tärningar.
 import { randomBytes, randomInt } from 'node:crypto';
 import { Engine } from '../delat/motor.ts';
-import { medVarelser } from '../delat/varelser.ts';
+import { medVarelser, runda } from '../delat/varelser.ts';
 import { medForemal } from '../delat/nyaforemal.ts';
 import type { Parti, Truppslag } from '../delat/motor.ts';
 import { stridsorder } from '../delat/order.ts';
@@ -57,10 +57,10 @@ export class Resrum {
     if (o.o === 'runda' || o.o === 'avgor' || o.o === 'flytta' || o.o === 'skydda') {
       if (!b) return { fel: 'ogiltig' };
       if (o.o === 'flytta' || o.o === 'skydda') { const f = o.o === 'flytta' ? tyraFlyttar(s, b, o.trupp, o.till) : ragnaSkyddar(s, b, o.trupp); return f ?? { h: [], strid: rundvy(b, [], 0).strid }; }
-      if (o.o === 'avgor') { E.autoBattle(s, b); return svar(R.efterStrid(E, s)); }
-      const ev = E.battleRound(s, b, stridsorder(b, 0, o.ord, o.magi), E.aiBattle(b, 1)), { h: runda, strid } = rundvy(b, ev, 0);
-      if (!b.done) return { h: [], runda, strid };
-      const r = svar(R.efterStrid(E, s)); return arFel(r) ? r : { ...r, runda, strid };
+      if (o.o === 'avgor') { while (!b.done) runda(E, s, b, E.aiBattle(b, 0), E.aiBattle(b, 1)); return svar(R.efterStrid(E, s)); }
+      const ev = runda(E, s, b, stridsorder(b, 0, o.ord, o.magi), E.aiBattle(b, 1)), { h: handelser, strid } = rundvy(b, ev, 0);
+      if (!b.done) return { h: [], runda: handelser, strid };
+      const r = svar(R.efterStrid(E, s)); return arFel(r) ? r : { ...r, runda: handelser, strid };
     }
     if (b) return { fel: 'strid' };
     if (s.resa.slut?.vem === 'kopfursten') return { fel: 'slut' };

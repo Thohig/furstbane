@@ -513,5 +513,6 @@ Object.assign(S.TEXT.sv, {
   'resa.bakhall.djur': 'Djuren har känt lukten av skinnet.',
   'resa.skarm.foga': 'Foga ihop med {sak}',
   'resa.skarm.fogasant': 'Delarna försvinner. Foga ihop?',
+  'resa.reser': 'Benväktaren reser sig igen.',
 });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
