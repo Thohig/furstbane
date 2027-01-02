@@ -15,3 +15,8 @@ test('varje nyckel i koden och i sidan finns', () => {
   const n = [...koden.values()].flatMap(t => [...t.matchAll(/\btxt\((?:[^'`()]*\? )?'([a-z]+(?:\.\w+)*)'(?: : '([a-z]+(?:\.\w+)*)')?[,)]/g)].flatMap(m => [m[1], m[2]])).concat([...las('aventyr.html').matchAll(/data-(?:txt|aria)="([^"]+)"/g)].map(m => m[1])).filter(Boolean);
   assert.ok(n.length > 90, String(n.length)); for (const k of n) assert.ok('resa.' + k in sv, k);
 });
+test('kröningen: varje val har ett slag, och varje trakt som minns ett val har en replik om det', async () => {
+  const { UPPDRAG } = await import(ROT + 'delat/uppdrag.ts'), { SLAGEN, skalet, slagetAvKung } = await import(ROT + 'delat/kroning.ts');
+  for (const [id, u] of Object.entries(UPPDRAG)) for (const v of u.val) { assert.ok('resa.kron.slag.' + SLAGEN[id][v.id] in sv, `${id}.${v.id}`); for (const [t, n] of Object.entries(v.stod || {})) if (n > 0) { assert.ok(`resa.kron.${id}.${v.id}` in sv, `${id}.${v.id}`); assert.deepEqual(skalet([{ id, steg:3, val:v.id, dag:1 }], t), { id, val:v.id }); } }
+  assert.equal(skalet([], 'kusten'), null); assert.equal(slagetAvKung([]), 'tingets');
+});

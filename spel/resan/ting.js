@@ -1,5 +1,5 @@
 // Tinget i Den tomma tronen, efter den godkända skissen: trakternas röster, Köpfursten, varningarna och slutet. Reglerna står i delat/ting.ts, och servern avgör.
-import { satRival, txt } from './ord.js';
+import { har, satRival, txt } from './ord.js'; import { skalet, slagetAvKung } from './delat/kroning.js';
 const skold = (farg, g) => `<svg class="skold" viewBox="0 0 76 92" aria-hidden="true"><path d="M4 4h68v46q0 28-34 40Q4 78 4 50z" fill="${farg}" stroke="#14080c" stroke-width="5"/>${g}</svg>`;
 const SKOLD = {
   kungariket:skold('#a8262b', '<path d="M20 52l-4-24 12 11 10-17 10 17 12-11-4 24z" fill="#f4c542" stroke="#14080c" stroke-width="3"/>'),
@@ -19,8 +19,13 @@ export function nyttTing(k) {
     const v = k.s.bok.ting, ord = k.s.bok.stod[t] || 0, min = v.dina.includes(t), hans = v.rival.roster.includes(t), under = min ? 'ting.fast' : hans ? 'ting.hans' : v.rival.baner.includes(t) ? 'ting.baner' : v.rival.rykte === t ? 'ting.rykte' : 'ting.fri';
     return `<section class="tr${min ? ' min' : hans ? ' hans' : ''}">${SKOLD[t]}<h2>${namn(t)}</h2><div class="stod" aria-hidden="true">${[1, 2, 3].map(n => `<i${n <= ord ? ' class="full"' : ''}></i>`).join('')}</div><p>${txt('stod.' + ord)}</p><small>${txt(under)}</small></section>`;
   }
+  /** trakterna reser sig en i taget och säger varför, med det som hjälten har gjort */
+  function kroningen(x) {
+    const gjort = k.s.bok.uppdrag, nej = Object.keys(k.s.bok.stod).filter(t => !x.med.includes(t)), sager = t => { const q = skalet(gjort, t); if (!q) return txt('kron.annat'); const n = `kron.${q.id}.${q.val}`; return txt(har(`${n}.${t}`) ? `${n}.${t}` : n); };
+    return `<main class="kron"><div class="krona">${SKOLD.kungariket}</div><h1>${txt('kron.rubrik')}</h1><p class="slaget">${txt('kron.slag.' + slagetAvKung(gjort))}</p><p>${txt('kron.dag', {dag:x.dag})}</p><ul>${x.med.map((t, i) => `<li style="--n:${i}">${SKOLD[t]}<div><h2>${namn(t)}</h2><p>${sager(t)}</p></div></li>`).join('')}</ul>${nej.length ? `<small>${txt('kron.nej', {trakter:rad(nej)})}</small>` : ''}<div class="knp"><button data-ting="stang" class="go">${txt('ting.vidare')}</button><button data-ting="ny">${txt('slut.ny')}</button></div></main>`;
+  }
   function slutet(x) {
-    const vann = x.vem === 'du'; return `<main class="slut"><div>${SKOLD[vann ? 'kungariket' : x.vem]}<h1>${txt(vann ? 'ting.vann' : 'ting.forlorade')}</h1><p>${txt(vann ? 'ting.vann.text' : 'ting.forlorade.text', {dag:x.dag, trakter:rad(x.med)})}</p><div class="knp">${vann ? `<button data-ting="stang" class="go">${txt('ting.vidare')}</button><button data-ting="ny">${txt('slut.ny')}</button>` : `<button data-ting="ny" class="go">${txt('slut.ny')}</button><a href="index.html">${txt('hem')}</a>`}</div></div></main>`;
+    if (x.vem === 'du') return kroningen(x); return `<main class="slut"><div>${SKOLD[x.vem]}<h1>${txt('ting.forlorade')}</h1><p>${txt('ting.forlorade.text', {dag:x.dag, trakter:rad(x.med)})}</p><div class="knp"><button data-ting="ny" class="go">${txt('slut.ny')}</button><a href="index.html">${txt('hem')}</a></div></div></main>`;
   }
   function rita() {
     const s = k.s, v = s.bok.ting, marsk = v.rival.vem === 'marsken', prof = v.rival.vem === 'profetissan', slut = s.resa.slut, r = v.rival; if (slut && !sedd) { d.innerHTML = slutet(slut); } else {
