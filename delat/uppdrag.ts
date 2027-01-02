@@ -66,7 +66,7 @@ export const UPPDRAG: Record<Uppdragsnamn, Uppdrag> = {
   relikgrav: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'in', litar:2, strid:[100, ['svard', 'bage', 'riddare']], vanner:true, sedan:'relik' }] },
   relik: { trakt:'ruinlandet', gomd:true, start:'fri', spar:[], mal:null, val:[{ id:'ge', geBort:true }, { id:'tinget', alla:2 }, { id:'behall', flagga:['relik'] }] },
 };
-export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2, /** delar av kartan som räcker, och vad varje vän eller ovän gör med vakten vid graven */ delar:3, van:.1 };
+export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2, /** delar av kartan som räcker, och vad varje vän eller ovän gör med vakten vid graven */ delar:3, van:.1, /** vad de andra som känner hjälten tycker när reliken ges bort */ bort:-1 };
 const NAMN = Object.keys(UPPDRAG) as Uppdragsnamn[], BORT: readonly Traktnamn[] = ['kungariket', 'skogsriket', 'kusten'];
 
 /** Ett uppdrag i världen. steg: 0 är okänt för spelaren, 1 letar spår, 2 kan välja, 3 är klart */
@@ -101,7 +101,7 @@ export const stodOrd = (n = 0): number => ROST.trappa.filter(x => n >= x).length
 /** bara trakterna som röstar i den här resan minns något */
 const minns = (s: Uppdragsparti, v: Val): { [t in Traktnamn]?: number } => {
   const l = trakterna(s), har = (t: Traktnamn) => s.bok.stod[t] || 0, till = narmast(s);
-  if (v.geBort) return Object.fromEntries(l.filter(t => t === till || har(t) > 0).map(t => [t, t === till ? ROST.behovs - har(t) : -1])); if (v.alla) return Object.fromEntries(l.filter(t => stodOrd(har(t)) > 0).map(t => [t, v.alla]));
+  if (v.geBort) return Object.fromEntries(l.filter(t => t === till || har(t) > 0).map(t => [t, t === till ? ROST.behovs - har(t) : ROST.bort]).filter(([, n]) => n)); if (v.alla) return Object.fromEntries(l.filter(t => stodOrd(har(t)) > 0).map(t => [t, v.alla]));
   return Object.fromEntries(Object.entries(v.stod || {}).filter(([t]) => l.includes(t as Traktnamn)));
 };
 /** trakten som står hjälten närmast utan att rösta än */
