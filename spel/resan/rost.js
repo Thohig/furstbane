@@ -32,6 +32,6 @@ export function nyaRoster(hamta, lagra) {
   return {
     stopp, sagda, get styrka() { return styrka; }, set styrka(v) { styrka = Math.max(0, Math.min(100, +v || 0)); lagra(NYCKEL, String(styrka)); if (!styrka) stopp(); },
     sag(vem, text) { stopp(); const r = Object.hasOwn(ROST, vem) ? ROST[vem] : null, ord = sagtI(text); if (!r || !ord || !styrka || !AC || allt() || document.hidden) return; sagda.push(vem);
-      try { c ||= new AC(); const g = c.createGain(); g.gain.value = (styrka / 100) ** 2 * 1.2; g.connect(c.destination); nu = g; const borja = () => { if (nu === g) mummel(c, g, r, ord, c.currentTime + .05); }; if (c.state === 'running') borja(); else c.resume().then(borja, () => {}); } catch (e) { console.warn('Röst:', e); } },
+      try { c ||= new AC(); const g = c.createGain(); g.gain.value = (styrka / 100) ** 2 * 1.2; g.connect(c.destination); nu = g; const borja = () => { if (nu === g) mummel(c, g, r, ord, c.currentTime + .05); }; if (c.state === 'running') borja(); else c.resume().then(borja, () => {}); } catch (e) { console.warn('Ljud:', e); } },
   };
 }
