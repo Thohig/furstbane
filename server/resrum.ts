@@ -16,7 +16,7 @@ import * as R from '../delat/resa.ts';
 import type { Handelse, Resparti } from '../delat/resa.ts';
 import type { Rike } from '../motor/typer.ts';
 import { avsloja, kallaTing, nyRival } from '../delat/ting.ts';
-import { bytFolje, foljSaker, ragnaSkyddar, tyraFlyttar } from '../delat/foljeslagare.ts';
+import { bytFolje, foljSaker, hjalpStrid, ragnaSkyddar, tyraFlyttar } from '../delat/foljeslagare.ts';
 import * as T from '../delat/taverna.ts';
 import type { Tavhinder } from '../delat/taverna.ts';
 import * as U from '../delat/utrustning.ts';
@@ -54,9 +54,10 @@ export class Resrum {
   private utfor(s: Resparti, o: Resorder): { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[]; strid?: Stridsvy } {
     const E = Engine.motorFor(s as Parti), a = s.armies.find(x => x.owner === 0 && x.hero)!, b = s.resa.strid;
     const svar = (r: Handelse[] | { fel: Resfel } | Hinder | null): { fel: Resfel } | { h: Handelse[] } => (Array.isArray(r) ? { h: r } : r === null ? { h: [] } : typeof r === 'string' ? { fel: r } : r);
-    if (o.o === 'runda' || o.o === 'avgor' || o.o === 'flytta' || o.o === 'skydda') {
+    if (o.o === 'runda' || o.o === 'avgor' || o.o === 'flytta' || o.o === 'skydda' || o.o === 'hjalp') {
       if (!b) return { fel: 'ogiltig' };
       if (o.o === 'flytta' || o.o === 'skydda') { const f = o.o === 'flytta' ? tyraFlyttar(s, b, o.trupp, o.till) : ragnaSkyddar(s, b, o.trupp); return f ?? { h: [], strid: rundvy(b, [], 0).strid }; }
+      if (o.o === 'hjalp') return hjalpStrid(E, s, b, o.vem, { trupp: o.trupp, till: o.till }) ?? { h: [], strid: rundvy(b, [], 0).strid };
       if (o.o === 'avgor') { while (!b.done) runda(E, s, b, E.aiBattle(b, 0), E.aiBattle(b, 1)); return svar(R.efterStrid(E, s)); }
       const ev = runda(E, s, b, stridsorder(b, 0, o.ord, o.magi), E.aiBattle(b, 1)), { h: handelser, strid } = rundvy(b, ev, 0);
       if (!b.done) return { h: [], runda: handelser, strid };
@@ -89,7 +90,7 @@ export class Resrum {
       case 'las': return typeof o.pa === 'boolean' ? svar(U.las(s, a, o.id, o.pa)) : { fel: 'ogiltig' };
       case 'slang': return svar(U.slang(s, a, o.id));
       case 'vara': return svar(U.kopVara(s, a, o.id));
-      case 'salj': return svar(U.saljSak(s, a, o.id, s.varld.trakter[s.varld.ruta[a.i]].namn));
+      case 'salj': return svar(U.saljSak(s, a, o.id, s.varld.trakter[s.varld.ruta[a.i]].namn, 0, R.saljMer(s)));
       default: return { fel: 'ogiltig' };
     }
   }

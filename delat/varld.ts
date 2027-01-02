@@ -10,7 +10,7 @@ import { medForemal } from './nyaforemal.ts';
 export type Traktnamn = 'kungariket' | 'bergariket' | 'dodsriket' | 'skogsriket' | 'oknen' | 'snolandet' | 'trasket' | 'ruinlandet' | 'kusten';
 /** w, m, h, f: andel vatten, berg, kullar och skog. miljo: tecknen i delat/miljo.ts, det första är traktens egen och resten fläckar i den. lya: vilka som vaktar. ensam: varelsen på den unika platsen, en enda */
 interface Traktdata { rike?: Rike; w: number; m: number; h: number; f: number; miljo: string; lya: Vakt[][]; ensam?: Varelse }
-type Vakt = Truppslag | Varelse;
+export type Vakt = Truppslag | Varelse;
 export type Platsslag = 'ruin' | 'lager' | 'gravplats' | 'kista' | 'unik';
 export interface Varldsplats extends Fynd { slag: Platsslag; trakt: number; /** bara unika platser: vilken av de nio byggnaderna, i samma ordning som TRAKT */ unik?: number }
 /** ruta: traktens nummer för varje ruta. fara: 1 är lugnt och 5 farligast. hamn: städer vid en stor sjö */

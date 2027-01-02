@@ -16,10 +16,14 @@ export function medVarelser<M>(E: M): M { const U = (E as { U: { [slag: string]:
 
 /** Benväktaren reser sig en gång, med den här andelen av livet */
 export const RESNING = .5;
-interface Rundmotor { U: { [slag: string]: Truppdata }; battleRound(s: { rng: number | null }, b: Strid, oa: Stridsorder | null, od: Stridsorder | null): Stridshandelse[] }
+interface Rundmotor { _strike(s: { rng: number | null }, b: Strid, x: Stridstrupp, y: Stridstrupp, shot: boolean, ret: boolean, ev: Stridshandelse[]): void; BNB: number[][]; U: { [slag: string]: Truppdata }; battleRound(s: { rng: number | null }, b: Strid, oa: Stridsorder | null, od: Stridsorder | null): Stridshandelse[] }
 /** En runda i äventyret: motorns runda, och sedan det som motorn inte känner till. Alla strider i äventyret spelas genom den, även de som datorn avgör */
 export function runda(E: Rundmotor, s: { rng: number | null }, b: Strid, oa: Stridsorder | null, od: Stridsorder | null): Stridshandelse[] {
-  const ev = E.battleRound(s, b, oa, od); if (b.done && b.done !== 'A') return ev; // är striden förlorad eller oavgjord reser sig ingen
+  const ev = E.battleRound(s, b, oa, od), h = b as Strid & { runor?: { i: number; till: number }[] };
+  // Faelans andra slag, och Grims sten som försvinner
+  if (!b.done) for (const x of b.st as (Stridstrupp & { tva?: number })[]) { if (x.tva !== b.round || x.n <= 0) continue; const fi = b.st.filter(y => y.side !== x.side && y.n > 0), nara = fi.filter(y => E.BNB[x.pos]!.includes(y.pos)), skott = !!E.U[x.t]!.shot && !nara.length, liv = (y: Stridstrupp) => (y.n - 1) * E.U[y.t]!.hp + y.hp, y = (skott ? fi : nara).sort((p, q) => liv(p) - liv(q))[0]; if (y) E._strike(s, b, x, y, skott, false, ev); if (!fi.some(q => q.n > 0)) b.done = 'A'; }
+  if (h.runor) { for (const r of h.runor) if (b.round >= r.till) b.obs = b.obs.filter(i => i !== r.i); h.runor = h.runor.filter(r => b.round < r.till); }
+  if (b.done && b.done !== 'A') return ev; // är striden förlorad eller oavgjord reser sig ingen
   for (const x of b.st as (Stridstrupp & { rest?: 1 })[]) {
     if (x.t as string !== 'benvakt' || x.n > 0 || x.rest) continue;
     const tagen = (i: number) => b.obs.includes(i) || b.st.some(y => y !== x && y.n > 0 && y.pos === i), W = b.W, langt = (i: number) => Math.abs(i % W - x.pos % W) + Math.abs(Math.floor(i / W) - Math.floor(x.pos / W));

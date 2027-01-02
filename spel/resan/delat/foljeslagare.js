@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/foljeslagare.ts. Ändra inte här. 3e6d7199b02c949e */ // Följeslagarna i Den tomma tronen: vem som reser med, vad de tycker och när de går sin väg. Planen: koncept/foljeslagare.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/foljeslagare.ts. Ändra inte här. 1fb89b1f7639ab78 */ // Följeslagarna i Den tomma tronen: vem som reser med, vad de tycker och när de går sin väg. Planen: koncept/foljeslagare.md i ägarens anteckningar.
 // Här finns inga texter. Talen är gissningar tills de är mätta och godkända.
 
 import { packningFor, SITTER, rum } from './utrustning.js';
@@ -19,22 +19,37 @@ export const FOLJPLATS                       = ['vapen', 'rustning', 'smycke'];
 export const FOLJ = {
   hogst:2, /** ord för tilliten: Tveksam, Följer dig, Litar på dig, Går genom eld för dig */ trappa:[1, 3, 6],
   /** Ragna: så många fler följer med från ett läger */ lagerfolk:1.5, /** med ett smycke */ lagersmycke:1.75, /** så många saker ryms i den egna väskan */ vaska:4, /** och så många rundor skyddar hon en trupp */ skydd:2,
+  /** Faelan, Hilma: så mycket längre marsch med ett smycke */ marsch:1, /** Selma, utan och med smycke */ salj:[1.2, 1.3], /** Osric: så mycket oftare ger en ruin ett föremål */ ruin:[1.5, 2],
+  /** Isolde: gravar och ruiner syns på så här långt håll */ gravar:[6, 9], /** Grim med smycke: unika platser syns också över gränsen, så här långt */ unik:20, /** Saga: dagar mellan gångerna som ett djur släpper förbi */ djur:[5, 3],
+  // i striden, utan och med vapen
+  /** Hilma: så många bågskyttars skott */ skott:[10, 15], /** Isolde: andelen som reser sig */ reser:[.25, .35], /** Osric: mana */ mana:[2, 3], /** Selma: rundor som truppen står still */ still:[1, 2], /** Grim: rundor som stenen ligger */ sten:[2, 3], /** Saga: flockens andel av ledarskapet */ flock:[.1, .15],
 };
 
 /** start: flaggan som uppdraget ger när följeslagaren ansluter, och tilliten då. tycker: val i andra uppdrag, som uppdrag.val */
 const VEM                                                                 = {
   tyra: { start:[['tyra-litar', 3], ['tyra', 1]], tycker:{ 'kvarnen.driv':1, 'kvarnen.tjanst':-1, 'hjorten.folj':2, 'hjorten.fall':-2, 'skulden.betala':1, 'skulden.slass':1, 'fyren.tagover':-2 } },
   ragna: { start:[['ragna-litar', 3], ['ragna-mutad', 1], ['ragna', 2]], tycker:{ 'spejarna.sla':1, 'spejarna.losen':-1, 'kvarnen.driv':2, 'fyren.tagover':-2, 'kistan.oppna':-1 } },
+  faelan: { start:[['faelan-litar', 3], ['faelan', 1]], tycker:{ 'hjorten.folj':2, 'hjorten.fall':-2, 'skogen.stoppa':2, 'skogen.hugg':-2, 'skogen.stenen':1, 'ylet.mata':1, 'ylet.jaga':-1 } },
+  selma: { start:[['selma-litar', 3], ['selma', 1]], tycker:{ 'skulden.slass':1, 'skulden.spela':1, 'svardet.behall':1, 'svardet.lamna':-1, 'fyren.tagover':-2, 'kvarnen.tjanst':-1 } },
+  hilma: { start:[['hilma-litar', 3], ['hilma', 1]], tycker:{ 'kistan.lamna':2, 'kistan.oppna':-2, 'skulden.betala':1, 'kvarnen.driv':1, 'tjansten.beratta':-2 } },
+  osric: { start:[['osric-litar', 3], ['osric', 1]], tycker:{ 'skogen.stenen':2, 'hjorten.folj':1, 'kistan.oppna':1, 'porten.bryt':-1, 'svardet.behall':-1, 'hjorten.fall':-1 } },
+  isolde: { start:[['isolde-litar', 3], ['isolde', 1]], tycker:{ 'svardet.lamna':1, 'svardet.behall':-1, 'porten.lat':1, 'porten.bryt':-2, 'hjorten.folj':1, 'spejarna.losen':1 } },
+  grim: { start:[['grim-litar', 3], ['grim', 1]], tycker:{ 'svardet.behall':-2, 'svardet.lamna':1, 'kistan.oppna':-2, 'kistan.lamna':1, 'skogen.stenen':1, 'graven.lamna':-1 } },
+  saga: { start:[['saga-litar', 3], ['saga', 1]], tycker:{ 'hjorten.folj':2, 'hjorten.fall':-2, 'kvarnen.driv':1, 'kvarnen.tjanst':-2, 'skogen.hugg':-1, 'graven.lamna':-2, 'odjuret.fall':-1 } },
 };
 const NAMN = Object.keys(VEM)              ;
 export const litOrd = (n        )         => FOLJ.trappa.filter(x => n >= x).length;
-export const reserMed = (s          , f          )          => !!s.folj?.[f]?.med;
+/** klienten känner sällskapet ur vyn, servern ur partiet */
+const den = (s          , f          )                                                  => s.folj?.[f] ?? (s                         ).sallskap?.find(x => x.vem === f);
+export const reserMed = (s          , f          )          => !!den(s, f)?.med;
+/** talet utan och med en sak på platsen, eller det vanliga om följeslagaren inte är med */
+export const medHjalp = (s          , f          , tal                   , annars        , p            = 'smycke')         => (!reserMed(s, f) ? annars : tal[harSak(s, f, p) ? 1 : 0] );
 /** vad den som är med tycker om ett val: 1, -1 eller 0. Det visas innan man väljer */
 export const tycke = (f          , id        , val        )         => Math.sign(VEM[f].tycker[`${id}.${val}`] || 0);
 
-const bar = (q                          , p           )          => !!q?.saker?.pa[p];
+const bar = (q                                   , p           )          => !!q?.saker?.pa[p];
 /** har den som är med en sak på platsen? Vilken sak som helst av rätt slag räknas */
-export const harSak = (s          , f          , p           )          => reserMed(s, f) && bar(s.folj [f], p);
+export const harSak = (s          , f          , p           )          => reserMed(s, f) && bar(den(s, f), p);
 const hjaltens = (s          ) => packningFor(s, s.players[0] .heroes.find(h => h.id === s.armies.find(x => x.owner === 0 && x.hero) .hero) );
 /** den som går lämnar tillbaka allt, även om ryggsäcken då blir överfull */
 function lamnaTillbaka(s          , q              )       { if (!q.saker) return; hjaltens(s).vaska.push(...q.saker.vaska, ...FOLJPLATS.flatMap(p => q.saker .pa[p] ?? [])); delete q.saker; }
@@ -94,6 +109,26 @@ export function tyraFlyttar(s          , b       , id        , till      )      
 export function ragnaSkyddar(s          , b       , id        )                          {
   const x = b.st.find(q => q.id === id && q.side === 0 && q.n > 0); if (!x || !kanHjalpa(s, b, 'ragna')) return { fel:'okand' };
   x.stone = Math.max(x.stone || 0, b.round + FOLJ.skydd); if (harSak(s, 'ragna', 'vapen')) x.bless = Math.max(x.bless || 0, b.round + 1); (s.resa.hjalpt ||= []).push('ragna'); return null;
+}
+/** de sju andra hjälper genom samma order. trupp: den som valts. till: rutan för Grims sten */
+
+
+
+export function hjalpStrid(E            , s          , b0       , vem        , o                                 )                                    {
+  const b = b0              , f = vem            , nej = { fel:'okand' }         ; if (!NAMN.includes(f) || f === 'tyra' || f === 'ragna' || !kanHjalpa(s, b, f)) return nej;
+  const tal = (l                   )         => l[harSak(s, f, 'vapen') ? 1 : 0] , x = b.st.find(q => q.id === o.trupp && q.n > 0)                          , ledig = (i      )          => !b.obs.includes(i) && !b.st.some(q => q.n > 0 && q.pos === i);
+  const fria = ()         => [...Array(b.W * b.H).keys()].filter(i => i % b.W < LED && ledig(i));
+  if (f === 'faelan') { if (x?.side !== 0) return nej; x.tva = b.round + 1; if (harSak(s, f, 'vapen')) x.bless = Math.max(x.bless || 0, b.round + 1); }
+  else if (f === 'selma') { if (x?.side !== 1 || b.round) return nej; x.hold = Math.max(x.hold || 0, b.round + tal(FOLJ.still)); }
+  else if (f === 'hilma') { // den sista mannen på fältet står alltid kvar: striden avgörs av trupperna
+    if (x?.side !== 1) return nej; const d = E.U.bage .d, hp = E.U[x.t] .hp, sist = !b.st.some(q => q !== x && q.side === 1 && q.n > 0), kvar = Math.max(sist ? 1 : 0, (x.n - 1) * hp + x.hp - Math.round(tal(FOLJ.skott) * (d[0] + d[1]) / 2)); x.n = Math.ceil(kvar / hp); x.hp = kvar ? kvar - (x.n - 1) * hp : 0;
+    if (!x.n && x.t           === 'benvakt') { x.n = 1; x.hp = 1; } // den faller först i rundan, så att den hinner resa sig
+  }
+  else if (f === 'osric') b.mana[0] += tal(FOLJ.mana);
+  else if (f === 'isolde') { const y = b.st.filter(q => q.side === 0 && q.n <= 0 && !(q              ).tillf).sort((p, q) => q.n0 * E.U[q.t] .lead - p.n0 * E.U[p.t] .lead)[0], i = y && (ledig(y.pos) ? y.pos : fria()[0]); if (!y || i === undefined) return nej; y.n = Math.max(1, Math.round(y.n0 * tal(FOLJ.reser))); y.hp = E.U[y.t] .hp; y.pos = i; }
+  else if (f === 'grim') { const i = o.till; if (i === undefined || !Number.isInteger(i) || i < 0 || i >= b.W * b.H || !ledig(i)) return { fel:'plats' }; b.obs.push(i); (b.runor ||= []).push({ i, till:b.round + tal(FOLJ.sten) }); }
+  else { const i = fria()[0]; if (i === undefined) return { fel:'plats' }; const a = s.armies.find(q => q.owner === 0 && q.hero) , n = Math.max(1, Math.round(E.cap(s, a) * tal(FOLJ.flock) / E.U.varg .lead)); b.st.push({ id:Math.max(...b.st.map(q => q.id)) + 1, side:0, t:'varg', n, n0:n, hp:E.U.varg .hp, pos:i, ret:0, tillf:1 }              ); }
+  (s.resa.hjalpt ||= []).push(f); return null;
 }
 /** Det spelaren får se: ord i stället för tal */
 

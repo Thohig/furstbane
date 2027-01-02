@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 400debf14910c495 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 2f9dbbc0775148f9 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
 // Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 
@@ -33,6 +33,14 @@ export const UPPDRAG                                = {
     { id:'tand', stod:{kusten:2}, flagga:['fyren'], marke:'fyr-lyser' }, { id:'tagover', stod:{kusten:-2}, dagguld:10, marke:'fyr-slackt' }] },
   kistan: { trakt:'kusten', start:'stad', spar:[], mal:'bort', val:[
     { id:'lamna', guld:80, stod:{kusten:2}, marke:'kista-framme' }, { id:'oppna', guld:300, stod:{kusten:-2}, flagga:['mynten', 'forfoljd'], marke:'kista-oppen' }] },
+  // en följeslagare i varje trakt som inte redan har en. De trakterna räknar inget stöd än
+  odjuret: { trakt:'skogsriket', start:'stad', spar:['fri'], mal:'fri', val:[{ id:'lat', flagga:['faelan', 'faelan-litar'] }, { id:'fall', strid:[30, ['bjorn', 'varg']], flagga:['faelan'] }] },
+  passet: { trakt:'bergariket', start:'stad', spar:[], mal:'fri', val:[{ id:'vakta', strid:[32, ['orch', 'goblin']], flagga:['hilma', 'hilma-litar'] }, { id:'lova', kostar:100, flagga:['hilma'] }] },
+  graven: { trakt:'dodsriket', start:'stad', spar:['fri'], mal:'fri', val:[{ id:'oppna', strid:[32, ['skelett', 'gast']], flagga:['isolde', 'isolde-litar'] }, { id:'lamna', guld:120 }] },
+  eldboken: { trakt:'ruinlandet', start:'stad', spar:[], mal:'fri', val:[{ id:'radda', strid:[34, ['fjallvakt', 'fladder']], flagga:['osric', 'osric-litar'] }, { id:'kop', kostar:120, flagga:['osric'] }] },
+  tjansten: { trakt:'oknen', start:'stad', spar:[], mal:'bort', val:[{ id:'tig', flagga:['selma', 'selma-litar'] }, { id:'beratta', guld:150 }] },
+  porten: { trakt:'snolandet', start:'stad', spar:['fri', 'fri'], mal:'fri', val:[{ id:'lat', flagga:['grim', 'grim-litar'] }, { id:'bryt', strid:[36, ['gast', 'skelett']], guld:200 }] },
+  ylet: { trakt:'trasket', start:'stad', spar:['fri', 'fri'], mal:'fri', val:[{ id:'mata', kostar:40, flagga:['saga', 'saga-litar'] }, { id:'jaga', strid:[28, ['varg']], guld:90 }] },
 };
 export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2 };
 const NAMN = Object.keys(UPPDRAG)                  , MED                       = ['kungariket', 'skogsriket', 'kusten'];
@@ -91,7 +99,7 @@ export function valbara(s               , a      )            {
 }
 function klart(E     , s               , a      , p         , v     )                {
   const q = s.players[0], h = q.heroes.find(x => x.id === a.hero) , ut                                        = { typ:'valt', id:p.id, val:v.id, stod:{ ...v.stod } };
-  p.steg = 3; p.val = v.id; p.dag = s.turn; if (v.guld) { q.gold += v.guld; ut.guld = v.guld; } s.bok.dagguld += v.dagguld || 0; s.bok.flaggor.push(...v.flagga || []); s.bok.marken.push({ i:p.mal, m:v.marke });
+  p.steg = 3; p.val = v.id; p.dag = s.turn; if (v.guld) { q.gold += v.guld; ut.guld = v.guld; } s.bok.dagguld += v.dagguld || 0; s.bok.flaggor.push(...v.flagga || []); if (v.marke) s.bok.marken.push({ i:p.mal, m:v.marke });
   // saken läggs i väskan. Är den full får hjälten dess värde i guld, så att inget går förlorat
   if (v.sak) { if (hitta(s, h, v.sak)) ut.sak = v.sak; else { q.gold += 150; ut.guld = (ut.guld || 0) + 150; ut.fullt = 1; } }
   if (v.folk) { const [t, n] = v.folk, m = Math.min(n, E.canAdd(s, a, t)); if (m > 0) { const x = a.units.find(y => y.t === t); if (x) x.n += m; else a.units.push({ t, n:m }         ); ut.folk = [t, m]; } }

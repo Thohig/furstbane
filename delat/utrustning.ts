@@ -37,7 +37,7 @@ export const namngiven = (f: Sakslag): boolean => arNytt(f) ? !!NYA[f].namngiven
 const grund = (f: Sakslag) => arNytt(f) || OVANLIGA.includes(f) ? TAL.ovanlig : TAL.vanlig, halla = (r: number) => Math.max(0, Math.min(1, r)) * TAL.rykte;
 /** rykte 0 till 1 i trakten. Köp kostar alltid mer än ett sälj ger, hur gott ryktet än är */
 export const kopPris = (x: Vara, rykte = 0): number => x.ater ?? Math.round(grund(x.f) * (1 - halla(rykte)));
-export const saljPris = (x: Sak, rykte = 0): number => Math.round(grund(x.f) * TAL.salj * (1 + halla(rykte)));
+export const saljPris = (x: Sak, rykte = 0, mer = 1): number => Math.round(grund(x.f) * TAL.salj * (1 + halla(rykte)) * mer);
 
 const hjalten = (s: Parti, a: Arme): Hjalte | undefined => s.players[a.owner]?.heroes.find(h => h.id === a.hero);
 const tom = (): Packning => ({pa:{vapen:null, rustning:null, stovlar:null, smycke:null, baner:null, balte:null}, vaska:[]});
@@ -115,9 +115,9 @@ export function kopVara(s: Utrustat, a: Arme, id: number, rykte = 0): Hinder | n
   const pris = kopPris(b.varor[k], rykte); if (q.gold < pris) return 'guld';
   const { ater, ...sak } = b.varor.splice(k, 1)[0]; q.gold -= pris; p.vaska.push(sak); return null;
 }
-export function saljSak(s: Utrustat, a: Arme, id: number, trakt: string, rykte = 0): Hinder | null {
+export function saljSak(s: Utrustat, a: Arme, id: number, trakt: string, rykte = 0, mer = 1): Hinder | null {
   const h = hjalten(s, a), b = s.utr.bodar[staden(s, a)]; if (s.ask) return 'strid'; if (!h) return 'okand'; if (!b || s.turn - b.fylld >= TAL.dagar) return 'bod';
   const p = packningFor(s, h), k = p.vaska.findIndex(x => x.id === id); if (k < 0) return KROPP.some(q => p.pa[q]?.id === id) ? 'plats' : 'okand';
   const x = p.vaska[k]; if (x.last) return 'last'; if (namngiven(x.f)) return 'namngiven'; if (x.het && trakt !== 'kusten') return 'het';
-  const pris = saljPris(x, rykte); p.vaska.splice(k, 1); s.players[a.owner].gold += pris; b.varor.push({...x, ater:pris}); return null;
+  const pris = saljPris(x, rykte, mer); p.vaska.splice(k, 1); s.players[a.owner].gold += pris; b.varor.push({...x, ater:pris}); return null;
 }

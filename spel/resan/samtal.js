@@ -11,6 +11,13 @@ export const SAMTAL = {
   skulden:{vem:'ragna', alltid:1, malsomstart:1, folj:'tyra', kanner:{slass:'ja',betala:'nej'}},
   fyren:{vem:null},
   kistan:{vem:null},
+  odjuret:{vem:'faelan', alltid:1},
+  passet:{vem:'hilma', alltid:1},
+  graven:{vem:'isolde', alltid:1},
+  eldboken:{vem:'osric', alltid:1},
+  tjansten:{vem:'selma'},
+  porten:{vem:'grim', alltid:1},
+  ylet:{vem:'saga'},
 };
 const u = (id, k, d) => txt(`u.${id}.${k}`, d), finns = (id, k) => har(`u.${id}.${k}`), mal = id => stycken(`u.${id}.${SAMTAL[id].malsomstart ? 'start' : 'mal'}`);
 const namnet = v => v[0].toUpperCase() + v.slice(1);

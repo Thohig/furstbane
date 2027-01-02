@@ -23,6 +23,8 @@ const ORDER = {
   flytta: { trupp: truppId, till: heltal(0, 34) },
   /** Ragna skyddar en trupp i två rundor */
   skydda: { trupp: truppId },
+  /** de andra följeslagarnas hjälp */
+  hjalp: { vem: slag, trupp: valfri(truppId), till: valfri(heltal(0, 34)) },
   avgor: {},
   /** ett val i ett uppdrag, där hjälten står */
   valj: { id: slag, val: slag },

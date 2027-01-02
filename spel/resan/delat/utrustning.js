@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/utrustning.ts. Ändra inte här. a8e53b3bb85cbf09 */ // Ryggsäck, utrustning och handel i Den tomma tronen. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/utrustning.ts. Ändra inte här. f93a3c4c2f12e8b4 */ // Ryggsäck, utrustning och handel i Den tomma tronen. Det vanliga spelet läser aldrig den här filen.
 // Motorn räknar hjältens bonus ur h.fm. Här är h.fm alltid det som sitter på en plats, så motorns regler behöver inte ändras. Ändra aldrig h.fm direkt.
 // Varje order svarar null om den gick igenom, annars varför den inte gick. Då är läget orört. Planerna: koncept/utrustning.md och koncept/handel-och-taverna.md.
 
@@ -37,7 +37,7 @@ export const namngiven = (f         )          => arNytt(f) ? !!NYA[f].namngiven
 const grund = (f         ) => arNytt(f) || OVANLIGA.includes(f) ? TAL.ovanlig : TAL.vanlig, halla = (r        ) => Math.max(0, Math.min(1, r)) * TAL.rykte;
 /** rykte 0 till 1 i trakten. Köp kostar alltid mer än ett sälj ger, hur gott ryktet än är */
 export const kopPris = (x      , rykte = 0)         => x.ater ?? Math.round(grund(x.f) * (1 - halla(rykte)));
-export const saljPris = (x     , rykte = 0)         => Math.round(grund(x.f) * TAL.salj * (1 + halla(rykte)));
+export const saljPris = (x     , rykte = 0, mer = 1)         => Math.round(grund(x.f) * TAL.salj * (1 + halla(rykte)) * mer);
 
 const hjalten = (s       , a      )                     => s.players[a.owner]?.heroes.find(h => h.id === a.hero);
 const tom = ()           => ({pa:{vapen:null, rustning:null, stovlar:null, smycke:null, baner:null, balte:null}, vaska:[]});
@@ -115,9 +115,9 @@ export function kopVara(s          , a      , id        , rykte = 0)            
   const pris = kopPris(b.varor[k], rykte); if (q.gold < pris) return 'guld';
   const { ater, ...sak } = b.varor.splice(k, 1)[0]; q.gold -= pris; p.vaska.push(sak); return null;
 }
-export function saljSak(s          , a      , id        , trakt        , rykte = 0)                {
+export function saljSak(s          , a      , id        , trakt        , rykte = 0, mer = 1)                {
   const h = hjalten(s, a), b = s.utr.bodar[staden(s, a)]; if (s.ask) return 'strid'; if (!h) return 'okand'; if (!b || s.turn - b.fylld >= TAL.dagar) return 'bod';
   const p = packningFor(s, h), k = p.vaska.findIndex(x => x.id === id); if (k < 0) return KROPP.some(q => p.pa[q]?.id === id) ? 'plats' : 'okand';
   const x = p.vaska[k]; if (x.last) return 'last'; if (namngiven(x.f)) return 'namngiven'; if (x.het && trakt !== 'kusten') return 'het';
-  const pris = saljPris(x, rykte); p.vaska.splice(k, 1); s.players[a.owner].gold += pris; b.varor.push({...x, ater:pris}); return null;
+  const pris = saljPris(x, rykte, mer); p.vaska.splice(k, 1); s.players[a.owner].gold += pris; b.varor.push({...x, ater:pris}); return null;
 }

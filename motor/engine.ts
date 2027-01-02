@@ -1824,7 +1824,7 @@ function planera(s: Parti, p: Plats, niva: Egen, skatt: Skatt | null): void {
 return {
   vaktTak,vaktFor,forstark,forstarkMax,forstarkHinder,kopmanFor,kopHinder,kopa,kopAngra,varupris,legoStader,legoFor,hyrHinder,hyra,legoPris,blandad,
   MP,KLASS,KLASSAV,FOREMAL,MAXF,ODJUR,bonus,synligBonus,foremalAv,foremalText,klassText,varvbara,mpFor,turerFor,styrka,geForemal,fyndFor,valjFynd,uppdragFor,uppdragVal,valjUppdrag,lamnaUppdrag,eskort,jokerHinder,spelaJoker,vapenvila,synliga,
-  VER,SPELL,spellsOf,canCast,_setup:setup,FAC,INFO,WILD,ransom,payRansom,W,H,N,MAXT,KARTA,CAPS,FRED,REGEL:R,DJUP,deep,PIECES,DIG,MAXH,ROUNDS,BW,BH,U,T,NB,BNB,
+  VER,SPELL,spellsOf,canCast,_setup:setup,_strike:strike,FAC,INFO,WILD,ransom,payRansom,W,H,N,MAXT,KARTA,CAPS,FRED,REGEL:R,DJUP,deep,PIECES,DIG,MAXH,ROUNDS,BW,BH,U,T,NB,BNB,
   newGame,dist,distW,lead,cap,at,cityAt,siteAt,heroes,hero:H_,garrison,partner,give,price,buy,buyMax,canAdd,hire,hireCost,cost,costs,blocks,pathTo,findPath,turnsFor,
   vis,look,march,tidy,resolveMoves,battleRound,aiBattle,autoBattle,estimate,finishBattle,harvest,goal,score,income,aiPlan,candidates,alive,reach,rnd,
   // partier med 2-4 furstar, servern och datorns orderlista

@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/varelser.ts. Ändra inte här. d4bd410472845b79 */ // Varelserna i Den tomma tronen. De läggs till bland motorns trupper av den som kör äventyret och står aldrig i E.WILD, så det vanliga spelet möter eller säljer dem aldrig.
+/* Byggd av bygg.mjs från delat/varelser.ts. Ändra inte här. 6783caf1392319b0 */ // Varelserna i Den tomma tronen. De läggs till bland motorns trupper av den som kör äventyret och står aldrig i E.WILD, så det vanliga spelet möter eller säljer dem aldrig.
 // Talen är mätta och godkända av ägaren, se koncept/varelser-fran-ormtornet.md.
 
 export const VARELSER                                         = {
@@ -19,7 +19,11 @@ export const RESNING = .5;
 
 /** En runda i äventyret: motorns runda, och sedan det som motorn inte känner till. Alla strider i äventyret spelas genom den, även de som datorn avgör */
 export function runda(E           , s                        , b       , oa                    , od                    )                   {
-  const ev = E.battleRound(s, b, oa, od); if (b.done && b.done !== 'A') return ev; // är striden förlorad eller oavgjord reser sig ingen
+  const ev = E.battleRound(s, b, oa, od), h = b                                                     ;
+  // Faelans andra slag, och Grims sten som försvinner
+  if (!b.done) for (const x of b.st                                      ) { if (x.tva !== b.round || x.n <= 0) continue; const fi = b.st.filter(y => y.side !== x.side && y.n > 0), nara = fi.filter(y => E.BNB[x.pos] .includes(y.pos)), skott = !!E.U[x.t] .shot && !nara.length, liv = (y             ) => (y.n - 1) * E.U[y.t] .hp + y.hp, y = (skott ? fi : nara).sort((p, q) => liv(p) - liv(q))[0]; if (y) E._strike(s, b, x, y, skott, false, ev); if (!fi.some(q => q.n > 0)) b.done = 'A'; }
+  if (h.runor) { for (const r of h.runor) if (b.round >= r.till) b.obs = b.obs.filter(i => i !== r.i); h.runor = h.runor.filter(r => b.round < r.till); }
+  if (b.done && b.done !== 'A') return ev; // är striden förlorad eller oavgjord reser sig ingen
   for (const x of b.st                                  ) {
     if (x.t           !== 'benvakt' || x.n > 0 || x.rest) continue;
     const tagen = (i        ) => b.obs.includes(i) || b.st.some(y => y !== x && y.n > 0 && y.pos === i), W = b.W, langt = (i        ) => Math.abs(i % W - x.pos % W) + Math.abs(Math.floor(i / W) - Math.floor(x.pos / W));
