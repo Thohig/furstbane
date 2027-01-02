@@ -1,6 +1,8 @@
-/* Byggd av bygg.mjs från delat/taverna.ts. Ändra inte här. 06fa5f1f33e790c3 */ // Tavernan i städerna i Den tomma tronen: Högst vinner, Tretton och rykten. Bara spelets guld. Planen: koncept/handel-och-taverna.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/taverna.ts. Ändra inte här. 3f00ade462f4cf06 */ // Tavernan i städerna i Den tomma tronen: Högst vinner, Tretton och rykten. Bara spelets guld. Planen: koncept/handel-och-taverna.md i ägarens anteckningar.
 // Servern slår alla tärningar ur s.rng, och läget sparas efter varje kast: en omladdning ger aldrig nya tärningar. Här finns inga texter.
 
+
+import { namngiven, packningFor, saljPris } from './utrustning.js';
 
 
 export const TAVERNA = {
@@ -33,6 +35,22 @@ function satta(s          , insats        , ganger        )                     
   if (s.resa.strid) return { fel:'strid' }; if (!TAVERNA.insatser.includes(insats)) return { fel:'okand' }; const b = bordet(s); if (!b) return { fel:'stad' }; if (tavernan(s).spel) return { fel:'spel' };
   if (b.partier >= TAVERNA.perKvall) return { fel:'kvall' }; if (s.players[0] .gold < insats) return { fel:'guld' }; if (b.bors < insats * ganger) return { fel:'bors' }; b.partier++; return b;
 }
+/** Ett löst föremål ur ryggsäcken, värt det som boden skulle ge. Namngivna, låsta och stulna saker går inte att satsa. Svarar med platsen i ryggsäcken */
+function saken(s          , id        , ganger        )                                                              {
+  if (s.resa.strid) return { fel:'strid' }; const a = hjalten(s), h = s.players[0] .heroes.find(q => q.id === a.hero), v = h ? packningFor(s, h).vaska : [], k = v.findIndex(q => q.id === id), x = v[k]; if (!x) return { fel:'okand' };
+  if (x.last) return { fel:'last' }; if (namngiven(x.f)) return { fel:'namngiven' }; if (x.het) return { fel:'het' };
+  const b = bordet(s), varde = saljPris(x); if (!b) return { fel:'stad' }; if (tavernan(s).spel) return { fel:'spel' }; if (b.partier >= TAVERNA.perKvall) return { fel:'kvall' }; if (b.bors < varde * ganger) return { fel:'bors' }; b.partier++; return { b, k, x, varde };
+}
+const vaskan = (s          )        => packningFor(s, s.players[0] .heroes.find(q => q.id === hjalten(s).hero) ).vaska;
+/** Högst vinner med ett föremål. Vinner du får du dess värde i guld och behåller det, annars tar gästen det */
+export function hogstSak(E     , s          , id        )                            {
+  const r = saken(s, id, 1); if ('fel' in r) return r; const jag = [tar(E, s), tar(E, s)], gast = [tar(E, s), tar(E, s)], vann = summa(jag) > summa(gast);
+  if (vann) { s.players[0] .gold += r.varde; r.b.bors -= r.varde; } else vaskan(s).splice(r.k, 1); return [{ typ:'hogst', jag, gast, insats:r.varde, vinst:vann ? r.varde : -r.varde, sak:r.x.f }];
+}
+/** Tretton med ett föremål: det ligger på bordet tills partiet är avgjort */
+export function trettonSak(E     , s          , id        )                            {
+  const r = saken(s, id, TAVERNA.tretton); if ('fel' in r) return r; vaskan(s).splice(r.k, 1); const jag = [tar(E, s)]; tavernan(s).spel = { insats:r.varde, jag, sak:r.x }; return [{ typ:'kast', jag, summa:summa(jag) }];
+}
 /** Båda slår två tärningar. Lika går till huset */
 export function hogst(E     , s          , insats        )                            {
   const b = satta(s, insats, 1); if ('fel' in b) return b; const jag = [tar(E, s), tar(E, s)], gast = [tar(E, s), tar(E, s)], vinst = summa(jag) > summa(gast) ? insats : -insats;
@@ -48,7 +66,8 @@ export function trettonVidare(E     , s          , sla         )                
   if (sla) { p.jag.push(tar(E, s)); const n = summa(p.jag); if (n <= TAVERNA.mal) return [{ typ:'kast', jag:[...p.jag], summa:n }]; }
   const jag = summa(p.jag), gast           = []; if (jag <= TAVERNA.mal) while (summa(gast) < TAVERNA.stannar) gast.push(tar(E, s));
   const g = summa(gast), vann = jag <= TAVERNA.mal && (g > TAVERNA.mal || jag > g), far = Math.round(p.insats * (1 + TAVERNA.tretton)); t.spel = null;
-  if (vann) { s.players[0] .gold += far; b.bors -= far; } return [{ typ:'tretton', jag:p.jag, gast, insats:p.insats, vinst:vann ? far - p.insats : -p.insats }];
+  if (p.sak) { if (vann) { vaskan(s).push(p.sak); s.players[0] .gold += far - p.insats; b.bors -= far - p.insats; } } else if (vann) { s.players[0] .gold += far; b.bors -= far; }
+  return [{ typ:'tretton', jag:p.jag, gast, insats:p.insats, vinst:vann ? far - p.insats : -p.insats, ...(p.sak ? { sak:p.sak.f } : null) }];
 }
 /** En runda åt alla: ett rykte om en plats som hjälten inte har sett. Ringen är ungefärlig, och en plats nämns bara en gång */
 export function rykte(E     , s          )                            {

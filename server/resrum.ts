@@ -74,6 +74,8 @@ export class Resrum {
       case 'foljskot': { const f = foljSaker(s, o.vem, { gor: o.sjalv ? 'sjalv' : 'jag' }); if (!f) R.se(E, s); return svar(f?.fel ?? null); }
       case 'hogst': return svar(T.hogst(E, s, o.insats));
       case 'tretton': return svar(T.trettonBorja(E, s, o.insats));
+      case 'hogstsak': return svar(T.hogstSak(E, s, o.id));
+      case 'trettonsak': return svar(T.trettonSak(E, s, o.id));
       case 'sla': case 'nog': return svar(T.trettonVidare(E, s, o.o === 'sla'));
       case 'rykte': return svar(T.rykte(E, s));
       case 'ting': return svar(kallaTing(s));

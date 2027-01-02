@@ -2,6 +2,8 @@
 // Servern slår alla tärningar ur s.rng, och läget sparas efter varje kast: en omladdning ger aldrig nya tärningar. Här finns inga texter.
 import type { Ruta } from '../motor/typer.ts';
 import type { Resparti } from './resa.ts';
+import { namngiven, packningFor, saljPris } from './utrustning.ts';
+import type { Sak, Sakslag } from './utrustning.ts';
 
 export const TAVERNA = {
   insatser:[10, 25, 50, 100] as readonly number[], /** gästens börs vid faran 0 och 3 */ bors:[60, 300] as const, dagar:10, perKvall:10,
@@ -11,13 +13,13 @@ export const TAVERNA = {
 /** fylld: dagen då börsen fylldes. kvall och partier: så många partier som har spelats den dagen */
 export interface Bordet { fylld: number; bors: number; kvall: number; partier: number }
 /** ett parti Tretton som pågår. Insatsen är redan betald */
-export interface Tretton { insats: number; jag: number[] }
+export interface Tretton { insats: number; jag: number[]; /** ett föremål som ligger på bordet i stället för guld. insats är då vad det är värt */ sak?: Sak }
 export interface Rykte { i: Ruta; slag: string }
 export interface Taverna { bord: { [stad: number]: Bordet }; spel: Tretton | null; /** mal, rutan som ryktet gäller, stannar på servern */ rykten: (Rykte & { mal: Ruta })[] }
 export type Tavhandelse =
-  | { typ: 'hogst'; jag: number[]; gast: number[]; insats: number; vinst: number } | { typ: 'kast'; jag: number[]; summa: number }
-  | { typ: 'tretton'; jag: number[]; gast: number[]; insats: number; vinst: number } | { typ: 'tavrykte'; i: Ruta; slag: string };
-export type Tavhinder = { fel: 'strid' | 'okand' | 'stad' | 'guld' | 'bors' | 'kvall' | 'spel' | 'tyst' };
+  | { typ: 'hogst'; jag: number[]; gast: number[]; insats: number; vinst: number; sak?: Sakslag } | { typ: 'kast'; jag: number[]; summa: number }
+  | { typ: 'tretton'; jag: number[]; gast: number[]; insats: number; vinst: number; sak?: Sakslag } | { typ: 'tavrykte'; i: Ruta; slag: string };
+export type Tavhinder = { fel: 'strid' | 'okand' | 'stad' | 'guld' | 'bors' | 'kvall' | 'spel' | 'tyst' | 'last' | 'namngiven' | 'het' };
 
 const tar = (E: any, s: Resparti): number => 1 + Math.floor(E.rnd(s) * 6), summa = (l: number[]): number => l.reduce((a, b) => a + b, 0); // any: motorn för världens karta, som i resa.ts
 const hjalten = (s: Resparti) => s.armies.find(x => x.owner === 0 && x.hero)!, staden = (s: Resparti): number => s.cities.findIndex(c => c.i === hjalten(s).i);
@@ -32,6 +34,22 @@ export function bordet(s: Resparti): Bordet | null {
 function satta(s: Resparti, insats: number, ganger: number): Bordet | Tavhinder {
   if (s.resa.strid) return { fel:'strid' }; if (!TAVERNA.insatser.includes(insats)) return { fel:'okand' }; const b = bordet(s); if (!b) return { fel:'stad' }; if (tavernan(s).spel) return { fel:'spel' };
   if (b.partier >= TAVERNA.perKvall) return { fel:'kvall' }; if (s.players[0]!.gold < insats) return { fel:'guld' }; if (b.bors < insats * ganger) return { fel:'bors' }; b.partier++; return b;
+}
+/** Ett löst föremål ur ryggsäcken, värt det som boden skulle ge. Namngivna, låsta och stulna saker går inte att satsa. Svarar med platsen i ryggsäcken */
+function saken(s: Resparti, id: number, ganger: number): { b: Bordet; k: number; x: Sak; varde: number } | Tavhinder {
+  if (s.resa.strid) return { fel:'strid' }; const a = hjalten(s), h = s.players[0]!.heroes.find(q => q.id === a.hero), v = h ? packningFor(s, h).vaska : [], k = v.findIndex(q => q.id === id), x = v[k]; if (!x) return { fel:'okand' };
+  if (x.last) return { fel:'last' }; if (namngiven(x.f)) return { fel:'namngiven' }; if (x.het) return { fel:'het' };
+  const b = bordet(s), varde = saljPris(x); if (!b) return { fel:'stad' }; if (tavernan(s).spel) return { fel:'spel' }; if (b.partier >= TAVERNA.perKvall) return { fel:'kvall' }; if (b.bors < varde * ganger) return { fel:'bors' }; b.partier++; return { b, k, x, varde };
+}
+const vaskan = (s: Resparti): Sak[] => packningFor(s, s.players[0]!.heroes.find(q => q.id === hjalten(s).hero)!).vaska;
+/** Högst vinner med ett föremål. Vinner du får du dess värde i guld och behåller det, annars tar gästen det */
+export function hogstSak(E: any, s: Resparti, id: number): Tavhandelse[] | Tavhinder {
+  const r = saken(s, id, 1); if ('fel' in r) return r; const jag = [tar(E, s), tar(E, s)], gast = [tar(E, s), tar(E, s)], vann = summa(jag) > summa(gast);
+  if (vann) { s.players[0]!.gold += r.varde; r.b.bors -= r.varde; } else vaskan(s).splice(r.k, 1); return [{ typ:'hogst', jag, gast, insats:r.varde, vinst:vann ? r.varde : -r.varde, sak:r.x.f }];
+}
+/** Tretton med ett föremål: det ligger på bordet tills partiet är avgjort */
+export function trettonSak(E: any, s: Resparti, id: number): Tavhandelse[] | Tavhinder {
+  const r = saken(s, id, TAVERNA.tretton); if ('fel' in r) return r; vaskan(s).splice(r.k, 1); const jag = [tar(E, s)]; tavernan(s).spel = { insats:r.varde, jag, sak:r.x }; return [{ typ:'kast', jag, summa:summa(jag) }];
 }
 /** Båda slår två tärningar. Lika går till huset */
 export function hogst(E: any, s: Resparti, insats: number): Tavhandelse[] | Tavhinder {
@@ -48,7 +66,8 @@ export function trettonVidare(E: any, s: Resparti, sla: boolean): Tavhandelse[] 
   if (sla) { p.jag.push(tar(E, s)); const n = summa(p.jag); if (n <= TAVERNA.mal) return [{ typ:'kast', jag:[...p.jag], summa:n }]; }
   const jag = summa(p.jag), gast: number[] = []; if (jag <= TAVERNA.mal) while (summa(gast) < TAVERNA.stannar) gast.push(tar(E, s));
   const g = summa(gast), vann = jag <= TAVERNA.mal && (g > TAVERNA.mal || jag > g), far = Math.round(p.insats * (1 + TAVERNA.tretton)); t.spel = null;
-  if (vann) { s.players[0]!.gold += far; b.bors -= far; } return [{ typ:'tretton', jag:p.jag, gast, insats:p.insats, vinst:vann ? far - p.insats : -p.insats }];
+  if (p.sak) { if (vann) { vaskan(s).push(p.sak); s.players[0]!.gold += far - p.insats; b.bors -= far - p.insats; } } else if (vann) { s.players[0]!.gold += far; b.bors -= far; }
+  return [{ typ:'tretton', jag:p.jag, gast, insats:p.insats, vinst:vann ? far - p.insats : -p.insats, ...(p.sak ? { sak:p.sak.f } : null) }];
 }
 /** En runda åt alla: ett rykte om en plats som hjälten inte har sett. Ringen är ungefärlig, och en plats nämns bara en gång */
 export function rykte(E: any, s: Resparti): Tavhandelse[] | Tavhinder {

@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/resprotokoll.ts. Ändra inte här. 24567c7d730aff02 */ // Avtalet om resan i Den tomma tronen. En förbindelse som börjar med resa-hej i stället för hej hör bara till resan: den syns aldrig i partiernas listor och rum.
+/* Byggd av bygg.mjs från delat/resprotokoll.ts. Ändra inte här. d9a95900a14540fd */ // Avtalet om resan i Den tomma tronen. En förbindelse som börjar med resa-hej i stället för hej hör bara till resan: den syns aldrig i partiernas listor och rum.
 // Höjs något här eller i delat/resvy.ts höjs RESPROTOKOLL. Partiernas avtal står i protokoll.ts.
 import { ellerNull, en, heltal, nagon, objekt, sant, text, uppslag, valfri } from './kontroll.js';
 
@@ -33,7 +33,7 @@ const ORDER = {
   /** följeslagarens utrustning */
   foljsak: { vem: slag, gor: en('ge', 'ta', 'pa', 'av', 'las', 'lasupp'), id }, foljskot: { vem: slag, sjalv: sant },
   /** tavernan i staden: tärningsspelen, och en runda som ger ett rykte */
-  hogst: { insats: antal }, tretton: { insats: antal }, sla: {}, nog: {}, rykte: {},
+  hogst: { insats: antal }, tretton: { insats: antal }, hogstsak: { id }, trettonsak: { id }, sla: {}, nog: {}, rykte: {},
   /** kallar till ting i en stad, och lägger fram bevisen mot rivalen */
   ting: {}, avsloja: {},
 }         ;

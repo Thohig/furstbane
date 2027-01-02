@@ -33,7 +33,7 @@ const ORDER = {
   /** följeslagarens utrustning */
   foljsak: { vem: slag, gor: en('ge', 'ta', 'pa', 'av', 'las', 'lasupp'), id }, foljskot: { vem: slag, sjalv: sant },
   /** tavernan i staden: tärningsspelen, och en runda som ger ett rykte */
-  hogst: { insats: antal }, tretton: { insats: antal }, sla: {}, nog: {}, rykte: {},
+  hogst: { insats: antal }, tretton: { insats: antal }, hogstsak: { id }, trettonsak: { id }, sla: {}, nog: {}, rykte: {},
   /** kallar till ting i en stad, och lägger fram bevisen mot rivalen */
   ting: {}, avsloja: {},
 } as const;
