@@ -1,7 +1,7 @@
-/* Byggd av bygg.mjs från delat/foljeslagare.ts. Ändra inte här. 5480e70646f1677f */ // Följeslagarna i Den tomma tronen: vem som reser med, vad de tycker och när de går sin väg. Planen: koncept/foljeslagare.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/foljeslagare.ts. Ändra inte här. 3e6d7199b02c949e */ // Följeslagarna i Den tomma tronen: vem som reser med, vad de tycker och när de går sin väg. Planen: koncept/foljeslagare.md i ägarens anteckningar.
 // Här finns inga texter. Talen är gissningar tills de är mätta och godkända.
 
-import { packningFor, SITTER, TAL } from './utrustning.js';
+import { packningFor, SITTER, rum } from './utrustning.js';
 
 
 
@@ -53,7 +53,7 @@ export function foljSaker(s          , f        , o          )                  
     if (k.vaska.length >= FOLJ.vaska) return { fel:'fullt' }; min.vaska.splice(j, 1); k.vaska.push(y); klaSig(k); return null;
   }
   if (!x) return { fel:'okand' }; if (o.gor === 'las') { x.last = 1; return null; } if (o.gor === 'lasupp') { delete x.last; return null; }
-  if (o.gor === 'ta') { if (x.last) return { fel:'last' }; if (min.vaska.length >= TAL.vaska) return { fel:'fullt' }; if (pa) k.pa[pa] = null; else k.vaska.splice(i, 1); min.vaska.push(x); return null; }
+  if (o.gor === 'ta') { if (x.last) return { fel:'last' }; if (min.vaska.length >= rum(min)) return { fel:'fullt' }; if (pa) k.pa[pa] = null; else k.vaska.splice(i, 1); min.vaska.push(x); return null; }
   if (o.gor === 'av') { if (!pa) return { fel:'okand' }; if (x.last) return { fel:'last' }; if (k.vaska.length >= FOLJ.vaska) return { fel:'fullt' }; k.pa[pa] = null; k.vaska.push(x); k.sjalv = false; return null; } // annars tar den på saken igen direkt
   const p = passar(x); if (pa || !p) return { fel:'okand' }; const gammal = k.pa[p]; if (gammal?.last) return { fel:'last' }; k.pa[p] = x; if (gammal) k.vaska[i] = gammal; else k.vaska.splice(i, 1); return null;
 }

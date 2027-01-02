@@ -3,6 +3,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { Engine } from '../delat/motor.ts';
 import { medVarelser } from '../delat/varelser.ts';
+import { medForemal } from '../delat/nyaforemal.ts';
 import type { Parti, Truppslag } from '../delat/motor.ts';
 import { stridsorder } from '../delat/order.ts';
 import { resvyFor } from '../delat/resvy.ts';
@@ -33,7 +34,7 @@ export type Ressvar = { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[
 export interface Nyresa { rum: Resrum; nyckel: string; kod: string; id: string; vy: Resvy }
 
 const helt = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
-medVarelser(Engine);
+medVarelser(Engine); medForemal(Engine);
 const slaget = (t: unknown): t is Truppslag => typeof t === 'string' && Object.hasOwn(Engine.U, t);
 const arFel = (x: unknown): x is { fel: Resfel } => typeof x === 'object' && x !== null && 'fel' in x;
 
@@ -82,7 +83,8 @@ export class Resrum {
       case 'kop': return slaget(o.slag) ? svar(R.kopTrupp(E, s, o.slag, o.n)) : { fel: 'ogiltig' };
       case 'lamna': return slaget(o.slag) ? svar(R.lamna(s, o.slag, o.n)) : { fel: 'ogiltig' };
       case 'hamta': return slaget(o.slag) ? svar(R.hamta(E, s, o.slag, o.n)) : { fel: 'ogiltig' };
-      case 'pa': return svar(U.taPa(E, s, a, o.id));
+      case 'pa': { const f = U.taPa(E, s, a, o.id); return f ? { fel: f } : svar(R.tagenPa(E, s, o.id)); }
+      case 'foga': { const f = U.foga(s, a, o.id); return svar(typeof f === 'string' ? f : [{ typ: 'fogat', f: f.f }]); }
       case 'av': return U.KROPP.includes(o.plats as Kroppsplats) ? svar(U.taAv(E, s, a, o.plats as Kroppsplats)) : { fel: 'ogiltig' };
       case 'las': return typeof o.pa === 'boolean' ? svar(U.las(s, a, o.id, o.pa)) : { fel: 'ogiltig' };
       case 'slang': return svar(U.slang(s, a, o.id));

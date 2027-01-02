@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/varelser.ts. Ändra inte här. d61b58b19f197fa9 */ // Varelserna i Den tomma tronen. De läggs till bland motorns trupper av den som kör äventyret och står aldrig i E.WILD, så det vanliga spelet möter eller säljer dem aldrig.
+/* Byggd av bygg.mjs från delat/varelser.ts. Ändra inte här. 31b7735a590175d6 */ // Varelserna i Den tomma tronen. De läggs till bland motorns trupper av den som kör äventyret och står aldrig i E.WILD, så det vanliga spelet möter eller säljer dem aldrig.
 // Talen är mätta och godkända av ägaren, se koncept/varelser-fran-ormtornet.md.
 
 export const VARELSER                                         = {
@@ -11,5 +11,5 @@ export const VARELSER                                         = {
   benvakt:   {hp:70,  d:[10, 16], spd:3, lead:24},
   stororm:   {hp:260, d:[30, 46], spd:4, lead:60, splash:1},
 };
-/** Motorns trupptabell är gemensam för alla kartor, så det räcker en gång. Gör ingenting om de redan finns */
-export function medVarelser   (E   )    { const U = (E                                        ).U; for (const t in VARELSER) U[t] ??= VARELSER[t]; return E; }
+/** Motorns trupptabell är gemensam för alla kartor, så det räcker en gång. De går att slå upp men räknas aldrig upp. Gör ingenting om de redan finns */
+export function medVarelser   (E   )    { const U = (E                                        ).U; for (const t in VARELSER) if (!Object.hasOwn(U, t)) Object.defineProperty(U, t, { value: VARELSER[t], enumerable:false }); return E; }

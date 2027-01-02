@@ -11,5 +11,5 @@ export const VARELSER: { readonly [slag: string]: Truppdata } = {
   benvakt:   {hp:70,  d:[10, 16], spd:3, lead:24},
   stororm:   {hp:260, d:[30, 46], spd:4, lead:60, splash:1},
 };
-/** Motorns trupptabell är gemensam för alla kartor, så det räcker en gång. Gör ingenting om de redan finns */
-export function medVarelser<M>(E: M): M { const U = (E as { U: { [slag: string]: Truppdata } }).U; for (const t in VARELSER) U[t] ??= VARELSER[t]; return E; }
+/** Motorns trupptabell är gemensam för alla kartor, så det räcker en gång. De går att slå upp men räknas aldrig upp. Gör ingenting om de redan finns */
+export function medVarelser<M>(E: M): M { const U = (E as { U: { [slag: string]: Truppdata } }).U; for (const t in VARELSER) if (!Object.hasOwn(U, t)) Object.defineProperty(U, t, { value: VARELSER[t], enumerable:false }); return E; }

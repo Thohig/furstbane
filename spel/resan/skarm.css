@@ -14,3 +14,5 @@
 #skarm .foljvy{display:flex;flex-direction:column;gap:14px}#skarm .foljhuvud{display:flex;gap:14px;align-items:center}#skarm .foljhuvud canvas{width:96px;height:96px;border-radius:10px;background:#4a1730;flex:none}#skarm .foljhuvud b{font-size:22px;display:block}#skarm .foljhuvud small{font-size:16px;color:#dcc3a4}
 #skarm .foljplats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#skarm .foljplats .plats{min-height:170px;justify-content:flex-start}#skarm .foljplats .plats.tom{justify-content:center}#skarm .foljplats .ger{color:#f0e1c8;margin-top:4px}#skarm .k.ho.folj{grid-template-rows:auto auto 1fr auto;gap:16px}#skarm .folj h2{margin-bottom:8px}#skarm .foljvy p{margin:0}
 @media(max-width:700px){#skarm .foljplats{gap:8px}#skarm .foljplats .plats{min-height:150px;padding:6px 4px}#skarm .foljhuvud canvas{width:72px;height:72px}#skarm .foljvy .knp .fl{flex:1}}
+#skarm .antyd { font-style:italic; opacity:.82; margin-top:4px; }
+@media (min-width:900px) { #skarm .vaska.stor { grid-template-columns:repeat(6,1fr); } }

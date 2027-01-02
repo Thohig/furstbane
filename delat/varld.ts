@@ -5,6 +5,7 @@
 // Trakternas plats lottas i varje värld. Vad som finns i dem bestäms av TRAKT. Ordningen är: trakter, mark, städer, vägar, platser, vakter.
 import type { Parti, Rike, Ruta, Stad, Terrang, Trupp, Truppslag, Varelse, Fynd, Arme } from '../motor/typer.ts';
 import { medVarelser } from './varelser.ts';
+import { medForemal } from './nyaforemal.ts';
 
 export type Traktnamn = 'kungariket' | 'bergariket' | 'dodsriket' | 'skogsriket' | 'oknen' | 'snolandet' | 'trasket' | 'ruinlandet' | 'kusten';
 /** w, m, h, f: andel vatten, berg, kullar och skog. miljo: tecknen i delat/miljo.ts, det första är traktens egen och resten fläckar i den. lya: vilka som vaktar. ensam: varelsen på den unika platsen, en enda */
@@ -32,12 +33,13 @@ const STADSNAMN = ['Rödborg', 'Blåvik', 'Violfors', 'Havrehamn', 'Tornby', 'As
   'Almeholm', 'Björkvad', 'Dunmora', 'Eldsberg', 'Frostnäs', 'Gråsten', 'Hästveda', 'Kråkered', 'Lövsta', 'Mörkdal', 'Norrgard', 'Ormsund', 'Rävlanda', 'Skuggebo', 'Tjärnby', 'Ulvsborg'];
 const B = 90, HOJD = 60, TB = 30, TH = 20;
 /** städer och platser per trakt, och vakternas styrka i ledarskap för faran 1 till 5 */
-const ANTAL = {stad:4, ruin:3, lager:2, gravplats:1, kista:6}, STYRKA = [16, 45, 95, 160, 230];
+const ANTAL = {stad:4, ruin:3, lager:2, gravplats:1, kista:6};
+export const STYRKA = [16, 45, 95, 160, 230];
 // öken och snö ligger aldrig intill varandra, och högst två hemtrakter gränsar till varandra
 const KROCK = [['oknen', 'snolandet'], ['oknen', 'trasket']];
 
 export function nyVarld(Motor: any, slump: () => number, rike: Rike = 0, nara: readonly Traktnamn[] = []): Varldsparti { // nara: trakter som ska gränsa till hemtrakten och vara högst oroliga (faran 2) // any: motorn byggs som vanligt skript och har ingen gemensam typ
-  medVarelser(Motor); const E = Motor.skapaMotor({W:B, H:HOJD}), N: number = E.N, NB: Ruta[][] = E.NB, dist = E.dist as (a: Ruta, b: Ruta) => number;
+  medVarelser(Motor); medForemal(Motor); const E = Motor.skapaMotor({W:B, H:HOJD}), N: number = E.N, NB: Ruta[][] = E.NB, dist = E.dist as (a: Ruta, b: Ruta) => number;
   const heltal = (a: number, b: number) => a + Math.floor(slump() * (b - a + 1)), valj = <T>(l: readonly T[]): T => l[Math.floor(slump() * l.length)];
   const blanda = <T>(l: readonly T[]): T[] => { const o = [...l]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(slump() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
   const kol = (i: Ruta) => i % B, rad = (i: Ruta) => i / B | 0;

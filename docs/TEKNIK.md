@@ -174,6 +174,7 @@ Ligger servern nere går spelet inte att spela. Startskärmen säger det.
 - **Följeslagarna:** reglerna och vad de tycker om valen står i `delat/foljeslagare.ts`, replikerna under `resa.folj.` i texterna. Spelaren får bara se tilliten som ord.
 - Tavernan: `delat/taverna.ts` har reglerna (servern slår alla tärningar, och ryktets rätta ruta stannar där), `spel/resan/taverna.js` ritar bordet. Rummen görs av `blender/taverna.py` och `koncept/malataverna.py`, gästerna av `koncept/tavernagaster.py`.
 - Varelserna: `delat/varelser.ts` lägger åtta trupper till motorns tabell, bara för äventyret och aldrig i `E.WILD`. `delat/varld.ts` säger var de vaktar. Bildarken görs av `koncept/tecknavarelser.py` ur renderingar från `blender/ormtornet/`, och måtten står i `spel/strid/varelser.js`. De nya föremålens bilder ligger i `spel/resan/foremal.webp` (`koncept/foremalsark.py`).
+- De 24 nya föremålen: `delat/nyaforemal.ts` har talen, paren och trakterna. De och varelserna läggs i motorns tabeller så att de går att slå upp men aldrig räknas upp, eftersom det vanliga spelet på samma server drar föremål ur tabellen. `motor/prov/foremalprov.mjs` vaktar det. Det som kräver egna regler (repet, flöjten, timglaset, röken, förbannelserna) ligger i `delat/resa.ts`, och hopfogningen i `delat/utrustning.ts`.
 - **Tinget och Köpfursten:** `spel/resan/ting.js` visar rösterna, varningen 30 dagar före och slutet. `KOPFURSTEN=0` i miljön stänger av honom (`server/resrum.ts`).
 
 ## Sparade partier

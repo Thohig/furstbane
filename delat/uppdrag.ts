@@ -39,7 +39,7 @@ const NAMN = Object.keys(UPPDRAG) as Uppdragsnamn[], MED: readonly Traktnamn[] =
 
 /** Ett uppdrag i världen. steg: 0 är okänt för spelaren, 1 letar spår, 2 kan välja, 3 är klart */
 export interface Bokpost { id: Uppdragsnamn; steg: 0 | 1 | 2 | 3; start: Ruta; spar: Ruta[]; sett: Ruta[]; mal: Ruta; extra?: Ruta; val?: string; dag?: number }
-export interface Bok { uppdrag: Bokpost[]; stod: { [t in Traktnamn]?: number }; flaggor: string[]; /** rutor som ser annorlunda ut efter ett val */ marken: { i: Ruta; m: string }[]; dagguld: number; /** striden som pågår hör till det här valet */ strid: { id: Uppdragsnamn; val: string } | null; rival: Rival }
+export interface Bok { uppdrag: Bokpost[]; stod: { [t in Traktnamn]?: number }; flaggor: string[]; /** rutor som ser annorlunda ut efter ett val */ marken: { i: Ruta; m: string }[]; dagguld: number; /** häroldens fana: vartannat steg räknas */ fana?: number; /** striden som pågår hör till det här valet */ strid: { id: Uppdragsnamn; val: string } | null; rival: Rival }
 export type Uppdragsparti = Resparti & { bok: Bok };
 export type Bokhandelse = Tinghandelse
   | { typ: 'uppdrag'; id: Uppdragsnamn; steg: 'nytt' | 'spar' | 'framme'; n?: number; av?: number } | { typ: 'upptackt'; id: Uppdragsnamn; i: Ruta }
@@ -67,6 +67,7 @@ export function laggUppdrag(E: any, s: Resparti, slump: () => number): void { //
 
 export const stodOrd = (n = 0): number => ROST.trappa.filter(x => n >= x).length;
 function ge(s: Uppdragsparti, t: Traktnamn, n: number): Bokhandelse[] {
+  if (n > 0 && s.players[0].heroes[0]?.fm.includes('haroldfana' as Foremalsnamn)) { s.bok.fana = ((s.bok.fana || 0) + 1) % 2; if (!s.bok.fana) n++; } // häroldens fana: vartannat steg blir ett större
   const fore = stodOrd(s.bok.stod[t]); s.bok.stod[t] = (s.bok.stod[t] || 0) + n; const nu = stodOrd(s.bok.stod[t]); return nu === fore ? [] : [{ typ:'stod', trakt:t, ord:nu }, ...raknaOm(s)];
 }
 /** Hjälten är på rutan: något nytt i boken? Anropas för varje ruta hjälten går över */

@@ -1,6 +1,9 @@
-/* Byggd av bygg.mjs från delat/utrustning.ts. Ändra inte här. dac214b9cf5a6be4 */ // Ryggsäck, utrustning och handel i Den tomma tronen. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/utrustning.ts. Ändra inte här. a8e53b3bb85cbf09 */ // Ryggsäck, utrustning och handel i Den tomma tronen. Det vanliga spelet läser aldrig den här filen.
 // Motorn räknar hjältens bonus ur h.fm. Här är h.fm alltid det som sitter på en plats, så motorns regler behöver inte ändras. Ändra aldrig h.fm direkt.
 // Varje order svarar null om den gick igenom, annars varför den inte gick. Då är läget orört. Planerna: koncept/utrustning.md och koncept/handel-och-taverna.md.
+
+import { arNytt, NYA, NYTAL, PAR } from './nyaforemal.js';
+
 
 
 
@@ -16,26 +19,31 @@
 
 
 export const KROPP                         = ['vapen', 'rustning', 'stovlar', 'smycke', 'baner', 'balte'];
-export const SITTER                                    = {
+const GAMLA                                    = {
   klinga:'vapen', bage:'vapen', tand:'vapen', brynja:'rustning', hud:'rustning', stovlar:'stovlar', ring:'smycke', kristall:'smycke', fjader:'smycke',
   baner:'baner', horn:'baner', orter:'balte', bok:'balte', krona:'balte', oga:'balte', spade:'balte',
 };
+export const SITTER = { ...GAMLA, ...Object.fromEntries(Object.entries(NYA).map(([f, x]) => [f, x.plats])) }                                ;
+/** de sexton som även finns i det vanliga spelet, och som bodarna säljer */
+export const VARDAGS = Object.keys(GAMLA)                  ;
 /** odjurens saker är namngivna och säljs aldrig */
 const NAMNGIVNA                          = ['hud', 'tand', 'horn', 'fjader'], OVANLIGA                          = ['baner', 'klinga', 'brynja'];
-const VANLIGA = (Object.keys(SITTER)                  ).filter(f => !NAMNGIVNA.includes(f));
+const VANLIGA = VARDAGS.filter(f => !NAMNGIVNA.includes(f));
 export const TAL = {vaska:12, vanlig:150, ovanlig:400, salj:.4, rykte:.15, varorMin:3, varorMax:5, dagar:10};
 /** det som traktens bodar helst har */
 const INRIKTNING                                               = {bergariket:['brynja', 'klinga'], skogsriket:['bage', 'orter'], ruinlandet:['bok', 'kristall'], dodsriket:['bok', 'krona'], kungariket:['baner', 'krona'], oknen:['stovlar', 'spade'], snolandet:['stovlar', 'orter'], trasket:['orter', 'oga']};
 
-export const namngiven = (f              )          => NAMNGIVNA.includes(f);
-const grund = (f              ) => OVANLIGA.includes(f) ? TAL.ovanlig : TAL.vanlig, halla = (r        ) => Math.max(0, Math.min(1, r)) * TAL.rykte;
+export const namngiven = (f         )          => arNytt(f) ? !!NYA[f].namngiven : NAMNGIVNA.includes(f);
+const grund = (f         ) => arNytt(f) || OVANLIGA.includes(f) ? TAL.ovanlig : TAL.vanlig, halla = (r        ) => Math.max(0, Math.min(1, r)) * TAL.rykte;
 /** rykte 0 till 1 i trakten. Köp kostar alltid mer än ett sälj ger, hur gott ryktet än är */
 export const kopPris = (x      , rykte = 0)         => x.ater ?? Math.round(grund(x.f) * (1 - halla(rykte)));
 export const saljPris = (x     , rykte = 0)         => Math.round(grund(x.f) * TAL.salj * (1 + halla(rykte)));
 
 const hjalten = (s       , a      )                     => s.players[a.owner]?.heroes.find(h => h.id === a.hero);
 const tom = ()           => ({pa:{vapen:null, rustning:null, stovlar:null, smycke:null, baner:null, balte:null}, vaska:[]});
-const spegla = (h        , p          ) => { h.fm = KROPP.flatMap(k => p.pa[k] ? [p.pa[k] .f] : []); };
+const spegla = (h        , p          ) => { h.fm = KROPP.flatMap(k => p.pa[k] ? [p.pa[k] .f                ] : []); };
+/** platser i ryggsäcken. Väskan med dubbel botten ger fler medan den sitter på */
+export const rum = (p          )         => TAL.vaska + (p.pa.balte?.f === 'dubbelvaska' ? NYTAL.vaska : 0);
 
 /** Ger partiet utrustning. Det som hjältarna redan bär sätts på sina platser, och resten läggs i väskan. */
 export function borjaUtrustning(s       )           {
@@ -46,8 +54,8 @@ export function borjaUtrustning(s       )           {
 export const packningFor = (s          , h        )           => s.utr.packning[h.id] ||= tom();
 
 /** Hittat eller vunnet: läggs alltid i väskan, aldrig på kroppen. Är den full får saken inte plats, och den som anropar låter den ligga kvar. */
-export function hitta(s          , h        , f              , het          )             {
-  const p = packningFor(s, h); if (p.vaska.length >= TAL.vaska) return null;
+export function hitta(s          , h        , f         , het          )             {
+  const p = packningFor(s, h); if (p.vaska.length >= rum(p)) return null;
   const sak      = {id:s.utr.nid++, f, ...(het ? {het:1         } : null)}; p.vaska.push(sak); return sak;
 }
 
@@ -60,13 +68,13 @@ function provaByte(Motor     , s          , a      , h        , p          , pla
 export function taPa(Motor     , s          , a      , id        )                {
   const h = hjalten(s, a); if (s.ask) return 'strid'; if (!h) return 'okand';
   const p = packningFor(s, h), k = p.vaska.findIndex(x => x.id === id); if (k < 0) return 'okand';
-  const sak = p.vaska[k], plats = SITTER[sak.f], bort = p.pa[plats]; if (bort?.last) return 'last';
+  const sak = p.vaska[k], plats = SITTER[sak.f], bort = p.pa[plats]; if (bort?.last) return 'last'; if (bort?.f === 'dubbelvaska' && p.vaska.length > TAL.vaska) return 'fullt';
   const fel = provaByte(Motor, s, a, h, p, plats, sak); if (fel) return fel;
   if (bort) p.vaska[k] = bort; else p.vaska.splice(k, 1); return null;
 }
 export function taAv(Motor     , s          , a      , plats             )                {
   const h = hjalten(s, a); if (s.ask) return 'strid'; if (!h || !KROPP.includes(plats)) return 'okand';
-  const p = packningFor(s, h), sak = p.pa[plats]; if (!sak) return 'okand'; if (sak.last) return 'last'; if (p.vaska.length >= TAL.vaska) return 'fullt';
+  const p = packningFor(s, h), sak = p.pa[plats]; if (!sak) return 'okand'; if (sak.last) return 'last'; if (p.vaska.length >= (sak.f === 'dubbelvaska' ? TAL.vaska : rum(p))) return 'fullt';
   const fel = provaByte(Motor, s, a, h, p, plats, null); if (fel) return fel; p.vaska.push(sak); return null;
 }
 export function las(s          , a      , id        , pa         )                {
@@ -77,6 +85,17 @@ export function las(s          , a      , id        , pa         )              
 export function slang(s          , a      , id        )                {
   const h = hjalten(s, a); if (s.ask) return 'strid'; if (!h) return 'okand'; const p = packningFor(s, h), k = p.vaska.findIndex(x => x.id === id); if (k < 0) return 'okand';
   if (p.vaska[k].last) return 'last'; if (namngiven(p.vaska[k].f)) return 'namngiven'; p.vaska.splice(k, 1); return null;
+}
+
+/** Det som saken går ihop med, om båda ligger i ryggsäcken */
+export function passarIhop(p          , id        )                                  {
+  const x = p.vaska.find(q => q.id === id); if (!x) return null;
+  for (const [a, b, blir] of PAR) { const annan = x.f === a ? b : x.f === b ? a : null, med = annan && p.vaska.find(q => q.f === annan); if (med) return {med, blir}; } return null;
+}
+/** Fogar ihop två saker ur ryggsäcken. Delarna försvinner, så det sker bara när spelaren ber om det */
+export function foga(s          , a      , id        )               {
+  const h = hjalten(s, a); if (s.ask) return 'strid'; if (!h) return 'okand'; const p = packningFor(s, h), r = passarIhop(p, id), x = p.vaska.find(q => q.id === id); if (!r || !x) return 'okand'; if (x.last || r.med.last) return 'last';
+  p.vaska = p.vaska.filter(q => q !== x && q !== r.med); const sak      = {id:s.utr.nid++, f:r.blir}; p.vaska.push(sak); return sak;
 }
 
 // ---- handeln
@@ -92,7 +111,7 @@ export function oppnaBod(s          , a      , trakt        , slump             
 }
 export function kopVara(s          , a      , id        , rykte = 0)                {
   const h = hjalten(s, a), b = s.utr.bodar[staden(s, a)]; if (s.ask) return 'strid'; if (!h) return 'okand'; if (!b || s.turn - b.fylld >= TAL.dagar) return 'bod';
-  const k = b.varor.findIndex(x => x.id === id), p = packningFor(s, h), q = s.players[a.owner]; if (k < 0) return 'okand'; if (p.vaska.length >= TAL.vaska) return 'fullt';
+  const k = b.varor.findIndex(x => x.id === id), p = packningFor(s, h), q = s.players[a.owner]; if (k < 0) return 'okand'; if (p.vaska.length >= rum(p)) return 'fullt';
   const pris = kopPris(b.varor[k], rykte); if (q.gold < pris) return 'guld';
   const { ater, ...sak } = b.varor.splice(k, 1)[0]; q.gold -= pris; p.vaska.push(sak); return null;
 }

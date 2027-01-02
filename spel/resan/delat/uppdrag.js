@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. f6c401c199dd9ee8 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 400debf14910c495 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
 // Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 
@@ -67,6 +67,7 @@ export function laggUppdrag(E     , s          , slump              )       { //
 
 export const stodOrd = (n = 0)         => ROST.trappa.filter(x => n >= x).length;
 function ge(s               , t           , n        )                {
+  if (n > 0 && s.players[0].heroes[0]?.fm.includes('haroldfana'                )) { s.bok.fana = ((s.bok.fana || 0) + 1) % 2; if (!s.bok.fana) n++; } // häroldens fana: vartannat steg blir ett större
   const fore = stodOrd(s.bok.stod[t]); s.bok.stod[t] = (s.bok.stod[t] || 0) + n; const nu = stodOrd(s.bok.stod[t]); return nu === fore ? [] : [{ typ:'stod', trakt:t, ord:nu }, ...raknaOm(s)];
 }
 /** Hjälten är på rutan: något nytt i boken? Anropas för varje ruta hjälten går över */

@@ -16,7 +16,7 @@ const nr = heltal(0, Number.MAX_SAFE_INTEGER), ruta = heltal(0, 9999), antal = h
 const ORDER = {
   ga: { i: ruta }, dag: {}, stanna: {}, segla: { stad: heltal(0, 99) },
   kop: { slag, n: antal }, lamna: { slag, n: antal }, hamta: { slag, n: antal },
-  pa: { id }, av: { plats: en('vapen', 'rustning', 'stovlar', 'smycke', 'baner', 'balte') }, las: { id, pa: sant }, slang: { id }, vara: { id }, salj: { id },
+  pa: { id }, av: { plats: en('vapen', 'rustning', 'stovlar', 'smycke', 'baner', 'balte') }, las: { id, pa: sant }, slang: { id }, foga: { id }, vara: { id }, salj: { id },
   /** en stridsrunda. En trupp utan order får datorns förslag */
   runda: { ord: uppslag(/^[1-9]\d?$/, nagon(objekt({ target: truppId }), objekt({ to: heltal(0, 34) })), 99), magi: valfri(objekt({ s: slag, t: valfri(ellerNull(truppId)) })) },
   /** Tyra flyttar en trupp innan den första rundan */

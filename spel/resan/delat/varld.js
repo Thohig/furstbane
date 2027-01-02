@@ -1,10 +1,11 @@
-/* Byggd av bygg.mjs från delat/varld.ts. Ändra inte här. d2d2692ce836be72 */ // Världen i Den tomma tronen: 90 x 60 rutor i nio trakter, en människa och inga motståndare. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/varld.ts. Ändra inte här. e035d2c057de8607 */ // Världen i Den tomma tronen: 90 x 60 rutor i nio trakter, en människa och inga motståndare. Det vanliga spelet läser aldrig den här filen.
 // nyVarld(Motor, slump, rike) ger ett läge av samma slag som motorns newGame, så att kartan, sikten och striden fungerar som de är, och dessutom s.varld.
 // slump() ger tal från 0 upp till 1. Samma följd av tal ger samma värld. Planen: koncept/brutna-freden-plan.md. Talen är inte godkända av ägaren ännu.
 //
 // Trakternas plats lottas i varje värld. Vad som finns i dem bestäms av TRAKT. Ordningen är: trakter, mark, städer, vägar, platser, vakter.
 
 import { medVarelser } from './varelser.js';
+import { medForemal } from './nyaforemal.js';
 
 
 /** w, m, h, f: andel vatten, berg, kullar och skog. miljo: tecknen i delat/miljo.ts, det första är traktens egen och resten fläckar i den. lya: vilka som vaktar. ensam: varelsen på den unika platsen, en enda */
@@ -32,12 +33,13 @@ const STADSNAMN = ['Rödborg', 'Blåvik', 'Violfors', 'Havrehamn', 'Tornby', 'As
   'Almeholm', 'Björkvad', 'Dunmora', 'Eldsberg', 'Frostnäs', 'Gråsten', 'Hästveda', 'Kråkered', 'Lövsta', 'Mörkdal', 'Norrgard', 'Ormsund', 'Rävlanda', 'Skuggebo', 'Tjärnby', 'Ulvsborg'];
 const B = 90, HOJD = 60, TB = 30, TH = 20;
 /** städer och platser per trakt, och vakternas styrka i ledarskap för faran 1 till 5 */
-const ANTAL = {stad:4, ruin:3, lager:2, gravplats:1, kista:6}, STYRKA = [16, 45, 95, 160, 230];
+const ANTAL = {stad:4, ruin:3, lager:2, gravplats:1, kista:6};
+export const STYRKA = [16, 45, 95, 160, 230];
 // öken och snö ligger aldrig intill varandra, och högst två hemtrakter gränsar till varandra
 const KROCK = [['oknen', 'snolandet'], ['oknen', 'trasket']];
 
 export function nyVarld(Motor     , slump              , rike       = 0, nara                       = [])              { // nara: trakter som ska gränsa till hemtrakten och vara högst oroliga (faran 2) // any: motorn byggs som vanligt skript och har ingen gemensam typ
-  medVarelser(Motor); const E = Motor.skapaMotor({W:B, H:HOJD}), N         = E.N, NB           = E.NB, dist = E.dist                                ;
+  medVarelser(Motor); medForemal(Motor); const E = Motor.skapaMotor({W:B, H:HOJD}), N         = E.N, NB           = E.NB, dist = E.dist                                ;
   const heltal = (a        , b        ) => a + Math.floor(slump() * (b - a + 1)), valj =    (l              )    => l[Math.floor(slump() * l.length)];
   const blanda =    (l              )      => { const o = [...l]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(slump() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
   const kol = (i      ) => i % B, rad = (i      ) => i / B | 0;
