@@ -9,7 +9,7 @@ const SLAG: { [id in Uppdragsnamn]: { [val: string]: Exclude<Kungaslag, 'tingets
   spejarna:{ sla:'furstarnas', losen:'furstarnas' }, kvarnen:{ driv:'folkets', tjanst:'egen' }, svardet:{ lamna:'furstarnas', behall:'egen' }, skogen:{ stoppa:'folkets', hugg:'furstarnas', stenen:'folkets' }, hjorten:{ fall:'egen', folj:'folkets' },
   skulden:{ slass:'folkets', spela:'egen', betala:'furstarnas' }, fyren:{ tand:'folkets', tagover:'egen' }, kistan:{ lamna:'folkets', oppna:'egen' }, odjuret:{ lat:'folkets', fall:'furstarnas' }, passet:{ vakta:'folkets', lova:'furstarnas' }, graven:{ oppna:'folkets', lamna:'egen' },
   eldboken:{ radda:'folkets', kop:'furstarnas' }, tjansten:{ tig:'folkets', beratta:'egen' }, porten:{ lat:'folkets', bryt:'egen' }, ylet:{ mata:'folkets', jaga:'egen' }, gruvan:{ folket:'folkets', malmen:'furstarnas' }, smedjan:{ vapen:'furstarnas', plogar:'folkets' },
-  byn:{ forsvara:'folkets', vila:'furstarnas' }, klockan:{ ring:'folkets', salj:'egen' }, stolden:{ tyst:'furstarnas', beratta:'folkets' }, gorm:{ slass:'folkets', avtal:'egen' },
+  byn:{ forsvara:'folkets', vila:'furstarnas' }, klockan:{ ring:'folkets', salj:'egen' }, stolden:{ tyst:'furstarnas', beratta:'folkets' }, gorm:{ slass:'folkets', avtal:'egen' }, ysolda:{ slass:'folkets', avtal:'egen' }, morkna:{ slass:'furstarnas', avtal:'egen' }, benkung:{ slass:'furstarnas', avtal:'egen' },
 };
 export interface Gjort { id: Uppdragsnamn; steg: number; val?: string; dag?: number }
 /** Det som trakten minns bäst: valet som gav mest, och av lika det senaste. null när stödet kom av vägar som blev fria och vakter som slogs */

@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 7468c1891ed29986 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. d0716c6a8f8a9351 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
 // Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 
@@ -17,6 +17,7 @@ import { B } from './varld.js';
 
 
 
+const SKURKAR                          = ['gorm', 'ysolda', 'morkna', 'benkung'];
 export const UPPDRAG                                = {
   spejarna: { trakt:'kungariket', start:'hem', spar:['fri', 'fri', 'fri'], mal:'fri', val:[
     { id:'sla', strid:[30, ['orch', 'goblin']], stod:{kungariket:2}, flagga:['tyra', 'tyra-litar'], marke:'lager-tomt' }, { id:'losen', kostar:120, stod:{kungariket:2}, flagga:['tyra'], marke:'lager-tull' }] },
@@ -53,9 +54,15 @@ export const UPPDRAG                                = {
     { id:'ring', stod:{dodsriket:2}, marke:'klocka-stapel' }, { id:'salj', guld:220, stod:{dodsriket:-2} }] },
   // den valfria huvudhistorien om reliken, koncept/huvudhistorien.md i ägarens anteckningar
   stolden: { trakt:'kungariket', start:'stad', spar:[], mal:null, val:[
-    { id:'tyst', stod:{kungariket:1}, visar:['gorm'] }, { id:'beratta', stod:{kungariket:-1, skogsriket:1, kusten:1}, visar:['gorm'] }] },
-  gorm: { trakt:'oknen', tjuv:true, start:'stad', spar:['fri', 'fri'], mal:'fri', val:[
+    { id:'tyst', stod:{kungariket:1}, visar:SKURKAR }, { id:'beratta', stod:{kungariket:-1, skogsriket:1, kusten:1}, visar:SKURKAR }] },
+  gorm: { trakt:'oknen', tjuv:true, start:'hem', spar:['fri', 'fri'], mal:'fri', val:[
     { id:'slass', strid:[40, ['svard', 'bage', 'riddare']], guld:150, fria:true }, { id:'avtal', folk:['svard', 6], tull:8 }] },
+  ysolda: { trakt:'trasket', tjuv:true, start:'hem', spar:['fri'], mal:'fri', val:[
+    { id:'slass', strid:[44, ['lich', 'gast', 'skelett']], guld:150, fria:true }, { id:'avtal', sak:'kristall', stod:{skogsriket:-1} }] },
+  morkna: { trakt:'snolandet', tjuv:true, start:'hem', spar:['fri'], mal:'fri', val:[
+    { id:'slass', strid:[48, ['orch', 'troll', 'goblin']], guld:100, oppnar:true }, { id:'avtal', broms:30, stod:{kungariket:-1} }] },
+  benkung: { trakt:'ruinlandet', tjuv:true, start:'hem', spar:['fri', 'fri'], mal:'fri', val:[
+    { id:'slass', strid:[52, ['skelett', 'gast', 'benvakt']], stod:{dodsriket:2} }, { id:'avtal', folk:['gast', 5], stod:{kungariket:-2} }] },
 };
 export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2 };
 const NAMN = Object.keys(UPPDRAG)                  , BORT                       = ['kungariket', 'skogsriket', 'kusten'];
@@ -125,7 +132,9 @@ function klart(E     , s               , a      , p         , v     )           
   const q = s.players[0], h = q.heroes.find(x => x.id === a.hero) , ut                                        = { typ:'valt', id:p.id, val:v.id, stod:minns(s, v) };
   p.steg = 3; p.val = v.id; p.dag = s.turn; if (v.guld) { q.gold += v.guld; ut.guld = v.guld; } s.bok.dagguld += v.dagguld || 0; const t = UPPDRAG[p.id].trakt, nr = s.varld.trakter.findIndex(x => x.namn === t);
   for (const id of v.visar || []) { const m = s.bok.uppdrag.find(x => x.id === id), l = s.bok.tips ||= []; if (m?.steg === 0 && !l.includes(m.start)) l.push(m.start); }
-  if (v.fria) s.armies = s.armies.filter(x => x.owner === 0 || !(s.varld.ruta[x.i] === nr && s.varld.vagvakt.includes(x.i))); if (v.tull) (s.bok.tull ||= {})[t] = v.tull;
+  if (v.fria) s.armies = s.armies.filter(x => x.owner === 0 || !(s.varld.ruta[x.i] === nr && s.varld.vagvakt.includes(x.i))); if (v.broms) s.bok.rival.borta = Math.max(s.bok.rival.borta || 0, s.turn + v.broms);
+  if (v.oppnar) { const l = s.sites.filter(x => s.varld.ruta[x.i] === nr && (x                     ).slag === 'unik').map(x => x.i); s.armies = s.armies.filter(x => x.owner === 0 || !l.includes(x.i)); for (const i of l) s.seen[0][i] = 1         ; }
+  if (v.tull) (s.bok.tull ||= {})[t] = v.tull;
   s.bok.flaggor.push(...v.flagga || []); if (v.marke) s.bok.marken.push({ i:p.mal, m:v.marke });
   // saken läggs i väskan. Är den full får hjälten dess värde i guld, så att inget går förlorat
   if (v.sak) { if (hitta(s, h, v.sak)) ut.sak = v.sak; else { q.gold += 150; ut.guld = (ut.guld || 0) + 150; ut.fullt = 1; } }

@@ -2,6 +2,7 @@
 /** f: röstens höjd. form: strupens storlek. takt: sekunder per stavelse. luft: hur beslöjad rösten är */
 export const ROST = {
   tyra:{f:205, form:1.13, takt:.125, luft:.05}, ragna:{f:158, form:1.02, takt:.15, luft:.1}, faelan:{f:118, form:.97, takt:.165, luft:.2}, selma:{f:188, form:1.09, takt:.115, luft:.13}, hilma:{f:174, form:1.06, takt:.14, luft:.03},
+  /* skurkarna */ gorm:{f:98, form:.9, takt:.15, luft:.07}, ysolda:{f:228, form:1.14, takt:.18, luft:.28}, morkna:{f:80, form:.86, takt:.16, luft:.04}, benkung:{f:68, form:.84, takt:.21, luft:.3},
   osric:{f:132, form:.95, takt:.11, luft:.06}, isolde:{f:166, form:1.11, takt:.17, luft:.22}, grim:{f:88, form:.88, takt:.2, luft:.08}, saga:{f:265, form:1.2, takt:.13, luft:.14},
 };
 export const LANGST = 2;
