@@ -3,7 +3,7 @@
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 import type { Arme, Foremalsnamn, Ruta, Trupp, Truppslag } from '../motor/typer.ts';
 import type { Resparti } from './resa.ts';
-import { nyRival, raknaOm, ROSTAR, tingvy, trakterna, vidTecken } from './ting.ts';
+import { faglarna, nyRival, raknaOm, ROSTAR, TING, tingvy, trakterna, vidTecken } from './ting.ts';
 import type { Rival, Tinghandelse, Tingvy } from './ting.ts';
 import { hitta } from './utrustning.ts';
 import { B } from './varld.ts';
@@ -143,10 +143,12 @@ export function efterUppdragsstrid(E: any, s: Uppdragsparti, a: Arme, i: Ruta, v
 export function slogVakt(s: Uppdragsparti, i: Ruta): Bokhandelse[] {
   const t = s.varld.trakter[s.varld.ruta[i]].namn, unik = s.sites.some(x => x.i === i && (x as { slag?: string }).slag === 'unik'); return trakterna(s).includes(t) && (unik || s.varld.vagvakt.includes(i)) ? ge(s, t, unik ? ROST.unik : ROST.vagvakt) : [];
 }
+/** Profetissans fåglar är inget uppdrag, men valet visas och görs på samma sätt */
+const vidFaglarna = (s: Uppdragsparti): Valbart[] => { if (!faglarna(s)) return []; const t = s.bok.rival.tecken!.trakt; return [{ id:'faglarna' as Uppdragsnamn, val:[{ id:'hjalp', kostar:TING.korn, rad:s.players[0].gold >= TING.korn, minns:trakterna(s).includes(t) ? { [t]:1 } : {} }, { id:'sag', rad:true, minns:{} }] }]; };
 /** Det spelaren får se av boken. Okända uppdrag, flaggorna och platser som inte är sagda följer inte med */
 export interface Bokvy { uppdrag: { id: Uppdragsnamn; steg: 1 | 2 | 3; mal: Ruta[]; n: number; av: number; val?: string; dag?: number }[]; /** orden 0 till 3 */ stod: { [t in Traktnamn]?: number }; marken: { i: Ruta; m: string }[]; dagguld: number; val: Valbart[]; /** städer där någon behöver hjälp, enligt budbärarna */ tips: { i: Ruta; trakt: Traktnamn }[]; ting: Tingvy }
 export const bokvy = (s: Uppdragsparti, a: Arme): Bokvy => ({
   uppdrag:s.bok.uppdrag.filter(p => p.steg > 0).map(p => ({ id:p.id, steg:p.steg as 1, mal:p.steg === 1 ? p.spar.filter(i => !p.sett.includes(i)) : p.steg === 2 ? [p.mal] : [], n:p.sett.length, av:p.spar.length, ...(p.steg === 3 ? { val:p.val, dag:p.dag } : null) })),
   tips:[...new Set((s.bok.tips || []).filter(i => s.bok.uppdrag.some(p => p.steg === 0 && p.start === i)))].map(i => ({ i, trakt:s.varld.trakter[s.varld.ruta[i]].namn })),
-  stod:Object.fromEntries(trakterna(s).map(t => [t, stodOrd(s.bok.stod[t])])), marken:s.bok.marken, dagguld:s.bok.dagguld, val:s.resa.strid ? [] : valbara(s, a), ting:tingvy(s),
+  stod:Object.fromEntries(trakterna(s).map(t => [t, stodOrd(s.bok.stod[t])])), marken:s.bok.marken, dagguld:s.bok.dagguld, val:s.resa.strid ? [] : [...valbara(s, a), ...vidFaglarna(s)], ting:tingvy(s),
 });

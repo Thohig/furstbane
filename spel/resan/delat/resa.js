@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. e265650b4a9db2c6 */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. bccd9512c4342fe7 */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
 // Hjälten går direkt när ordern kommer, så långt dagens marsch räcker. nyDag ger ny marsch och fortsätter mot samma mål.
 // Städerna är öppna: hjälten köper trupper där men tar dem aldrig. Striden är motorns egen. Ett nederlag kostar tre dagar och halva armén, aldrig partiet.
 // All slump tas ur s.rng, så samma värld och samma order ger samma resa. Talen i LYCKA är gissningar och inte godkända av ägaren ännu. Planen: koncept/brutna-freden-plan.md.
@@ -12,7 +12,7 @@ import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan } from
 import { FOLJ, folketsSvar, harSak, medHjalp, reserMed } from './foljeslagare.js';
 
 
-import { efterEnvig, radda, rivalensDag, slogLager, TING, utmana } from './ting.js';
+import { efterEnvig, radda, rivalensDag, slogLager, svaraFaglarna, TING, utmana } from './ting.js';
 
 import { nyVarld, STYRKA } from './varld.js';
 
@@ -198,6 +198,7 @@ export function efterStrid(E   , s          )                   {
 }
 /** Gör ett val i ett uppdrag. Kräver det en strid börjar den, med samma regler som mot en vakt */
 export function valj(E   , s          , id        , val        )                   {
+  if (id === 'faglarna') return val === 'hjalp' || val === 'sag' ? svaraFaglarna(s, val) : {fel:'okand'};
   const a = armen(s), r = valjUppdrag(E, s                 , a, id, val); if (!('borjar' in r)) return Array.isArray(r) ? medFolk(E, s, r) : r;
   borjaStrid(E, s, r.borjar); return [{typ:'strid', i:r.borjar}];
 }

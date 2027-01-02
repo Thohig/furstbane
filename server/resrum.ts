@@ -15,7 +15,7 @@ import { rundvy } from '../delat/vy.ts';
 import * as R from '../delat/resa.ts';
 import type { Handelse, Resparti } from '../delat/resa.ts';
 import type { Rike } from '../motor/typer.ts';
-import { avsloja, avtala, kallaTing, nyRival } from '../delat/ting.ts';
+import { avsloja, avtala, kallaTing, nyRival, tala, valsigna } from '../delat/ting.ts';
 import { bytFolje, foljSaker, hjalpStrid, ragnaSkyddar, tyraFlyttar } from '../delat/foljeslagare.ts';
 import * as T from '../delat/taverna.ts';
 import type { Tavhinder } from '../delat/taverna.ts';
@@ -26,9 +26,9 @@ import type { Reselager } from './reselager.ts';
 
 /** KOPFURSTEN=0 stänger av Köpfursten i alla resor */
 const RIVALEN_VILAR = process.env.KOPFURSTEN === '0';
-/** en ny resa möter en av de två rivalerna. RIVAL bestämmer vem i proven */
+/** en ny resa möter en av de två rivalerna. RIVAL bestämmer vem i proven, och är ännu den enda vägen till Profetissan */
 const RIVALER = ['kopfursten', 'marsken'] as const;
-const lottaRival = () => nyRival(RIVALER.find(r => r === process.env.RIVAL) ?? RIVALER[randomInt(RIVALER.length)]);
+const lottaRival = () => nyRival(RIVALER.find(r => r === process.env.RIVAL) ?? (process.env.RIVAL === 'profetissan' ? 'profetissan' : null) ?? RIVALER[randomInt(RIVALER.length)]);
 
 export type { Resorder };
 export type Resfel = Hinder | Tavhinder['fel'] | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig';
@@ -85,6 +85,8 @@ export class Resrum {
       case 'avsloja': return svar(avsloja(s));
       case 'envig': return svar(R.envigen(E, s));
       case 'avtal': return svar(avtala(s));
+      case 'tala': return svar(tala(s));
+      case 'valsigna': return svar(valsigna(s));
       case 'dag': return svar(R.nyDag(E, s));
       case 'stanna': R.stanna(s); return { h: [] };
       case 'segla': return helt(o.stad) ? svar(R.segla(E, s, o.stad)) : { fel: 'ogiltig' };

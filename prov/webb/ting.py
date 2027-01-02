@@ -1,9 +1,9 @@
-"""python3 ting.py <bredd>x<höjd> <sv|en>      Tinget i Den tomma tronen genom servern: kallat för tidigt, varningen, Köpfurstens seger och en ny resa. Med RIVAL=marsken: hans avtal och envig i stället. WL väljer webbläsare.
+"""python3 ting.py <bredd>x<höjd> <sv|en>      Tinget i Den tomma tronen genom servern: kallat för tidigt, varningen, Köpfurstens seger och en ny resa. Med RIVAL=marsken: hans avtal och envig i stället, med RIVAL=profetissan: tecknen. WL väljer webbläsare.
 Startar själv verktyg/provresa/server.mjs på PORT (8880) och PORT + 1000."""
 import os, shutil, subprocess, sys, tempfile, time, urllib.request
 from playwright.sync_api import sync_playwright
 HAR = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HAR); import webbl
-STL, SPRAK = (sys.argv[1:] + ['1280x800', 'sv'][len(sys.argv) - 1:])[:2]; B, H = map(int, STL.split('x')); PORT = int(os.environ.get('PORT', 8880)); BAS = f'http://127.0.0.1:{PORT}/'; BILDER = os.environ.get('BILDER'); fel = []; RIVAL = os.environ.get('RIVAL', 'kopfursten'); MARSK = RIVAL == 'marsken'
+STL, SPRAK = (sys.argv[1:] + ['1280x800', 'sv'][len(sys.argv) - 1:])[:2]; B, H = map(int, STL.split('x')); PORT = int(os.environ.get('PORT', 8880)); BAS = f'http://127.0.0.1:{PORT}/'; BILDER = os.environ.get('BILDER'); fel = []; RIVAL = os.environ.get('RIVAL', 'kopfursten'); MARSK = RIVAL == 'marsken'; PROF = RIVAL == 'profetissan'
 VILA = "async () => { let n = 0; for (let k = 0; k < 900 && n < 15; k++) { await new Promise(r => setTimeout(r, 20)); n = m.vy.kvar || m.vy.raknar ? 0 : n + 1; } return n; }"
 def kolla(ok, t):
     print(('  ok   ' if ok else '  FEL  ') + t, flush=True)
@@ -19,9 +19,26 @@ try:
         def rent(n): t = text(); kolla('resa.' not in t and 'undefined' not in t and '{' not in t, n + ': inga nycklar i texten'); kolla(q.evaluate("document.getElementById('ting').scrollWidth <= innerWidth"), n + ': inget sticker ut åt sidan')
         q.goto(BAS); q.wait_for_function('window.prov && prov.klar', timeout=60000); q.wait_for_timeout(400)
         while q.locator('#samtal:not([hidden])').count(): q.locator('#samtal button').last.click(); q.wait_for_timeout(200)
-        q.locator('#bBok').click(); q.locator('#bok [data-tinget]').click(); q.locator('#ting').wait_for(); rent('tinget'); kolla(all(q.locator(f'[data-ting={x}]').is_disabled() for x in (['envig', 'avtal'] if MARSK else ['bevis'])), 'det som inte går än är avstängt'); kolla(q.evaluate('prov.s.bok.ting.rival.vem') == RIVAL, 'rätt rival'); kolla(not MARSK or not any(x in text() for x in ('Köpfurst', 'Merchant Prince')), 'inga ord om Köpfursten'); bild('start')
+        q.locator('#bBok').click(); q.locator('#bok [data-tinget]').click(); q.locator('#ting').wait_for(); rent('tinget'); kolla(all(q.locator(f'[data-ting={x}]').is_disabled() for x in (['envig', 'avtal'] if MARSK else ['tala', 'valsigna'] if PROF else ['bevis'])), 'det som inte går än är avstängt'); kolla(q.evaluate('prov.s.bok.ting.rival.vem') == RIVAL, 'rätt rival'); kolla(not (MARSK or PROF) or not any(x in text() for x in ('Köpfurst', 'Merchant Prince')), 'inga ord om Köpfursten'); bild('start')
         q.locator('[data-ting=kalla]').click(); q.wait_for_function("document.querySelector('#ting .svar').textContent"); kolla(not q.evaluate('!!prov.s.resa.slut'), 'för få röster: ' + q.inner_text('#ting .svar')); q.locator('[data-ting=stang]').click(); kolla(q.locator('#ting').is_hidden(), 'tinget går att stänga')
         # vilar i hemstaden. Varje dag är en riktig order
+        if PROF:
+            DAG = "async v => { for (let i = 0; i < 90 && !eval(v); i++) { await new Promise(r => setTimeout(r, 90)); await prov.gor({o:'dag'}); } return !!eval(v); }"
+            kolla(q.evaluate(DAG, 'prov.s.bok.ting.tecken.length') and q.evaluate('prov.s.bok.ting.tecken.length') == 3, f"tecknen syns dag {q.evaluate('prov.s.turn')}, och i hemstaden får man veta var"); kolla(q.evaluate('prov.s.bok.ting.radda && prov.R.kopMer(prov.s) === 1.2 && prov.R.saljMer(prov.s) === .8'), 'folk är rädda och priserna sämre'); q.evaluate(VILA); bild('tecken')
+            q.locator('#bBok').click(); kolla(q.locator('#bok .rad').filter(has_text='tecken' if SPRAK == 'sv' else 'omen').count() == 3, 'tecknen står i boken'); bild('bok'); kolla('resa.' not in q.inner_text('#bok'), 'boken: inga nycklar'); q.locator('#bokStang').click()
+            # går till tecknet, och genom okänd mark en bit i taget. Ger upp efter en halv minut
+            GA = """async slag => { const {R, E} = prov, gor = async o => { await new Promise(r => setTimeout(r, 90)); await prov.gor(o); }, q = () => prov.s.bok.ting.tecken.find(x => x.slag === slag), i = q()?.i, t0 = Date.now(), inte = new Set(); if (i === undefined) return false;
+              while (Date.now() - t0 < 30000 && prov.arme().i !== i && !prov.s.resa.strid && q()) { prov.samtal.stang(); const s = prov.s, f = prov.arme().i; let m = i;
+                if (!s.seen[0][i]) m = [...s.map.keys()].filter(j => s.seen[0][j] && j !== f && !inte.has(j) && E.NB[j].some(k => !s.seen[0][k]) && R.vagTill(E, s, j)).sort((a, b) => E.dist(a, i) - E.dist(b, i))[0]; if (m === undefined) return false;
+                for (let n = 0; n < 12 && prov.arme().i !== m && !prov.s.resa.strid; n++) { const g = prov.arme().i; await gor({o:'ga', i:m}); if (prov.arme().i === g) { await gor({o:'dag'}); if (prov.arme().i === g && n > 2) break; } if (m !== i && prov.s.seen[0][i]) break; } inte.add(m); }
+              return prov.arme().i === i; }"""
+            for slag in ('ljuset', 'faglarna'):
+                framme = q.evaluate(GA, slag)
+                if not framme: print(f'  ({slag} gick inte att nå i den här världen)'); continue
+                q.locator('#samtal:not([hidden])').wait_for(); t = q.inner_text('#samtal'); kolla('resa.' not in t and 'undefined' not in t and 'u.' + slag not in t, slag + ': ' + t[:60].replace(chr(10), ' ')); bild(slag)
+                if slag == 'faglarna': q.locator('[data-svar=sag]').click(); q.wait_for_function("prov.s.bok.ting.forklarade === 2 || !prov.s.bok.val.some(x => x.id === 'faglarna')"); q.locator('#samtal:not([hidden])').wait_for(); t = q.inner_text('#samtal'); kolla('resa.' not in t, 'svaret: ' + t[:60].replace(chr(10), ' '))
+                while q.locator('#samtal:not([hidden])').count(): q.locator('#samtal button').last.click(); q.wait_for_timeout(200)
+            kolla(q.evaluate('prov.s.bok.ting.forklarade') >= 1, f"förklarade: {q.evaluate('prov.s.bok.ting.forklarade')}"); q.locator('#bBok').click(); q.locator('#bok [data-tinget]').click(); q.locator('#ting').wait_for(); rent('tinget efteråt'); bild('ting'); b.close(); raise SystemExit
         if MARSK:
             VANTA = """async v => { for (let i = 0; i < 200 && !eval(v); i++) { await new Promise(r => setTimeout(r, 90)); await prov.gor({o:'dag'}); for (const b of document.querySelectorAll('#samtal:not([hidden]) button:last-child')) b.click(); } return !!eval(v); }"""
             kolla(q.evaluate(VANTA, 'prov.s.bok.ting.rival.baner.length'), f"banéret syns dag {q.evaluate('prov.s.turn')}"); q.evaluate(VILA); bild('lager')

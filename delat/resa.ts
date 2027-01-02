@@ -12,7 +12,7 @@ import type { Bok, Bokhandelse, Uppdragsparti } from './uppdrag.ts';
 import { FOLJ, folketsSvar, harSak, medHjalp, reserMed } from './foljeslagare.ts';
 import type { Foljen, Foljhandelse, Foljnamn, Hjalptrupp } from './foljeslagare.ts';
 import type { Taverna, Tavhandelse } from './taverna.ts';
-import { efterEnvig, radda, rivalensDag, slogLager, TING, utmana } from './ting.ts';
+import { efterEnvig, radda, rivalensDag, slogLager, svaraFaglarna, TING, utmana } from './ting.ts';
 import type { Slut } from './ting.ts';
 import { nyVarld, STYRKA } from './varld.ts';
 import type { Varldsparti, Varldsplats } from './varld.ts';
@@ -198,6 +198,7 @@ export function efterStrid(E: M, s: Resparti): Handelse[] | Nej {
 }
 /** Gör ett val i ett uppdrag. Kräver det en strid börjar den, med samma regler som mot en vakt */
 export function valj(E: M, s: Resparti, id: string, val: string): Handelse[] | Nej {
+  if (id === 'faglarna') return val === 'hjalp' || val === 'sag' ? svaraFaglarna(s, val) : {fel:'okand'};
   const a = armen(s), r = valjUppdrag(E, s as Uppdragsparti, a, id, val); if (!('borjar' in r)) return Array.isArray(r) ? medFolk(E, s, r) : r;
   borjaStrid(E, s, r.borjar); return [{typ:'strid', i:r.borjar}];
 }

@@ -22,6 +22,7 @@ export const SAMTAL = {
   smedjan:{vem:null},
   byn:{vem:null},
   klockan:{vem:null},
+  /* Profetissans tecken */ ljuset:{vem:null}, kallan:{vem:null}, faglarna:{vem:null},
 };
 const u = (id, k, d) => txt(`u.${id}.${k}`, d), finns = (id, k) => har(`u.${id}.${k}`), mal = id => stycken(`u.${id}.${SAMTAL[id].malsomstart ? 'start' : 'mal'}`);
 const namnet = v => v[0].toUpperCase() + v.slice(1);
@@ -51,12 +52,13 @@ export function nyttSamtal(k) {
     /** öppnar valet där hjälten står */
     tala(id) { const val = valet(id); if (val) rita({id, stycken:mal(id), val}); },
     visa(h) { for (const x of h) { const t = SAMTAL[x.id];
-        if (x.typ === 'upptackt') ko.push({id:x.id, stycken:[u(x.id, 'extra')]}); else if (x.typ === 'miste') ko.push({id:x.id, stycken:[u(x.id, `val.${x.val}.miss`)], val:valet(x.id)}); else if (x.typ === 'valt') ko.push({id:x.id, dar:!!t.vem, stycken:[u(x.id, `val.${x.val}.svar`), ...(x.fullt ? [txt('samtal.fullt')] : [])], stod:h.filter(y => y.typ === 'stod'), folk:folket(x, h)});
+        if (x.typ === 'teckenval') { const val = valet('faglarna'); if (val) ko.push({id:'faglarna', stycken:mal('faglarna'), val}); } else if (x.typ === 'forklarat') ko.push({id:x.slag, stycken:stycken(`u.${x.slag}.svar`), stod:h.filter(y => y.typ === 'stod')});
+        else if (x.typ === 'upptackt') ko.push({id:x.id, stycken:[u(x.id, 'extra')]}); else if (x.typ === 'miste') ko.push({id:x.id, stycken:[u(x.id, `val.${x.val}.miss`)], val:valet(x.id)}); else if (x.typ === 'valt') ko.push({id:x.id, dar:!!t.vem, stycken:[u(x.id, `val.${x.val}.svar`), ...(x.fullt ? [txt('samtal.fullt')] : [])], stod:h.filter(y => y.typ === 'stod'), folk:folket(x, h)});
         else if (x.typ === 'uppdrag') { if (x.steg === 'framme') { const val = valet(x.id); if (val) { if (t.malsomstart) ko = ko.filter(y => y.id !== x.id); ko.push({id:x.id, stycken:mal(x.id), val}); } } else ko.push({id:x.id, dar:x.steg === 'nytt', annan:x.steg === 'nytt' && !!t.annan, stycken:x.steg === 'nytt' ? stycken(`u.${x.id}.start`) : [u(x.id, `spar.${x.n - 1}`)]}); } }
       if (!ko.length || !d.hidden) return Promise.resolve(); return new Promise(r => { klar = r; nasta(); }); }};
 }
 /** uppdragsboken: det hjälten har hört, lovat och gjort */
 export function bokHtml(b) {
-  const rad = q => { return `<div class="rad"><span><b>${u(q.id, 'namn')}</b><small>${q.steg === 3 ? txt('bok.klart', {dag:q.dag, val:u(q.id, `val.${q.val}.namn`)}) : q.steg === 1 ? txt('bok.spar', {n:q.n, av:q.av}) : txt('bok.kand')}</small></span>${q.mal.length ? `<button data-dit="${q.mal[0]}">${txt('bok.visa')}</button>` : ''}</div>`; }, l = b.uppdrag, tips = b.tips || [];
-  return `<button data-tinget="1" class="bokting">${txt('ting.knapp')}</button><div class="bokstod">${Object.entries(b.stod).map(([t, n]) => `<p><b>${txt('trakt.' + t)}</b> ${txt('stod.' + n)}</p>`).join('')}</div>${l.length || tips.length ? '' : `<p>${txt('bok.tom')}</p>`}${l.filter(u => u.steg < 3).map(rad).join('')}${tips.map(q => `<div class="rad"><span><b>${txt('bok.tips')}</b><small>${txt('trakt.' + q.trakt)}</small></span><button data-dit="${q.i}">${txt('bok.visa')}</button></div>`).join('')}${l.some(u => u.steg === 3) ? `<h2 class="gjort">${txt('bok.gjort')}</h2>` + l.filter(u => u.steg === 3).map(rad).join('') : ''}`;
+  const tecken = (b.ting.tecken || []).filter(q => !q.klart), rad = q => { return `<div class="rad"><span><b>${u(q.id, 'namn')}</b><small>${q.steg === 3 ? txt('bok.klart', {dag:q.dag, val:u(q.id, `val.${q.val}.namn`)}) : q.steg === 1 ? txt('bok.spar', {n:q.n, av:q.av}) : txt('bok.kand')}</small></span>${q.mal.length ? `<button data-dit="${q.mal[0]}">${txt('bok.visa')}</button>` : ''}</div>`; }, l = b.uppdrag, tips = b.tips || [];
+  return `<button data-tinget="1" class="bokting">${txt('ting.knapp')}</button><div class="bokstod">${Object.entries(b.stod).map(([t, n]) => `<p><b>${txt('trakt.' + t)}</b> ${txt('stod.' + n)}</p>`).join('')}</div>${l.length || tips.length || tecken.length ? '' : `<p>${txt('bok.tom')}</p>`}${l.filter(u => u.steg < 3).map(rad).join('')}${tecken.map(q => `<div class="rad"><span><b>${u(q.slag, 'namn')}</b><small>${txt('bok.tecken')}</small></span><button data-dit="${q.i}">${txt('bok.visa')}</button></div>`).join('')}${tips.map(q => `<div class="rad"><span><b>${txt('bok.tips')}</b><small>${txt('trakt.' + q.trakt)}</small></span><button data-dit="${q.i}">${txt('bok.visa')}</button></div>`).join('')}${l.some(u => u.steg === 3) ? `<h2 class="gjort">${txt('bok.gjort')}</h2>` + l.filter(u => u.steg === 3).map(rad).join('') : ''}`;
 }

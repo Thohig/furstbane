@@ -38,6 +38,8 @@ const ORDER = {
   ting: {}, avsloja: {},
   /** utmanar Marsken i en stad som röstar på honom, och sluter avtalet med honom */
   envig: {}, avtal: {},
+  /** talar emot Profetissan i en stad som röstar på henne, och tar emot hennes välsignelse */
+  tala: {}, valsigna: {},
 } as const;
 type FaltTyp<F> = Typ<ReturnType<typeof objekt<F extends { readonly [n: string]: Kontroll<any> } ? F : never>>>;
 export type Resorder = { [K in keyof typeof ORDER]: { o: K } & FaltTyp<(typeof ORDER)[K]> }[keyof typeof ORDER];

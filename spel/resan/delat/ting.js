@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/ting.ts. Ändra inte här. 2c612614c22b93b7 */ // Tinget och Köpfursten i Den tomma tronen: fem röster, och tre räcker. Resor från före Bergariket och Dödsriket har tre, och två räcker. Planen: koncept/rivaler.md och koncept/uppdrag-etapp2.md i ägarens anteckningar. Talen är gissningar.
+/* Byggd av bygg.mjs från delat/ting.ts. Ändra inte här. 42476b0cb8a5a9db */ // Tinget och Köpfursten i Den tomma tronen: fem röster, och tre räcker. Resor från före Bergariket och Dödsriket har tre, och två räcker. Planen: koncept/rivaler.md och koncept/uppdrag-etapp2.md i ägarens anteckningar. Talen är gissningar.
 
 
 import { stodOrd } from './uppdrag.js';
@@ -108,7 +108,7 @@ export function svaraFaglarna(s          , val                 )                
   return [...forklara(s, x), ...raknaOm(s)];
 }
 /** folk är rädda där hjälten står: varorna kostar mer och sakerna ger mindre */
-export const radda = (s          )          => { const a = s.armies.find(x => x.owner === 0 && x.hero), q = s.bok.rival.tecken; return !!a && !!q && s.varld.ruta[a.i] === nr(s, q.trakt); };
+export const radda = (s          )          => { if (!s.bok.rival) return !!(s.bok                                ).ting?.radda; /* på sidan finns bara vyn */ const a = s.armies.find(x => x.owner === 0 && x.hero), q = s.bok.rival.tecken; return !!a && !!q && s.varld.ruta[a.i] === nr(s, q.trakt); };
 /** trakten där hjälten kan tala emot henne: en av dess städer, när hon har rösten och nog många tecken är förklarade */
 export function kanTala(s          )                   {
   if (rivalen(s) !== 'profetissan' || s.resa.slut) return null; const r = s.bok.rival, a = s.armies.find(x => x.owner === 0 && x.hero) , t = s.varld.trakter[s.varld.ruta[a.i]] .namn;
@@ -168,4 +168,4 @@ export function kallaTing(s          )                                          
 }
 /** Det spelaren får veta: banér och röster syns för alla. Var rivalen arbetar är ett rykte, och hur långt det har gått sägs inte i tal */
 
-export const tingvy = (s          )         => ({ dina:dina(s), racker:racker(s), kanAvsloja:kanAvsloja(s), kanUtmana:!!kanUtmana(s), kanAvtala:kanAvtala(s), kanTala:!!kanTala(s), kanValsignas:kanValsignas(s), tecken:(s.bok.rival.tecken?.l || []).filter(x => x.hort).map(({ i, slag, klart }) => ({ i, slag, klart })), faglarna:!!faglarna(s), forklarade:s.bok.rival.forklarade || 0, rival:{ vem:rivalen(s), rykte:s.bok.rival.i, baner:trakterna(s).filter(t => !s.bok.rival.roster.includes(t) && (s.bok.rival.arbete[t] || 0) >= TING.rost / 2), roster:[...s.bok.rival.roster], ting:s.bok.rival.ting } });
+export const tingvy = (s          )         => ({ dina:dina(s), racker:racker(s), kanAvsloja:kanAvsloja(s), kanUtmana:!!kanUtmana(s), kanAvtala:kanAvtala(s), kanTala:!!kanTala(s), kanValsignas:kanValsignas(s), tecken:(s.bok.rival.tecken?.l || []).filter(x => x.hort).map(({ i, slag, klart }) => ({ i, slag, klart })), radda:radda(s), forklarade:s.bok.rival.forklarade || 0, rival:{ vem:rivalen(s), rykte:s.bok.rival.i, baner:trakterna(s).filter(t => !s.bok.rival.roster.includes(t) && (s.bok.rival.arbete[t] || 0) >= TING.rost / 2), roster:[...s.bok.rival.roster], ting:s.bok.rival.ting } });
