@@ -12,7 +12,7 @@ import type { Bok, Bokhandelse, Uppdragsparti } from './uppdrag.ts';
 import { FOLJ, folketsSvar, harSak, medHjalp, reserMed } from './foljeslagare.ts';
 import type { Foljen, Foljhandelse, Foljnamn, Hjalptrupp } from './foljeslagare.ts';
 import type { Taverna, Tavhandelse } from './taverna.ts';
-import { rivalensDag } from './ting.ts';
+import { efterEnvig, rivalensDag, slogLager, utmana } from './ting.ts';
 import type { Slut } from './ting.ts';
 import { nyVarld, STYRKA } from './varld.ts';
 import type { Varldsparti, Varldsplats } from './varld.ts';
@@ -181,9 +181,9 @@ const laggTill = (a: Arme, t: Truppslag, n: number): void => { const u = a.units
 /** Räknar av striden när den är slut */
 export function efterStrid(E: M, s: Resparti): Handelse[] | Nej {
   const b = s.resa.strid; if (!b || !b.done) return {fel:'strid'};
-  const a = armen(s), fran = a.i, fore = s.resa.fore!, h = hjalten(s, a), i = b.i as Ruta, uppdrag = !!s.bok.strid, minns = b.done === 'A' ? slogVakt(s, i) : [];
+  const a = armen(s), fran = a.i, fore = s.resa.fore!, h = hjalten(s, a), i = b.i as Ruta, uppdrag = !!s.bok.strid, envig = !!s.bok.rival.envig, minns = b.done === 'A' ? [...slogVakt(s, i), ...slogLager(s, i)] : [];
   if (b.st.some(x => (x as Hjalptrupp).tillf)) { b.st = b.st.filter(x => !(x as Hjalptrupp).tillf); const egen = b.st.find(x => x.side === 0); if (b.done === 'A' && egen && !b.st.some(x => x.side === 0 && x.n > 0)) egen.n = 1; } // Sagas vargar går hem. Vann de ensamma finns en man kvar
-  E.finishBattle(s, b); s.log = []; s.resa.strid = null; s.resa.fore = null; delete s.resa.hjalpt;
+  E.finishBattle(s, b); s.log = []; if (b.done === 'D' || !s.armies.includes(a)) efterEnvig(s, i, false); s.resa.strid = null; s.resa.fore = null; delete s.resa.hjalpt;
   if ((b.done === 'D' || !s.armies.includes(a)) && bar(s, 'rokpulver') && redo(s, 'rok', NYTAL.rok)) { // ut genom röken: halva armén är kvar, på platsen där striden började
     verkade(s, 'rok'); h.back = 0; h.by = null; a.units = fore.map(u => ({...u, n:Math.floor(u.n / 2)})).filter(u => u.n); if (!a.units.length) a.units = [{...fore[0], n:1}];
     a.i = fran; a.path = []; if (!s.armies.includes(a)) s.armies.push(a); s.resa.nederlag++; efterUppdragsstrid(E, s, a, i, false); se(E, s); return [{typ:'rok', i}];
@@ -192,8 +192,8 @@ export function efterStrid(E: M, s: Resparti): Handelse[] | Nej {
     h.back = 0; h.by = null; a.units = fore.map(u => ({...u, n:Math.floor(u.n / 2)})).filter(u => u.n); if (!a.units.length) a.units = [{...fore[0], n:1}];
     a.i = s.resa.hem; a.path = []; if (!s.armies.includes(a)) s.armies.push(a); s.resa.nederlag++; efterUppdragsstrid(E, s, a, i, false); const nytt: Handelse[] = []; for (let k = 0; k < LYCKA.nederlagDagar; k++) nytt.push(...dagen(E, s)); return [{typ:'nederlag', i, hem:a.i, dagar:LYCKA.nederlagDagar}, {typ:'dag', dag:s.turn}, ...nytt];
   }
-  if (b.done !== 'A') { a.i = fran; efterUppdragsstrid(E, s, a, i, false); se(E, s); return [{typ:'avvarjt', i}]; }
-  s.resa.segrar++; if (bar(s, 'kniv')) s.resa.kniv = (s.resa.kniv || 0) + 1; if (uppdrag) { a.i = fran; se(E, s); return medFolk(E, s, [{typ:'seger', i}, ...efterUppdragsstrid(E, s, a, i, true)]); } // hjälten står kvar där valet gjordes
+  if (b.done !== 'A') { efterEnvig(s, i, false); a.i = fran; efterUppdragsstrid(E, s, a, i, false); se(E, s); return [{typ:'avvarjt', i}]; }
+  s.resa.segrar++; if (bar(s, 'kniv')) s.resa.kniv = (s.resa.kniv || 0) + 1; if (envig) { a.i = fran; se(E, s); return [{typ:'seger', i}, ...efterEnvig(s, i, true)]; } if (uppdrag) { a.i = fran; se(E, s); return medFolk(E, s, [{typ:'seger', i}, ...efterUppdragsstrid(E, s, a, i, true)]); } // hjälten står kvar där valet gjordes
   se(E, s); const p = s.sites.find(x => x.i === a.i && !x.done) as Varldsplats | undefined; return [{typ:'seger', i}, ...minns, ...(p ? plundra(E, s, p) : []), ...stadHar(s), ...vidRutan(s, a.i)];
 }
 /** Gör ett val i ett uppdrag. Kräver det en strid börjar den, med samma regler som mot en vakt */
@@ -202,9 +202,12 @@ export function valj(E: M, s: Resparti, id: string, val: string): Handelse[] | N
   borjaStrid(E, s, r.borjar); return [{typ:'strid', i:r.borjar}];
 }
 
+/** Utmanar Marsken i en stad som röstar på honom */
+export function envigen(E: M, s: Resparti): Handelse[] | Nej { const r = utmana(E, s); if ('fel' in r) return r; borjaStrid(E, s, r.borjar); return [{typ:'strid', i:r.borjar}]; }
+
 function dagen(E: M, s: Resparti): Handelse[] {
   s.turn++; s.players[0].gold += s.bok.dagguld + (E.bonus(hjalten(s, armen(s))).guld || 0); for (const c of s.cities) for (const t of c.can) c.stock[t] = Math.min(Math.max(c.stock[t]!, 1, c.prod * 3 / E.U[t].lead), c.stock[t]! + c.prod * .5 / E.U[t].lead);
-  s.resa.kvar = marschen(E, s); se(E, s); return rivalensDag(s);
+  s.resa.kvar = marschen(E, s); se(E, s); return rivalensDag(E, s);
 }
 /** Vilar till nästa morgon och fortsätter mot målet om det finns ett */
 export function nyDag(E: M, s: Resparti): Handelse[] | Nej {
