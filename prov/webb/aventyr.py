@@ -33,6 +33,8 @@ try:
         for f in ('trupper', 'foremal', 'kvarter'): q.locator(f'[data-sk=flik-{f}]').click(); t = q.locator('#skarm').inner_text(); kolla('resa.' not in t and 'undefined' not in t, 'staden: ' + f)
         bild('stad'); q.locator('[data-sk=stang]').click(); q.locator('#dag').click(); q.wait_for_function('prov.s.turn === 2 && !prov.upptagen'); fro = q.evaluate('prov.s.seed')
         q.reload(); q.wait_for_function('window.prov && prov.klar', timeout=60000); kolla(q.evaluate('prov.s.seed') == fro and q.evaluate('prov.s.turn') == 2 and q.locator('#dorr').is_hidden(), 'samma resa efter en omladdning, utan att koden skrivs igen')
+        bild('karta'); r = [q.locator(i).bounding_box() for i in ('#hem', '#bBok', '#bOver', '#dag')]; kolla(all(x and x['x'] >= 0 and x['x'] + x['width'] <= q.viewport_size['width'] and x['height'] >= 44 for x in r) and all(a['x'] + a['width'] <= b_['x'] for a, b_ in zip(r, r[1:])), 'startmenyns knapp syns bredvid de andra och går att träffa')
+        q.locator('#hem').click(); q.wait_for_url('**/index.html*'); q.locator('#s2').click(); q.locator('[data-f=val-aventyr]').click(); q.wait_for_url('**/aventyr.html*'); q.wait_for_function('window.prov && prov.klar', timeout=60000); kolla(q.evaluate('prov.s.seed') == fro and q.evaluate('prov.s.turn') == 2, 'startmenyn och tillbaka: samma resa fortsätter')
         kolla(not saknas, f'inga filer saknas {saknas[:3]}'); b.close()
 finally: srv.terminate(); srv.wait(); shutil.rmtree(mapp, ignore_errors=True)
 print('ALLT RÄTT' if not fel else f'{len(fel)} FEL: ' + '; '.join(fel)); sys.exit(1 if fel else 0)

@@ -83,6 +83,7 @@ Object.assign(S.TEXT.en, {
   'resa.knapp.stad': 'Enter the city',
   'resa.knapp.karta': 'Map',
   'resa.knapp.kod': 'Journey code',
+  'resa.knapp.hem': 'Start menu',
   'resa.knapp.uppdrag': 'Quests',
   'resa.knapp.dag': 'Next day',
   'resa.knapp.stang': 'Close',

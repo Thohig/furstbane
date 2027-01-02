@@ -83,6 +83,7 @@ Object.assign(S.TEXT.sv, {
   'resa.knapp.stad': 'Gå in i staden',
   'resa.knapp.karta': 'Karta',
   'resa.knapp.kod': 'Resekod',
+  'resa.knapp.hem': 'Startmeny',
   'resa.knapp.uppdrag': 'Uppdrag',
   'resa.knapp.dag': 'Nästa dag',
   'resa.knapp.stang': 'Stäng',
