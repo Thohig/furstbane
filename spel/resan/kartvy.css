@@ -19,3 +19,4 @@ body.samtalar #knappar,body.samtalar #sloja{visibility:hidden}#bKod{margin-top:1
 .fhjalp{display:flex;align-items:center;gap:8px}.fhjalp canvas{position:static!important;width:32px!important;height:32px!important;border-radius:50%;background:#4a1730}
 #knappar #hem{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:8px 14px;border-radius:8px;text-decoration:none;font:inherit;white-space:nowrap;color:#f6e8d0;background:#1c09124d;border:1px solid #e8b9ab66;-webkit-backdrop-filter:brightness(.5);backdrop-filter:brightness(.5);text-shadow:0 1px 3px #000}#knappar #hem:hover{background:#f4c54233}
 @media(max-width:700px){#knappar{gap:6px}#knappar #hem{padding:6px 10px;font-size:15px}#knappar button{white-space:nowrap}}
+#rostrad { display:flex; align-items:center; gap:14px; min-height:44px; margin:10px 0; } #rostreg { flex:1; min-width:0; min-height:44px; accent-color:#f4c542; }

@@ -663,5 +663,7 @@ Object.assign(S.TEXT.en, {
   'resa.folj.saga.sagt': 'Saga says nothing. The wolves around the camp have gone quiet too.',
   'resa.folj.saga.gick': 'Saga is gone. At night there are five howls instead of four.',
   'resa.h.djur': 'The guards lower their heads and let Saga pass. You follow.',
+  'resa.rost.namn': 'Voices',
+  'resa.rost.prov': 'I ride with you.',
 });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -663,5 +663,7 @@ Object.assign(S.TEXT.sv, {
   'resa.folj.saga.sagt': 'Saga säger inget. Vargarna runt lägret har också tystnat.',
   'resa.folj.saga.gick': 'Saga är borta. På natten hörs fem ylanden i stället för fyra.',
   'resa.h.djur': 'Vakterna sänker huvudet och låter Saga gå förbi. Du följer efter.',
+  'resa.rost.namn': 'Röster',
+  'resa.rost.prov': 'Jag rider med dig.',
 });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
