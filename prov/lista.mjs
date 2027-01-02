@@ -112,6 +112,7 @@ export const PROV = [
   { namn: 'motor-resa', grupp: 'motor', sek: 30, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/resaprov.mjs', '8', '60'], kvitto: /^fel 0$/m },
   { namn: 'motor-uppdrag', grupp: 'motor', sek: 10, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/uppdragprov.mjs', '12'], kvitto: /^fel 0$/m },
   { namn: 'motor-folj', grupp: 'motor', sek: 5, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/foljprov.mjs', '6'], kvitto: /^fel 0$/m },
+  { namn: 'motor-taverna', grupp: 'motor', sek: 3, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/tavernaprov.mjs'], kvitto: /^fel 0$/m },
   { namn: 'motor-ting', grupp: 'motor', sek: 15, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/tingprov.mjs', '4', '200'], kvitto: /^fel 0$/m },
   { namn: 'motor-resa-vaghals', grupp: 'motor', sek: 30, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/resaprov.mjs', '6', '60', '7', '.3'], kvitto: /^fel 0$/m },
   { namn: 'motor-utrustning', grupp: 'motor', sek: 10, kor: ['node', '--experimental-strip-types', '--no-warnings', 'motor/prov/utrustningprov.mjs'], kvitto: /^# fail 0$/m },

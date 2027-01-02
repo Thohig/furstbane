@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. e40b7b2914b7bcf2 */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. 95e2b295ee8147d7 */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
 // Hjälten går direkt när ordern kommer, så långt dagens marsch räcker. nyDag ger ny marsch och fortsätter mot samma mål.
 // Städerna är öppna: hjälten köper trupper där men tar dem aldrig. Striden är motorns egen. Ett nederlag kostar tre dagar och halva armén, aldrig partiet.
 // All slump tas ur s.rng, så samma värld och samma order ger samma resa. Talen i LYCKA är gissningar och inte godkända av ägaren ännu. Planen: koncept/brutna-freden-plan.md.
@@ -8,6 +8,7 @@ import { borjaUtrustning, hitta, SITTER, namngiven, oppnaBod } from './utrustnin
 import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan } from './uppdrag.js';
 
 import { FOLJ, folketsSvar, harSak, reserMed } from './foljeslagare.js';
+
 
 import { rivalensDag } from './ting.js';
 

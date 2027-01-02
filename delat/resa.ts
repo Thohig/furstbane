@@ -9,16 +9,17 @@ import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan } from
 import type { Bok, Bokhandelse, Uppdragsparti } from './uppdrag.ts';
 import { FOLJ, folketsSvar, harSak, reserMed } from './foljeslagare.ts';
 import type { Foljen, Foljhandelse, Foljnamn } from './foljeslagare.ts';
+import type { Taverna, Tavhandelse } from './taverna.ts';
 import { rivalensDag } from './ting.ts';
 import type { Slut } from './ting.ts';
 import { nyVarld } from './varld.ts';
 import type { Varldsparti, Varldsplats } from './varld.ts';
 
 /** kvar: marschen som är kvar i dag. mal: dit hjälten är på väg. hem: den senaste staden, dit en slagen hjälte kommer. strid: pågår, och då går inget annat. besokt: städernas nummer */
-export interface Resa { kvar: number; mal: Ruta | null; hem: Ruta; strid: Strid | null; fore: Trupp[] | null; besokt: number[]; /** följeslagarna som har hjälpt till i striden som pågår */ hjalpt?: Foljnamn[]; /** trupper som väntar i städerna, efter stadens nummer */ kvarter: { [stad: number]: Trupp[] }; segrar: number; nederlag: number; /** tinget är avgjort. Vann du går det att spela vidare */ slut: Slut | null }
+export interface Resa { kvar: number; mal: Ruta | null; hem: Ruta; strid: Strid | null; fore: Trupp[] | null; besokt: number[]; /** följeslagarna som har hjälpt till i striden som pågår */ hjalpt?: Foljnamn[]; /** bord, tärningsparti och rykten. Saknas tills hjälten har varit på en taverna */ taverna?: Taverna; /** trupper som väntar i städerna, efter stadens nummer */ kvarter: { [stad: number]: Trupp[] }; segrar: number; nederlag: number; /** tinget är avgjort. Vann du går det att spela vidare */ slut: Slut | null }
 export type Resparti = Varldsparti & Utrustat & { resa: Resa; bok: Bok; /** saknas i resor från före följeslagarna */ folj?: Foljen };
 /** Det som hände, som data. Klienten gör texten */
-export type Handelse = Bokhandelse | Foljhandelse
+export type Handelse = Bokhandelse | Foljhandelse | Tavhandelse
   | { typ: 'gick'; steg: Ruta[] } | { typ: 'hinder' | 'trott' | 'framme'; i: Ruta } | { typ: 'strid'; i: Ruta } | { typ: 'stad'; stad: number; ny: boolean }
   | { typ: 'guld'; i: Ruta; n: number; slag: string } | { typ: 'folk'; i: Ruta; t: Truppslag; n: number } | { typ: 'sak'; i: Ruta; f: Foremalsnamn } | { typ: 'fullt'; i: Ruta; f: Foremalsnamn }
   | { typ: 'seger' | 'avvarjt'; i: Ruta } | { typ: 'nederlag'; i: Ruta; hem: Ruta; dagar: number } | { typ: 'dag'; dag: number } | { typ: 'seglade'; stad: number; dagar: number; pris: number };
