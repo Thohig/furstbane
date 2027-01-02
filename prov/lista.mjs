@@ -42,6 +42,7 @@ const RUTOR = 'hjälp,lämna,ljud,klar+hjälp,klar+lämna,seger';
 const webb = [
   w('aventyr', '', D, 'sv', 20), w('aventyr', '', T, 'en', 20, { wl: 'webkit' }), w('aventyr', '', L, 'sv', 20, { wl: 'firefox' }),
   w('ting', '', D, 'sv', 70), w('ting', '', T, 'en', 80, { wl: 'webkit' }),
+  w('ting', '', D, 'sv', 40, { miljo: { RIVAL: 'marsken' }, del: 'marsken' }), w('ting', '', T, 'en', 50, { wl: 'webkit', miljo: { RIVAL: 'marsken' }, del: 'marsken' }),
   w('taverna', '', D, 'sv', 15), w('taverna', '', T, 'en', 20, { wl: 'webkit' }), w('taverna', '', '844x390', 'sv', 20, { wl: 'firefox' }),
   w('foljeslagare', '', D, 'sv', 20), w('foljeslagare', '', T, 'en', 25, { wl: 'webkit' }),
   w('foljeslagare', 'saker', D, 'sv', 20), w('foljeslagare', 'saker', T, 'en', 25, { wl: 'webkit' }),

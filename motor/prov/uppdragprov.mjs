@@ -29,7 +29,7 @@ for (let f = fran; f < fran + n; f++) {
     for (const [t, x] of Object.entries(val.stod || {})) kolla((s.bok.stod[t] || 0) - (st[t] || 0) === x, `${v} ${id}/${val.id}: stödet ${t}`); if (val.kostar && !val.chans) kolla(s.players[0].gold === fore - val.kostar, `${v} ${id}: fel pris`);
     (valda[id] ||= {})[val.id] = (valda[id]?.[val.id] || 0) + 1;
   }
-  const vy = JSON.stringify(U.bokvy(s, a())); kolla(!/flaggor|extra|granssten/.test(vy), v + ': boken visar något dolt'); kolla(s.bok.marken.length === 8, `${v}: ${s.bok.marken.length} märken`);
+  const vy = JSON.stringify(U.bokvy(s, a())); kolla(!/flaggor|extra|granssten/.test(vy), v + ': boken visar något dolt'); { const ska = s.bok.uppdrag.filter(p => p.steg === 3 && U.UPPDRAG[p.id].val.find(x => x.id === p.val)?.marke).length; kolla(ska > 7 && s.bok.marken.length === ska, `${v}: ${s.bok.marken.length} märken, skulle vara ${ska}`); }
   if (s.bok.dagguld) { const g = s.players[0].gold, r = R.nyDag(E, s); if (Array.isArray(r)) kolla(s.players[0].gold >= g + s.bok.dagguld, v + ': inget guld om dagen'); }
   for (const t of s.bok.rostar) { const o = U.stodOrd(s.bok.stod[t]); (ord[t] ||= [0, 0, 0, 0])[o]++; }
 }

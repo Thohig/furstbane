@@ -26,6 +26,9 @@ import type { Reselager } from './reselager.ts';
 
 /** KOPFURSTEN=0 stänger av Köpfursten i alla resor */
 const RIVALEN_VILAR = process.env.KOPFURSTEN === '0';
+/** en ny resa möter en av de två rivalerna. RIVAL bestämmer vem i proven */
+const RIVALER = ['kopfursten', 'marsken'] as const;
+const lottaRival = () => nyRival(RIVALER.find(r => r === process.env.RIVAL) ?? RIVALER[randomInt(RIVALER.length)]);
 
 export type { Resorder };
 export type Resfel = Hinder | Tavhinder['fel'] | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig';
@@ -114,7 +117,7 @@ export class Resor {
     if (this.lager.fullt()) return null;
     let id = dra(6); while (this.lager.finns(id)) id = dra(6);
     let kod = nyKod(); while (this.lager.hitta('kod', kod)) kod = nyKod();
-    const nyckel = nyNyckel(), s = R.nyResa(Engine, () => randomInt(2 ** 32) / 2 ** 32, rike, namn); s.bok.rival.vilar = RIVALEN_VILAR; R.boden(Engine.motorFor(s as Parti), s); T.bordet(s);
+    const nyckel = nyNyckel(), s = R.nyResa(Engine, () => randomInt(2 ** 32) / 2 ** 32, rike, namn); s.bok.rival = lottaRival(); s.bok.rival.vilar = RIVALEN_VILAR; R.boden(Engine.motorFor(s as Parti), s); T.bordet(s);
     const rum = this.rum(id, s, this.datum(), avtryck(nyckel), avtryck(kod)); this.skriv(id, s, this.datum(), avtryck(nyckel), avtryck(kod)); this.oppna.set(id, rum); return { rum, nyckel, kod, id, vy: rum.vy() };
   }
   /** Fortsätter på samma enhet. gammal: resan är från en annan version av reglerna */

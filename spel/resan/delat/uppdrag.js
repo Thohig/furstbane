@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 06736d72f39da845 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. ca493d244c7865f9 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
 // Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 
@@ -44,13 +44,13 @@ export const UPPDRAG                                = {
   ylet: { trakt:'trasket', start:'stad', spar:['fri', 'fri'], mal:'fri', val:[{ id:'mata', kostar:40, flagga:['saga', 'saga-litar'] }, { id:'jaga', strid:[28, ['varg']], guld:90 }] },
   // Bergariket och Dödsriket. Nya uppdrag läggs sist, så att de andra hamnar på samma rutor som förut i samma värld
   gruvan: { trakt:'bergariket', start:'hem', spar:['fri', 'fri'], mal:'fri', val:[
-    { id:'folket', strid:[32, ['blekkryp']], stod:{bergariket:2} }, { id:'malmen', guld:180, stod:{bergariket:1} }] },
+    { id:'folket', strid:[32, ['blekkryp']], stod:{bergariket:2}, marke:'gruva-oppen' }, { id:'malmen', guld:180, stod:{bergariket:1}, marke:'gruva-rasad' }] },
   smedjan: { trakt:'bergariket', start:'stad', spar:[], mal:'fri', val:[
-    { id:'vapen', stod:{bergariket:2}, flagga:['smed-vapen'] }, { id:'plogar', stod:{bergariket:1, kungariket:1} }] },
+    { id:'vapen', stod:{bergariket:2}, flagga:['smed-vapen'], marke:'smedja-rod' }, { id:'plogar', stod:{bergariket:1, kungariket:1}, marke:'smedja-bla' }] },
   byn: { trakt:'dodsriket', start:'hem', spar:[], mal:'fri', val:[
-    { id:'forsvara', strid:[30, ['svard', 'prast']], stod:{dodsriket:2, kungariket:-1} }, { id:'vila', stod:{dodsriket:1, kungariket:1} }] },
+    { id:'forsvara', strid:[30, ['svard', 'prast']], stod:{dodsriket:2, kungariket:-1}, marke:'by-gron' }, { id:'vila', stod:{dodsriket:1, kungariket:1}, marke:'by-vila' }] },
   klockan: { trakt:'dodsriket', start:'stad', spar:['fri', 'fri', 'fri'], mal:'vatten', val:[
-    { id:'ring', stod:{dodsriket:2} }, { id:'salj', guld:220, stod:{dodsriket:-2} }] },
+    { id:'ring', stod:{dodsriket:2}, marke:'klocka-stapel' }, { id:'salj', guld:220, stod:{dodsriket:-2} }] },
 };
 export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2 };
 const NAMN = Object.keys(UPPDRAG)                  , BORT                       = ['kungariket', 'skogsriket', 'kusten'];
