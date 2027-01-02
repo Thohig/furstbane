@@ -22,7 +22,7 @@ export function nyttTing(k) {
     const s = k.s, v = s.bok.ting, slut = s.resa.slut, r = v.rival; if (slut && !sedd) { d.innerHTML = slutet(slut); } else {
       const iStad = !!k.stad(), kan = iStad && !slut;
       d.innerHTML = `<main><header><h1>${txt('ting.rubrik')}</h1><button data-ting="stang">${txt('knapp.stang')}</button></header>${r.ting !== null ? `<p class="varn"><b>${txt('ting.varning', {dag:r.ting})}</b> ${txt('ting.kvar', {n:Math.max(0, r.ting - s.turn), av:v.racker})}</p>` : ''}<p class="svar" role="status">${svar}</p>
-<div class="trakter">${Object.keys(s.bok.stod).map(trakt).join('')}</div><section class="rival">${SKOLD.kopfursten}<div><h2>${txt('ting.kopfursten')}</h2><p>${txt(r.ting !== null ? 'ting.om.ting' : 'ting.om')} ${r.ting === null && r.rykte ? txt('ting.sags', {trakt:namn(r.rykte)}) : ''}</p></div></section>
+<div class="trakter">${Object.keys(s.bok.stod).map(trakt).join('')}</div><section class="rival"><img src="resan/kopfursten.webp" alt="" width="132" height="132"><div><h2>${txt('ting.kopfursten')}</h2><p>${txt(r.ting !== null ? 'ting.om.ting' : 'ting.om')} ${r.ting === null && r.rykte ? txt('ting.sags', {trakt:namn(r.rykte)}) : ''}</p></div></section>
 <div class="knp"><button data-ting="kalla" class="go" ${kan ? '' : 'disabled'}>${txt('ting.kalla')}</button><button data-ting="bevis" ${v.kanAvsloja ? '' : 'disabled'}>${txt('ting.bevis')}</button></div><p class="hjalp">${iStad ? txt('ting.regel', {n:v.racker}) : txt('ting.istad')}${v.kanAvsloja ? '' : ' ' + txt('ting.bevis.saknas')}</p></main>`; }
     d.setAttribute('aria-label', d.querySelector('h1').textContent); (d.querySelector('button.go:not(:disabled)') || d.querySelector('button')).focus({focusVisible:false});
   }

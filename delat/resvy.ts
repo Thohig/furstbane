@@ -9,7 +9,7 @@ import type { Bod, Packning } from './utrustning.ts';
 import { TAL } from './utrustning.ts';
 import type { Varldsplats } from './varld.ts';
 import { foljvy } from './foljeslagare.ts';
-import type { Foljvy } from './foljeslagare.ts';
+import type { Foljvy, Hjalpstrid } from './foljeslagare.ts';
 import { ryktena, tavvy } from './taverna.ts';
 import type { Rykte, Tavvy } from './taverna.ts';
 import { bokvy } from './uppdrag.ts';
@@ -29,7 +29,7 @@ export interface Resvy {
   packning: Packning; bod: Bod | null; batar: Batresa[];
   /** bordet i staden där hjälten står. Ryktena är ringar på kartan: platsen ligger någonstans i dem */
   taverna: Tavvy | null; rykten: Rykte[];
-  resa: Omit<Resa, 'strid' | 'fore' | 'taverna'>; strid: Stridsvy | null; bok: Bokvy; folj: Foljvy;
+  resa: Omit<Resa, 'strid' | 'fore' | 'taverna'>; /** runor: rutorna där Grims stenar står, de finns även i obs */ strid: (Stridsvy & { runor: Ruta[] }) | null; bok: Bokvy; folj: Foljvy;
 }
 
 /** Kustmiljön ligger på rutorna inom två steg från vatten, så den visas först när något av det vattnet är sett */
@@ -53,6 +53,6 @@ export function resvyFor(s: Resparti, bild: number): Resvy {
     platser: (s.sites as Varldsplats[]).filter(x => ser(x.i)).sort((x, y) => x.i - y.i), vakter: s.armies.filter(x => x.owner !== 0 && ser(x.i)).map(x => ({ i: x.i, units: trupper(x.units) })).sort((x, y) => x.i - y.i),
     arme: { id: a.id, i: a.i, units: trupper(a.units), hero: a.hero }, spelare: q,
     packning: s.utr.packning[a.hero], bod: b && s.turn - b.fylld < TAL.dagar ? b : null, batar: strid ? [] : batar(E, s),
-    taverna: tavvy(s), rykten: ryktena(s), resa, strid: strid ? stridsvy(strid, 0) : null, bok: bokvy(s, a), folj: foljvy(s),
+    taverna: tavvy(s), rykten: ryktena(s), resa, strid: strid ? { ...stridsvy(strid, 0), runor:((strid as Hjalpstrid).runor ?? []).map(r => r.i) } : null, bok: bokvy(s, a), folj: foljvy(s),
   } satisfies Resvy)) as Resvy;
 }

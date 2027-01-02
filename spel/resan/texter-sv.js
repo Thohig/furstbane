@@ -631,6 +631,7 @@ Object.assign(S.TEXT.sv, {
   'resa.folj.hilma.gick': 'Hilma har gått tillbaka till sin mur. Hon lämnade en pil, med spetsen mot dig.',
   'resa.folj.osric.hjalp': 'Ruiner ger oftare föremål',
   'resa.strid.osric': 'Osric: mer mana',
+  'resa.strid.osric.vanta': 'Osric bläddrar, klar i runda {n}',
   'resa.strid.osric.klart': 'Osric har lånat dig kraft till ett trollslag.',
   'resa.folj.osric.vapen': 'Ger ännu mer mana',
   'resa.folj.osric.rustning': 'Säger ifrån två gånger innan han går',

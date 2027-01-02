@@ -22,7 +22,7 @@ export const FOLJ = {
   /** Faelan, Hilma: så mycket längre marsch med ett smycke */ marsch:1, /** Selma, utan och med smycke */ salj:[1.2, 1.3], /** Osric: så mycket oftare ger en ruin ett föremål */ ruin:[1.5, 2],
   /** Isolde: gravar och ruiner syns på så här långt håll */ gravar:[6, 9], /** Grim med smycke: unika platser syns också över gränsen, så här långt */ unik:20, /** Saga: dagar mellan gångerna som ett djur släpper förbi */ djur:[5, 3],
   // i striden, utan och med vapen
-  /** Hilma: så många bågskyttars skott */ skott:[10, 15], /** Isolde: andelen som reser sig */ reser:[.25, .35], /** Osric: mana */ mana:[2, 3], /** Selma: rundor som truppen står still */ still:[1, 2], /** Grim: rundor som stenen ligger */ sten:[2, 3], /** Saga: flockens andel av ledarskapet */ flock:[.1, .15],
+  /** Hilma: så många bågskyttars skott */ skott:[10, 15], /** Isolde: andelen som reser sig */ reser:[.25, .35], /** Osric: mana */ mana:[1, 2], /** och rundan då han tidigast har hittat rätt sida i boken */ bok:2, /** Selma: rundor som truppen står still */ still:[1, 2], /** Grim: rundor som stenen ligger */ sten:[2, 3], /** Saga: flockens andel av ledarskapet */ flock:[.07, .1],
 };
 type Tycke = { [v: string]: number };
 /** start: flaggan som uppdraget ger när följeslagaren ansluter, och tilliten då. tycker: val i andra uppdrag, som uppdrag.val */
@@ -124,7 +124,7 @@ export function hjalpStrid(E: Hjalpmotor, s: Resparti, b0: Strid, vem: string, o
     if (x?.side !== 1) return nej; const d = E.U.bage!.d, hp = E.U[x.t]!.hp, sist = !b.st.some(q => q !== x && q.side === 1 && q.n > 0), kvar = Math.max(sist ? 1 : 0, (x.n - 1) * hp + x.hp - Math.round(tal(FOLJ.skott) * (d[0] + d[1]) / 2)); x.n = Math.ceil(kvar / hp); x.hp = kvar ? kvar - (x.n - 1) * hp : 0;
     if (!x.n && x.t as string === 'benvakt') { x.n = 1; x.hp = 1; } // den faller först i rundan, så att den hinner resa sig
   }
-  else if (f === 'osric') b.mana[0] += tal(FOLJ.mana);
+  else if (f === 'osric') { if (b.round < FOLJ.bok) return nej; b.mana[0] += tal(FOLJ.mana); }
   else if (f === 'isolde') { const y = b.st.filter(q => q.side === 0 && q.n <= 0 && !(q as Hjalptrupp).tillf).sort((p, q) => q.n0 * E.U[q.t]!.lead - p.n0 * E.U[p.t]!.lead)[0], i = y && (ledig(y.pos) ? y.pos : fria()[0]); if (!y || i === undefined) return nej; y.n = Math.max(1, Math.round(y.n0 * tal(FOLJ.reser))); y.hp = E.U[y.t]!.hp; y.pos = i; }
   else if (f === 'grim') { const i = o.till; if (i === undefined || !Number.isInteger(i) || i < 0 || i >= b.W * b.H || !ledig(i)) return { fel:'plats' }; b.obs.push(i); (b.runor ||= []).push({ i, till:b.round + tal(FOLJ.sten) }); }
   else { const i = fria()[0]; if (i === undefined) return { fel:'plats' }; const a = s.armies.find(q => q.owner === 0 && q.hero)!, n = Math.max(1, Math.round(E.cap(s, a) * tal(FOLJ.flock) / E.U.varg!.lead)); b.st.push({ id:Math.max(...b.st.map(q => q.id)) + 1, side:0, t:'varg', n, n0:n, hp:E.U.varg!.hp, pos:i, ret:0, tillf:1 } as Hjalptrupp); }

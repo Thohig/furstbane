@@ -631,6 +631,7 @@ Object.assign(S.TEXT.en, {
   'resa.folj.hilma.gick': 'Hilma has gone back to her wall. She left one arrow, pointing at you.',
   'resa.folj.osric.hjalp': 'Ruins yield items more often',
   'resa.strid.osric': 'Osric: more mana',
+  'resa.strid.osric.vanta': 'Osric is reading, ready in round {n}',
   'resa.strid.osric.klart': 'Osric has lent you the strength for a spell.',
   'resa.folj.osric.vapen': 'Gives even more mana',
   'resa.folj.osric.rustning': 'Objects twice before he leaves',

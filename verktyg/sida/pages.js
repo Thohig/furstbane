@@ -31,6 +31,7 @@ const ljud = las('ljud.js'); for (const m of ljud.matchAll(/'(miljo-\w+)'/g)) ef
 for (const f of ['start', 'strid-lugn', 'strid-full', ...[...ljud.matchAll(/(?:SLUTBIT|KARTBIT)\s*= \[(.*?)\]/g)].flatMap(m => m[1].match(/[\w-]+/g))]) for (const s of ['', '64/']) med(`ljud/musik/${s}${f}.m4a`, 'ljud.js');
 for (const d of ['foremal', 'odet', 'segervy', 'img/stad']) for (const x of fs.readdirSync(SPEL + d)) if (x.endsWith('.webp')) med(`${d}/${x}`, 'foremalbild.js, odesvy.js, segervy.js och stadsvy.js');
 for (const m of require(SPEL + 'miljo.js').NAMN) for (const s of ['bred', 'hog', 'bred-liten', 'hog-liten']) med(`strid/falt-${m}-${s}.webp`, 'stridsvy.js sätter ihop namnet');
+med('strid/runsten.webp', 'stridsvy.js, Grims sten i Den tomma tronen');
 for (const m of las('strid/miljoer.js').matchAll(/["'`]([\w-]+\.webp)["'`]/g)) med('strid/' + m[1], 'strid/miljoer.js');
 for (const f of ['img/regler-liten.webp', 'karta/delar/hus-gravhog-0.webp', 'karta/delar/hus-gravhog-1.webp']) med(f, 'index.html och varldskarta.js');
 // 4. listan, det som blev över, och mappen
