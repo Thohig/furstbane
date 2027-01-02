@@ -51,10 +51,9 @@ try:
             if val in ('framat', 'stoppa'): kolla(d >= (160 if val == 'framat' else 150), f'guld: {d}')
             if val == 'brann': kolla(r == {'kungariket':1}, f'Kungariket tycker bättre: {r}')
             if val == 'ned': kolla(q.evaluate("() => Object.values(prov.s.utr.packning).some(p => p.vaska.some(x => x.f === 'spegel'))"), 'spegelskärvan är hittad')
-            if mark(i) != bildnamn:
-                try: q.wait_for_function("([i, n]) => m.vy.hus.some(x => x.marke && x.i === i && x.bild && x.d.namn === n)", arg=[i, bildnamn], timeout=10000)
-                except Exception: pass
-            kolla(mark(i) == bildnamn, f'{id_}: kartan visar {mark(i)}')
+            try: q.wait_for_function("([i, n]) => { const h = m.vy.hus.filter(x => x.marke && x.i === i); return h.length === 1 && h[0].bild && h[0].d.namn === n; }", arg=[i, bildnamn], timeout=30000)
+            except Exception: pass
+            ser = mark(i); kolla(ser == bildnamn, f'{id_}: kartan visar {ser}')
         ga(L['hem']); stang(); q.wait_for_timeout(1500); bild('karta')
         b.close()
 finally:
