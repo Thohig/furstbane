@@ -49,6 +49,7 @@ const webb = [
   w('foljeslagare', 'saker', D, 'sv', 20), w('foljeslagare', 'saker', T, 'en', 25, { wl: 'webkit' }),
   w('foljeslagare', 'strid', D, 'sv', 25), w('foljeslagare', 'strid', T, 'en', 30, { wl: 'webkit' }),
   w('reliken', '', D, 'sv', 20), w('reliken', '', T, 'en', 25, { wl: 'webkit' }), w('reliken', 'graven', D, 'sv', 20), w('reliken', 'graven', T, 'en', 25, { wl: 'webkit' }),
+  w('vilda', '', D, 'sv', 25), w('vilda', 'andra', T, 'en', 35, { wl: 'webkit' }),
   w('kroning', '', D, 'sv', 15), w('kroning', '', T, 'en', 20, { wl: 'webkit' }),
   w('roster', '', D, 'sv', 15), w('roster', '', T, 'en', 20, { wl: 'webkit' }),
   w('foljsju', '', D, 'sv', 30), w('foljsju', '', T, 'en', 35, { wl: 'webkit' }),
