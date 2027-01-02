@@ -23,7 +23,7 @@ export const SAMTAL = {
   byn:{vem:null},
   klockan:{vem:null},
   stolden:{vem:null, malsomstart:1},
-  brunnsrost:{vem:null}, karavanen:{vem:null}, farjan:{vem:null}, regnet:{vem:null},
+  brunnsrost:{vem:null}, karavanen:{vem:null}, farjan:{vem:null}, regnet:{vem:null}, jagaren:{vem:null}, skidsparet:{vem:null}, biblioteket:{vem:null}, vagen:{vem:null},
   relikgrav:{vem:null},
   relik:{vem:null, malsomstart:1},
   /* skurkarna talar själva först när hjälten har hittat dem */ gorm:{vem:'gorm', skurk:1, alltid:1, annan:1}, ysolda:{vem:'ysolda', skurk:1, alltid:1, annan:1}, morkna:{vem:'morkna', skurk:1, alltid:1, annan:1}, benkung:{vem:'benkung', skurk:1, alltid:1, annan:1},
@@ -58,7 +58,7 @@ export function nyttSamtal(k) {
     tala(id) { const val = valet(id); if (val) rita({id, stycken:mal(id), val}); },
     visa(h) { for (const x of h) { const t = SAMTAL[x.id];
         if (x.typ === 'teckenval') { const val = valet('faglarna'); if (val) ko.push({id:'faglarna', stycken:mal('faglarna'), val}); } else if (x.typ === 'forklarat') ko.push({id:x.slag, stycken:stycken(`u.${x.slag}.svar`), stod:h.filter(y => y.typ === 'stod')});
-        else if (x.typ === 'upptackt') ko.push({id:x.id, stycken:[u(x.id, 'extra')]}); else if (x.typ === 'miste') ko.push({id:x.id, stycken:[u(x.id, `val.${x.val}.miss`)], val:valet(x.id)}); else if (x.typ === 'valt') ko.push({id:x.id, dar:!!t.vem, stycken:[u(x.id, `val.${x.val}.svar`), ...(x.fullt ? [txt('samtal.fullt')] : [])], stod:h.filter(y => y.typ === 'stod'), folk:folket(x, h)});
+        else if (x.typ === 'upptackt') ko.push({id:x.id, stycken:[u(x.id, 'extra')]}); else if (x.typ === 'miste') ko.push({id:x.id, stycken:[u(x.id, `val.${x.val}.miss`)], val:valet(x.id)}); else if (x.typ === 'valt') ko.push({id:x.id, dar:!!t.vem, stycken:[u(x.id, `val.${x.val}.svar`), ...(x.fullt ? [txt('samtal.fullt')] : []), ...(x.dubbel ? [txt('samtal.dubbel')] : [])], stod:h.filter(y => y.typ === 'stod'), folk:folket(x, h)});
         else if (x.typ === 'uppdrag') { if (x.steg === 'framme') { const val = valet(x.id); if (val) { if (t.malsomstart) ko = ko.filter(y => y.id !== x.id); ko.push({id:x.id, stycken:mal(x.id), val}); } } else ko.push({id:x.id, dar:x.steg === 'nytt', spar:x.steg === 'spar', annan:x.steg === 'nytt' && !!t.annan, stycken:x.steg === 'nytt' ? stycken(`u.${x.id}.start`) : [u(x.id, `spar.${x.n - 1}`)]}); } }
       if (!ko.length || !d.hidden) return Promise.resolve(); return new Promise(r => { klar = r; nasta(); }); }};
 }

@@ -1,9 +1,11 @@
-/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 1d3410bf0aaaafcc */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 686e5fe83458bc0d */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
 // Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 
 
 import { faglarna, nyRival, raknaOm, ROSTAR, TING, tingvy, trakterna, vidTecken } from './ting.js';
+
+import { arNytt } from './nyaforemal.js';
 
 import { hitta } from './utrustning.js';
 import { B } from './varld.js';
@@ -74,6 +76,14 @@ export const UPPDRAG                                = {
     { id:'betala', kostar:60, stod:{dodsriket:1}, marke:'farja-betald' }, { id:'skrubba', marke:'farja-ren' }] },
   regnet: { trakt:'trasket', start:'stad', spar:[], mal:'fri', val:[
     { id:'prasten', stod:{kungariket:1}, marke:'regn-overallt' }, { id:'lamna', stod:{skogsriket:1}, marke:'regn-torrt' }] },
+  jagaren: { trakt:'snolandet', start:'stad', spar:[], mal:'fri', val:[
+    { id:'tina', folk:['bage', 5] }, { id:'vand', strid:[48, ['varg', 'bjorn']], sak:'broddar'                 }] },
+  skidsparet: { trakt:'snolandet', start:'stad', spar:['fri'], mal:'fri', val:[
+    { id:'framat', strid:[44, ['gast', 'varg']], guld:160 }, { id:'bakat', broms:15 }] },
+  biblioteket: { trakt:'ruinlandet', start:'stad', spar:[], mal:'fri', val:[
+    { id:'minne', glomt:120, sak:'bok' }, { id:'brann', stod:{kungariket:1} }] },
+  vagen: { trakt:'ruinlandet', start:'stad', spar:[], mal:'fri', val:[
+    { id:'hjalp' }, { id:'stoppa', guld:150 }] },
 };
 export const ROST = { behovs:6, /** ord för stödet: från och med så här mycket */ trappa:[1, 3, 6], vagvakt:1, unik:2, /** delar av kartan som räcker, och vad varje vän eller ovän gör med vakten vid graven */ delar:3, van:.1 };
 const NAMN = Object.keys(UPPDRAG)                  , BORT                       = ['kungariket', 'skogsriket', 'kusten'];
@@ -156,10 +166,12 @@ function klart(E     , s               , a      , p         , v     )           
   for (const id of v.visar || []) { const m = s.bok.uppdrag.find(x => x.id === id), l = s.bok.tips ||= []; if (m?.steg === 0 && !l.includes(m.start)) l.push(m.start); }
   if (v.fria) s.armies = s.armies.filter(x => x.owner === 0 || !(s.varld.ruta[x.i] === nr && s.varld.vagvakt.includes(x.i))); if (v.broms) s.bok.rival.borta = Math.max(s.bok.rival.borta || 0, s.turn + v.broms);
   if (v.oppnar) { const l = s.sites.filter(x => s.varld.ruta[x.i] === nr && (x                     ).slag === 'unik').map(x => x.i); s.armies = s.armies.filter(x => x.owner === 0 || !l.includes(x.i)); for (const i of l) s.seen[0][i] = 1         ; }
+  if (v.glomt) h.xp = Math.max(0, h.xp - v.glomt);
   if (v.tull) (s.bok.tull ||= {})[t] = v.tull;
   s.bok.flaggor.push(...v.flagga || []); if (v.marke) s.bok.marken.push({ i:p.mal, m:v.marke });
   // saken läggs i väskan. Är den full får hjälten dess värde i guld, så att inget går förlorat
-  if (v.sak) { if (hitta(s, h, v.sak)) ut.sak = v.sak; else { q.gold += 150; ut.guld = (ut.guld || 0) + 150; ut.fullt = 1; } }
+  // av trakternas egna föremål finns det ett av varje: har det redan hittats blir det också guld
+  if (v.sak) { const nytt = arNytt(v.sak), funna = s.utr.funna ||= [], har = nytt && funna.includes(v.sak        ); if (!har && hitta(s, h, v.sak)) { ut.sak = v.sak; if (nytt) funna.push(v.sak        ); } else { q.gold += 150; ut.guld = (ut.guld || 0) + 150; ut[har ? 'dubbel' : 'fullt'] = 1; } }
   if (v.folk) { const [t, n] = v.folk, m = Math.min(n, E.canAdd(s, a, t)); if (m > 0) { const x = a.units.find(y => y.t === t); if (x) x.n += m; else a.units.push({ t, n:m }         ); ut.folk = [t, m]; } }
   const nytt                = [], stod = ut.stod, borja = (id              , i       )       => { const m = s.bok.uppdrag.find(x => x.id === id); if (m?.steg !== 0) return; m.steg = 2; if (i !== undefined) m.start = m.mal = i; nytt.push({ typ:'uppdrag', id, steg:i === undefined ? 'nytt' : 'framme' }); };
   if (UPPDRAG[p.id].tjuv && s.bok.uppdrag.filter(x => x.steg === 3 && UPPDRAG[x.id].tjuv).length === ROST.delar) borja('relikgrav'); if (v.sedan) borja(v.sedan, p.mal);

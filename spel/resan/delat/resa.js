@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. 4a3fe4cd6e01b0cd */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. 1606f25bffe9349f */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
 // Hjälten går direkt när ordern kommer, så långt dagens marsch räcker. nyDag ger ny marsch och fortsätter mot samma mål.
 // Städerna är öppna: hjälten köper trupper där men tar dem aldrig. Striden är motorns egen. Ett nederlag kostar tre dagar och halva armén, aldrig partiet.
 // All slump tas ur s.rng, så samma värld och samma order ger samma resa. Talen i LYCKA är gissningar och inte godkända av ägaren ännu. Planen: koncept/brutna-freden-plan.md.
@@ -60,10 +60,12 @@ const bar = (s          , ...f        )          => ((s.players[0].heroes[0]?.fm
 const redo = (s          , f                                              , dagar        )          => s.turn - (s.resa.nyss?.[f] ?? -99) >= dagar;
 const verkade = (s          , f                                              )       => { (s.resa.nyss ||= {})[f] = s.turn; };
 const repet = (s          )          => bar(s, 'rep') && redo(s, 'rep', 1), flojten = (s          )          => bar(s, 'flojt') && redo(s, 'flojt', NYTAL.flojt) || bar(s, 'ormenspipa') && redo(s, 'flojt', NYTAL.pipa);
+/** kejsarvägen i Ruinlandet är lagad igen: allt där kostar 1 mindre */
+const lagad = (s          )          => valde(s, 'vagen', 'hjalp');
 /** Vad en ruta kostar för just den här hjälten. 0: går inte. Berg går bara med repet, och vagTill släpper fram ett om dagen */
 function kostar(E   , s          , i      )         {
   const c = E.cost(s, i, 0), t = s.map[i], m = s.varld.miljo[i]; if (!c) return t === 'm' && repet(s) ? 4 : 0; if (s.road[i]) return c;
-  let k = c; if (bar(s, 'sandaler') && (t === 'h' || m === 'o')) k--; if (t === 'h' && reserMed(s, 'hilma')) k--; if (t === 'f' && reserMed(s, 'faelan') || bar(s, 'vargskinn') && m === 'n') k = Math.min(k, 2); return Math.max(1, k);
+  let k = c; if (bar(s, 'sandaler') && (t === 'h' || m === 'o')) k--; if (t === 'h' && reserMed(s, 'hilma')) k--; if (t === 'f' && reserMed(s, 'faelan') || bar(s, 'vargskinn') && m === 'n') k = Math.min(k, 2); if (lagad(s) && s.varld.trakter[s.varld.ruta[i]].namn === 'ruinlandet') k--; return Math.max(1, k);
 }
 const DJUR = ['varg', 'bjorn', 'fjallhund', 'ormyngel', 'blekkryp', 'fladder'];
 /** Vad som får vakten på rutan att släppa förbi hjälten: Saga om det bara är djur, annars flöjten */
@@ -95,7 +97,7 @@ export function nyResa(Motor   , slump              , rike       = 0, namn      
 export function vagTill(E   , s          , till      )                {
   const a = armen(s), sett = s.seen[0]; if (!sett[till] || till === a.i) return null;
   const syns = E.vis(s, 0), H                   = {}; for (let i = 0; i < E.N; i++) if (!sett[i]) H[i] = 1; for (const x of s.armies) if (x.owner !== 0 && (syns[x.i] || sett[x.i])) H[x.i] = 1;
-  const rep = repet(s); if (!rep && !flojten(s) && !bar(s, 'sandaler', 'vargskinn') && !(['saga', 'faelan', 'hilma']         ).some(f => reserMed(s, f))) return E.pathTo(E.costs(s, a.i, H, 0), till);
+  const rep = repet(s); if (!rep && !flojten(s) && !lagad(s) && !bar(s, 'sandaler', 'vargskinn') && !(['saga', 'faelan', 'hilma']         ).some(f => reserMed(s, f))) return E.pathTo(E.costs(s, a.i, H, 0), till);
   // fyra lager: med och utan ett berg bakom sig, med och utan en vakt. Att spela för en vakt räknas som två dagars omväg, så flöjten sparas när det finns en annan väg
   const N         = E.N, D = new Map                ([[a.i, 0]]), P = new Map                (), Q             = [[a.i]]; let slut = -1;
   for (let d = 0; d < Q.length && slut < 0; d++) for (const x of Q[d] || []) {

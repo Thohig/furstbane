@@ -60,10 +60,12 @@ const bar = (s: Resparti, ...f: Nytt[]): boolean => ((s.players[0].heroes[0]?.fm
 const redo = (s: Resparti, f: 'rep' | 'timglas' | 'flojt' | 'rok' | 'saga', dagar: number): boolean => s.turn - (s.resa.nyss?.[f] ?? -99) >= dagar;
 const verkade = (s: Resparti, f: 'rep' | 'timglas' | 'flojt' | 'rok' | 'saga'): void => { (s.resa.nyss ||= {})[f] = s.turn; };
 const repet = (s: Resparti): boolean => bar(s, 'rep') && redo(s, 'rep', 1), flojten = (s: Resparti): boolean => bar(s, 'flojt') && redo(s, 'flojt', NYTAL.flojt) || bar(s, 'ormenspipa') && redo(s, 'flojt', NYTAL.pipa);
+/** kejsarvägen i Ruinlandet är lagad igen: allt där kostar 1 mindre */
+const lagad = (s: Resparti): boolean => valde(s, 'vagen', 'hjalp');
 /** Vad en ruta kostar för just den här hjälten. 0: går inte. Berg går bara med repet, och vagTill släpper fram ett om dagen */
 function kostar(E: M, s: Resparti, i: Ruta): number {
   const c = E.cost(s, i, 0), t = s.map[i], m = s.varld.miljo[i]; if (!c) return t === 'm' && repet(s) ? 4 : 0; if (s.road[i]) return c;
-  let k = c; if (bar(s, 'sandaler') && (t === 'h' || m === 'o')) k--; if (t === 'h' && reserMed(s, 'hilma')) k--; if (t === 'f' && reserMed(s, 'faelan') || bar(s, 'vargskinn') && m === 'n') k = Math.min(k, 2); return Math.max(1, k);
+  let k = c; if (bar(s, 'sandaler') && (t === 'h' || m === 'o')) k--; if (t === 'h' && reserMed(s, 'hilma')) k--; if (t === 'f' && reserMed(s, 'faelan') || bar(s, 'vargskinn') && m === 'n') k = Math.min(k, 2); if (lagad(s) && s.varld.trakter[s.varld.ruta[i]].namn === 'ruinlandet') k--; return Math.max(1, k);
 }
 const DJUR = ['varg', 'bjorn', 'fjallhund', 'ormyngel', 'blekkryp', 'fladder'];
 /** Vad som får vakten på rutan att släppa förbi hjälten: Saga om det bara är djur, annars flöjten */
@@ -95,7 +97,7 @@ export function nyResa(Motor: M, slump: () => number, rike: Rike = 0, namn?: str
 export function vagTill(E: M, s: Resparti, till: Ruta): Ruta[] | null {
   const a = armen(s), sett = s.seen[0]; if (!sett[till] || till === a.i) return null;
   const syns = E.vis(s, 0), H: { [i: Ruta]: 1 } = {}; for (let i = 0; i < E.N; i++) if (!sett[i]) H[i] = 1; for (const x of s.armies) if (x.owner !== 0 && (syns[x.i] || sett[x.i])) H[x.i] = 1;
-  const rep = repet(s); if (!rep && !flojten(s) && !bar(s, 'sandaler', 'vargskinn') && !(['saga', 'faelan', 'hilma'] as const).some(f => reserMed(s, f))) return E.pathTo(E.costs(s, a.i, H, 0), till);
+  const rep = repet(s); if (!rep && !flojten(s) && !lagad(s) && !bar(s, 'sandaler', 'vargskinn') && !(['saga', 'faelan', 'hilma'] as const).some(f => reserMed(s, f))) return E.pathTo(E.costs(s, a.i, H, 0), till);
   // fyra lager: med och utan ett berg bakom sig, med och utan en vakt. Att spela för en vakt räknas som två dagars omväg, så flöjten sparas när det finns en annan väg
   const N: number = E.N, D = new Map<number, number>([[a.i, 0]]), P = new Map<number, number>(), Q: number[][] = [[a.i]]; let slut = -1;
   for (let d = 0; d < Q.length && slut < 0; d++) for (const x of Q[d] || []) {
