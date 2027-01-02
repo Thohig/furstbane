@@ -22,6 +22,8 @@ export const SAMTAL = {
   smedjan:{vem:null},
   byn:{vem:null},
   klockan:{vem:null},
+  stolden:{vem:null, malsomstart:1},
+  gorm:{vem:null},
   /* Profetissans tecken */ ljuset:{vem:null}, kallan:{vem:null}, faglarna:{vem:null},
 };
 const u = (id, k, d) => txt(`u.${id}.${k}`, d), finns = (id, k) => har(`u.${id}.${k}`), mal = id => stycken(`u.${id}.${SAMTAL[id].malsomstart ? 'start' : 'mal'}`);
@@ -60,5 +62,5 @@ export function nyttSamtal(k) {
 /** uppdragsboken: det hjälten har hört, lovat och gjort */
 export function bokHtml(b) {
   const tecken = (b.ting.tecken || []).filter(q => !q.klart), rad = q => { return `<div class="rad"><span><b>${u(q.id, 'namn')}</b><small>${q.steg === 3 ? txt('bok.klart', {dag:q.dag, val:u(q.id, `val.${q.val}.namn`)}) : q.steg === 1 ? txt('bok.spar', {n:q.n, av:q.av}) : txt('bok.kand')}</small></span>${q.mal.length ? `<button data-dit="${q.mal[0]}">${txt('bok.visa')}</button>` : ''}</div>`; }, l = b.uppdrag, tips = b.tips || [];
-  return `<button data-tinget="1" class="bokting">${txt('ting.knapp')}</button><div class="bokstod">${Object.entries(b.stod).map(([t, n]) => `<p><b>${txt('trakt.' + t)}</b> ${txt('stod.' + n)}</p>`).join('')}</div>${l.length || tips.length || tecken.length ? '' : `<p>${txt('bok.tom')}</p>`}${l.filter(u => u.steg < 3).map(rad).join('')}${tecken.map(q => `<div class="rad"><span><b>${u(q.slag, 'namn')}</b><small>${txt('bok.tecken')}</small></span><button data-dit="${q.i}">${txt('bok.visa')}</button></div>`).join('')}${tips.map(q => `<div class="rad"><span><b>${txt('bok.tips')}</b><small>${txt('trakt.' + q.trakt)}</small></span><button data-dit="${q.i}">${txt('bok.visa')}</button></div>`).join('')}${l.some(u => u.steg === 3) ? `<h2 class="gjort">${txt('bok.gjort')}</h2>` + l.filter(u => u.steg === 3).map(rad).join('') : ''}`;
+  return `<button data-tinget="1" class="bokting">${txt('ting.knapp')}</button><div class="bokstod">${Object.entries(b.stod).map(([t, n]) => `<p><b>${txt('trakt.' + t)}</b> ${txt('stod.' + n)}</p>`).join('')}</div>${l.length || tips.length || tecken.length ? '' : `<p>${txt('bok.tom')}</p>`}${b.karta === undefined ? '' : `<p>${txt('bok.karta', {n:b.karta})}</p>`}${l.filter(u => u.steg < 3).map(rad).join('')}${tecken.map(q => `<div class="rad"><span><b>${u(q.slag, 'namn')}</b><small>${txt('bok.tecken')}</small></span><button data-dit="${q.i}">${txt('bok.visa')}</button></div>`).join('')}${tips.map(q => `<div class="rad"><span><b>${txt(q.tjuv ? 'bok.tjuv' : 'bok.tips')}</b><small>${txt('trakt.' + q.trakt)}</small></span><button data-dit="${q.i}">${txt('bok.visa')}</button></div>`).join('')}${l.some(u => u.steg === 3) ? `<h2 class="gjort">${txt('bok.gjort')}</h2>` + l.filter(u => u.steg === 3).map(rad).join('') : ''}`;
 }

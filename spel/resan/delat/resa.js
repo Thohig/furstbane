@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. bccd9512c4342fe7 */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. 9388d2313c386dd9 */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
 // Hjälten går direkt när ordern kommer, så långt dagens marsch räcker. nyDag ger ny marsch och fortsätter mot samma mål.
 // Städerna är öppna: hjälten köper trupper där men tar dem aldrig. Striden är motorns egen. Ett nederlag kostar tre dagar och halva armén, aldrig partiet.
 // All slump tas ur s.rng, så samma värld och samma order ger samma resa. Talen i LYCKA är gissningar och inte godkända av ägaren ännu. Planen: koncept/brutna-freden-plan.md.
@@ -7,7 +7,7 @@ import { borjaUtrustning, hitta, VARDAGS, namngiven, oppnaBod, packningFor } fro
 import { NYA, NYTAL } from './nyaforemal.js';
 
 
-import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan } from './uppdrag.js';
+import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan, tullen } from './uppdrag.js';
 
 import { FOLJ, folketsSvar, harSak, medHjalp, reserMed } from './foljeslagare.js';
 
@@ -208,7 +208,7 @@ export function envigen(E   , s          )                   { const r = utmana(
 
 function dagen(E   , s          )             {
   s.turn++; s.players[0].gold += s.bok.dagguld + (E.bonus(hjalten(s, armen(s))).guld || 0); for (const c of s.cities) for (const t of c.can) c.stock[t] = Math.min(Math.max(c.stock[t] , 1, c.prod * 3 / E.U[t].lead), c.stock[t]  + c.prod * .5 / E.U[t].lead);
-  s.resa.kvar = marschen(E, s); se(E, s); return rivalensDag(E, s);
+  s.resa.kvar = marschen(E, s); se(E, s); return [...tullen(s, armen(s).i), ...rivalensDag(E, s)];
 }
 /** Vilar till nästa morgon och fortsätter mot målet om det finns ett */
 export function nyDag(E   , s          )                   {

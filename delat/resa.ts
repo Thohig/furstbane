@@ -7,7 +7,7 @@ import { borjaUtrustning, hitta, VARDAGS, namngiven, oppnaBod, packningFor } fro
 import { NYA, NYTAL } from './nyaforemal.ts';
 import type { Nytt } from './nyaforemal.ts';
 import type { Bod, Sakslag, Utrustat } from './utrustning.ts';
-import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan } from './uppdrag.ts';
+import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan, tullen } from './uppdrag.ts';
 import type { Bok, Bokhandelse, Uppdragsparti } from './uppdrag.ts';
 import { FOLJ, folketsSvar, harSak, medHjalp, reserMed } from './foljeslagare.ts';
 import type { Foljen, Foljhandelse, Foljnamn, Hjalptrupp } from './foljeslagare.ts';
@@ -208,7 +208,7 @@ export function envigen(E: M, s: Resparti): Handelse[] | Nej { const r = utmana(
 
 function dagen(E: M, s: Resparti): Handelse[] {
   s.turn++; s.players[0].gold += s.bok.dagguld + (E.bonus(hjalten(s, armen(s))).guld || 0); for (const c of s.cities) for (const t of c.can) c.stock[t] = Math.min(Math.max(c.stock[t]!, 1, c.prod * 3 / E.U[t].lead), c.stock[t]! + c.prod * .5 / E.U[t].lead);
-  s.resa.kvar = marschen(E, s); se(E, s); return rivalensDag(E, s);
+  s.resa.kvar = marschen(E, s); se(E, s); return [...tullen(s, armen(s).i), ...rivalensDag(E, s)];
 }
 /** Vilar till nästa morgon och fortsätter mot målet om det finns ett */
 export function nyDag(E: M, s: Resparti): Handelse[] | Nej {
