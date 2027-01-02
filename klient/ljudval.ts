@@ -31,9 +31,9 @@ declare var Ljudval: LjudvalApi;
 'use strict';
 const VAPEN: { [typ: string]: string } = {milis:'svard', svard:'svard', riddare:'svard', skelett:'svard', bage:'svard', alvb:'svard', alva:'svard', goblin:'svard',
   prast:'kross', gruv:'kross', armb:'kross', dvarg:'kross', golem:'kross', lich:'kross', ent:'kross', orch:'kross', cyklop:'kross', troll:'kross',
-  bjorn:'klo', varg:'klo', vampyr:'klo', gast:'klo', grip:'klo', enhorn:'kross', ormyngel:'klo', fjallhund:'klo', blekkryp:'klo', fladder:'klo', ruvare:'klo', stororm:'klo', benvakt:'kross'};
+  bjorn:'klo', varg:'klo', vampyr:'klo', gast:'klo', grip:'klo', enhorn:'kross', ormyngel:'klo', fjallhund:'klo', blekkryp:'klo', fladder:'klo', ruvare:'klo', stororm:'klo', orm:'klo', benvakt:'kross'};
 const FAST: { [typ: string]: string[] } = {bage:['skott-1'], alvb:['skott-2'], armb:['skott-3'], cyklop:['stenkast-1', 'stenkast-2']};
-const TUNG = /^(golem|ent|troll|cyklop|bendrake|drake|ruvare|benvakt|stororm)$/, HOV = /^(riddare|enhorn)$/, FLYG = /^(gast|vampyr|alva|grip|drake|bendrake|fladder)$/;
+const TUNG = /^(golem|ent|troll|cyklop|bendrake|drake|ruvare|benvakt|stororm|orm)$/, HOV = /^(riddare|enhorn)$/, FLYG = /^(gast|vampyr|alva|grip|drake|bendrake|fladder)$/;
 const ANTAL: { [ljud: string]: number } = {svard:3, kross:3, klo:3, pil:3, sten:2, fot:3, hov:3, tung:2, 'fall-ben':2, 'fall-stor':2, fall:2, fana:2, moral:2};
 const alla = (n: string) => Array.from({length:ANTAL[n] || 1}, (_, i) => ANTAL[n] ? `${n}-${i + 1}` : n);
 // imp: när träffen kommer i filen. Samma tider som MAGI i stridsvy.js. eld: 0,42 = lead för drakarna.

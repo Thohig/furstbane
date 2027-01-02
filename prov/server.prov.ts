@@ -75,8 +75,8 @@ test('listan och hälsan: CORS, metod, okänd väg och högst 60 per minut', () 
 }));
 
 test('versionen: gammal klient får ladda om, även om dess hej ser annorlunda ut', () => med({}, async s => {
-  assert.equal(PROTOKOLL, 12); // 3 är klienten före köpen, 5 den före datorns nivåer, 6 den med åtta miljöer, 7 den före Skyttarnas prov, 8 den före De försvunna spejarna, 9 den före Den sista vilan, 10 den före Ödets kort
-  for (const hej of [{ t: 'hej', v: PROTOKOLL + 1, ver: 5 }, { t: 'hej', v: 3, ver: 5 }, { t: 'hej', v: 5, ver: 5 }, { t: 'hej', v: 6, ver: 5 }, { t: 'hej', v: 3, ver: 5, nyckel: '0'.repeat(32) }, { t: 'hej', v: PROTOKOLL, ver: 4 }, { t: 'hej', v: 0, ver: 5, gammalt: 'fält' }]) {
+  assert.equal(PROTOKOLL, 13); // 3 är klienten före köpen, 5 den före datorns nivåer, 6 den med åtta miljöer, 7 den före Skyttarnas prov, 8 den före De försvunna spejarna, 9 den före Den sista vilan, 10 den före Ödets kort, 12 den före Ormen
+  for (const hej of [{ t: 'hej', v: PROTOKOLL + 1, ver: 5 }, { t: 'hej', v: 3, ver: 5 }, { t: 'hej', v: 5, ver: 5 }, { t: 'hej', v: 6, ver: 5 }, { t: 'hej', v: 12, ver: 5 }, { t: 'hej', v: 3, ver: 5, nyckel: '0'.repeat(32) }, { t: 'hej', v: PROTOKOLL, ver: 4 }, { t: 'hej', v: 0, ver: 5, gammalt: 'fält' }]) {
     const k = new Natklient(s.port);
     await tills('öppen', () => k.oppen);
     k.ws.send(JSON.stringify(hej));

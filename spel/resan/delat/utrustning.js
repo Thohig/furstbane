@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/utrustning.ts. Ändra inte här. 50da25f3660b162c */ // Ryggsäck, utrustning och handel i Den tomma tronen. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/utrustning.ts. Ändra inte här. 60b6d4adacfbf9a9 */ // Ryggsäck, utrustning och handel i Den tomma tronen. Det vanliga spelet läser aldrig den här filen.
 // Motorn räknar hjältens bonus ur h.fm. Här är h.fm alltid det som sitter på en plats, så motorns regler behöver inte ändras. Ändra aldrig h.fm direkt.
 // Varje order svarar null om den gick igenom, annars varför den inte gick. Då är läget orört. Planerna: koncept/utrustning.md och koncept/handel-och-taverna.md.
 
@@ -20,14 +20,14 @@ import { arNytt, NYA, NYTAL, PAR } from './nyaforemal.js';
 
 export const KROPP                         = ['vapen', 'rustning', 'stovlar', 'smycke', 'baner', 'balte'];
 const GAMLA                                    = {
-  klinga:'vapen', bage:'vapen', tand:'vapen', brynja:'rustning', hud:'rustning', stovlar:'stovlar', ring:'smycke', kristall:'smycke', fjader:'smycke',
+  klinga:'vapen', bage:'vapen', tand:'vapen', brynja:'rustning', hud:'rustning', stovlar:'stovlar', ring:'smycke', kristall:'smycke', fjader:'smycke', ormfjall:'smycke',
   baner:'baner', horn:'baner', orter:'balte', bok:'balte', krona:'balte', oga:'balte', spade:'balte',
 };
 export const SITTER = { ...GAMLA, ...Object.fromEntries(Object.entries(NYA).map(([f, x]) => [f, x.plats])) }                                ;
-/** de sexton som även finns i det vanliga spelet, och som bodarna säljer */
-export const VARDAGS = Object.keys(GAMLA)                  ;
+/** de sexton som även finns i det vanliga spelet, och som bodarna säljer. Ormfjället hör bara till det vanliga spelets orm */
+export const VARDAGS = (Object.keys(GAMLA)                  ).filter(f => f !== 'ormfjall');
 /** odjurens saker är namngivna och säljs aldrig */
-const NAMNGIVNA                          = ['hud', 'tand', 'horn', 'fjader'], OVANLIGA                          = ['baner', 'klinga', 'brynja'];
+const NAMNGIVNA                          = ['hud', 'tand', 'horn', 'fjader', 'ormfjall'], OVANLIGA                          = ['baner', 'klinga', 'brynja'];
 const VANLIGA = VARDAGS.filter(f => !NAMNGIVNA.includes(f));
 export const TAL = {vaska:12, vanlig:150, ovanlig:400, salj:.4, rykte:.15, varorMin:3, varorMax:5, dagar:10};
 /** det som traktens bodar helst har */

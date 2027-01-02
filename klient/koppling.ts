@@ -219,7 +219,7 @@ function mot({S, E, jag}: { S: Klientparti; E: Motor; jag: number }, i: Ruta) {
 // marsch() ger också efter (arméerna när marschen är klar; S ändras först med nästa tur), frist, val och direkt (visa inte rörelsen), eller {hopp:true} när partiet redan är slut.
 // nastaRunda() ger {borta:true} när striden inte finns längre och {styr:true} när spelaren har fått tillbaka den. fragor(true) väntar inte.
 // Tider (frist) är performance.now() när tiden går ut, eller null. Allt som servern har gått förbi får ett svar direkt, så slingan fastnar aldrig.
-const PROTOKOLL = 12, PLATS = 'furstbane-plats', LADDAT = 'furstbane-laddat', VANTA = [1000, 2000, 4000, 8000, 15000], TYST = 45000, LIV = 300000, OPPNA = 12000, LANGE = 60000, TROG = 4000, DOD = 12000, SLUTSPARAT = 3600000; // TROG och DOD: så länge utan svar på en order innan raden överst säger det, och innan förbindelsen görs om
+const PROTOKOLL = 13, PLATS = 'furstbane-plats', LADDAT = 'furstbane-laddat', VANTA = [1000, 2000, 4000, 8000, 15000], TYST = 45000, LIV = 300000, OPPNA = 12000, LANGE = 60000, TROG = 4000, DOD = 12000, SLUTSPARAT = 3600000; // TROG och DOD: så länge utan svar på en order innan raden överst säger det, och innan förbindelsen görs om
 // Serverns adress, till exempel wss://…/furstbane. Tom: flerspel går inte att öppna
 let adress = '';
 // slut: när partiet tog slut. Servern minns resultatet i en timme. sedd: turen vars segerskärm spelaren har stängt
@@ -240,6 +240,7 @@ const frageId = (q: { h: number; typ: string }) => `${q.h}|${q.typ}`; // en hjä
 function server({nyckel = (plats() || {} as Partial<Sparadplats>).nyckel, motor = flermotor, koppla = u => new WebSocket(u)}: Serverval = {}): Serverkoppling {
   const nu_ = () => performance.now(), frist = (kvar: number | null | undefined) => kvar == null ? null : nu_() + kvar, rensa = root.Sprak.rensa, lyss: { [H in keyof Kopplingsrop]?: ((...a: Kopplingsrop[H]) => void)[] } = {}, S = {} as Klientparti;
   const sand = <H extends keyof Kopplingsrop>(namn: H, ...a: Kopplingsrop[H]) => { for (const f of lyss[namn] || []) f(...a); };
+  const vakter = (root as unknown as { Vakter?: { ny(): Vaktvy } }).Vakter?.ny();
   let M: Motor = null!, ws: WebSocket | null = null, fragat: number | null = null, varv = 0, senast = 0, forsok = 0, brutenNar: number | null = null, timer = 0, stangd = false, slutat = false;
   // En post per tur. nu är den som klienten visar, sen den som servern är i. steg säger var klienten är: 'order' eller 'strid'
   let nu: Post = null!, sen: Post = null!, steg: 'order' | 'strid' = 'order', vill = false, aktiv = false, missad = false, harTur = 0, harNar = 0, villHar = false, nr = 0, klarRedo: (K: Serverkoppling) => void, osaker = 0;
@@ -259,7 +260,7 @@ function server({nyckel = (plats() || {} as Partial<Sparadplats>).nyckel, motor 
     clearTimeout(timer); if (stangd || slutat) return; slapp(); if (!adress) return hejdad('nere'); natlage(brutenNar == null ? 'ansluter' : K.nat.lage === 'omstart' ? 'omstart' : 'bruten');
     let w: WebSocket; try { w = koppla(adress); } catch (e) { return brutet(); } ws = w; varv++; senast = nu_();
     w.onopen = () => { if (w === ws) w.send(JSON.stringify({t:'hej', v:PROTOKOLL, ver:M.VER, ...(nyckel ? {nyckel} : {})})); };
-    w.onmessage = e => { if (w !== ws) return; senast = nu_(); fragat = null; let m; try { m = rensa(JSON.parse(e.data)); } catch (x) { return; } if (Object.hasOwn(TA, m.t)) TA[m.t as FranServer['t']](m as never); if (skickade.size) fragat ??= nu_(); if (K.nat.trog) { K.nat = {...K.nat, trog:false}; sand('anslutning', K.nat); } prova(); };
+    w.onmessage = e => { if (w !== ws) return; senast = nu_(); fragat = null; let m; try { m = rensa(JSON.parse(e.data)); } catch (x) { return; } if (vakter) try { m = vakter.klad(m, M); } catch (x) { console.warn('vakterna', x); } if (Object.hasOwn(TA, m.t)) TA[m.t as FranServer['t']](m as never); if (skickade.size) fragat ??= nu_(); if (K.nat.trog) { K.nat = {...K.nat, trog:false}; sand('anslutning', K.nat); } prova(); };
     w.onclose = () => { if (w === ws) brutet(); }; w.onerror = () => {};
   }
   function slapp() { const w = ws; ws = null; fragat = null; if (w) { w.onopen = w.onmessage = w.onclose = null; try { w.close(); } catch (e) {} } const bort = [...skickade.values()]; skickade.clear(); for (const f of bort) f.svar({ok:false, kod:'nat'}); if (bort.length && !stangd) sand('nej', 'nat-osaker'); }

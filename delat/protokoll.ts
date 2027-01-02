@@ -8,8 +8,8 @@ import type { Kontroll, Typ } from './kontroll.ts';
 import { ORD } from './namn.ts';
 import type { Namn } from './namn.ts';
 
-/** 2: föremål, klasser och uppdrag. 3: kort parti, miljöer och segerskärmen. 4: köpen och uppdragens högre belöningar. 5: partier mot datorn. 8: Skyttarnas prov och Den förbannade byn. 11: Ödets kort. 12: privat match med kod */
-export const PROTOKOLL = 12;
+/** 2: föremål, klasser och uppdrag. 3: kort parti, miljöer och segerskärmen. 4: köpen och uppdragens högre belöningar. 5: partier mot datorn. 8: Skyttarnas prov och Den förbannade byn. 11: Ödets kort. 12: privat match med kod. 13: Ormen som femte odjur */
+export const PROTOKOLL = 13;
 
 // ---- grunder
 const plats = heltal(0, 3);

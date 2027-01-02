@@ -87,6 +87,8 @@ const U                               = {
   cyklop:  {hp:38, d:[7,11],  spd:2, lead:16, shot:1, splash:1},
   troll:   {hp:56, d:[7,13], spd:2, lead:18, regen:1},
   drake:   {hp:130,d:[18,30],spd:5, lead:45, fly:1},
+  // Bara som odjur: säljs aldrig, och står därför inte i WILD
+  orm:     {hp:150,d:[18,28],spd:3, lead:40, splash:1},
 };
 const INFO                              = {shot:1, twice:1, fly:1, heal:1, charge:1, armor:1, noret:1, splash:1, drain:1, pack:1, root:1, regen:1}; // förmågor i den ordning de visas, texten är formaga.<nyckel>
 const WILD              = ['goblin','orch','grip','cyklop','troll','drake'];
@@ -124,10 +126,11 @@ const FOREMAL                                     = {
   tand:    {nar:.06,   v:12, for:'krigare', odjur:1},
   horn:    {led:10,    v:12, for:'falt', odjur:1},
   fjader:  {sikt:2,    v:6,  for:'spanare', odjur:1},
+  ormfjall:{magi:.2,   v:9,  for:'magiker', odjur:1},
 };
 const MAXF = 3, PROC                         = {nar:1, skott:1, varn:1, magi:1, xp:1, fynd:1, lak:1}; // PROC: andelar som visas i procent
 // Odjuren. Namnen är odjur.<id> i texttabellerna. t: truppslag, f: föremålet det lämnar efter sig
-const ODJUR                                                      = {rimtand:{t:'drake', f:'horn'}, garm:{t:'varg', f:'tand'}, skavgrim:{t:'troll', f:'hud'}, stormklo:{t:'grip', f:'fjader'}};
+const ODJUR                                                      = {rimtand:{t:'drake', f:'horn'}, garm:{t:'varg', f:'tand'}, skavgrim:{t:'troll', f:'hud'}, stormklo:{t:'grip', f:'fjader'}, nidhugg:{t:'orm', f:'ormfjall'}};
 const nycklar =                   (o                      )      => Object.keys(o)       ;
 const arBonus = (x                      , k        )                 => typeof (x                           )[k] === 'number' && k !== 'v' && k !== 'odjur';
 // Summan av verkan från klass och föremål. Avrundas så att räkneordningen inte syns i sista decimalen.

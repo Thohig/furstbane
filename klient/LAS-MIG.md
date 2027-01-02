@@ -30,3 +30,7 @@ Här ligger källan till sidans skript. `node bygg.mjs` stryker typerna och skri
 **Nästan inget är löst typat.** Ordet `any` får stå där webbläsaren eller språket själv gör om ett värde, till exempel när sant räknas som 1, och då säger en kommentar varför. Lägg inte till nya. `klientlika.mjs` visar att en ändring bara rör typer.
 
 **Det här fångar inte kompilatorn:** det som står som `null!` är tomt tills det har startat, till exempel kopplingen `K` i `sida.ts`, kartans WebGL i `kartvy.ts` och `vy` i `varldskarta.ts`. Ett utropstecken betyder att den som skrev raden lovar att värdet finns. Funktionen `$` i `sida.ts` lovar att elementet finns på sidan.
+
+## Vakternas utseende
+
+`vakter.ts` byter namn och figur på neutrala gobliner i öken, träsk och grotta när ett meddelande kommer från servern. Siffrorna är goblinernas, och servern vet inget om det. Proven: `server-vakter` och `webb-vakter`.

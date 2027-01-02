@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. 28c3389000093acf */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
+/* Byggd av bygg.mjs från klient/varldskarta.ts. Ändra inte här. 1a78d5e08700625f */ // Världskartan i spelet: kopplar kartvy.js (marken, husen, namnen) till spelets läge och ritar dimma, arméer, marschvägar och markeringar.
 // Reglerna och klicken ligger kvar i index.html. Den här filen frågar efter läget (opt.lage) varje gång något ska ritas och ändrar det aldrig.
 //   lage() => {S, V, jag, plan, val, peka, vag, anim, gravplatser}
 //     anim: {armies, cities, steps, t, clash, efter?}. Ett steg med to null går ur sikte (tonas ut), och ett med from lika med to kommer in i sikte (tonas in). efter: arméerna när marschen är klar, om S inte har dem än
@@ -100,7 +100,7 @@ function figur(n        , klar            )                   {
       const s = Math.min(FOT * 96 / m.ppu, HOGST / Math.min(m.ay, m.h)), c = duk(Math.ceil(m.w * s * 2), Math.ceil(m.h * s * 2)), g = c.getContext('2d'); g .imageSmoothingQuality = 'high'; g .drawImage(b, 0, 0, m.w, m.h, 0, 0, m.w * s * 2, m.h * s * 2); a.b = varm(c); a.s = s; a.bredd = m.w * s; a.hojd = m.ay * s; }
     klar();
   };
-  b.src = ryttare ? `karta/${n}.webp` : `strid/${n}.webp`; return null;
+  b.src = ryttare ? `karta/${n}.webp` : `strid/${n === 'orm' ? 'stororm' : n}.webp`; /* flerspelets orm lånar ett ark, se SAMMA i stridsvy.ts */ return null;
 }
 
 // ---- dimman: ett målat moln som upprepas, med hål där marken är sedd

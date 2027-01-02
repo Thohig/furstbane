@@ -128,7 +128,8 @@ test('två vill ha samma skurk: bara den ena får honom, valen är borta, och in
     // en ny anslutning mitt i valet
     for (const p of [0, 1]) { b.spelare[p].alla = []; b.ut(p).in(p); assert.equal(valet(b, p), 'trupper'); assert(!b.spelare[p].sista('vy').vy.armies.some(a => a.owner !== p && 'val' in a)); }
     b.klar(0, 1); tillTur(b, 2);
-    const fick = [0, 1].filter(p => text(b.hjaltar(p)[0].units) !== fore[p]); assert.equal(fick.length, 1); if (n[0] !== n[1]) assert.equal(fick[0], n[0] > n[1] ? 0 : 1); else rakna(`lika starka: ${fick[0]}`);
+    // räknas på rapporten: trupperna kan också ändras av ett annat uppdrag på samma ruta
+    const fick = [0, 1].filter(p => b.spelare[p].sista('vy').rapport.some(x => x.k === 'h.skurk.bytte')); for (const p of fick) assert(text(b.hjaltar(p)[0].units) !== fore[p]); assert.equal(fick.length, 1); if (n[0] !== n[1]) assert.equal(fick[0], n[0] > n[1] ? 0 : 1); else rakna(`lika starka: ${fick[0]}`);
     for (const p of [0, 1]) { const { vy, rapport } = b.spelare[p].sista('vy'); assert.deepEqual([valet(b, p), vy.uppval], [undefined, {}]); assert(!vy.upp.some(q => q.i === i) && !vy.sites.some(x => x.i === i)); assert.equal(rapport.some(x => x.k === 'h.skurk.bytte'), fick[0] === p); }
     assert.equal(allaForemal(b.S), alla); assert.deepEqual(b.logg, []);
   }

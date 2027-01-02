@@ -82,7 +82,7 @@ for (const [f, r0, src] of bitar) for (const m of src.matchAll(/\b(?:U|T|FAC)\[(
 
 // ---- nycklar: skrivna rakt ut, eller ihopsatta av en början och ett id ur motorn
 const skurkar = new Set(); for (let k = 1; k < 12; k++) for (const x of E.newGame(k).sites) if (x.name) skurkar.add(x.name);
-const ID = {trupp:Object.keys(E.U), magi:Object.keys(E.SPELL), formaga:Object.keys(E.INFO), rike:[0, 1, 2, 3], furste:[0, 1, 2, 3], skurk:[...skurkar], mark:Object.keys(E.T).filter(k => k !== '?'), lage:['bless', 'stone', 'curse', 'hold', 'root'], fynd:['ruin', 'chest'], vinst:['relic', 'cities', 'time']};
+const ID = {trupp:[...Object.keys(E.U), "fjallhund", "ormyngel", "blekkryp"], magi:Object.keys(E.SPELL), formaga:Object.keys(E.INFO), rike:[0, 1, 2, 3], furste:[0, 1, 2, 3], skurk:[...skurkar], mark:Object.keys(E.T).filter(k => k !== '?'), lage:['bless', 'stone', 'curse', 'hold', 'root'], fynd:['ruin', 'chest'], vinst:['relic', 'cities', 'time']};
 const anvand = new Set(), krav = (k, var_) => { anvand.add(k); for (const [n, T] of [['sv', sv], ['en', en]]) if (!(k in T)) not('Nycklar som saknas', var_, 0, `${k} saknas i ${n}`); };
 for (const n of nyttjade) { const [k, v] = n.split('\0'); krav(k, v); }
 // varje slags uppdrag måste ha en rad i rapporten när det dyker upp

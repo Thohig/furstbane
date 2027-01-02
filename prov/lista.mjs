@@ -18,8 +18,8 @@ const ROT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TEST = ['node', '--test-reporter=tap'];
 
 // ---- serverns prov: varje prov/*.prov.ts är med av sig själv, även en ny fil som inte står här
-const SERVERSEK = { angrepp: 25, drift: 11, falska: 3, foremal: 200, fusk: 35, granskning: 40, kaos: 9, klientform: 13, klientlas: 8, klocka: 4, kop: 10, krasch: 12, lacka: 40, lackfel: 200, lager: 10, langd: 18, miljo: 10, natet: 28, niva: 30, order: 40, par: 1, parti: 10, protokoll: 1, rum: 1, segerrapport: 12, server: 3 };
-const SNABBA = ['drift', 'falska', 'kaos', 'klientform', 'klientlas', 'klocka', 'krasch', 'par', 'protokoll', 'rum', 'segerrapport', 'server'];
+const SERVERSEK = { ormen: 4, angrepp: 25, drift: 11, falska: 3, foremal: 200, fusk: 35, granskning: 40, kaos: 9, klientform: 13, klientlas: 8, klocka: 4, kop: 10, krasch: 12, lacka: 40, lackfel: 200, lager: 10, langd: 18, miljo: 10, natet: 28, niva: 30, order: 40, par: 1, parti: 10, protokoll: 1, rum: 1, segerrapport: 12, server: 3 };
+const SNABBA = ['ormen', 'drift', 'falska', 'kaos', 'klientform', 'klientlas', 'klocka', 'krasch', 'par', 'protokoll', 'rum', 'segerrapport', 'server'];
 // de långsamma delas i oberoende delar. Tillsammans provar delarna allt som filen provar när den körs hel
 const DELAR = {
   foremal: [['varldar', { PARTIER: '0' }, 25], ['avbrott', { LAGEN: '0' }, 25]],
@@ -63,6 +63,7 @@ const webb = [
   w('motdatorn', 'byte', T, 'en', 40, { miljo: { FORE: '5116fc2' }, del: 'miljoer' }), w('motdatorn', 'glapp', L, 'en', 60, { miljo: { FORE: '5116fc2' }, del: 'miljoer' }), w('motdatorn', 'backa', D, 'sv', 60, { miljo: { FORE: '5116fc2' }, del: 'miljoer' }),
   w('skarmar', 'nere', L, 'sv', 8), w('skarmar', 'nere', T, 'en', 8), w('skarmar', 'lista', T, 'en', 9, { snabb: true }), w('skarmar', 'rum', L, 'sv', 12), w('skarmar', 'parti', T, 'sv', 30), w('skarmar', 'strid', D, 'en', 56), w('skarmar', 'tangent', D, 'sv', 6, { snabb: true }), w('skarmar', 'slut', I, 'en', 12),
   // den målade kartan växer med alla tretton miljöerna, och bara de som har synts hämtas
+  w('vakter', 'utseende', D, 'sv', 30), w('vakter', 'utseende', T, 'en', 35, { wl: 'webkit' }), w('vakter', 'ormen', D, 'sv', 30), w('vakter', 'ormen', T, 'en', 35, { wl: 'webkit' }),
   w('miljoer', 'delar', D, 'sv', 200), w('miljoer', 'trog', D, 'sv', 40), w('miljoer', 'natfel', D, 'sv', 60), w('miljoer', 'lacka', D, 'sv', 40), w('miljoer', 'parti', D, 'sv', 90), w('miljoer', 'parti', T, 'en', 90), ...['firefox', 'webkit'].map(wl => w('miljoer', 'parti', D, 'en', 120, { wl })),
   w('tillagg', 'langd', T, 'sv', 11, { snabb: true }), w('tillagg', 'niva', D, 'en', 14), w('tillagg', 'niva', T, 'sv', 14, { snabb: true }), w('tillagg', 'niva', D, 'sv', 20, { wl: 'webkit' }), w('tillagg', 'niva', I, 'en', 20, { wl: 'webkit' }), w('tillagg', 'niva', L, 'sv', 20, { wl: 'firefox' }), w('tillagg', 'miljo', D, 'en', 12), w('tillagg', 'privat', D, 'sv', 15), w('tillagg', 'privat', T, 'en', 15, { snabb: true }), w('tillagg', 'privat', T, 'sv', 20, { wl: 'webkit' }), w('tillagg', 'privat', I, 'en', 20, { wl: 'firefox' }), w('tillagg', 'seger', L, 'en', 75), w('tillagg', 'segertid', T, 'sv', 117), w('tillagg', 'gammal', D, 'sv', 6),
   ...['kopa', 'nekat', 'bruten', 'lott', 'vidare', 'slut', 'strid'].map((p, k) => w('kop', p, [D, T, L, I][k % 4], k % 2 ? 'en' : 'sv', 25)),
@@ -102,6 +103,7 @@ export const PROV = [
   { namn: 'bygge', grupp: 'allman', sek: 1, snabb: true, kor: ['node', 'bygg.mjs', 'kolla'], kvitto: /stämmer: spel\/engine\.js/ },
   { namn: 'publikt', grupp: 'allman', sek: 20, snabb: true, kor: ['bash', 'kolla-publikt.sh'], kvitto: /^OK \(/m, kraver: ['.kolla-privat'] },
   { namn: 'texter', grupp: 'texter', sek: 2, snabb: true, kor: ['node', 'spel/kolla.js', 'spel'], kvitto: /^Rent/m },
+  { namn: 'server-vakter', grupp: 'server', sek: 2, snabb: true, kor: [...TEST, 'prov/vakter.prov.mjs'] },
   { namn: 'texter-resan', grupp: 'texter', sek: 2, snabb: true, kor: [...TEST, 'prov/verktyg/resantexter.prov.mjs'] },
   { namn: 'texter-forklaring', grupp: 'texter', sek: 3, snabb: true, kor: [...TEST, 'prov/verktyg/forklaring.prov.mjs'] },
   // spelar om förlorade strider med en sak ändrad: orsaken som visas ska ändra utgången minst dubbelt så ofta som en slumpvis vald

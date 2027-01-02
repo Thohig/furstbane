@@ -4,7 +4,7 @@ type Bild = HTMLImageElement | HTMLCanvasElement;
 ((root: typeof globalThis) => {
 const F = root.Foremalvy, gammal = {symbol:F.symbol, vagn:F.vagn, spar:F.spar, marke:F.marke}, B: { [n: string]: Bild | null | undefined } = {}, vantar = new Map<HTMLCanvasElement, [Foremalsnamn, number]>();
 // platsen i bilden
-const PLATS: { [id: string]: number } = {baner:0, krona:1, klinga:2, brynja:3, bage:4, orter:5, kristall:6, bok:7, stovlar:8, oga:9, spade:10, ring:11, hud:12, tand:13, horn:14, fjader:15}, MARKEN: { [typ: string]: number } = {karavan:0, odjur:1, skurk:2, prov:3, by:4, spejare:5, vila:6};
+const PLATS: { [id: string]: number } = {baner:0, krona:1, klinga:2, brynja:3, bage:4, orter:5, kristall:6, bok:7, stovlar:8, oga:9, spade:10, ring:11, hud:12, tand:13, horn:14, fjader:15, ormfjall:16}, MARKEN: { [typ: string]: number } = {karavan:0, odjur:1, skurk:2, prov:3, by:4, spejare:5, vila:6};
 const KARAVAN = {"w": 420, "h": 264, "n": 7, "ax": 209.5, "ay": 200.64, "ppu": 100.0, "skala": 0.46}, SPAR = [124, 74];
 // figurerna på kartan tonas varmt en gång när de laddas, som i varldskarta.js
 const varm = (b: Bild) => { const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = b.width; c.height = b.height; g.drawImage(b, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f7e8d2'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); return c; };

@@ -56,7 +56,7 @@ export type Truppslag =
   | 'gruv' | 'armb' | 'dvarg' | 'bjorn' | 'golem'
   | 'skelett' | 'gast' | 'lich' | 'vampyr' | 'bendrake'
   | 'alva' | 'alvb' | 'varg' | 'enhorn' | 'ent'
-  | 'goblin' | 'orch' | 'grip' | 'cyklop' | 'troll' | 'drake';
+  | 'goblin' | 'orch' | 'grip' | 'cyklop' | 'troll' | 'drake' | 'orm';
 /** bara i Den tomma tronen, se delat/varelser.ts */
 export type Varelse = 'ormyngel' | 'fjallhund' | 'blekkryp' | 'fladder' | 'fjallvakt' | 'ruvare' | 'benvakt' | 'stororm';
 export type Formaga = 'shot' | 'twice' | 'fly' | 'charge' | 'armor' | 'noret' | 'splash' | 'drain' | 'pack' | 'root' | 'regen';
@@ -74,8 +74,8 @@ export interface Magidata {
 export type Klassnamn = 'falt' | 'krigare' | 'skytt' | 'magiker' | 'spanare';
 export type Foremalsnamn =
   | 'baner' | 'krona' | 'klinga' | 'brynja' | 'bage' | 'orter' | 'kristall' | 'bok' | 'stovlar' | 'oga' | 'spade' | 'ring'
-  | 'hud' | 'tand' | 'horn' | 'fjader';
-export type Odjursnamn = 'rimtand' | 'garm' | 'skavgrim' | 'stormklo';
+  | 'hud' | 'tand' | 'horn' | 'fjader' | 'ormfjall';
+export type Odjursnamn = 'rimtand' | 'garm' | 'skavgrim' | 'stormklo' | 'nidhugg';
 /**
  * led ledarskap, nar och skott skada i närstrid och skytte, varn mindre skada, mana, magi starkare besvärjelser, marsch,
  * avmarsch extra marsch den tur som börjar i en egen stad, sikt, xp erfarenhet, guld per tur, fynd mer guld ur fynd,
