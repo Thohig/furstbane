@@ -8,7 +8,7 @@ const KANT = [.70, .69, .695, .595], GAST = [.44, .36, .40, .40];
 const PRICK = {1:[[0, 0]], 2:[[-1, -1], [1, 1]], 3:[[-1, -1], [0, 0], [1, 1]], 4:[[-1, -1], [1, -1], [-1, 1], [1, 1]], 5:[[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6:[[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]};
 const tarning = (n, k) => `<svg class="ta" viewBox="-30 -30 60 66" style="--v:${[-9, 7, -3, 11, -6][k % 5]}deg" aria-hidden="true"><path d="M-22-14v36q0 6 6 6h32q6 0 6-6v-36z" fill="#a88f62" stroke="#14080c" stroke-width="3.5"/><rect x="-22" y="-24" width="44" height="42" rx="7" fill="#eddfb8" stroke="#14080c" stroke-width="3.5"/>${PRICK[n].map(([x, y]) => `<circle cx="${x * 11.5}" cy="${y * 11.5 - 3}" r="4.3" fill="#3a1016"/>`).join('')}</svg>`;
 const sum = l => l.reduce((a, b) => a + b, 0), vanta = ms => new Promise(r => setTimeout(r, ms)), stilla = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-/** k: {get s(), stad(), trakt(), order(o)}. order svarar med händelserna, eller med texten om den nekades */
+/** k: {get s(), stad(), trakt(), order(o), ljud}. order svarar med händelserna, eller med texten om den nekades */
 export function nyTaverna(k) {
   const d = document.createElement('div'); d.id = 'taverna'; d.hidden = true; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.append(d);
   let insats = TAVERNA.insatser[0], svar = '', bord = {jag:[], gast:[]}, rullar = false, fore = null, rum = 0;
@@ -26,19 +26,19 @@ export function nyTaverna(k) {
   function lagg() { const r = d.querySelector('.rum'), b = r.clientWidth, h = r.clientHeight, H = Math.max(h, b * 9 / 16) /* täcker rummet */, st = r.style; st.setProperty('--hojd', H + 'px'); st.setProperty('--kant', (1 - KANT[rum]) * H + 'px'); st.setProperty('--gast', GAST[rum] * H + 'px'); }
   async function kor(o) {
     if (rullar) return; const r = await k.order(o); if (typeof r === 'string') { svar = r; return rita(true); } const h = r.find(x => ['hogst', 'kast', 'tretton', 'tavrykte'].includes(x.typ)); if (!h) return rita(true);
-    if (h.typ === 'tavrykte') { svar = txt('tav.hort', {slag:txt('tav.slag.' + h.slag)}); return rita(true); }
+    if (h.typ === 'tavrykte') { svar = txt('tav.hort', {slag:txt('tav.slag.' + h.slag)}); k.ljud?.spela('insats'); return rita(true); }
     const a = h.jag ? sum(h.jag) : 0, g = h.gast ? sum(h.gast) : 0, n = Math.abs(h.vinst || 0); bord = {jag:h.jag, gast:h.gast || []};
     svar = h.typ === 'kast' ? txt('tav.har', {n:a}) : h.typ === 'hogst' ? txt(a === g ? 'tav.lika' : h.vinst > 0 ? 'tav.vann' : 'tav.forlorade', {a, b:g, n}) : a > TAVERNA.mal ? txt('tav.over', {a, n}) : g > TAVERNA.mal ? txt('tav.gastover', {b:g, n}) : txt(a === g ? 'tav.lika' : h.vinst > 0 ? 'tav.vann' : 'tav.forlorade', {a, b:g, n});
-    if (!stilla()) { rullar = true; rita(); await vanta(620); rullar = false; } if (!d.hidden) rita(true);
+    k.ljud?.spela('tarning'); if (!stilla()) { rullar = true; rita(); await vanta(620); rullar = false; } if (d.hidden) return; if (h.typ !== 'kast') k.ljud?.spela(h.vinst > 0 ? 'vann' : h.vinst < 0 ? 'forlorade' : 'lika'); rita(true);
   }
   const T = {
     get oppen() { return !d.hidden; },
     oppna() {
       if (!k.s.taverna) return; if (d.hidden) fore = document.activeElement; rum = RUM[k.trakt()] ?? 0; const sp = k.s.taverna.spel; bord = {jag:sp ? sp.jag : [], gast:[]}; svar = txt(sp ? 'tav.har' : 'tav.valkommen', {n:sp ? sum(sp.jag) : 0}); if (k.s.players[0].gold < insats) insats = TAVERNA.insatser[0];
       const b = `resan/taverna/taverna-${rum}`; d.innerHTML = `<div class="rum"><img class="vy" src="${b}.webp" srcset="${b}-liten.webp 1440w, ${b}.webp 2560w" sizes="max(100vw, 130vh)" alt=""><img class="figur" src="resan/taverna/gast-${rum}.webp" alt=""><div class="tarn"></div></div><header class="topp"></header><footer><p class="svar" role="status"></p><div class="val"></div></footer>`;
-      d.setAttribute('aria-label', txt('tav.rubrik', {stad:k.stad().name})); d.hidden = false; rita(true);
+      d.setAttribute('aria-label', txt('tav.rubrik', {stad:k.stad().name})); d.hidden = false; k.ljud?.in(); rita(true);
     },
-    stang(anda) { if (d.hidden || rullar || !anda && k.s.taverna?.spel) return; d.hidden = true; d.innerHTML = ''; fore?.isConnected && fore.focus({preventScroll:true}); },
+    stang(anda) { if (d.hidden || rullar || !anda && k.s.taverna?.spel) return; d.hidden = true; k.ljud?.ut(); d.innerHTML = ''; fore?.isConnected && fore.focus({preventScroll:true}); },
   };
   d.addEventListener('click', e => { const q = e.target.closest('button')?.dataset; if (!q) return; if (q.ins) { insats = +q.ins; rita(); d.querySelector(`[data-ins="${insats}"]`)?.focus(); return; } const o = q.tav; if (!o) return; if (o === 'stang') T.stang(); else kor(o === 'hogst' || o === 'tretton' ? {o, insats} : {o}); });
   d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); return T.stang(); } if (e.key !== 'Tab') return; const l = [...d.querySelectorAll('button:not(:disabled)')], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length]?.focus(); });

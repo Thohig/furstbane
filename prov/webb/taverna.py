@@ -15,7 +15,7 @@ try:
         try: urllib.request.urlopen(BAS, timeout=2).read(); break
         except OSError: time.sleep(.1)
     with sync_playwright() as p:
-        b = webbl.starta(p, os.environ.get('WL', 'chromium')); k = b.new_context(viewport={'width':B, 'height':H}, locale='sv-SE' if SPRAK == 'sv' else 'en-GB'); k.add_init_script("try{localStorage.setItem('baner-ljud','{\"av\":true}');if(!localStorage.getItem('tomma-tronen-nyckel'))localStorage.setItem('tomma-tronen-nyckel','" + nyckel + "')}catch(e){}"); q = k.new_page(); q.set_default_timeout(12000)
+        b = webbl.starta(p, os.environ.get('WL', 'chromium')); k = b.new_context(viewport={'width':B, 'height':H}, locale='sv-SE' if SPRAK == 'sv' else 'en-GB'); k.add_init_script("try{if(!localStorage.getItem('baner-ljud'))localStorage.setItem('baner-ljud','{\"av\":true}');if(!localStorage.getItem('tomma-tronen-nyckel'))localStorage.setItem('tomma-tronen-nyckel','" + nyckel + "')}catch(e){}"); q = k.new_page(); q.set_default_timeout(12000)
         q.on('pageerror', lambda e: kolla(False, f'fel på sidan: {e}')); q.on('response', lambda r: r.status >= 400 and 'favicon' not in r.url and saknas.append(r.url)); bild = lambda n: BILDER and q.screenshot(path=f'{BILDER}/taverna-{STL}-{SPRAK}-{n}.png')
         guld = lambda: q.evaluate('prov.s.players[0].gold'); tal = lambda: [int(x) for x in re.findall(r'\d+', q.inner_text('#taverna .svar'))]; tav = q.locator('#taverna')
         def rent(n):
@@ -25,7 +25,7 @@ try:
         def start(): q.wait_for_function('window.prov && prov.klar', timeout=60000); q.wait_for_timeout(300)
         q.goto(BAS); start()
         while q.locator('#samtal:not([hidden])').count(): q.locator('#samtal button').last.click(); q.wait_for_timeout(200)
-        q.locator('[data-oppna=stad]').click(); q.locator('#skarm [data-taverna]').click(); tav.wait_for(); q.wait_for_function("[...document.querySelectorAll('#taverna img')].every(i => i.complete && i.naturalWidth > 100)"); rent('bordet'); bild('bordet')
+        q.locator('[data-oppna=stad]').click(); q.locator('#skarm [data-taverna]').click(); tav.wait_for(); q.wait_for_function("[...document.querySelectorAll('#taverna img')].every(i => i.complete && i.naturalWidth > 100)"); rent('bordet'); bild('bordet'); kolla(not q.evaluate('prov.tavljud.later'), 'är spelets ljud avstängt är tavernan tyst'); q.evaluate("localStorage.setItem('baner-ljud', '{}'); prov.tavljud.ut(); prov.tavljud.in()"); kolla(q.evaluate('prov.tavljud.later'), 'annars hörs elden')  # webbl.py ser till att inget når högtalaren
         tav.locator('[data-ins="25"]').click(); g = guld(); klicka('[data-tav=hogst]'); t = tal(); diff = guld() - g; kolla(abs(diff) == 25 and t[2] == 25 and (diff > 0) == (t[0] > t[1]), f'Högst vinner: {t}, guldet ändrades {diff}'); kolla(tav.locator('.ta').count() == 4, 'fyra tärningar på bordet'); rent('högst'); bild('hogst')
         g = guld(); klicka('[data-tav=tretton]'); kolla(guld() == g - 25 and tav.locator('.ta').count() == 1 and tav.locator('[data-tav=stang]').is_disabled(), 'Tretton: insatsen är lagd, och partiet måste avgöras'); rent('tretton')
         q.keyboard.press('Escape'); kolla(tav.is_visible(), 'Escape lämnar inte ett parti'); jag = q.evaluate('prov.s.taverna.spel.jag'); q.reload(); start(); kolla(tav.is_visible() and q.evaluate('prov.s.taverna.spel.jag') == jag, 'samma tärning efter en omladdning, och bordet öppnas av sig självt')
@@ -34,7 +34,9 @@ try:
         if tav.locator('[data-tav=nog]').count(): bild('tretton'); klicka('[data-tav=nog]')
         diff = guld() - g; kolla(diff in (-25, 38), f'Tretton avgjordes: {q.inner_text("#taverna .svar")} ({diff})'); rent('tretton efteråt'); bild('slut')
         g = guld(); klicka('[data-tav=rykte]'); kolla(guld() == g - 10 and q.evaluate('prov.s.rykten.length') == 1 and q.evaluate("Object.keys(prov.s.rykten[0]).join()") == 'i,slag', 'ett rykte för 10 guld, utan den rätta rutan'); rent('rykte')
-        tav.locator('[data-tav=stang]').click(); kolla(tav.is_hidden(), 'Stäng går att trycka på'); q.locator('#bOver').click(); q.wait_for_timeout(1700); bild('karta'); b.close(); kolla(not saknas, f'inga filer saknas {saknas[:3]}')
+        l = q.evaluate('prov.tavljud.spelade'); kolla('tarning' in l and l[-1] == 'insats' and any(x in l for x in ('vann', 'forlorade', 'lika')), f'ljuden följer spelet: {l}')
+        if os.environ.get('WL', 'chromium') == 'chromium': m = q.evaluate("""async () => { const M = await import(new URL('resan/tavljud.js', location.href)), ut = {}; for (const n of [...Object.keys(M.LJUD), 'eld']) { const c = new OfflineAudioContext(1, 22050 * 2, 22050), g = c.createGain(), a = c.createAnalyser(); a.fftSize = 2048; g.connect(a); AudioNode.prototype.connect.call(g, c.destination); let topp = 0; for (let t = .05; t < 1.9; t += .05) c.suspend(t).then(() => { const d = new Float32Array(2048); a.getFloatTimeDomainData(d); for (const x of d) topp = Math.max(topp, Math.abs(x)); c.resume(); }); const b = M._brus(c); n === 'eld' ? M.eld(c, g, b) : M.LJUD[n](c, g, b, 0); await c.startRendering(); ut[n] = topp; } return ut; }"""); kolla(all(.02 < x < 1 for x in m.values()) and m['eld'] < min(x for n, x in m.items() if n != 'eld'), f'lagom starkt, och elden svagast: { {n: round(x, 2) for n, x in m.items()} }')
+        tav.locator('[data-tav=stang]').click(); kolla(tav.is_hidden() and not q.evaluate('prov.tavljud.later'), 'Stäng går att trycka på, och det blir tyst'); q.locator('#bOver').click(); q.wait_for_timeout(1700); bild('karta'); b.close(); kolla(not saknas, f'inga filer saknas {saknas[:3]}')
 finally:
     if srv: srv.terminate(); srv.wait()
     shutil.rmtree(mapp, ignore_errors=True)
