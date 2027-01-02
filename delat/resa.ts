@@ -4,10 +4,11 @@
 // All slump tas ur s.rng, så samma värld och samma order ger samma resa. Talen i LYCKA är gissningar och inte godkända av ägaren ännu. Planen: koncept/brutna-freden-plan.md.
 import type { Arme, Foremalsnamn, Hjalte, Parti, Rike, Ruta, Strid, Trupp, Truppslag } from '../motor/typer.ts';
 import { borjaUtrustning, hitta, VARDAGS, namngiven, oppnaBod, packningFor } from './utrustning.ts';
+import { arMote, nyttMote } from './moten.ts';
 import { NYA, NYTAL } from './nyaforemal.ts';
 import type { Nytt } from './nyaforemal.ts';
 import type { Bod, Sakslag, Utrustat } from './utrustning.ts';
-import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan, tullen, valde } from './uppdrag.ts';
+import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan, svaraMotet, tullen, valde } from './uppdrag.ts';
 import type { Bok, Bokhandelse, Uppdragsparti } from './uppdrag.ts';
 import { FOLJ, folketsSvar, harSak, medHjalp, reserMed } from './foljeslagare.ts';
 import type { Foljen, Foljhandelse, Foljnamn, Hjalptrupp } from './foljeslagare.ts';
@@ -117,7 +118,7 @@ export function dagarFor(E: M, s: Resparti, vag: Ruta[]): number[] {
 /** Går mot målet så långt dagen räcker, och kommer ihåg det till nästa dag */
 export function ga(E: M, s: Resparti, till: Ruta): Handelse[] | Nej {
   if (s.resa.strid) return {fel:'strid'}; if (!Number.isInteger(till) || till < 0 || till >= E.N) return {fel:'okand'};
-  const vag = vagTill(E, s, till); if (!vag || !vag.length) return {fel:'vag'};
+  const vag = vagTill(E, s, till); if (!vag || !vag.length) return {fel:'vag'}; if (s.bok.moten) s.bok.moten.nu = null; // den som går vidare har lämnat mötet
   const a = armen(s), steg: Ruta[] = [], ut: Handelse[] = [{typ:'gick', steg}]; s.resa.mal = till;
   for (const [k, i] of vag.entries()) {
     const c = kostar(E, s, i), vakt = s.armies.some(x => x.owner !== 0 && x.i === i);
@@ -203,6 +204,7 @@ export function efterStrid(E: M, s: Resparti): Handelse[] | Nej {
 /** Gör ett val i ett uppdrag. Kräver det en strid börjar den, med samma regler som mot en vakt */
 export function valj(E: M, s: Resparti, id: string, val: string): Handelse[] | Nej {
   if (id === 'faglarna') return val === 'hjalp' || val === 'sag' ? svaraFaglarna(s, val) : {fel:'okand'};
+  if (arMote(id)) { const r = svaraMotet(E, s as Uppdragsparti, armen(s), id, val), mal = s.resa.mal; if (!Array.isArray(r)) return r; const ut: Handelse[] = [...r]; if (mal !== null && s.resa.kvar) { const g = ga(E, s, mal); if (Array.isArray(g)) ut.push(...g); else s.resa.mal = null; } return ut; }
   const a = armen(s), r = valjUppdrag(E, s as Uppdragsparti, a, id, val); if (!('borjar' in r)) return Array.isArray(r) ? medFolk(E, s, r) : r;
   borjaStrid(E, s, r.borjar); return [{typ:'strid', i:r.borjar}];
 }
@@ -216,7 +218,7 @@ function dagen(E: M, s: Resparti): Handelse[] {
 }
 /** Vilar till nästa morgon och fortsätter mot målet om det finns ett */
 export function nyDag(E: M, s: Resparti): Handelse[] | Nej {
-  if (s.resa.strid) return {fel:'strid'}; const nytt = dagen(E, s), ut: Handelse[] = [{typ:'dag', dag:s.turn}, ...nytt], over = bakhall(E, s); ut.push(...over); if (s.resa.strid) return ut; const mal = s.resa.mal;
+  if (s.resa.strid) return {fel:'strid'}; const nytt = dagen(E, s), ut: Handelse[] = [{typ:'dag', dag:s.turn}, ...nytt], over = bakhall(E, s); ut.push(...over); if (s.resa.strid) return ut; const mal = s.resa.mal, mote = nyttMote(E, s); if (mote) { ut.push({typ:'mote', id:mote}); return ut; } // marschen fortsätter när hjälten har svarat
   if (mal !== null) { const r = ga(E, s, mal); if (Array.isArray(r)) ut.push(...r); else s.resa.mal = null; } return ut;
 }
 export const stanna = (s: Resparti): void => { s.resa.mal = null; };
@@ -230,7 +232,7 @@ export function batar(E: M, s: Resparti): Batresa[] {
 /** Seglar. Dagarna går, och hjälten stiger i land med en ny dags marsch */
 export function segla(E: M, s: Resparti, stad: number): Handelse[] | Nej {
   if (s.resa.strid) return {fel:'strid'}; const r = batar(E, s).find(x => x.stad === stad); if (!r) return {fel:'hamn'}; if (s.players[0].gold < r.pris) return {fel:'guld'};
-  s.players[0].gold -= r.pris; s.resa.mal = null; armen(s).i = s.cities[stad].i; const nytt: Handelse[] = []; for (let d = 0; d < r.dagar; d++) nytt.push(...dagen(E, s)); se(E, s); return [{typ:'seglade', ...r}, ...nytt, ...stadHar(s), ...vidRutan(s, armen(s).i)];
+  s.players[0].gold -= r.pris; s.resa.mal = null; if (s.bok.moten) s.bok.moten.nu = null; armen(s).i = s.cities[stad].i; const nytt: Handelse[] = []; for (let d = 0; d < r.dagar; d++) nytt.push(...dagen(E, s)); se(E, s); return [{typ:'seglade', ...r}, ...nytt, ...stadHar(s), ...vidRutan(s, armen(s).i)];
 }
 
 // ---- staden: öppen för alla

@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/resprotokoll.ts. Ändra inte här. 61cbeb9cb3095f28 */ // Avtalet om resan i Den tomma tronen. En förbindelse som börjar med resa-hej i stället för hej hör bara till resan: den syns aldrig i partiernas listor och rum.
+/* Byggd av bygg.mjs från delat/resprotokoll.ts. Ändra inte här. 79740fbb149b6b13 */ // Avtalet om resan i Den tomma tronen. En förbindelse som börjar med resa-hej i stället för hej hör bara till resan: den syns aldrig i partiernas listor och rum.
 // Höjs något här eller i delat/resvy.ts höjs RESPROTOKOLL. Partiernas avtal står i protokoll.ts.
 import { ellerNull, en, heltal, nagon, objekt, sant, text, uppslag, valfri } from './kontroll.js';
 
@@ -8,7 +8,7 @@ import { ellerNull, en, heltal, nagon, objekt, sant, text, uppslag, valfri } fro
 
 
 
-export const RESPROTOKOLL = 5;
+export const RESPROTOKOLL = 6;
 /** Koden är fyra tal under KODORD på nätet. Spelaren ser ord, se resekod.ts */
 export const KODORD = 256;
 const nr = heltal(0, Number.MAX_SAFE_INTEGER), ruta = heltal(0, 9999), antal = heltal(1, 1_000_000), id = heltal(1, 1_000_000), slag = text(/^[a-z]{1,20}$/), truppId = heltal(1, 99), tom = objekt({});
@@ -28,6 +28,8 @@ const ORDER = {
   avgor: {},
   /** ett val i ett uppdrag, där hjälten står */
   valj: { id: slag, val: slag },
+  /** slår på eller av mötena på vägen */
+  moten: { pa: sant },
   /** tar med en följeslagare från staden, eller låter den vänta där */
   folj: { vem: slag, med: sant },
   /** följeslagarens utrustning */

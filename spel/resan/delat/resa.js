@@ -1,13 +1,14 @@
-/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. 1606f25bffe9349f */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. 58a4a4df3d5efec2 */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
 // Hjälten går direkt när ordern kommer, så långt dagens marsch räcker. nyDag ger ny marsch och fortsätter mot samma mål.
 // Städerna är öppna: hjälten köper trupper där men tar dem aldrig. Striden är motorns egen. Ett nederlag kostar tre dagar och halva armén, aldrig partiet.
 // All slump tas ur s.rng, så samma värld och samma order ger samma resa. Talen i LYCKA är gissningar och inte godkända av ägaren ännu. Planen: koncept/brutna-freden-plan.md.
 
 import { borjaUtrustning, hitta, VARDAGS, namngiven, oppnaBod, packningFor } from './utrustning.js';
+import { arMote, nyttMote } from './moten.js';
 import { NYA, NYTAL } from './nyaforemal.js';
 
 
-import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan, tullen, valde } from './uppdrag.js';
+import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan, svaraMotet, tullen, valde } from './uppdrag.js';
 
 import { FOLJ, folketsSvar, harSak, medHjalp, reserMed } from './foljeslagare.js';
 
@@ -117,7 +118,7 @@ export function dagarFor(E   , s          , vag        )           {
 /** Går mot målet så långt dagen räcker, och kommer ihåg det till nästa dag */
 export function ga(E   , s          , till      )                   {
   if (s.resa.strid) return {fel:'strid'}; if (!Number.isInteger(till) || till < 0 || till >= E.N) return {fel:'okand'};
-  const vag = vagTill(E, s, till); if (!vag || !vag.length) return {fel:'vag'};
+  const vag = vagTill(E, s, till); if (!vag || !vag.length) return {fel:'vag'}; if (s.bok.moten) s.bok.moten.nu = null; // den som går vidare har lämnat mötet
   const a = armen(s), steg         = [], ut             = [{typ:'gick', steg}]; s.resa.mal = till;
   for (const [k, i] of vag.entries()) {
     const c = kostar(E, s, i), vakt = s.armies.some(x => x.owner !== 0 && x.i === i);
@@ -203,6 +204,7 @@ export function efterStrid(E   , s          )                   {
 /** Gör ett val i ett uppdrag. Kräver det en strid börjar den, med samma regler som mot en vakt */
 export function valj(E   , s          , id        , val        )                   {
   if (id === 'faglarna') return val === 'hjalp' || val === 'sag' ? svaraFaglarna(s, val) : {fel:'okand'};
+  if (arMote(id)) { const r = svaraMotet(E, s                 , armen(s), id, val), mal = s.resa.mal; if (!Array.isArray(r)) return r; const ut             = [...r]; if (mal !== null && s.resa.kvar) { const g = ga(E, s, mal); if (Array.isArray(g)) ut.push(...g); else s.resa.mal = null; } return ut; }
   const a = armen(s), r = valjUppdrag(E, s                 , a, id, val); if (!('borjar' in r)) return Array.isArray(r) ? medFolk(E, s, r) : r;
   borjaStrid(E, s, r.borjar); return [{typ:'strid', i:r.borjar}];
 }
@@ -216,7 +218,7 @@ function dagen(E   , s          )             {
 }
 /** Vilar till nästa morgon och fortsätter mot målet om det finns ett */
 export function nyDag(E   , s          )                   {
-  if (s.resa.strid) return {fel:'strid'}; const nytt = dagen(E, s), ut             = [{typ:'dag', dag:s.turn}, ...nytt], over = bakhall(E, s); ut.push(...over); if (s.resa.strid) return ut; const mal = s.resa.mal;
+  if (s.resa.strid) return {fel:'strid'}; const nytt = dagen(E, s), ut             = [{typ:'dag', dag:s.turn}, ...nytt], over = bakhall(E, s); ut.push(...over); if (s.resa.strid) return ut; const mal = s.resa.mal, mote = nyttMote(E, s); if (mote) { ut.push({typ:'mote', id:mote}); return ut; } // marschen fortsätter när hjälten har svarat
   if (mal !== null) { const r = ga(E, s, mal); if (Array.isArray(r)) ut.push(...r); else s.resa.mal = null; } return ut;
 }
 export const stanna = (s          )       => { s.resa.mal = null; };
@@ -230,7 +232,7 @@ export function batar(E   , s          )            {
 /** Seglar. Dagarna går, och hjälten stiger i land med en ny dags marsch */
 export function segla(E   , s          , stad        )                   {
   if (s.resa.strid) return {fel:'strid'}; const r = batar(E, s).find(x => x.stad === stad); if (!r) return {fel:'hamn'}; if (s.players[0].gold < r.pris) return {fel:'guld'};
-  s.players[0].gold -= r.pris; s.resa.mal = null; armen(s).i = s.cities[stad].i; const nytt             = []; for (let d = 0; d < r.dagar; d++) nytt.push(...dagen(E, s)); se(E, s); return [{typ:'seglade', ...r}, ...nytt, ...stadHar(s), ...vidRutan(s, armen(s).i)];
+  s.players[0].gold -= r.pris; s.resa.mal = null; if (s.bok.moten) s.bok.moten.nu = null; armen(s).i = s.cities[stad].i; const nytt             = []; for (let d = 0; d < r.dagar; d++) nytt.push(...dagen(E, s)); se(E, s); return [{typ:'seglade', ...r}, ...nytt, ...stadHar(s), ...vidRutan(s, armen(s).i)];
 }
 
 // ---- staden: öppen för alla

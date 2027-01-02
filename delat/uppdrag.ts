@@ -5,6 +5,8 @@ import type { Arme, Foremalsnamn, Ruta, Trupp, Truppslag } from '../motor/typer.
 import type { Resparti } from './resa.ts';
 import { faglarna, nyRival, raknaOm, ROSTAR, TING, tingvy, trakterna, vidTecken } from './ting.ts';
 import type { Rival, Tinghandelse, Tingvy } from './ting.ts';
+import { arMote, MOTE, motena, MOTEN } from './moten.ts';
+import type { Moten, Motesnamn } from './moten.ts';
 import { arNytt } from './nyaforemal.ts';
 import type { Nytt } from './nyaforemal.ts';
 import { hitta } from './utrustning.ts';
@@ -13,7 +15,7 @@ import type { Traktnamn, Vakt } from './varld.ts';
 
 export type Uppdragsnamn = 'spejarna' | 'kvarnen' | 'svardet' | 'skogen' | 'hjorten' | 'skulden' | 'fyren' | 'kistan' | 'odjuret' | 'passet' | 'graven' | 'eldboken' | 'tjansten' | 'porten' | 'ylet' | 'gruvan' | 'smedjan' | 'byn' | 'klockan' | 'stolden' | 'gorm' | 'ysolda' | 'morkna' | 'benkung' | 'relikgrav' | 'relik' | 'brunnsrost' | 'karavanen' | 'farjan' | 'regnet' | 'jagaren' | 'skidsparet' | 'biblioteket' | 'vagen';
 /** stod räknas i halvor: 2 är en sak som trakten minns, 1 en halv. flagga: något som senare uppdrag och rivalen kan fråga efter */
-interface Foljd { stod?: { [t in Traktnamn]?: number }; guld?: number; sak?: Foremalsnamn; folk?: [Truppslag, number]; dagguld?: number; flagga?: string[]; /** så ser platsen ut på kartan efteråt. Saknas när inget syns */ marke?: string; /** starten för de här uppdragen märks ut i boken */ visar?: readonly Uppdragsnamn[]; /** vägvakterna i trakten ger sig av */ fria?: true; /** vakten vid traktens unika plats ger sig av */ oppnar?: true; /** uppdraget som börjar på samma ruta */ sedan?: Uppdragsnamn; /** trakten som står hjälten närmast röstar nu */ geBort?: true; /** så mycket bättre tycker alla som känner hjälten */ alla?: number; /** rivalen gör inget på så här många dagar */ broms?: number; /** så mycket erfarenhet glömmer hjälten. Nivån blir kvar */ glomt?: number; /** så mycket guld går åt varje dag i trakten, resten av resan */ tull?: number }
+export interface Foljd { stod?: { [t in Traktnamn]?: number }; guld?: number; sak?: Foremalsnamn; folk?: [Truppslag, number]; dagguld?: number; flagga?: string[]; /** så ser platsen ut på kartan efteråt. Saknas när inget syns */ marke?: string; /** starten för de här uppdragen märks ut i boken */ visar?: readonly Uppdragsnamn[]; /** vägvakterna i trakten ger sig av */ fria?: true; /** vakten vid traktens unika plats ger sig av */ oppnar?: true; /** uppdraget som börjar på samma ruta */ sedan?: Uppdragsnamn; /** trakten som står hjälten närmast röstar nu */ geBort?: true; /** så mycket bättre tycker alla som känner hjälten */ alla?: number; /** rivalen gör inget på så här många dagar */ broms?: number; /** så mycket erfarenhet glömmer hjälten. Nivån blir kvar */ glomt?: number; /** så mycket guld går åt varje dag i trakten, resten av resan */ tull?: number }
 interface Val extends Foljd { id: string; /** guldet som valet kostar */ kostar?: number; /** striden måste vinnas först: ledarskap och trupper */ strid?: [number, Vakt[]]; kraver?: string; /** så många trakter måste lita på hjälten */ litar?: number; /** de som litar på hjälten gör striden lättare, och de som ogillar den gör den svårare */ vanner?: true; /** chansen att det går. Går det inte är guldet borta och valet finns kvar */ chans?: number }
 /** var: 'hem' är traktens första stad, 'stad' en annan stad i trakten, 'fri' en ledig ruta, 'vatten' en ledig ruta vid vatten, och 'bort' en stad i Kungariket, Skogsriket eller Kusten */
 type Var = 'hem' | 'stad' | 'fri' | 'vatten' | 'bort' | 'hamn';
@@ -90,11 +92,11 @@ const NAMN = Object.keys(UPPDRAG) as Uppdragsnamn[], BORT: readonly Traktnamn[] 
 
 /** Ett uppdrag i världen. steg: 0 är okänt för spelaren, 1 letar spår, 2 kan välja, 3 är klart */
 export interface Bokpost { id: Uppdragsnamn; steg: 0 | 1 | 2 | 3; start: Ruta; spar: Ruta[]; sett: Ruta[]; mal: Ruta; extra?: Ruta; val?: string; dag?: number }
-export interface Bok { uppdrag: Bokpost[]; stod: { [t in Traktnamn]?: number }; flaggor: string[]; /** rutor som ser annorlunda ut efter ett val */ marken: { i: Ruta; m: string }[]; dagguld: number; /** tullen som skurkarna tar, guld om dagen per trakt */ tull?: { [t in Traktnamn]?: number }; /** häroldens fana: vartannat steg räknas */ fana?: number; /** striden som pågår hör till det här valet */ strid: { id: Uppdragsnamn; val: string } | null; rival: Rival; /** trakterna som röstar. Saknas i resor från före Bergarikets och Dödsrikets röster: de behåller sina tre */ rostar?: Traktnamn[]; /** städer som en budbärare har berättat om: där finns ett uppdrag */ tips?: Ruta[]; /** städerna vars budbärare har berättat sitt */ hort?: Ruta[] }
+export interface Bok { uppdrag: Bokpost[]; stod: { [t in Traktnamn]?: number }; flaggor: string[]; /** rutor som ser annorlunda ut efter ett val */ marken: { i: Ruta; m: string }[]; dagguld: number; /** tullen som skurkarna tar, guld om dagen per trakt */ tull?: { [t in Traktnamn]?: number }; /** häroldens fana: vartannat steg räknas */ fana?: number; /** striden som pågår hör till det här valet */ strid: { id: Uppdragsnamn; val: string } | null; rival: Rival; /** trakterna som röstar. Saknas i resor från före Bergarikets och Dödsrikets röster: de behåller sina tre */ rostar?: Traktnamn[]; /** städer som en budbärare har berättat om: där finns ett uppdrag */ tips?: Ruta[]; /** städerna vars budbärare har berättat sitt */ hort?: Ruta[]; /** mötena på vägen. Saknas innan det första */ moten?: Moten }
 export type Uppdragsparti = Resparti & { bok: Bok };
 export type Bokhandelse = Tinghandelse
   | { typ: 'uppdrag'; id: Uppdragsnamn; steg: 'nytt' | 'spar' | 'framme'; n?: number; av?: number } | { typ: 'upptackt'; id: Uppdragsnamn; i: Ruta }
-  | { typ: 'valt'; id: Uppdragsnamn; val: string; stod: { [t in Traktnamn]?: number }; guld?: number; sak?: Foremalsnamn; folk?: [Truppslag, number]; fullt?: 1; /** saken var redan hittad */ dubbel?: 1 } | { typ: 'miste'; id: Uppdragsnamn; val: string; guld: number }
+  | { typ: 'mote'; id: Motesnamn } | { typ: 'valt'; id: Uppdragsnamn | Motesnamn; val: string; stod: { [t in Traktnamn]?: number }; guld?: number; sak?: Foremalsnamn; folk?: [Truppslag, number]; fullt?: 1; /** saken var redan hittad */ dubbel?: 1 } | { typ: 'miste'; id: Uppdragsnamn | Motesnamn; val: string; guld: number }
   | { typ: 'stod'; trakt: Traktnamn; ord: number } | { typ: 'tips'; trakt: Traktnamn } | { typ: 'tull'; trakt: Traktnamn; guld: number };
 
 /** Lägger ut uppdragen i en ny värld. Rutorna väljs bland dem som inte redan har något */
@@ -153,26 +155,29 @@ export function vidRutan(s: Uppdragsparti, i: Ruta): Bokhandelse[] {
   }
   return ut;
 }
-export interface Valbart { id: Uppdragsnamn; val: { id: string; kostar?: number; /** striden är ungefär så här tung */ strid?: number; /** trakterna som kommer att minnas det, och åt vilket håll */ minns: { [t in Traktnamn]?: 1 | -1 }; chans?: number; rad: boolean }[] }
+export interface Valbart { id: Uppdragsnamn | Motesnamn; val: { id: string; kostar?: number; /** striden är ungefär så här tung */ strid?: number; /** trakterna som kommer att minnas det, och åt vilket håll */ minns: { [t in Traktnamn]?: 1 | -1 }; chans?: number; /** guldet som en trakt utan röst tackar med */ tack?: number; rad: boolean }[] }
 /** Valen där hjälten står. Ett val med ett krav som inte är uppfyllt syns inte */
 export function valbara(s: Uppdragsparti, a: Arme): Valbart[] {
   return s.bok.uppdrag.filter(p => p.steg === 2 && p.mal === a.i).map(p => ({ id:p.id, val:UPPDRAG[p.id].val.filter(v => gar(s, v)).map(v => ({
     id:v.id, ...(v.kostar ? { kostar:v.kostar } : null), ...(v.strid ? { strid:v.strid[0] } : null), ...(v.chans ? { chans:v.chans } : null), rad:s.players[0].gold >= (v.kostar || 0) && litar(s) >= (v.litar || 0),
     minns:Object.fromEntries(Object.entries(minns(s, v)).map(([t, n]) => [t, (n || 0) > 0 ? 1 : -1])) as { [t in Traktnamn]?: 1 | -1 } })) }));
 }
+/** Det ett val ger utöver trakternas minne: folk som får plats i armén, och saken i väskan. Är den full, eller finns saken redan, får hjälten guld i stället */
+function belona(E: any, s: Uppdragsparti, a: Arme, v: Foljd, ut: Extract<Bokhandelse, { typ: 'valt' }>): void {
+  const q = s.players[0], h = q.heroes.find(x => x.id === a.hero)!; if (v.guld) { q.gold += v.guld; ut.guld = v.guld; }
+  // av trakternas egna föremål finns det ett av varje
+  if (v.sak) { const nytt = arNytt(v.sak), funna = s.utr.funna ||= [], har = nytt && funna.includes(v.sak as Nytt); if (!har && hitta(s, h, v.sak)) { ut.sak = v.sak; if (nytt) funna.push(v.sak as Nytt); } else { q.gold += 150; ut.guld = (ut.guld || 0) + 150; ut[har ? 'dubbel' : 'fullt'] = 1; } }
+  if (v.folk) { const [t, n] = v.folk, m = Math.min(n, E.canAdd(s, a, t)); if (m > 0) { const x = a.units.find(y => y.t === t); if (x) x.n += m; else a.units.push({ t, n:m } as Trupp); ut.folk = [t, m]; } }
+}
 function klart(E: any, s: Uppdragsparti, a: Arme, p: Bokpost, v: Val): Bokhandelse[] {
   const q = s.players[0], h = q.heroes.find(x => x.id === a.hero)!, ut: Extract<Bokhandelse, { typ: 'valt' }> = { typ:'valt', id:p.id, val:v.id, stod:minns(s, v) };
-  p.steg = 3; p.val = v.id; p.dag = s.turn; if (v.guld) { q.gold += v.guld; ut.guld = v.guld; } s.bok.dagguld += v.dagguld || 0; const t = UPPDRAG[p.id].trakt, nr = s.varld.trakter.findIndex(x => x.namn === t);
+  p.steg = 3; p.val = v.id; p.dag = s.turn; belona(E, s, a, v, ut); s.bok.dagguld += v.dagguld || 0; const t = UPPDRAG[p.id].trakt, nr = s.varld.trakter.findIndex(x => x.namn === t);
   for (const id of v.visar || []) { const m = s.bok.uppdrag.find(x => x.id === id), l = s.bok.tips ||= []; if (m?.steg === 0 && !l.includes(m.start)) l.push(m.start); }
   if (v.fria) s.armies = s.armies.filter(x => x.owner === 0 || !(s.varld.ruta[x.i] === nr && s.varld.vagvakt.includes(x.i))); if (v.broms) s.bok.rival.borta = Math.max(s.bok.rival.borta || 0, s.turn + v.broms);
   if (v.oppnar) { const l = s.sites.filter(x => s.varld.ruta[x.i] === nr && (x as { slag?: string }).slag === 'unik').map(x => x.i); s.armies = s.armies.filter(x => x.owner === 0 || !l.includes(x.i)); for (const i of l) s.seen[0][i] = 1 as never; }
   if (v.glomt) h.xp = Math.max(0, h.xp - v.glomt);
   if (v.tull) (s.bok.tull ||= {})[t] = v.tull;
   s.bok.flaggor.push(...v.flagga || []); if (v.marke) s.bok.marken.push({ i:p.mal, m:v.marke });
-  // saken läggs i väskan. Är den full får hjälten dess värde i guld, så att inget går förlorat
-  // av trakternas egna föremål finns det ett av varje: har det redan hittats blir det också guld
-  if (v.sak) { const nytt = arNytt(v.sak), funna = s.utr.funna ||= [], har = nytt && funna.includes(v.sak as Nytt); if (!har && hitta(s, h, v.sak)) { ut.sak = v.sak; if (nytt) funna.push(v.sak as Nytt); } else { q.gold += 150; ut.guld = (ut.guld || 0) + 150; ut[har ? 'dubbel' : 'fullt'] = 1; } }
-  if (v.folk) { const [t, n] = v.folk, m = Math.min(n, E.canAdd(s, a, t)); if (m > 0) { const x = a.units.find(y => y.t === t); if (x) x.n += m; else a.units.push({ t, n:m } as Trupp); ut.folk = [t, m]; } }
   const nytt: Bokhandelse[] = [], stod = ut.stod, borja = (id: Uppdragsnamn, i?: Ruta): void => { const m = s.bok.uppdrag.find(x => x.id === id); if (m?.steg !== 0) return; m.steg = 2; if (i !== undefined) m.start = m.mal = i; nytt.push({ typ:'uppdrag', id, steg:i === undefined ? 'nytt' : 'framme' }); };
   if (UPPDRAG[p.id].tjuv && s.bok.uppdrag.filter(x => x.steg === 3 && UPPDRAG[x.id].tjuv).length === ROST.delar) borja('relikgrav'); if (v.sedan) borja(v.sedan, p.mal);
   return [ut, ...Object.entries(stod).flatMap(([t, n]) => ge(s, t as Traktnamn, n || 0)), ...nytt];
@@ -202,11 +207,25 @@ export function slogVakt(s: Uppdragsparti, i: Ruta): Bokhandelse[] {
 }
 /** Profetissans fåglar är inget uppdrag, men valet visas och görs på samma sätt */
 const vidFaglarna = (s: Uppdragsparti): Valbart[] => { if (!faglarna(s)) return []; const t = s.bok.rival.tecken!.trakt; return [{ id:'faglarna' as Uppdragsnamn, val:[{ id:'hjalp', kostar:TING.korn, rad:s.players[0].gold >= TING.korn, minns:trakterna(s).includes(t) ? { [t]:1 } : {} }, { id:'sag', rad:true, minns:{} }] }]; };
+/** Mötet som väntar på svar */
+function vidMotet(s: Uppdragsparti, a: Arme): Valbart[] {
+  const id = s.bok.moten?.nu; if (!id) return []; const t = s.varld.trakter[s.varld.ruta[a.i]].namn, rostar = trakterna(s).includes(t);
+  return [{ id, val:MOTEN[id].map(v => ({ id:v.id, ...(v.kostar ? { kostar:v.kostar } : null), ...(v.chans ? { chans:v.chans } : null), ...(v.har === 1 && !rostar ? { tack:MOTE.tack } : null), rad:s.players[0].gold >= (v.kostar || 0), minns:v.har && rostar ? { [t]:v.har } : {} })) }];
+}
+/** Svarar i ett möte. 'vidare' är att gå därifrån */
+export function svaraMotet(E: any, s: Uppdragsparti, a: Arme, id: string, val: string): Bokhandelse[] | { fel: 'strid' | 'okand' | 'guld' } {
+  const m = motena(s); if (s.resa.strid) return { fel:'strid' }; if (!arMote(id) || m.nu !== id) return { fel:'okand' }; if (val === 'vidare') { m.nu = null; return []; }
+  const v = MOTEN[id].find(x => x.id === val), q = s.players[0], t = s.varld.trakter[s.varld.ruta[a.i]].namn; if (!v) return { fel:'okand' }; if (q.gold < (v.kostar || 0)) return { fel:'guld' };
+  m.nu = null; q.gold -= v.kostar || 0; if (v.tid) s.resa.kvar = 0; if (v.chans && E.rnd(s) >= v.chans) return [{ typ:'miste', id, val, guld:v.kostar || 0 }];
+  const rostar = trakterna(s).includes(t), ut: Extract<Bokhandelse, { typ: 'valt' }> = { typ:'valt', id, val, stod:v.har && rostar ? { [t]:v.har } : {} }; belona(E, s, a, v, ut);
+  if (v.har === 1 && !rostar) { q.gold += MOTE.tack; ut.guld = (ut.guld || 0) + MOTE.tack; } return [ut, ...(v.har && rostar ? ge(s, t, v.har) : [])];
+}
 /** Det spelaren får se av boken. Okända uppdrag, flaggorna och platser som inte är sagda följer inte med */
-export interface Bokvy { uppdrag: { id: Uppdragsnamn; steg: 1 | 2 | 3; mal: Ruta[]; n: number; av: number; val?: string; dag?: number }[]; /** orden 0 till 3 */ stod: { [t in Traktnamn]?: number }; marken: { i: Ruta; m: string }[]; dagguld: number; val: Valbart[]; /** städer där någon behöver hjälp, enligt budbärarna */ tips: { i: Ruta; trakt: Traktnamn; /** ett spår efter reliken, inte någon som behöver hjälp */ tjuv?: true }[]; /** delar av kartan till reliken. Saknas innan hjälten har hört om stölden */ karta?: number; ting: Tingvy }
+export interface Bokvy { uppdrag: { id: Uppdragsnamn; steg: 1 | 2 | 3; mal: Ruta[]; n: number; av: number; val?: string; dag?: number }[]; /** orden 0 till 3 */ stod: { [t in Traktnamn]?: number }; marken: { i: Ruta; m: string }[]; dagguld: number; val: Valbart[]; /** städer där någon behöver hjälp, enligt budbärarna */ tips: { i: Ruta; trakt: Traktnamn; /** ett spår efter reliken, inte någon som behöver hjälp */ tjuv?: true }[]; /** delar av kartan till reliken. Saknas innan hjälten har hört om stölden */ karta?: number; /** spelaren har stängt av mötena på vägen */ motenAv?: true; ting: Tingvy }
 export const bokvy = (s: Uppdragsparti, a: Arme): Bokvy => ({
   uppdrag:s.bok.uppdrag.filter(p => p.steg > 0).map(p => ({ id:p.id, steg:p.steg as 1, mal:p.steg === 1 ? p.spar.filter(i => !p.sett.includes(i)) : p.steg === 2 ? [p.mal] : [], n:p.sett.length, av:p.spar.length, ...(p.steg === 3 ? { val:p.val, dag:p.dag } : null) })),
   tips:[...new Set((s.bok.tips || []).filter(i => s.bok.uppdrag.some(p => p.steg === 0 && p.start === i)))].map(i => ({ i, trakt:s.varld.trakter[s.varld.ruta[i]].namn, ...(s.bok.uppdrag.filter(p => p.steg === 0 && p.start === i).every(p => UPPDRAG[p.id].tjuv) ? { tjuv:true as const } : null) })),
   ...(s.bok.uppdrag.some(p => p.steg === 3 && (p.id === 'stolden' || UPPDRAG[p.id].tjuv)) ? { karta:s.bok.uppdrag.filter(p => p.steg === 3 && UPPDRAG[p.id].tjuv).length } : null),
-  stod:Object.fromEntries(trakterna(s).map(t => [t, stodOrd(s.bok.stod[t])])), marken:s.bok.marken, dagguld:s.bok.dagguld, val:s.resa.strid ? [] : [...valbara(s, a), ...vidFaglarna(s)], ting:tingvy(s),
+  ...(s.bok.moten?.av ? { motenAv:true as const } : null),
+  stod:Object.fromEntries(trakterna(s).map(t => [t, stodOrd(s.bok.stod[t])])), marken:s.bok.marken, dagguld:s.bok.dagguld, val:s.resa.strid ? [] : [...valbara(s, a), ...vidFaglarna(s), ...vidMotet(s, a)], ting:tingvy(s),
 });

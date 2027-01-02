@@ -12,6 +12,7 @@ import type { Stridshandelse, Stridsvy } from '../delat/protokoll.ts';
 import { KODORD } from '../delat/resprotokoll.ts';
 import type { Resorder } from '../delat/resprotokoll.ts';
 import { rundvy } from '../delat/vy.ts';
+import { motena } from '../delat/moten.ts';
 import * as R from '../delat/resa.ts';
 import type { Handelse, Resparti } from '../delat/resa.ts';
 import type { Rike } from '../motor/typer.ts';
@@ -88,6 +89,7 @@ export class Resrum {
       case 'tala': return svar(tala(s));
       case 'valsigna': return svar(valsigna(s));
       case 'dag': return svar(R.nyDag(E, s));
+      case 'moten': { const m = motena(s); if (o.pa) delete m.av; else { m.av = true; m.nu = null; } return { h: [] }; }
       case 'stanna': R.stanna(s); return { h: [] };
       case 'segla': return helt(o.stad) ? svar(R.segla(E, s, o.stad)) : { fel: 'ogiltig' };
       case 'kop': return slaget(o.slag) ? svar(R.kopTrupp(E, s, o.slag, o.n)) : { fel: 'ogiltig' };

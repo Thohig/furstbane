@@ -1,9 +1,11 @@
-/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 85a9fc8d9e7f7ddc */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 682d94b031f6d99e */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
 // Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 
 
 import { faglarna, nyRival, raknaOm, ROSTAR, TING, tingvy, trakterna, vidTecken } from './ting.js';
+
+import { arMote, MOTE, motena, MOTEN } from './moten.js';
 
 import { arNytt } from './nyaforemal.js';
 
@@ -160,19 +162,22 @@ export function valbara(s               , a      )            {
     id:v.id, ...(v.kostar ? { kostar:v.kostar } : null), ...(v.strid ? { strid:v.strid[0] } : null), ...(v.chans ? { chans:v.chans } : null), rad:s.players[0].gold >= (v.kostar || 0) && litar(s) >= (v.litar || 0),
     minns:Object.fromEntries(Object.entries(minns(s, v)).map(([t, n]) => [t, (n || 0) > 0 ? 1 : -1]))                                  })) }));
 }
+/** Det ett val ger utöver trakternas minne: folk som får plats i armén, och saken i väskan. Är den full, eller finns saken redan, får hjälten guld i stället */
+function belona(E     , s               , a      , v       , ut                                       )       {
+  const q = s.players[0], h = q.heroes.find(x => x.id === a.hero) ; if (v.guld) { q.gold += v.guld; ut.guld = v.guld; }
+  // av trakternas egna föremål finns det ett av varje
+  if (v.sak) { const nytt = arNytt(v.sak), funna = s.utr.funna ||= [], har = nytt && funna.includes(v.sak        ); if (!har && hitta(s, h, v.sak)) { ut.sak = v.sak; if (nytt) funna.push(v.sak        ); } else { q.gold += 150; ut.guld = (ut.guld || 0) + 150; ut[har ? 'dubbel' : 'fullt'] = 1; } }
+  if (v.folk) { const [t, n] = v.folk, m = Math.min(n, E.canAdd(s, a, t)); if (m > 0) { const x = a.units.find(y => y.t === t); if (x) x.n += m; else a.units.push({ t, n:m }         ); ut.folk = [t, m]; } }
+}
 function klart(E     , s               , a      , p         , v     )                {
   const q = s.players[0], h = q.heroes.find(x => x.id === a.hero) , ut                                        = { typ:'valt', id:p.id, val:v.id, stod:minns(s, v) };
-  p.steg = 3; p.val = v.id; p.dag = s.turn; if (v.guld) { q.gold += v.guld; ut.guld = v.guld; } s.bok.dagguld += v.dagguld || 0; const t = UPPDRAG[p.id].trakt, nr = s.varld.trakter.findIndex(x => x.namn === t);
+  p.steg = 3; p.val = v.id; p.dag = s.turn; belona(E, s, a, v, ut); s.bok.dagguld += v.dagguld || 0; const t = UPPDRAG[p.id].trakt, nr = s.varld.trakter.findIndex(x => x.namn === t);
   for (const id of v.visar || []) { const m = s.bok.uppdrag.find(x => x.id === id), l = s.bok.tips ||= []; if (m?.steg === 0 && !l.includes(m.start)) l.push(m.start); }
   if (v.fria) s.armies = s.armies.filter(x => x.owner === 0 || !(s.varld.ruta[x.i] === nr && s.varld.vagvakt.includes(x.i))); if (v.broms) s.bok.rival.borta = Math.max(s.bok.rival.borta || 0, s.turn + v.broms);
   if (v.oppnar) { const l = s.sites.filter(x => s.varld.ruta[x.i] === nr && (x                     ).slag === 'unik').map(x => x.i); s.armies = s.armies.filter(x => x.owner === 0 || !l.includes(x.i)); for (const i of l) s.seen[0][i] = 1         ; }
   if (v.glomt) h.xp = Math.max(0, h.xp - v.glomt);
   if (v.tull) (s.bok.tull ||= {})[t] = v.tull;
   s.bok.flaggor.push(...v.flagga || []); if (v.marke) s.bok.marken.push({ i:p.mal, m:v.marke });
-  // saken läggs i väskan. Är den full får hjälten dess värde i guld, så att inget går förlorat
-  // av trakternas egna föremål finns det ett av varje: har det redan hittats blir det också guld
-  if (v.sak) { const nytt = arNytt(v.sak), funna = s.utr.funna ||= [], har = nytt && funna.includes(v.sak        ); if (!har && hitta(s, h, v.sak)) { ut.sak = v.sak; if (nytt) funna.push(v.sak        ); } else { q.gold += 150; ut.guld = (ut.guld || 0) + 150; ut[har ? 'dubbel' : 'fullt'] = 1; } }
-  if (v.folk) { const [t, n] = v.folk, m = Math.min(n, E.canAdd(s, a, t)); if (m > 0) { const x = a.units.find(y => y.t === t); if (x) x.n += m; else a.units.push({ t, n:m }         ); ut.folk = [t, m]; } }
   const nytt                = [], stod = ut.stod, borja = (id              , i       )       => { const m = s.bok.uppdrag.find(x => x.id === id); if (m?.steg !== 0) return; m.steg = 2; if (i !== undefined) m.start = m.mal = i; nytt.push({ typ:'uppdrag', id, steg:i === undefined ? 'nytt' : 'framme' }); };
   if (UPPDRAG[p.id].tjuv && s.bok.uppdrag.filter(x => x.steg === 3 && UPPDRAG[x.id].tjuv).length === ROST.delar) borja('relikgrav'); if (v.sedan) borja(v.sedan, p.mal);
   return [ut, ...Object.entries(stod).flatMap(([t, n]) => ge(s, t             , n || 0)), ...nytt];
@@ -202,11 +207,25 @@ export function slogVakt(s               , i      )                {
 }
 /** Profetissans fåglar är inget uppdrag, men valet visas och görs på samma sätt */
 const vidFaglarna = (s               )            => { if (!faglarna(s)) return []; const t = s.bok.rival.tecken .trakt; return [{ id:'faglarna'                , val:[{ id:'hjalp', kostar:TING.korn, rad:s.players[0].gold >= TING.korn, minns:trakterna(s).includes(t) ? { [t]:1 } : {} }, { id:'sag', rad:true, minns:{} }] }]; };
+/** Mötet som väntar på svar */
+function vidMotet(s               , a      )            {
+  const id = s.bok.moten?.nu; if (!id) return []; const t = s.varld.trakter[s.varld.ruta[a.i]].namn, rostar = trakterna(s).includes(t);
+  return [{ id, val:MOTEN[id].map(v => ({ id:v.id, ...(v.kostar ? { kostar:v.kostar } : null), ...(v.chans ? { chans:v.chans } : null), ...(v.har === 1 && !rostar ? { tack:MOTE.tack } : null), rad:s.players[0].gold >= (v.kostar || 0), minns:v.har && rostar ? { [t]:v.har } : {} })) }];
+}
+/** Svarar i ett möte. 'vidare' är att gå därifrån */
+export function svaraMotet(E     , s               , a      , id        , val        )                                                      {
+  const m = motena(s); if (s.resa.strid) return { fel:'strid' }; if (!arMote(id) || m.nu !== id) return { fel:'okand' }; if (val === 'vidare') { m.nu = null; return []; }
+  const v = MOTEN[id].find(x => x.id === val), q = s.players[0], t = s.varld.trakter[s.varld.ruta[a.i]].namn; if (!v) return { fel:'okand' }; if (q.gold < (v.kostar || 0)) return { fel:'guld' };
+  m.nu = null; q.gold -= v.kostar || 0; if (v.tid) s.resa.kvar = 0; if (v.chans && E.rnd(s) >= v.chans) return [{ typ:'miste', id, val, guld:v.kostar || 0 }];
+  const rostar = trakterna(s).includes(t), ut                                        = { typ:'valt', id, val, stod:v.har && rostar ? { [t]:v.har } : {} }; belona(E, s, a, v, ut);
+  if (v.har === 1 && !rostar) { q.gold += MOTE.tack; ut.guld = (ut.guld || 0) + MOTE.tack; } return [ut, ...(v.har && rostar ? ge(s, t, v.har) : [])];
+}
 /** Det spelaren får se av boken. Okända uppdrag, flaggorna och platser som inte är sagda följer inte med */
 
 export const bokvy = (s               , a      )        => ({
   uppdrag:s.bok.uppdrag.filter(p => p.steg > 0).map(p => ({ id:p.id, steg:p.steg     , mal:p.steg === 1 ? p.spar.filter(i => !p.sett.includes(i)) : p.steg === 2 ? [p.mal] : [], n:p.sett.length, av:p.spar.length, ...(p.steg === 3 ? { val:p.val, dag:p.dag } : null) })),
   tips:[...new Set((s.bok.tips || []).filter(i => s.bok.uppdrag.some(p => p.steg === 0 && p.start === i)))].map(i => ({ i, trakt:s.varld.trakter[s.varld.ruta[i]].namn, ...(s.bok.uppdrag.filter(p => p.steg === 0 && p.start === i).every(p => UPPDRAG[p.id].tjuv) ? { tjuv:true          } : null) })),
   ...(s.bok.uppdrag.some(p => p.steg === 3 && (p.id === 'stolden' || UPPDRAG[p.id].tjuv)) ? { karta:s.bok.uppdrag.filter(p => p.steg === 3 && UPPDRAG[p.id].tjuv).length } : null),
-  stod:Object.fromEntries(trakterna(s).map(t => [t, stodOrd(s.bok.stod[t])])), marken:s.bok.marken, dagguld:s.bok.dagguld, val:s.resa.strid ? [] : [...valbara(s, a), ...vidFaglarna(s)], ting:tingvy(s),
+  ...(s.bok.moten?.av ? { motenAv:true          } : null),
+  stod:Object.fromEntries(trakterna(s).map(t => [t, stodOrd(s.bok.stod[t])])), marken:s.bok.marken, dagguld:s.bok.dagguld, val:s.resa.strid ? [] : [...valbara(s, a), ...vidFaglarna(s), ...vidMotet(s, a)], ting:tingvy(s),
 });
