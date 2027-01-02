@@ -148,7 +148,7 @@ class Spelare:
             if b.count(): s.kopklick(b.first, 'vaktköp')
     def kopklick(s, b, vad): # ett köp som ska gå: guldet dras, och servern får samma läge
         g = s.js('() => spel.S.players[spel.jag].gold'); b.scroll_into_view_if_needed(); s.tr(b); s.p.wait_for_function('g => spel.S.players[spel.jag].gold !== g', arg=g, timeout=8000); s.p.wait_for_timeout(200); rakna(vad); s.koll('köpen'); s.bild('kop-' + vad.replace(' ', '-')); s.jamfor(' efter ' + vad)
-    def stallt(s, m, vara): # /kop har ställt hjältarna: varan som den andra också vill ha, legoknektar och en vakt
+    def stallt(s, m, vara, tur): # /kop har ställt hjältarna: varan som den andra också vill ha, legoknektar och en vakt
         s.fynd(); gick = []
         for i, sel, vad in ((m['kopman'], f'[data-hk="{vara}"]:enabled', 'beställda varor'), (m['lego'], '[data-hl]:enabled', 'hyrda legoknektar')):
             if i is None: continue
@@ -166,7 +166,9 @@ class Spelare:
             if b.count(): s.kopklick(b.first, 'vaktköp'); gick.append('vaktköp')
             else: s.bild('stallt-saknas'); sag(f"{s.namn}: ingen knapp för vakten: {s.p.locator('#kSida').inner_text()[:300]!r}")
             s.stang_stad()
-        s.handlat = s.js('spel.S.turn'); kolla('beställda varor' in gick, f'{s.namn}: köpte {", ".join(gick)}, ville ha {vara}'); return 'beställda varor' in gick
+        s.handlat = s.js('spel.S.turn')
+        if 'beställda varor' not in gick and s.handlat > tur: s.stalld = (m, vara, tur); sag(f'{s.namn}: turen gick vidare till {s.handlat} innan köpet i tur {tur}'); return False # varan är då såld på riktigt. Lotten görs om
+        kolla('beställda varor' in gick, f'{s.namn}: köpte {", ".join(gick)}, ville ha {vara}'); return 'beställda varor' in gick
     def order(s, folk, snabb=False):
         for x in s.js("() => spel.K.rapport.filter(x => /^h.kopman/.test(x.k)).map(x => x.k)"): rakna('rapport ' + x)
         E = s.js; s.fynd(); lage = E("() => { const S = spel.S, E = spel.K.E, q = S.players[spel.jag], c = S.cities.find(c => c.owner === spel.jag); return {guld:q.gold, pris:E.hireCost(S, spel.jag), n:q.heroes.length, max:E.MAXH, stad:c ? c.i : null, tur:S.turn, fanga:q.heroes.filter(h => h.by != null && h.back > 1).map(h => h.id)}; }")
@@ -373,7 +375,7 @@ def spela(w):
                 par = S[:2] if koptur[0] < 10 else S[-2:]; y = styr(f"/kop?p={par[0].js('spel.jag')}&q={par[1].js('spel.jag')}")
                 if y['gick']:
                     koptur.pop(0); rakna('ställd: två vill ha samma vara'); [(lambda m0: (styr(f'/dorr?k={x.nr}&lage=bryt'), atkomst(x, m0, 'köpmannen')))(x.nu()) for x in S]; par[0].p.wait_for_timeout(500); lott = {'tur':tur, 'vara':y['vara'], 'S':par, 'datorn':tomma == 'ai' or len(S) > 2}
-                    for x, m in zip(par, y['ut']): x.stalld = (m, y['vara'])
+                    for x, m in zip(par, y['ut']): x.stalld = (m, y['vara'], tur)
             if not X and not os.environ.get('UTAN') and tur >= 8 and motta < 2 and tur % 4 == 0 and len(S) > 1:
                 y = styr(f'/motas?p={folk[0]}&q={folk[1]}'); motta += y['gick']
                 if y['gick']: rakna('ställd: två människor intill varandra'); [(lambda m0: (styr(f'/dorr?k={s.nr}&lage=bryt'), atkomst(s, m0, 'mötet')))(s.nu()) for s in S]; S[0].p.wait_for_timeout(400); S[0].mote = y['n']
