@@ -13,7 +13,7 @@ export interface Bordet { fylld: number; bors: number; kvall: number; partier: n
 /** ett parti Tretton som pågår. Insatsen är redan betald */
 export interface Tretton { insats: number; jag: number[] }
 export interface Rykte { i: Ruta; slag: string }
-export interface Taverna { bord: { [stad: number]: Bordet }; spel: Tretton | null; rykten: Rykte[] }
+export interface Taverna { bord: { [stad: number]: Bordet }; spel: Tretton | null; /** mal, rutan som ryktet gäller, stannar på servern */ rykten: (Rykte & { mal: Ruta })[] }
 export type Tavhandelse =
   | { typ: 'hogst'; jag: number[]; gast: number[]; insats: number; vinst: number } | { typ: 'kast'; jag: number[]; summa: number }
   | { typ: 'tretton'; jag: number[]; gast: number[]; insats: number; vinst: number } | { typ: 'tavrykte'; i: Ruta; slag: string };
@@ -55,8 +55,10 @@ export function rykte(E: any, s: Resparti): Tavhandelse[] | Tavhinder {
   if (s.resa.strid) return { fel:'strid' }; if (staden(s) < 0) return { fel:'stad' }; const t = tavernan(s), q = s.players[0]!, har = hjalten(s).i;
   const l = s.sites.filter(x => !s.seen[0]![x.i] && E.dist(har, x.i) <= TAVERNA.langst && !t.rykten.some(r => E.dist(r.i, x.i) <= TAVERNA.ring)).sort((a, b) => E.dist(har, a.i) - E.dist(har, b.i) || a.i - b.i); if (!l.length) return { fel:'tyst' }; if (q.gold < TAVERNA.rykte) return { fel:'guld' };
   const x = l[Math.floor(E.rnd(s) * Math.min(3, l.length))]! as typeof l[0] & { slag: string }, kring: Ruta[] = []; for (let i = 0; i < s.map.length; i++) if (E.dist(i, x.i) <= TAVERNA.ring) kring.push(i);
-  q.gold -= TAVERNA.rykte; const r = { i:kring[Math.floor(E.rnd(s) * kring.length)]!, slag:x.slag }; t.rykten.push(r); return [{ typ:'tavrykte', ...r }];
+  q.gold -= TAVERNA.rykte; const r = { i:kring[Math.floor(E.rnd(s) * kring.length)]!, slag:x.slag }; t.rykten.push({ ...r, mal:x.i }); return [{ typ:'tavrykte', ...r }];
 }
+/** ryktena vars plats hjälten inte har hittat än, utan rutan */
+export const ryktena = (s: Resparti): Rykte[] => (s.resa.taverna?.rykten ?? []).filter(r => !s.seen[0]![r.mal]).map(({ i, slag }) => ({ i, slag }));
 /** Det spelaren får se: bordet i staden där hjälten står, partiet som pågår och ryktena som inte är utredda */
 export interface Tavvy { bors: number; kvar: number; spel: Tretton | null }
 export function tavvy(s: Resparti): Tavvy | null {

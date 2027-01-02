@@ -15,6 +15,8 @@ import type { Handelse, Resparti } from '../delat/resa.ts';
 import type { Rike } from '../motor/typer.ts';
 import { avsloja, kallaTing, nyRival } from '../delat/ting.ts';
 import { bytFolje, foljSaker, ragnaSkyddar, tyraFlyttar } from '../delat/foljeslagare.ts';
+import * as T from '../delat/taverna.ts';
+import type { Tavhinder } from '../delat/taverna.ts';
 import * as U from '../delat/utrustning.ts';
 import type { Hinder, Kroppsplats } from '../delat/utrustning.ts';
 import { avtryck, RESFORMAT } from './reselager.ts';
@@ -24,7 +26,7 @@ import type { Reselager } from './reselager.ts';
 const RIVALEN_VILAR = process.env.KOPFURSTEN === '0';
 
 export type { Resorder };
-export type Resfel = Hinder | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig';
+export type Resfel = Hinder | Tavhinder['fel'] | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig';
 /** h: det som hände, i ordning. runda: stridsrundan som spelades. klar: striden är slut, och h säger hur det gick */
 export type Ressvar = { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[]; /** striden efter rundan, även när den är slut */ strid?: Stridsvy; vy: Resvy };
 export interface Nyresa { rum: Resrum; nyckel: string; kod: string; id: string; vy: Resvy }
@@ -43,7 +45,7 @@ export class Resrum {
   /** Kör ordern på en kopia. Går den inte, eller går den inte att spara, är läget som förut */
   order(o: Resorder): Ressvar {
     const s = JSON.parse(JSON.stringify(this.s)) as Resparti, r = this.utfor(s, o); if (arFel(r)) return r;
-    const E = Engine.motorFor(s as Parti); if (!s.resa.strid) R.boden(E, s); // boden fylls på när hjälten kommer, så att vyn har varorna
+    const E = Engine.motorFor(s as Parti); if (!s.resa.strid) { R.boden(E, s); T.bordet(s); } // boden fylls på när hjälten kommer, så att vyn har varorna
     this.spara(s); this.s = s; return { ...r, vy: this.vy() };
   }
   private utfor(s: Resparti, o: Resorder): { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[]; strid?: Stridsvy } {
@@ -59,12 +61,17 @@ export class Resrum {
     }
     if (b) return { fel: 'strid' };
     if (s.resa.slut?.vem === 'kopfursten') return { fel: 'slut' };
+    if (s.resa.taverna?.spel && o.o !== 'sla' && o.o !== 'nog') return { fel: 'spel' }; // insatsen ligger på bordet: partiet måste avgöras först
     switch (o.o) {
       case 'ga': return helt(o.i) ? svar(R.ga(E, s, o.i)) : { fel: 'ogiltig' };
       case 'valj': return svar(R.valj(E, s, o.id, o.val));
       case 'folj': return svar(bytFolje(s, o.vem, o.med));
       case 'foljsak': { const f = foljSaker(s, o.vem, { gor: o.gor, id: o.id }); if (!f) R.se(E, s); return svar(f?.fel ?? null); }
       case 'foljskot': { const f = foljSaker(s, o.vem, { gor: o.sjalv ? 'sjalv' : 'jag' }); if (!f) R.se(E, s); return svar(f?.fel ?? null); }
+      case 'hogst': return svar(T.hogst(E, s, o.insats));
+      case 'tretton': return svar(T.trettonBorja(E, s, o.insats));
+      case 'sla': case 'nog': return svar(T.trettonVidare(E, s, o.o === 'sla'));
+      case 'rykte': return svar(T.rykte(E, s));
       case 'ting': return svar(kallaTing(s));
       case 'avsloja': return svar(avsloja(s));
       case 'dag': return svar(R.nyDag(E, s));
@@ -98,7 +105,7 @@ export class Resor {
     if (this.lager.fullt()) return null;
     let id = dra(6); while (this.lager.finns(id)) id = dra(6);
     let kod = nyKod(); while (this.lager.hitta('kod', kod)) kod = nyKod();
-    const nyckel = nyNyckel(), s = R.nyResa(Engine, () => randomInt(2 ** 32) / 2 ** 32, rike, namn); s.bok.rival.vilar = RIVALEN_VILAR; R.boden(Engine.motorFor(s as Parti), s);
+    const nyckel = nyNyckel(), s = R.nyResa(Engine, () => randomInt(2 ** 32) / 2 ** 32, rike, namn); s.bok.rival.vilar = RIVALEN_VILAR; R.boden(Engine.motorFor(s as Parti), s); T.bordet(s);
     const rum = this.rum(id, s, this.datum(), avtryck(nyckel), avtryck(kod)); this.skriv(id, s, this.datum(), avtryck(nyckel), avtryck(kod)); this.oppna.set(id, rum); return { rum, nyckel, kod, id, vy: rum.vy() };
   }
   /** Fortsätter på samma enhet. gammal: resan är från en annan version av reglerna */
@@ -116,7 +123,7 @@ export class Resor {
   geUpp(rum: Resrum): void { if (this.galler(rum)) { this.oppna.delete(rum.id); this.lager.bort(rum.id); } }
 
   private las(id: string): Resrum | 'borta' {
-    const r = this.lager.las(id); if (!r) return 'borta'; const S = r.S as Resparti; S.bok.rival ??= nyRival(); S.bok.rival.vilar = RIVALEN_VILAR; S.resa.slut ??= null; /* resor från före tinget */ const rum = this.rum(id, r.S as Resparti, r.skapad, r.nyckel, r.kod); this.oppna.set(id, rum); return rum;
+    const r = this.lager.las(id); if (!r) return 'borta'; const S = r.S as Resparti; S.bok.rival ??= nyRival(); S.bok.rival.vilar = RIVALEN_VILAR; S.resa.slut ??= null; /* resor från före tinget */ if (!S.resa.strid) T.bordet(S); const rum = this.rum(id, r.S as Resparti, r.skapad, r.nyckel, r.kod); this.oppna.set(id, rum); return rum;
   }
   private rum(id: string, s: Resparti, skapad: number, nyckel: string, kod: string): Resrum {
     const rum: Resrum = new Resrum(id, s, bildFor(id), t => { if (!this.galler(rum)) throw new Error('resan är öppen på en annan plats'); this.skriv(id, t, skapad, nyckel, kod); }); return rum;

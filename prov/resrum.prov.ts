@@ -33,6 +33,13 @@ test('samma order efter en omläsning ger samma tärningar', () => med(({ oppna 
   const R = oppna(), n = R.ny(2)!; let rum = rummet(R.medNyckel(n.nyckel)), y = n.vy; const ord: Resorder[] = [{ o: 'dag' }, ...y.vakter.slice(0, 3).map(v => ({ o: 'ga' as const, i: v.i })), { o: 'dag' }, { o: 'avgor' }];
   for (const o of ord) { const kopia = new Resrum(rum.id, JSON.parse(JSON.stringify((rum as unknown as { s: unknown }).s)), (rum as unknown as { bild: number }).bild, () => {}); assert.deepEqual(kopia.order(o), rum.order(o)); rum = rummet(oppna().medNyckel(n.nyckel)) && rum; }
 }));
+test('tavernan: insatsen ligger kvar över en omläsning, partiet måste avgöras, och ryktet säger inte rutan', () => med(({ oppna }) => {
+  const R = oppna(), n = R.ny(0)!; let rum = rummet(R.medNyckel(n.nyckel)); sant(n.vy.taverna && n.vy.taverna.bors >= 60 && n.vy.taverna.kvar === 10, 'bordet är dukat från början');
+  const guld = n.vy.spelare.gold; let y = bra(rum.order({ o: 'tretton', insats: 10 })).vy; assert.equal(y.spelare.gold, guld - 10); assert.equal(y.taverna!.spel!.jag.length, 1);
+  rum = rummet(oppna().medNyckel(n.nyckel)); assert.deepEqual(rum.vy(), y); for (const o of [{ o: 'dag' }, { o: 'hogst', insats: 10 }, { o: 'rykte' }] as Resorder[]) assert.deepEqual(rum.order(o), { fel: 'spel' });
+  y = bra(rum.order({ o: 'nog' })).vy; assert.equal(y.taverna!.spel, null); assert.deepEqual(rum.order({ o: 'nog' }), { fel: 'okand' }); assert.deepEqual(rum.order({ o: 'hogst', insats: 7 }), { fel: 'okand' });
+  const x = bra(rum.order({ o: 'rykte' })); assert.equal(x.vy.rykten.length, 1); sant(!JSON.stringify([x, rum.vy()]).includes('"mal":{') && Object.keys(x.vy.rykten[0]).join() === 'i,slag' && !('taverna' in x.vy.resa), 'rutan stannar på servern'); sant(!x.h.some(q => 'mal' in q));
+}));
 test('konstiga order nekas och ändrar inget', () => med(({ oppna }) => {
   const R = oppna(), n = R.ny(1)!, rum = rummet(R.medNyckel(n.nyckel)), fore = JSON.stringify(rum.vy());
   const fel = [{ o: 'x' }, { o: 'ga', i: -1 }, { o: 'ga', i: 1e9 }, { o: 'ga', i: '5' }, { o: 'ga', i: [...n.vy.map].indexOf('?') }, { o: 'kop', slag: '__proto__', n: 1 }, { o: 'kop', slag: n.vy.arme.units[0].t, n: -3 }, { o: 'kop', slag: n.vy.arme.units[0].t, n: 1.5 }, { o: 'kop', slag: n.vy.arme.units[0].t, n: 1e6 },

@@ -5,9 +5,10 @@ import type { Kontroll, Typ } from './kontroll.ts';
 import type { Stridshandelse, Stridsvy } from './protokoll.ts';
 import type { Resvy } from './resvy.ts';
 import type { Handelse } from './resa.ts';
+import type { Tavhinder } from './taverna.ts';
 import type { Hinder } from './utrustning.ts';
 
-export const RESPROTOKOLL = 2;
+export const RESPROTOKOLL = 3;
 /** Koden är fyra tal under KODORD på nätet. Spelaren ser ord, se resekod.ts */
 export const KODORD = 256;
 const nr = heltal(0, Number.MAX_SAFE_INTEGER), ruta = heltal(0, 9999), antal = heltal(1, 1_000_000), id = heltal(1, 1_000_000), slag = text(/^[a-z]{1,20}$/), truppId = heltal(1, 99), tom = objekt({});
@@ -29,6 +30,8 @@ const ORDER = {
   folj: { vem: slag, med: sant },
   /** följeslagarens utrustning */
   foljsak: { vem: slag, gor: en('ge', 'ta', 'pa', 'av', 'las', 'lasupp'), id }, foljskot: { vem: slag, sjalv: sant },
+  /** tavernan i staden: tärningsspelen, och en runda som ger ett rykte */
+  hogst: { insats: antal }, tretton: { insats: antal }, sla: {}, nog: {}, rykte: {},
   /** kallar till ting i en stad, och lägger fram bevisen mot rivalen */
   ting: {}, avsloja: {},
 } as const;
@@ -53,7 +56,7 @@ const IN = {
 type Alla<M> = { [T in keyof M]: { t: T } & Typ<M[T]> }[keyof M];
 export type ResIn = Alla<typeof IN>;
 /** borta: ingen resa med den nyckeln eller koden. gammal: från en annan version. tagen: en annan enhet har tagit över. stangt: servern sparar inga resor, eller har ingen kod till läget. last: läget är låst, eller fel kod */
-export type Reskod = Hinder | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig' | 'borta' | 'gammal' | 'kod' | 'tagen' | 'manga' | 'fullt' | 'stangt' | 'last' | 'fas' | 'form' | 'fel';
+export type Reskod = Hinder | Tavhinder['fel'] | 'slut' | 'vag' | 'hamn' | 'stad' | 'ogiltig' | 'borta' | 'gammal' | 'kod' | 'tagen' | 'manga' | 'fullt' | 'stangt' | 'last' | 'fas' | 'form' | 'fel';
 export type ResUt =
   | { t: 'resa-valkommen'; last: boolean } | { t: 'ladda-om'; v: number; ver: number }
   /** nyckel kommer när den är ny, och ersätter den i webbläsaren. kod kommer bara när resan skapas, servern minns den inte i klartext */
