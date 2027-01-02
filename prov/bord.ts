@@ -116,7 +116,7 @@ export class Bord {
       const redo = this.manniskor().filter(p => this.spelare[p].robot!.ko.length);
       if (!redo.length) {
         this.klocka.ga(0); // datorn planerar klart
-        if (!this.manniskor().some(p => this.spelare[p].robot!.ko.length)) throw new Error(`partiet står still i tur ${this.S.turn}`);
+        if ((this.parti.d.fas as string) !== 'slut' && !this.manniskor().some(p => this.spelare[p].robot!.ko.length)) throw new Error(`partiet står still i tur ${this.S.turn}`);
         continue;
       }
       const p = r.ta(redo), m = this.spelare[p].robot!.ko.shift()!;

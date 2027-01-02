@@ -83,7 +83,7 @@ def stjarna():
     for w,k,f in((70,.45,'#ff9d3c'),(36,.7,'#ffd070'),(14,1,'#fff6d8')): m=np.zeros((N,N),np.uint8); cv2.fillPoly(m,[np.int32([(60,20),(470-w,560),(470+w,560)])],255,cv2.LINE_AA); m=cv2.GaussianBlur(m.astype(F)/255,(0,0),7)[...,None]*k*ss(.0,.75,yy)[...,None]; d=d*(1-m)+bgr(f)*m
     sken(d,470,600,170,bgr('#ffc860'),.9)
     for R1,R2,y0,f in((205,52,692,'#1f1518'),(160,36,690,'#8a3a1c'),(105,22,690,'#f0a040')): poly(d,[(470+R1*(1+.10*(-1)**i*(i%3))*np.cos(i*np.pi/14),y0+R2*(1+.12*(-1)**i*(i%3))*np.sin(i*np.pi/14)) for i in range(28)],bgr(f))
-    b=bild('foremal/foremal.webp',330,(2/16,3/16)); h_,w_=b.shape[:2]; M=cv2.getRotationMatrix2D((w_/2,h_/2),-137,1); M[:,2]+=(90,90); b=cv2.warpAffine(b,M,(w_+180,h_+180),flags=cv2.INTER_CUBIC).clip(0,1); ys=np.where(b[...,3].max(1)>.05)[0]; b=b[ys[0]:ys[0]+int((ys[-1]-ys[0])*.80)]; lagg(d,b,470,696,None,1.08,0)
+    b=bild('foremal/foremal.webp',330,(2/17,3/17)); h_,w_=b.shape[:2]; M=cv2.getRotationMatrix2D((w_/2,h_/2),-137,1); M[:,2]+=(90,90); b=cv2.warpAffine(b,M,(w_+180,h_+180),flags=cv2.INTER_CUBIC).clip(0,1); ys=np.where(b[...,3].max(1)>.05)[0]; b=b[ys[0]:ys[0]+int((ys[-1]-ys[0])*.80)]; lagg(d,b,470,696,None,1.08,0)
     lagg(d,figur('svard-00',380),140,780,(bgr('#ffb050'),.12),.85,.5); spara(d,'stjarna')
 def dimma():
     d=bakgrund('segervy/falt-trask.webp',.55,.0,.9); l=(d@F([.11,.59,.3]))[...,None]; d=(l*.6+d*.4)*F([1.02,.95,.88]); gr=bgr('#aeb9c2'); d=d*.55+gr*.45

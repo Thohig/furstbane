@@ -18,8 +18,8 @@ const ROT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TEST = ['node', '--test-reporter=tap'];
 
 // ---- serverns prov: varje prov/*.prov.ts är med av sig själv, även en ny fil som inte står här
-const SERVERSEK = { angrepp: 25, drift: 11, falska: 3, foremal: 200, fusk: 35, granskning: 40, kaos: 9, klientform: 13, klientlas: 8, klocka: 4, kop: 10, krasch: 12, lacka: 40, lackfel: 200, lager: 10, langd: 18, miljo: 10, natet: 28, niva: 30, order: 40, par: 1, parti: 10, protokoll: 1, rum: 1, segerrapport: 12, server: 3 };
-const SNABBA = ['drift', 'falska', 'kaos', 'klientform', 'klientlas', 'klocka', 'krasch', 'par', 'protokoll', 'rum', 'segerrapport', 'server'];
+const SERVERSEK = { ormen: 4, angrepp: 25, drift: 11, falska: 3, foremal: 200, fusk: 35, granskning: 40, kaos: 9, klientform: 13, klientlas: 8, klocka: 4, kop: 10, krasch: 12, lacka: 40, lackfel: 200, lager: 10, langd: 18, miljo: 10, natet: 28, niva: 30, order: 40, par: 1, parti: 10, protokoll: 1, rum: 1, segerrapport: 12, server: 3 };
+const SNABBA = ['ormen', 'drift', 'falska', 'kaos', 'klientform', 'klientlas', 'klocka', 'krasch', 'par', 'protokoll', 'rum', 'segerrapport', 'server'];
 // de långsamma delas i oberoende delar. Tillsammans provar delarna allt som filen provar när den körs hel
 const DELAR = {
   foremal: [['varldar', { PARTIER: '0' }, 25], ['avbrott', { LAGEN: '0' }, 25]],
@@ -103,7 +103,6 @@ export const PROV = [
   { namn: 'bygge', grupp: 'allman', sek: 1, snabb: true, kor: ['node', 'bygg.mjs', 'kolla'], kvitto: /stämmer: spel\/engine\.js/ },
   { namn: 'publikt', grupp: 'allman', sek: 20, snabb: true, kor: ['bash', 'kolla-publikt.sh'], kvitto: /^OK \(/m, kraver: ['.kolla-privat'] },
   { namn: 'texter', grupp: 'texter', sek: 2, snabb: true, kor: ['node', 'spel/kolla.js', 'spel'], kvitto: /^Rent/m },
-  { namn: 'server-ormen', grupp: 'server', sek: 4, snabb: true, kor: [...TEST, 'prov/ormen.prov.ts'] },
   { namn: 'server-vakter', grupp: 'server', sek: 2, snabb: true, kor: [...TEST, 'prov/vakter.prov.mjs'] },
   { namn: 'texter-resan', grupp: 'texter', sek: 2, snabb: true, kor: [...TEST, 'prov/verktyg/resantexter.prov.mjs'] },
   { namn: 'texter-forklaring', grupp: 'texter', sek: 3, snabb: true, kor: [...TEST, 'prov/verktyg/forklaring.prov.mjs'] },

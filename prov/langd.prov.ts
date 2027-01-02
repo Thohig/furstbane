@@ -20,5 +20,5 @@ test('korta partier har färre turer och inga uppdrag, vyn säger det, och de ta
 
 test('avtalet: bara normal och kort godtas, och protokollet är höjt', () => {
   const m = { t: 'skapa', antal: 2, tomma: 'ai', niva: 'normal', rike: null }; for (const langd of ['normal', 'kort']) assert.equal(kollaIn({ ...m, langd }), null);
-  for (const langd of ['lang', '', null, 1, undefined]) assert(kollaIn({ ...m, langd }) !== null); assert.equal(PROTOKOLL, 12);
+  for (const langd of ['lang', '', null, 1, undefined]) assert(kollaIn({ ...m, langd }) !== null); assert.equal(PROTOKOLL, 13);
 });
