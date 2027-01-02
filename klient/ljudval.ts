@@ -31,9 +31,9 @@ declare var Ljudval: LjudvalApi;
 'use strict';
 const VAPEN: { [typ: string]: string } = {milis:'svard', svard:'svard', riddare:'svard', skelett:'svard', bage:'svard', alvb:'svard', alva:'svard', goblin:'svard',
   prast:'kross', gruv:'kross', armb:'kross', dvarg:'kross', golem:'kross', lich:'kross', ent:'kross', orch:'kross', cyklop:'kross', troll:'kross',
-  bjorn:'klo', varg:'klo', vampyr:'klo', gast:'klo', grip:'klo', enhorn:'kross'};
+  bjorn:'klo', varg:'klo', vampyr:'klo', gast:'klo', grip:'klo', enhorn:'kross', ormyngel:'klo', fjallhund:'klo', blekkryp:'klo', fladder:'klo', ruvare:'klo', stororm:'klo', benvakt:'kross'};
 const FAST: { [typ: string]: string[] } = {bage:['skott-1'], alvb:['skott-2'], armb:['skott-3'], cyklop:['stenkast-1', 'stenkast-2']};
-const TUNG = /^(golem|ent|troll|cyklop|bendrake|drake)$/, HOV = /^(riddare|enhorn)$/, FLYG = /^(gast|vampyr|alva|grip|drake|bendrake)$/;
+const TUNG = /^(golem|ent|troll|cyklop|bendrake|drake|ruvare|benvakt|stororm)$/, HOV = /^(riddare|enhorn)$/, FLYG = /^(gast|vampyr|alva|grip|drake|bendrake|fladder)$/;
 const ANTAL: { [ljud: string]: number } = {svard:3, kross:3, klo:3, pil:3, sten:2, fot:3, hov:3, tung:2, 'fall-ben':2, 'fall-stor':2, fall:2, fana:2, moral:2};
 const alla = (n: string) => Array.from({length:ANTAL[n] || 1}, (_, i) => ANTAL[n] ? `${n}-${i + 1}` : n);
 // imp: när träffen kommer i filen. Samma tider som MAGI i stridsvy.js. eld: 0,42 = lead för drakarna.
@@ -50,7 +50,7 @@ const val: Ljudvalen = {
     if (e.shot) return typ === 'cyklop' ? e.sub ? [] : [{n:alla('sten'), g:'traff', db:0, dt:0}] : typ === 'prast' || typ === 'lich' ? [{n:['kross-3'], g:'traff', db:db - 6, dt:0}] : [{n:alla('pil'), g:'traff', db, dt:0}];
     return [{n:alla(VAPEN[typ] || 'svard'), g:'traff', db, dt:0}]; },
   eld: typ => [{n:[typ === 'drake' ? 'eld-1' : 'eld-2'], g:'eld', db:0, dt:0}],
-  fall: (typ, tot) => [{n:alla(/skelett|lich/.test(typ) ? 'fall-ben' : TUNG.test(typ) || typ === 'grip' ? 'fall-stor' : 'fall'), g:'fall', db:tot ? 0 : -5, dt:.3}],
+  fall: (typ, tot) => [{n:alla(/skelett|lich|benvakt/.test(typ) ? 'fall-ben' : TUNG.test(typ) || typ === 'grip' ? 'fall-stor' : 'fall'), g:'fall', db:tot ? 0 : -5, dt:.3}],
   magi: s => [{n:['m-' + s], g:'magi', db:0, dt:0}],
   lakt: egen => [{n:[egen ? 'm-stold' : 'm-ljus'], g:'magi', db:-6, dt:0}], // egen: vampyren läker sig själv, annars prästen
   runda: nr => [{n:nr === 1 ? ['fana-2'] : ['fana-1'], g:'ram', db:nr === 1 ? 0 : -4, dt:0}],

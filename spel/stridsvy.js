@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/stridsvy.ts. Ändra inte här. 5d5d77664229e57b */ // Stridsvyn i stil C: tuschade figurer på målad mark. Ritar en strid från engine.js och spelar upp rundans händelser.
+/* Byggd av bygg.mjs från klient/stridsvy.ts. Ändra inte här. b21f29f11429807f */ // Stridsvyn i stil C: tuschade figurer på målad mark. Ritar en strid från engine.js och spelar upp rundans händelser.
 // Allt räknas i 1600x900 och i meter på marken. Reglerna bor i motorn, här finns bara bild och rörelse.
 /** Striden som den ritas. Proven skickar ibland en strid utan plats på kartan */
 
@@ -131,7 +131,7 @@ const TY                               = {milis:[5, .70, 1.95], bage:[4, .70, 1.
   goblin:[5, .80, 1.1], orch:[4, .70, 2.05], grip:[2, .74, 2.0], cyklop:[2, .78, 3.15], troll:[2, .80, 2.8], drake:[1, .66, 3.2]};
 // flygrutorna ligger så här högt över den stående rutan i arket: lyft och landning jämnas ut
 const LYFT                              = {grip:.6, drake:.8};
-const ty = (t        ) => TY[t] || [3, .7, 2];
+const ty = (t        ) => TY[t] || (D && D.figurer[t]                                 )?.ty || [3, .7, 2];
 // platser i gruppen: framåt (x) och djup (y). Figurerna står i sicksack så att ansiktena syns
 const PLATS = [[], [[0, 0]], [[-.40, .26], [.36, -.24]], [[-.56, .02], [.04, .38], [.52, -.26]], [[-.70, -.10], [-.24, .36], [.24, -.34], [.68, .16]], [[-.74, .16], [-.40, -.34], [0, .40], [.36, -.24], [.72, .14]]];
 // glest: i ett stort slag (fyra trupper eller fler på någon sida) visas högst tre små figurer per trupp, längre isär. Siffran visar antalet

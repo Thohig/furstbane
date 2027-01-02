@@ -1,12 +1,14 @@
-/* Byggd av bygg.mjs från delat/varld.ts. Ändra inte här. 3b5432f2b41ecde2 */ // Världen i Den tomma tronen: 90 x 60 rutor i nio trakter, en människa och inga motståndare. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/varld.ts. Ändra inte här. d2d2692ce836be72 */ // Världen i Den tomma tronen: 90 x 60 rutor i nio trakter, en människa och inga motståndare. Det vanliga spelet läser aldrig den här filen.
 // nyVarld(Motor, slump, rike) ger ett läge av samma slag som motorns newGame, så att kartan, sikten och striden fungerar som de är, och dessutom s.varld.
 // slump() ger tal från 0 upp till 1. Samma följd av tal ger samma värld. Planen: koncept/brutna-freden-plan.md. Talen är inte godkända av ägaren ännu.
 //
 // Trakternas plats lottas i varje värld. Vad som finns i dem bestäms av TRAKT. Ordningen är: trakter, mark, städer, vägar, platser, vakter.
 
+import { medVarelser } from './varelser.js';
 
 
-/** w, m, h, f: andel vatten, berg, kullar och skog. miljo: tecknen i delat/miljo.ts, det första är traktens egen och resten fläckar i den. lya: vilka som vaktar */
+/** w, m, h, f: andel vatten, berg, kullar och skog. miljo: tecknen i delat/miljo.ts, det första är traktens egen och resten fläckar i den. lya: vilka som vaktar. ensam: varelsen på den unika platsen, en enda */
+
 
 
 
@@ -16,13 +18,13 @@
 
 const TRAKT                               = {
   kungariket: {rike:0, w:.10, m:.07, h:.11, f:.20, miljo:'h', lya:[['goblin', 'orch'], ['varg']]},
-  bergariket: {rike:1, w:.06, m:.20, h:.22, f:.16, miljo:'pu', lya:[['dvarg', 'golem'], ['orch', 'cyklop']]},
-  dodsriket:  {rike:2, w:.08, m:.11, h:.14, f:.18, miljo:'ag', lya:[['skelett', 'gast'], ['skelett', 'vampyr']]},
+  bergariket: {rike:1, w:.06, m:.20, h:.22, f:.16, miljo:'pu', lya:[['dvarg', 'golem'], ['orch', 'cyklop'], ['blekkryp', 'fladder']]},
+  dodsriket:  {rike:2, w:.08, m:.11, h:.14, f:.18, miljo:'ag', lya:[['skelett', 'gast'], ['skelett', 'vampyr']], ensam:'benvakt'},
   skogsriket: {rike:3, w:.10, m:.05, h:.10, f:.44, miljo:'s', lya:[['varg', 'ent', 'alva'], ['alvb', 'varg']]},
-  oknen:      {w:.04, m:.09, h:.22, f:.08, miljo:'o', lya:[['orch', 'cyklop'], ['skelett', 'grip']]},
+  oknen:      {w:.04, m:.09, h:.22, f:.08, miljo:'o', lya:[['orch', 'cyklop'], ['skelett', 'grip'], ['fjallhund', 'ormyngel']]},
   snolandet:  {w:.08, m:.18, h:.15, f:.24, miljo:'n', lya:[['varg', 'bjorn'], ['troll', 'goblin']]},
-  trasket:    {w:.17, m:.02, h:.07, f:.30, miljo:'t', lya:[['skelett', 'gast'], ['troll', 'goblin']]},
-  ruinlandet: {w:.06, m:.08, h:.15, f:.20, miljo:'rb', lya:[['skelett', 'gast'], ['golem', 'vampyr']]},
+  trasket:    {w:.17, m:.02, h:.07, f:.30, miljo:'t', lya:[['skelett', 'gast'], ['troll', 'goblin'], ['ormyngel']], ensam:'ruvare'},
+  ruinlandet: {w:.06, m:.08, h:.15, f:.20, miljo:'rb', lya:[['fjallvakt', 'fladder'], ['golem', 'vampyr'], ['fjallhund', 'fladder']], ensam:'stororm'},
   kusten:     {w:.27, m:.05, h:.10, f:.18, miljo:'k', lya:[['orch', 'goblin'], ['troll', 'cyklop']]},
 };
 const NAMN = Object.keys(TRAKT)               , HEM = NAMN.slice(0, 4);
@@ -35,7 +37,7 @@ const ANTAL = {stad:4, ruin:3, lager:2, gravplats:1, kista:6}, STYRKA = [16, 45,
 const KROCK = [['oknen', 'snolandet'], ['oknen', 'trasket']];
 
 export function nyVarld(Motor     , slump              , rike       = 0, nara                       = [])              { // nara: trakter som ska gränsa till hemtrakten och vara högst oroliga (faran 2) // any: motorn byggs som vanligt skript och har ingen gemensam typ
-  const E = Motor.skapaMotor({W:B, H:HOJD}), N         = E.N, NB           = E.NB, dist = E.dist                                ;
+  medVarelser(Motor); const E = Motor.skapaMotor({W:B, H:HOJD}), N         = E.N, NB           = E.NB, dist = E.dist                                ;
   const heltal = (a        , b        ) => a + Math.floor(slump() * (b - a + 1)), valj =    (l              )    => l[Math.floor(slump() * l.length)];
   const blanda =    (l              )      => { const o = [...l]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(slump() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
   const kol = (i      ) => i % B, rad = (i      ) => i / B | 0;
@@ -90,12 +92,12 @@ export function nyVarld(Motor     , slump              , rike       = 0, nara   
     const fran = [...f], P = new Map            (fran.map(j => [j, -1])); let mal = -1; for (const j of fran) { if (nadd.has(j)) { mal = j; break; } for (const n of NB[j]) if (!P.has(n)) { P.set(n, j); fran.push(n); } } for (let j = mal; j >= 0 && !f.has(j); j = P.get(j) ) if (!fri(j)) map[j] = 'h'; nadd = fyll(stader[0], new Set()); } }
 
   // ---- platserna: så jämnt spridda som det går, för att något nytt alltid ska finnas inom räckhåll
-  const allt = [...stader], vakt = (i      , L        , slag             ) => {
-    const u          = []; L = Math.max(5, Math.round(L * (.8 + slump() * .45))); for (const t of slag) if (E.U[t].lead <= L * .8 || !u.length && t === slag[slag.length - 1]) { const n = Math.max(1, Math.round(L / slag.length / E.U[t].lead)); u.push({t, n}         ); } s.armies.push({id:s.nid++, owner:-1, i, units:u, hero:0, path:[]}        );
+  const allt = [...stader], vakt = (i      , L        , slag        , ensam          ) => {
+    const u          = []; L = Math.max(5, Math.round(L * (.8 + slump() * .45))); if (ensam) { u.push({t:ensam          , n:1}         ); L -= E.U[ensam].lead; } if (!ensam || L >= 15) for (const t of slag) if (E.U[t].lead <= L * .8 || !u.length && t === slag[slag.length - 1]) { const n = Math.max(1, Math.round(L / slag.length / E.U[t].lead)); u.push({t, n}         ); } s.armies.push({id:s.nid++, owner:-1, i, units:u, hero:0, path:[]}        );
   };
   trakter.forEach((t, k) => {
     const d = TRAKT[t.namn], bra = iTrakt[k].filter(i => fri(i) && !s.road[i] && inne(i)), lagg = (slag           , avst        ) => { const i = glest(bra, allt, avst, 40); if (i === null) return null; allt.push(i); const q = {i, kind:slag === 'kista' ? 'chest' : 'ruin', done:false, deep:t.fara > 2, slag, trakt:k, ...(slag === 'unik' ? {unik:NAMN.indexOf(t.namn)} : null)}               ; s.sites.push(q); return q; };
-    const u = lagg('unik', 4); if (u) vakt(u.i, STYRKA[t.fara - 1] * 1.6, valj(d.lya));
+    const u = lagg('unik', 4); if (u) vakt(u.i, STYRKA[t.fara - 1] * 1.6, valj(d.lya), d.ensam);
     for (const slag of ['ruin', 'lager', 'gravplats']         ) for (let n = 0; n < ANTAL[slag]; n++) { const q = lagg(slag, 3); if (q) vakt(q.i, STYRKA[t.fara - 1], slag === 'gravplats' ? ['skelett', 'gast'] : valj(d.lya)); }
     for (let n = 0; n < ANTAL.kista; n++) lagg('kista', 2);
   });

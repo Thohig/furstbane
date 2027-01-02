@@ -2,6 +2,7 @@
 // Läget lämnar aldrig den här filen, bara vyn (delat/resvy.ts). Varje godtagen order sparas direkt, så att en omladdning aldrig ger nya tärningar.
 import { randomBytes, randomInt } from 'node:crypto';
 import { Engine } from '../delat/motor.ts';
+import { medVarelser } from '../delat/varelser.ts';
 import type { Parti, Truppslag } from '../delat/motor.ts';
 import { stridsorder } from '../delat/order.ts';
 import { resvyFor } from '../delat/resvy.ts';
@@ -32,6 +33,7 @@ export type Ressvar = { fel: Resfel } | { h: Handelse[]; runda?: Stridshandelse[
 export interface Nyresa { rum: Resrum; nyckel: string; kod: string; id: string; vy: Resvy }
 
 const helt = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
+medVarelser(Engine);
 const slaget = (t: unknown): t is Truppslag => typeof t === 'string' && Object.hasOwn(Engine.U, t);
 const arFel = (x: unknown): x is { fel: Resfel } => typeof x === 'object' && x !== null && 'fel' in x;
 

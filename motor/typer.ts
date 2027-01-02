@@ -57,6 +57,8 @@ export type Truppslag =
   | 'skelett' | 'gast' | 'lich' | 'vampyr' | 'bendrake'
   | 'alva' | 'alvb' | 'varg' | 'enhorn' | 'ent'
   | 'goblin' | 'orch' | 'grip' | 'cyklop' | 'troll' | 'drake';
+/** bara i Den tomma tronen, se delat/varelser.ts */
+export type Varelse = 'ormyngel' | 'fjallhund' | 'blekkryp' | 'fladder' | 'fjallvakt' | 'ruvare' | 'benvakt' | 'stororm';
 export type Formaga = 'shot' | 'twice' | 'fly' | 'charge' | 'armor' | 'noret' | 'splash' | 'drain' | 'pack' | 'root' | 'regen';
 export type Truppdata = { hp: number; d: [number, number]; spd: number; lead: number; heal?: number } & { [f in Formaga]?: 1 };
 export interface Trupp { t: Truppslag; n: number }

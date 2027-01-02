@@ -1,8 +1,8 @@
 # Renderar en varelse ur Ormtornet som rena pass, med samma kamera, ljus och skala som blender/vilda.py (205 punkter per meter). Ormtornets fil sparas aldrig.
-#   Blender -b -noaudio <varelsen.blend> -t 4 -P ormtornet.py -- <namn> <rutans sida i meter> <mitthöjd> <skala> <vridning i grader> <utmapp/> <rutor: slag@bildnummer@vridning@lutning@steg framåt@spjutets eller huvudets vinkel,...>
+#   Blender -b -noaudio <varelsen.blend> -t 4 -P ormtornet.py -- <namn> <rutans sida i meter> <mitthöjd> <skala> <vridning i grader> <utmapp/> <rutor: slag@bildnummer,...>
 import bpy,math,os,re,sys
 from mathutils import Matrix,Vector
-TOON=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(sys.argv[sys.argv.index('-P')+1]))),'toon.py')
+TOON=''+os.environ.get('TOON','blender/toon.py')+''
 namn,sz,mid,skala,vrid,ut,rutor=sys.argv[sys.argv.index('--')+1:]; sz,mid,skala,vrid=map(float,(sz,mid,skala,vrid)); rad=math.radians
 sc=bpy.context.scene; S=open(TOON,encoding='utf-8').read(); VAL_RUTOR=(); exec(S[S.index('def forbered'):S.index('def byt')])
 skel=next(o for o in bpy.data.objects if o.type=='ARMATURE'); fig=next(o for o in bpy.data.objects if o.type=='MESH' and o.name.endswith('skulptur'))

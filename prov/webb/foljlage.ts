@@ -1,4 +1,4 @@
-// Skriver en sparad resa till foljeslagare.py: node --experimental-strip-types prov/webb/foljlage.ts <mapp> <nyckel> [strid]. Hjälten står hemma, och Spejarna och Hjorten är framme vid valet på varsin ruta intill. strid: Tyra och Ragna är redan med, och armén räcker för en strid på flera rundor.
+// Skriver en sparad resa till foljeslagare.py: node --experimental-strip-types prov/webb/foljlage.ts <mapp> <nyckel> [strid|vakt:<trupp,trupp>]. Hjälten står hemma, och Spejarna och Hjorten är framme vid valet på varsin ruta intill. strid: Tyra och Ragna är redan med, och armén räcker för en strid på flera rundor.
 import { randomBytes } from 'node:crypto';
 import { Engine } from '../../delat/motor.ts';
 import * as R from '../../delat/resa.ts';
@@ -12,6 +12,7 @@ const upptagna = new Set([...s.cities.map(c => c.i), ...s.sites.map(x => x.i), .
 if (fria.length < 2) throw new Error('för få fria rutor intill hemstaden: byt frö');
 (['spejarna', 'hjorten'] as const).forEach((id, k) => { const q = s.bok.uppdrag.find(x => x.id === id)!; q.mal = fria[k]!; q.steg = 2; });
 if (process.argv[4] === 'strid') { s.folj = { tyra: { med: true, lit: 3 }, ragna: { med: true, lit: 3 } }; h.units = [{ t: 'svard', n: 7 }, { t: 'bage', n: 3 }, { t: 'milis', n: 12 }]; }
+if (process.argv[4]?.startsWith('vakt:')) { s.armies.push({ id: s.nid++, owner: -1, i: fria[0]!, units: process.argv[4].slice(5).split(',').map(x => { const [t, n] = x.split('='); return { t, n: Number(n) }; }), hero: 0, path: [] } as never); h.units = [{ t: 'svard', n: 30 }, { t: 'bage', n: 20 }, { t: 'riddare', n: 8 }]; }
 for (const f of ['bage', 'ring', 'brynja', 'stovlar'] as const) hitta(s, s.players[0]!.heroes[0]!, f);
 s.players[0]!.gold = 1000; R.boden(E, s); bordet(s); E.look(s);
 new Reselager({ mapp, ver: Engine.VER, logg: () => {}, datum: () => Date.now() }).skriv({ format: RESFORMAT, ver: Engine.VER, id: 'foljes', skapad: Date.now(), nyckel: avtryck(nyckel), kod: avtryck(randomBytes(16).toString('hex')), S: s });

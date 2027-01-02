@@ -46,6 +46,7 @@ const webb = [
   w('foljeslagare', '', D, 'sv', 20), w('foljeslagare', '', T, 'en', 25, { wl: 'webkit' }),
   w('foljeslagare', 'saker', D, 'sv', 20), w('foljeslagare', 'saker', T, 'en', 25, { wl: 'webkit' }),
   w('foljeslagare', 'strid', D, 'sv', 25), w('foljeslagare', 'strid', T, 'en', 30, { wl: 'webkit' }),
+  w('varelser', 'trakterna', D, 'sv', 25), w('varelser', 'platserna', T, 'en', 30, { wl: 'webkit' }),
   w('marken', '', D, 'sv', 20), w('marken', '', T, 'en', 25, { wl: 'webkit' }),
   ...STRIDER.map(([VILL, del], k) => w('natet', 'strider', [D, T, L][k], ['sv', 'en', 'sv'][k], 120, { miljo: { VILL }, del })),
   w('natet', 'faser', I, 'en', 100), w('natet', 'mot', T, 'sv', 45), w('natet', 'paus', D, 'en', 15), w('natet', 'oppet', L, 'sv', 135), w('natet', 'meny', T, 'en', 50),

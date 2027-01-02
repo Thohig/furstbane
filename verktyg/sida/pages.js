@@ -14,7 +14,7 @@ for (const f of [...orsak.keys()].filter(f => f.endsWith('.css'))) for (const m 
 for (const d of new Set([...orsak.keys()].filter(f => /\.woff2?$/.test(f)).map(f => path.posix.dirname(f)))) for (const x of fs.readdirSync(SPEL + d)) if (/^(OFL|LICEN[SC]E)/i.test(x)) med(d + '/' + x, 'licens');
 // 2. spelets data, körd utan webbläsare
 const w = {console}; w.window = w; w.globalThis = w; vm.createContext(w);
-for (const f of ['strid/data.js', 'strid/hjaltar.js', 'karta/figurer.js', 'karta/delar/data.js', 'ljudval.js', 'engine.js']) vm.runInContext(las(f), w);
+for (const f of ['strid/data.js', 'strid/varelser.js', 'strid/hjaltar.js', 'karta/figurer.js', 'karta/delar/data.js', 'ljudval.js', 'engine.js']) vm.runInContext(las(f), w);
 med('karta/delar/data.js', 'kartvy.js'); const E = vm.runInContext("typeof Engine !== 'undefined' ? Engine : window.Engine", w);
 const filer = (o, mapp, varfor) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if ((k === 'fil' || k === 'liten') && typeof v === 'string') med(mapp + v, varfor); else filer(v, mapp, varfor); };
 const D = w.STRID_DATA; for (const n in D.figurer) med(`strid/${n}.webp`, 'strid/data.js'); if (typeof D.falt === 'string') med('strid/' + D.falt, 'strid/data.js'); else for (const f of Object.values(D.falt || {})) med('strid/' + f, 'strid/data.js');
