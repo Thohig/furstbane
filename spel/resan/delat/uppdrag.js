@@ -1,9 +1,9 @@
-/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. ca493d244c7865f9 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
+/* Byggd av bygg.mjs från delat/uppdrag.ts. Ändra inte här. 7b567df666b2bde4 */ // Uppdragen i Den tomma tronen: uppdragsboken, valen och traktens stöd. Planen: koncept/uppdrag-etapp2.md i ägarens anteckningar.
 // Ett uppdrag är data i UPPDRAG. Nya går att lägga till utan ny kod så länge de består av rutor att besöka och ett val på slutet.
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 
 
-import { nyRival, raknaOm, ROSTAR, tingvy, trakterna } from './ting.js';
+import { nyRival, raknaOm, ROSTAR, tingvy, trakterna, vidTecken } from './ting.js';
 
 import { hitta } from './utrustning.js';
 import { B } from './varld.js';
@@ -99,7 +99,7 @@ function budbarare(s               , i      )                {
 }
 /** Hjälten är på rutan: något nytt i boken? Anropas för varje ruta hjälten går över */
 export function vidRutan(s               , i      )                {
-  const ut                = budbarare(s, i);
+  const ut                = [...budbarare(s, i), ...vidTecken(s, i)];
   for (const p of s.bok.uppdrag) {
     const u = UPPDRAG[p.id]; if (p.steg === 3) continue;
     if (p.extra === i && !s.bok.flaggor.includes(u.extra [1])) { s.bok.flaggor.push(u.extra [1]); ut.push({ typ:'upptackt', id:p.id, i }); }

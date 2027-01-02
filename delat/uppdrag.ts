@@ -3,7 +3,7 @@
 // Här finns inga texter: klienten slår upp dem på id, steg och val. Talen är gissningar tills de är mätta.
 import type { Arme, Foremalsnamn, Ruta, Trupp, Truppslag } from '../motor/typer.ts';
 import type { Resparti } from './resa.ts';
-import { nyRival, raknaOm, ROSTAR, tingvy, trakterna } from './ting.ts';
+import { nyRival, raknaOm, ROSTAR, tingvy, trakterna, vidTecken } from './ting.ts';
 import type { Rival, Tinghandelse, Tingvy } from './ting.ts';
 import { hitta } from './utrustning.ts';
 import { B } from './varld.ts';
@@ -99,7 +99,7 @@ function budbarare(s: Uppdragsparti, i: Ruta): Bokhandelse[] {
 }
 /** Hjälten är på rutan: något nytt i boken? Anropas för varje ruta hjälten går över */
 export function vidRutan(s: Uppdragsparti, i: Ruta): Bokhandelse[] {
-  const ut: Bokhandelse[] = budbarare(s, i);
+  const ut: Bokhandelse[] = [...budbarare(s, i), ...vidTecken(s, i)];
   for (const p of s.bok.uppdrag) {
     const u = UPPDRAG[p.id]; if (p.steg === 3) continue;
     if (p.extra === i && !s.bok.flaggor.includes(u.extra![1])) { s.bok.flaggor.push(u.extra![1]); ut.push({ typ:'upptackt', id:p.id, i }); }

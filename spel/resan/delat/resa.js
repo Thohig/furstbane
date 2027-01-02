@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. 0acedd363fb76127 */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
+/* Byggd av bygg.mjs från delat/resa.ts. Ändra inte här. e265650b4a9db2c6 */ // Resan i Den tomma tronen: en ensam hjälte som går runt i världen, dag för dag. Det vanliga spelet läser aldrig den här filen.
 // Hjälten går direkt när ordern kommer, så långt dagens marsch räcker. nyDag ger ny marsch och fortsätter mot samma mål.
 // Städerna är öppna: hjälten köper trupper där men tar dem aldrig. Striden är motorns egen. Ett nederlag kostar tre dagar och halva armén, aldrig partiet.
 // All slump tas ur s.rng, så samma värld och samma order ger samma resa. Talen i LYCKA är gissningar och inte godkända av ägaren ännu. Planen: koncept/brutna-freden-plan.md.
@@ -12,7 +12,7 @@ import { efterUppdragsstrid, laggUppdrag, slogVakt, valjUppdrag, vidRutan } from
 import { FOLJ, folketsSvar, harSak, medHjalp, reserMed } from './foljeslagare.js';
 
 
-import { efterEnvig, rivalensDag, slogLager, utmana } from './ting.js';
+import { efterEnvig, radda, rivalensDag, slogLager, TING, utmana } from './ting.js';
 
 import { nyVarld, STYRKA } from './varld.js';
 
@@ -230,7 +230,9 @@ export function segla(E   , s          , stad        )                   {
 
 // ---- staden: öppen för alla
 /** Selma säljer dyrare */
-export const saljMer = (s          )         => medHjalp(s, 'selma', FOLJ.salj, 1);
+export const saljMer = (s          )         => medHjalp(s, 'selma', FOLJ.salj, 1) * (radda(s) ? 1 - TING.radd : 1);
+/** och köper för, när folk är rädda för Profetissans tecken */
+export const kopMer = (s          )         => (radda(s) ? 1 + TING.radd : 1);
 /** Hur många hjälten kan köpa här just nu */
 export function kopMax(E   , s          , t           )         {
   const a = armen(s), c = s.cities.find(x => x.i === a.i); return !c || !c.can.includes(t) ? 0 : Math.max(0, Math.min(Math.floor(c.stock[t] ), Math.floor(s.players[0].gold / E.price(t)), E.canAdd(s, a, t)));

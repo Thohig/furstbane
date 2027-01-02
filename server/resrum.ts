@@ -96,7 +96,7 @@ export class Resrum {
       case 'av': return U.KROPP.includes(o.plats as Kroppsplats) ? svar(U.taAv(E, s, a, o.plats as Kroppsplats)) : { fel: 'ogiltig' };
       case 'las': return typeof o.pa === 'boolean' ? svar(U.las(s, a, o.id, o.pa)) : { fel: 'ogiltig' };
       case 'slang': return svar(U.slang(s, a, o.id));
-      case 'vara': return svar(U.kopVara(s, a, o.id));
+      case 'vara': return svar(U.kopVara(s, a, o.id, 0, R.kopMer(s)));
       case 'salj': return svar(U.saljSak(s, a, o.id, s.varld.trakter[s.varld.ruta[a.i]].namn, 0, R.saljMer(s)));
       default: return { fel: 'ogiltig' };
     }

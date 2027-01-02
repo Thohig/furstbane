@@ -12,7 +12,7 @@ import type { Bok, Bokhandelse, Uppdragsparti } from './uppdrag.ts';
 import { FOLJ, folketsSvar, harSak, medHjalp, reserMed } from './foljeslagare.ts';
 import type { Foljen, Foljhandelse, Foljnamn, Hjalptrupp } from './foljeslagare.ts';
 import type { Taverna, Tavhandelse } from './taverna.ts';
-import { efterEnvig, rivalensDag, slogLager, utmana } from './ting.ts';
+import { efterEnvig, radda, rivalensDag, slogLager, TING, utmana } from './ting.ts';
 import type { Slut } from './ting.ts';
 import { nyVarld, STYRKA } from './varld.ts';
 import type { Varldsparti, Varldsplats } from './varld.ts';
@@ -230,7 +230,9 @@ export function segla(E: M, s: Resparti, stad: number): Handelse[] | Nej {
 
 // ---- staden: öppen för alla
 /** Selma säljer dyrare */
-export const saljMer = (s: Resparti): number => medHjalp(s, 'selma', FOLJ.salj, 1);
+export const saljMer = (s: Resparti): number => medHjalp(s, 'selma', FOLJ.salj, 1) * (radda(s) ? 1 - TING.radd : 1);
+/** och köper för, när folk är rädda för Profetissans tecken */
+export const kopMer = (s: Resparti): number => (radda(s) ? 1 + TING.radd : 1);
 /** Hur många hjälten kan köpa här just nu */
 export function kopMax(E: M, s: Resparti, t: Truppslag): number {
   const a = armen(s), c = s.cities.find(x => x.i === a.i); return !c || !c.can.includes(t) ? 0 : Math.max(0, Math.min(Math.floor(c.stock[t]!), Math.floor(s.players[0].gold / E.price(t)), E.canAdd(s, a, t)));

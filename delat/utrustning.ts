@@ -36,7 +36,7 @@ const INRIKTNING: { [trakt: string]: readonly Foremalsnamn[] } = {bergariket:['b
 export const namngiven = (f: Sakslag): boolean => arNytt(f) ? !!NYA[f].namngiven : NAMNGIVNA.includes(f);
 const grund = (f: Sakslag) => arNytt(f) || OVANLIGA.includes(f) ? TAL.ovanlig : TAL.vanlig, halla = (r: number) => Math.max(0, Math.min(1, r)) * TAL.rykte;
 /** rykte 0 till 1 i trakten. Köp kostar alltid mer än ett sälj ger, hur gott ryktet än är */
-export const kopPris = (x: Vara, rykte = 0): number => x.ater ?? Math.round(grund(x.f) * (1 - halla(rykte)));
+export const kopPris = (x: Vara, rykte = 0, mer = 1): number => x.ater ?? Math.round(grund(x.f) * (1 - halla(rykte)) * mer);
 export const saljPris = (x: Sak, rykte = 0, mer = 1): number => Math.round(grund(x.f) * TAL.salj * (1 + halla(rykte)) * mer);
 
 const hjalten = (s: Parti, a: Arme): Hjalte | undefined => s.players[a.owner]?.heroes.find(h => h.id === a.hero);
@@ -109,10 +109,10 @@ export function oppnaBod(s: Utrustat, a: Arme, trakt: string, slump: () => numbe
   if (egna.length) dra([...egna]); while (varor.length < n) dra(kvar);
   if (extra) varor.push({id:s.utr.nid++, f:extra}); return s.utr.bodar[k] = {fylld:s.turn, varor};
 }
-export function kopVara(s: Utrustat, a: Arme, id: number, rykte = 0): Hinder | null {
+export function kopVara(s: Utrustat, a: Arme, id: number, rykte = 0, mer = 1): Hinder | null {
   const h = hjalten(s, a), b = s.utr.bodar[staden(s, a)]; if (s.ask) return 'strid'; if (!h) return 'okand'; if (!b || s.turn - b.fylld >= TAL.dagar) return 'bod';
   const k = b.varor.findIndex(x => x.id === id), p = packningFor(s, h), q = s.players[a.owner]; if (k < 0) return 'okand'; if (p.vaska.length >= rum(p)) return 'fullt';
-  const pris = kopPris(b.varor[k], rykte); if (q.gold < pris) return 'guld';
+  const pris = kopPris(b.varor[k], rykte, mer); if (q.gold < pris) return 'guld';
   const { ater, ...sak } = b.varor.splice(k, 1)[0]; q.gold -= pris; p.vaska.push(sak); return null;
 }
 export function saljSak(s: Utrustat, a: Arme, id: number, trakt: string, rykte = 0, mer = 1): Hinder | null {
