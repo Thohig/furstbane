@@ -58,6 +58,12 @@ Object.assign(S.TEXT.sv, {
   'trupp.troll.n': '{n} troll',
   'trupp.drake': 'Drakar',
   'trupp.drake.n': '{n} {n?drake|drakar}',
+  'trupp.ormyngel': 'Ormyngel',
+  'trupp.ormyngel.n': '{n} ormyngel',
+  'trupp.fjallhund': 'Fjällhundar',
+  'trupp.fjallhund.n': '{n} {n?fjällhund|fjällhundar}',
+  'trupp.blekkryp': 'Blekkrypare',
+  'trupp.blekkryp.n': '{n} blekkrypare',
   // Förmågor
   'formaga.shot': 'skjuter',
   'formaga.twice': 'två skott',

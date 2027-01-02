@@ -1,0 +1,22 @@
+"""python3 vakter.py utseende [1440x900] [sv|en]      Flerspelets neutrala vakter: goblinerna i öken, träsk och grotta har eget namn och egen figur på kartan, i striden och efter en omladdning. Servern vet inget om det."""
+import os, sys
+sys.dont_write_bytecode = True
+_f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skarmar.py'); _s = open(_f, encoding='utf-8').read(); exec(compile(_s.split('\ndef nere(')[0].split('"""', 2)[2], _f, 'exec'))
+VAD = {'o':'fjallhund', 't':'ormyngel', 'u':'blekkryp', '.':'goblin'}
+def utseende(w):
+    tyst_ny(robotar=1, tider={'marsch':900, 'val':100000, 'rundaForsta':100000, 'runda':100000, 'uppspelning':500, 'fraga':1500, 'order':100000, 'orderForsta':100000}); s = Skarm(w); p = s.p; hamtat = []; p.on('request', lambda q: '/strid/' in q.url and hamtat.append(q.url.split('/')[-1].split('.')[0]))
+    s.skapa(4, 'ai'); styr('/in?id=' + p.evaluate("() => JSON.parse(localStorage.getItem('furstbane-plats')).id")); s.f('starta').click(); s.igang(); p.wait_for_timeout(500); r = styr('/vakter?p=0')['rutor']; KLAR = "() => window.spel && spel.K && spel.MK && spel.MK.lage === 'pa' && spel.phase === 'plan'"
+    def om(): s.ladda(); p.locator('#oppna [data-f="s-fortsatt"]').click(); s.igang(); p.wait_for_function(KLAR); p.wait_for_timeout(1500)
+    om(); SLAG = 'i => spel.S.armies.find(a => a.i === i && a.owner < 0)?.units.map(u => [u.t, u.n])'
+    for t, slag in VAD.items(): x = p.evaluate(SLAG, r[t]); kolla(x and [slag, 12] in x and ['orch', 4] in x, f'{t}: {x}')
+    kolla({'fjallhund', 'ormyngel', 'blekkryp'} <= set(hamtat), 'kartan hämtar figurerna'); BILDER and p.screenshot(path=f'{BILDER}/vakter-{W}x{H}-{SPRAK}-karta.png')
+    a = p.evaluate('spel.S.armies.find(a => a.owner === spel.K.jag && a.hero).id'); svar = p.evaluate("([a, till]) => spel.K.order({o:'marsch', a, till})", [a, r['o']]); kolla(svar['ok'], f'hjälten får gå till vakten: {svar}'); p.locator('#bEnd').click()
+    p.wait_for_function("() => document.querySelector('#fight:not([hidden])') || spel.F", timeout=60000); p.wait_for_timeout(2500); t = p.evaluate("() => document.body.innerText"); kolla(s.t('trupp.fjallhund.n', n=12) in t or s.t('trupp.fjallhund') in t or 'fjallhund' in str(p.evaluate('() => spel.F && spel.F.L[0].b.st.map(q => q.t)')), 'striden visar Fjällhundar'); kolla('fjallhund-x' in hamtat or 'fjallhund' in hamtat, 'stridens figurer är hämtade'); BILDER and p.screenshot(path=f'{BILDER}/vakter-{W}x{H}-{SPRAK}-strid.png')
+    facit = str(styr('/lage')); kolla('fjallhund' not in facit and 'ormyngel' not in facit, 'servern känner bara till gobliner')
+def _hela(f):
+    def g(w):
+        try: f(w)
+        except Exception as e: kolla(False, f'avbrutet på rad {e.__traceback__.tb_next.tb_lineno}: {str(e)[:500]}')
+    return g
+for _n in ('utseende',): globals()[_n] = _hela(globals()[_n])
+exec('srv = subprocess' + _k.split('\nsrv = subprocess')[1])

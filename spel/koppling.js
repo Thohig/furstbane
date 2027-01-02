@@ -1,4 +1,4 @@
-/* Byggd av bygg.mjs från klient/koppling.ts. Ändra inte här. f43ff27adac8565b */ // Kopplingen mellan klienten och partiet (PLAN.md avsnitt 6). Klienten ändrar aldrig läget själv: den ger order och väntar på svar.
+/* Byggd av bygg.mjs från klient/koppling.ts. Ändra inte här. 3cb5b1f7f5f8429f */ // Kopplingen mellan klienten och partiet (PLAN.md avsnitt 6). Klienten ändrar aldrig läget själv: den ger order och väntar på svar.
 //   K = Koppling.lokal({S, jag, rapport, E})   motorn körs i webbläsaren. Bara för partier som sparades i webbläsaren medan ensamspelet fanns, och som bakgrund till startskärmen. Inga nya partier startas så
 //   K = Koppling.server({nyckel})              motorn körs på servern, se längre ned
 // Fälten:  typ, jag, S (läget), V (rutor som syns nu), E (motorn för partiets kartstorlek), rapport, hem (rutan kartan visar när inget annat gäller)
@@ -240,6 +240,7 @@ const frageId = (q                            ) => `${q.h}|${q.typ}`; // en hjä
 function server({nyckel = (plats() || {}                        ).nyckel, motor = flermotor, koppla = u => new WebSocket(u)}            = {})                 {
   const nu_ = () => performance.now(), frist = (kvar                           ) => kvar == null ? null : nu_() + kvar, rensa = root.Sprak.rensa, lyss                                                                      = {}, S = {}               ;
   const sand =                               (namn   , ...a                 ) => { for (const f of lyss[namn] || []) f(...a); };
+  const vakter = (root                                            ).Vakter?.ny();
   let M        = null , ws                   = null, fragat                = null, varv = 0, senast = 0, forsok = 0, brutenNar                = null, timer = 0, stangd = false, slutat = false;
   // En post per tur. nu är den som klienten visar, sen den som servern är i. steg säger var klienten är: 'order' eller 'strid'
   let nu       = null , sen       = null , steg                    = 'order', vill = false, aktiv = false, missad = false, harTur = 0, harNar = 0, villHar = false, nr = 0, klarRedo                             , osaker = 0;
@@ -259,7 +260,7 @@ function server({nyckel = (plats() || {}                        ).nyckel, motor 
     clearTimeout(timer); if (stangd || slutat) return; slapp(); if (!adress) return hejdad('nere'); natlage(brutenNar == null ? 'ansluter' : K.nat.lage === 'omstart' ? 'omstart' : 'bruten');
     let w           ; try { w = koppla(adress); } catch (e) { return brutet(); } ws = w; varv++; senast = nu_();
     w.onopen = () => { if (w === ws) w.send(JSON.stringify({t:'hej', v:PROTOKOLL, ver:M.VER, ...(nyckel ? {nyckel} : {})})); };
-    w.onmessage = e => { if (w !== ws) return; senast = nu_(); fragat = null; let m; try { m = rensa(JSON.parse(e.data)); } catch (x) { return; } if (Object.hasOwn(TA, m.t)) TA[m.t                   ](m         ); if (skickade.size) fragat ??= nu_(); if (K.nat.trog) { K.nat = {...K.nat, trog:false}; sand('anslutning', K.nat); } prova(); };
+    w.onmessage = e => { if (w !== ws) return; senast = nu_(); fragat = null; let m; try { m = rensa(JSON.parse(e.data)); } catch (x) { return; } if (vakter) try { m = vakter.klad(m, M); } catch (x) { console.warn('vakterna', x); } if (Object.hasOwn(TA, m.t)) TA[m.t                   ](m         ); if (skickade.size) fragat ??= nu_(); if (K.nat.trog) { K.nat = {...K.nat, trog:false}; sand('anslutning', K.nat); } prova(); };
     w.onclose = () => { if (w === ws) brutet(); }; w.onerror = () => {};
   }
   function slapp() { const w = ws; ws = null; fragat = null; if (w) { w.onopen = w.onmessage = w.onclose = null; try { w.close(); } catch (e) {} } const bort = [...skickade.values()]; skickade.clear(); for (const f of bort) f.svar({ok:false, kod:'nat'}); if (bort.length && !stangd) sand('nej', 'nat-osaker'); }
