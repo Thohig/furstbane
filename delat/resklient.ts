@@ -13,6 +13,6 @@ export function somResparti(y: Resvy): Resparti {
     relic: -1, patch: [], pmap: [], gomda: [], lagda: [], fynd: [], upp: [], odjur: [], uppTur: 0,
     varld: { ruta: [...y.trakt].map(t => (t === '?' ? -1 : +t)), trakter: y.trakter.map(t => t ?? { namn: '', fara: 0 }), miljo: y.miljo, hamn: y.stader.filter(c => c.hamn).map(c => c.nr), vagvakt: [] },
     utr: { nid: 0, packning: { [y.arme.hero]: y.packning }, bodar: nr !== undefined && y.bod ? { [nr]: y.bod } : {} },
-    resa: { ...y.resa, strid: y.strid, fore: null }, bok: y.bok, sallskap: y.folj,
+    resa: { ...y.resa, strid: y.strid, fore: null }, bok: y.bok, sallskap: y.folj, taverna: y.taverna, rykten: y.rykten,
   } as unknown as Resparti;
 }

@@ -39,6 +39,8 @@ export function ritaKarta(D, NAMN) {
   for(const[x,y]of l){if(x-w<50||x+w>1550)continue;let d=-Math.hypot(x-mx,y-my)*.25;for(const s of D.stader)if(seen[s.i]){const q=mitt(s.i),ox=Math.max(0,Math.abs(q[0]-x)-w-42),oy=Math.max(0,Math.abs(q[1]+6-y+12)-46);if(ox+oy<4)d-=400}for(const s of[...D.platser.map(q=>q.i),...D.upp,D.arme]){const q=mitt(s);if(Math.abs(q[0]-x)<w+8&&Math.abs(q[1]-y+12)<30)d-=40}if(d>bd){bd=d;bast=[x,y]}}
   if(bast)text(NAMN[n],bast[0],bast[1],'600 38px "Grenze Gotisch"',7,'#5a2016');g.letterSpacing='0px'});
  for(const i of D.upp){const[x,y]=mitt(i);g.strokeStyle=ROD;g.lineWidth=3;g.beginPath();g.ellipse(x,y,15,13,.3,.2,6.5);g.stroke()}
+ // ryktena: platsen ligger någonstans i den streckade ringen
+ g.setLineDash([9,8]);for(const q of D.rykten||[]){const[x,y]=mitt(q.i);g.strokeStyle=ROD+'cc';g.lineWidth=2.4;g.beginPath();g.ellipse(x,y,DX*3.4,DY*3.4,0,0,7);g.stroke();text('?',x,y+10,'600 30px "Grenze Gotisch"',5,ROD)}g.setLineDash([]);
  {const[x,y]=mitt(D.arme);linje([[x,y+7],[x,y-30]],3);g.fillStyle='#c0281f';g.beginPath();g.moveTo(x,y-30);g.lineTo(x+26,y-24);g.lineTo(x+17,y-18);g.lineTo(x+26,y-11);g.lineTo(x,y-11);g.fill();g.strokeStyle=INK;g.lineWidth=1.6;g.stroke()}
  g.strokeStyle=INK;g.lineWidth=3;g.strokeRect(34,34,1532,932);g.lineWidth=1;g.strokeRect(42,42,1516,916);
  {const x=1490,y=885;for(let k=0;k<8;k++){const a=k*Math.PI/4,r=k&1?24:44;g.fillStyle=k&1?'#7a562e':k===0?ROD:INK;g.beginPath();g.moveTo(x+Math.sin(a)*r,y-Math.cos(a)*r);g.lineTo(x+Math.sin(a+.4)*9,y-Math.cos(a+.4)*9);g.lineTo(x+Math.sin(a-.4)*9,y-Math.cos(a-.4)*9);g.fill()}}

@@ -172,6 +172,7 @@ Ligger servern nere går spelet inte att spela. Startskärmen säger det.
 - **Kartvyn i äventyret** (`spel/resan/kartvy.css`): världen först. Panelerna är genomskinliga och utan ram, trupperna fälls ut under hjältens namn, händelserna tonar bort efter 12 sekunder och resekoden ligger i uppdragsboken. Text får bara ligga direkt på kartan där slöjan är.
 - **Uppdragens följder på kartan:** ett val sätter `marke` på rutan (`delat/uppdrag.ts`). Kartritaren läser `S.marken` och hämtar bilden med samma namn ur `MARKEN` i `spel/karta/unika/data.js`. Rutan räknas om även när den redan är sedd. Bilderna byggs av `blender/marken.py`. Val som görs i en stad har ingen bild.
 - **Följeslagarna:** reglerna och vad de tycker om valen står i `delat/foljeslagare.ts`, replikerna under `resa.folj.` i texterna. Spelaren får bara se tilliten som ord.
+- Tavernan: `delat/taverna.ts` har reglerna (servern slår alla tärningar, och ryktets rätta ruta stannar där), `spel/resan/taverna.js` ritar bordet. Rummen görs av `blender/taverna.py` och `koncept/malataverna.py`, gästerna av `koncept/tavernagaster.py`.
 - **Tinget och Köpfursten:** `spel/resan/ting.js` visar rösterna, varningen 30 dagar före och slutet. `KOPFURSTEN=0` i miljön stänger av honom (`server/resrum.ts`).
 
 ## Sparade partier

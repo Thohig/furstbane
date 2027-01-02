@@ -45,7 +45,7 @@ export function nySkarm(o) {
   };
   function stad() {
     const s = o.s, k = s.cities.indexOf(o.stad()), F = ['trupper', 'foremal', 'kvarter', ...(s.varld.hamn.includes(k) ? ['hamn'] : [])].map(id => [id, txt('flik.' + id)]); if (!F.some(x => x[0] === flik)) flik = 'foremal';
-    const [v, h] = FLIK[flik](); return huvud(s.cities[k].name, F.map(([id, t]) => knapp(`data-sk="flik-${id}" aria-pressed="${flik === id}"`, t, flik === id ? 'pa' : '')).join('')) + `<div class="tre"><section class="k">${v}</section><section class="k">${h}</section></div>`;
+    const [v, h] = FLIK[flik](); return huvud(s.cities[k].name, F.map(([id, t]) => knapp(`data-sk="flik-${id}" aria-pressed="${flik === id}"`, t, flik === id ? 'pa' : '')).join('') + (s.taverna ? knapp('data-taverna="1"', txt('flik.taverna')) : '')) + `<div class="tre"><section class="k">${v}</section><section class="k">${h}</section></div>`;
   }
   function figuren() {
     const k = e.querySelector('[data-fig]'), h = o.hjalte(), id = window.Stridshjalte?.finns(h.name, o.s.players[0].fac), D = id && window.STRID_DATA.hjaltar.figurer[id]; if (!k || !D) return;

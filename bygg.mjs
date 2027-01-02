@@ -60,7 +60,7 @@ function resan() {
     let kod; try { kod = modul.stripTypeScriptTypes(kalla, { mode: 'strip' }).replace(UDDA, ' ').replace(/ +$/gm, '').trimEnd() + '\n'; } catch (e) { slut(`typerna i ${fran} går inte att stryka: ${e.message}`); }
     kod = kod.replace(/^((?:import|export) [^'\n]*from ')([^']+)(';)/gm, (_, a, v, c) => { const m = /^\.\/(\w+)\.ts$/.exec(v); if (!m) slut(`${fran} hämtar ${v}. Sidan kan bara hämta filer i delat/`); fler.push(m[1]); return `${a}./${m[1]}.js${c}`; });
     ut.set(namn, [`spel/resan/delat/${namn}.js`, `/* Byggd av bygg.mjs från ${fran}. Ändra inte här. ${kort(kod)} */ ${kod}`]); fler.forEach(ta); };
-  if (!existsSync(join(ROT, 'spel/resan'))) return []; for (const n of ['resa', 'resklient', 'resekod', 'resprotokoll', 'utrustning']) ta(n); return [...ut.values()].sort((a, b) => a[0] < b[0] ? -1 : 1);
+  if (!existsSync(join(ROT, 'spel/resan'))) return []; for (const n of ['resa', 'taverna', 'resklient', 'resekod', 'resprotokoll', 'utrustning']) ta(n); return [...ut.values()].sort((a, b) => a[0] < b[0] ? -1 : 1);
 }
 const byggda = () => [...motorn(), ...klienten(), ...resan()], kalla = fil => fil.startsWith('spel/resan/') ? `delat/${fil.slice(17, -3)}.ts` : fil.startsWith('spel/') && fil !== 'spel/engine.js' ? `klient/${fil.slice(5, -3)}.ts` : 'motor/engine.ts';
 const par = (...a) => { try { console.log(execFileSync(process.execPath, [join(ROT, 'deploy/par.mjs'), ...a], { cwd: ROT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()); return true; } catch (e) { console.error(`${e.stderr ?? e.message}`.trim()); return false; } };

@@ -2,6 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { Engine } from '../../delat/motor.ts';
 import * as R from '../../delat/resa.ts';
+import { bordet } from '../../delat/taverna.ts';
 import { hitta } from '../../delat/utrustning.ts';
 import { avtryck, Reselager, RESFORMAT } from '../../server/reselager.ts';
 const [mapp, nyckel] = process.argv.slice(2) as [string, string]; let a = 7;
@@ -12,6 +13,6 @@ if (fria.length < 2) throw new Error('för få fria rutor intill hemstaden: byt 
 (['spejarna', 'hjorten'] as const).forEach((id, k) => { const q = s.bok.uppdrag.find(x => x.id === id)!; q.mal = fria[k]!; q.steg = 2; });
 if (process.argv[4] === 'strid') { s.folj = { tyra: { med: true, lit: 3 }, ragna: { med: true, lit: 3 } }; h.units = [{ t: 'svard', n: 7 }, { t: 'bage', n: 3 }, { t: 'milis', n: 12 }]; }
 for (const f of ['bage', 'ring', 'brynja', 'stovlar'] as const) hitta(s, s.players[0]!.heroes[0]!, f);
-s.players[0]!.gold = 1000; R.boden(E, s); E.look(s);
+s.players[0]!.gold = 1000; R.boden(E, s); bordet(s); E.look(s);
 new Reselager({ mapp, ver: Engine.VER, logg: () => {}, datum: () => Date.now() }).skriv({ format: RESFORMAT, ver: Engine.VER, id: 'foljes', skapad: Date.now(), nyckel: avtryck(nyckel), kod: avtryck(randomBytes(16).toString('hex')), S: s });
 console.log(JSON.stringify({ hem: h.i, spejarna: fria[0], hjorten: fria[1] }));
